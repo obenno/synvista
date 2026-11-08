@@ -1,0 +1,51 @@
+# SynVista
+
+**Synteny visualization for humans and agents.**
+
+SynVista is the planned standalone TypeScript extraction of ShinySyn's macro-synteny, micro-synteny, and dot-plot visualization. Its design centers on a shared, host-neutral data model with browser rendering and automation adapters.
+
+**Status: repository scaffold.** The workspace builds, but visualization functions, parsers, schemas, and agent tools have not been implemented. Package names are provisional until the npm scope is registered.
+
+## Development
+
+Use Node.js 24 (see `.nvmrc`) and npm. The configured minimum Node.js version is 22.12.
+
+```sh
+npm ci
+npm run check
+npm run build
+npm run pack:check
+```
+
+`npm run format` formats the workspace. Each package emits ESM JavaScript, type declarations, and source maps into its own `dist/` directory.
+
+## Workspace
+
+| Package             | Responsibility                                                              | Status                |
+| ------------------- | --------------------------------------------------------------------------- | --------------------- |
+| `@synvista/core`    | Host-neutral data contracts, validation, selection, and layout calculations | Empty module scaffold |
+| `@synvista/browser` | Instance-based SVG/canvas renderers and interactions                        | Empty module scaffold |
+
+MCscan parsing, Shiny integration, CLI, and MCP packages will be added when their implementations begin. Browser consumers and headless consumers will share the core operations.
+
+## Documentation
+
+- [Architecture and extraction roadmap](docs/architecture.md)
+- [Name-check evidence](docs/name-check.md)
+- [Implementation records](DEVELOPMENT.md)
+- [Agent contribution instructions](AGENTS.md)
+- [Fixture provenance requirements](fixtures/README.md)
+
+## Branches
+
+`dev` is the integration branch; create feature branches from `dev` and target pull requests there. Promote tested changes from `dev` to the release branch, `main`.
+
+## Origins
+
+The reference implementation is the neighboring `../ShinySyn` repository, reviewed at commit `0d48d7b`. Its rendering lives in `www/js/synteny.js`; data preparation lives in `server/main_view.server.R` and `utils.R`.
+
+ShinySyn publication: Zhixia Xiao and Hon-Ming Lam, _ShinySyn: a Shiny/R application for the interactive visualization and integration of macro- and micro-synteny data_, Bioinformatics (2022), DOI `10.1093/bioinformatics/btac503`.
+
+## License
+
+MIT. Preserve the original ShinySyn copyright and third-party attributions when porting source code; see the extraction roadmap.
