@@ -1,0 +1,3 @@
+# Separate assembly, annotation-set, and comparison-role identities
+
+The reference's free-text species labels do not distinguish reference assemblies from annotation releases, while self-comparisons and reused identifiers must remain representable. SynVista scopes reference-sequence identifiers to assemblies and feature identifiers to annotation sets belonging to those assemblies; query and subject reference these identities without becoming identifier namespaces themselves. This permits different annotations of the same assembly in a self-comparison and prevents display labels from silently merging or splitting biological identities, at the cost of requiring explicit assembly and annotation-set references.

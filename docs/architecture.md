@@ -4,7 +4,7 @@
 
 Build a reusable TypeScript library around a typed synteny dataset. Human-facing renderers and agent-facing operations share the same data semantics. The first implementation milestone is a validated dataset and a vertical slice from block selection to rendering.
 
-Only the `core` and `browser` workspace scaffolds exist today. All interfaces and milestones below are proposals.
+Only the `core` and `browser` workspace scaffolds exist today. The November 9–10, 2026 interview confirmed Q1–Q57; `DEVELOPMENT.md` records those decisions. The consolidated plan was approved and published to `obenno/synvista`: objective #1, specifications #2–#5, and execution tickets #6–#19. `docs/planning/alpha/README.md` indexes the frozen publication snapshot; GitHub Issues are the operational source of truth. The specified interfaces are not yet implemented.
 
 ## Module responsibilities
 
@@ -23,23 +23,54 @@ BED / anchors / lifted anchors
 ```
 
 - **Core:** normalized data, runtime validation, chromosome summaries, region/block selection, and pure layout calculations. Its TypeScript configuration includes ECMAScript types only; DOM and Node globals are excluded.
-- **Browser:** per-instance SVG/canvas rendering, events, interaction state, sizing, accessible labels, and browser export. Use explicit D3 module imports during implementation.
+- **Browser:** per-instance rendering, events, interaction state, sizing, accessible labels, and eventual browser export. Downloadable PNG/SVG export is outside alpha. The browser backend is undecided: investigate Canvas 2D, WebGL, WebGPU, and relevant hybrid approaches before implementation. Correctness, measured performance, accessibility, and supported environments must govern the choice. Use explicit D3 module imports when needed.
 - **MCscan adapter:** format parsing and ShinySyn-compatible block derivation. Keep file I/O separate from parsing text or records. Existing sequence alignment/pipeline orchestration remains a separate application concern.
 - **Shiny adapter:** column-oriented payload conversion and existing message/input names. This is the sole owner of Shiny integration.
 - **CLI/MCP adapters:** explicit data references, semantic operations, structured results, and artifact output. Reuse core selection and validation rather than browser automation.
 
 Create additional workspace packages when they have an implementation. The scaffold uses npm workspaces, ESM exports, and TypeScript compilation. Add Vite's browser bundling/demo workflow with the first renderer.
 
-## Data contract decisions needed first
+The agreed rendering boundary keeps geometry and biological selections in core while browser adapters own rendering resources and visual hit testing. The alpha targets desktop Chrome, Firefox, and Safari, including Linux Chrome/Firefox, without experimental GPU flags; exact test versions remain open. Canvas/GPU graphics may use HTML controls and a synchronized accessible block list. Alpha navigation covers fit-to-container and resizing. If a GPU backend is selected, Canvas fallback is required on initialization failure or runtime context/device loss, preserving dataset and selection and reporting the backend transition. If Canvas also fails, expose a rendering error and retain semantic selection controls. See `docs/research/rendering-backends.md` for the source review, approved candidates, workload and latency targets, and benchmark gate. No backend has been selected and no performance target has been demonstrated.
 
-1. Specify the canonical coordinate convention. The source reads BED and uses inclusive-style `end - start + 1` arithmetic; compatibility and corrected semantics need explicit fixtures and migration rules.
-2. Distinguish full chromosome lengths from observed gene extents. The existing chromosome summaries use minimum/maximum gene coordinates.
-3. Scope gene and chromosome identifiers by genome/assembly. Query and subject can legitimately reuse identifiers; self-comparisons must remain representable.
-4. Preserve seed versus lifted anchors, source block membership, scores, and the semantics of missing matches. Avoid turning missing genes into fabricated coordinates.
-5. Decide duplicate-ID and unresolved-reference handling, stable block IDs, one-best-hit ties, and unknown orientation behavior.
-6. Use row-oriented public records and explicit runtime validation. Keep derived layout fields separate from biological input. Schemas and types must share one source of truth.
+## Data contract decisions
 
-Public interfaces should accept concrete data and options, return structured results, and expose typed events. Renderers should return instance handles with update/selection/export/disposal behavior. Define these signatures with the first real vertical slice, rather than freezing placeholder signatures now.
+### Confirmed semantics
+
+- **Coordinates:** zero-based, half-open `[start, end)` intervals with length `end - start`. Require nonnegative safe-integer coordinates and positive-length annotation-feature and block spans. Zero-width sites are outside the alpha contract. Legacy inclusive-style arithmetic needs explicit captured-versus-corrected fixtures; see `docs/adr/0001-canonical-half-open-intervals.md`.
+- **Annotation features:** the canonical record represents an annotation feature with an explicit kind, such as gene, transcript, or unknown, and one contiguous span in alpha. Preserve supplied identifiers; do not infer that a transcript is a gene locus. Feature overlaps are valid, including same-strand overlaps.
+- **Identity:** reference-sequence IDs are scoped to a genome assembly; feature IDs are scoped to an annotation set belonging to an assembly. Each query/subject role references an assembly and annotation set. Self-comparisons may use different annotation sets on the same assembly. Display labels do not establish identity; see `docs/adr/0002-assembly-annotation-and-role-identities.md`.
+- **Sequence extents:** full sequence length is optional and distinct from feature-only observed extent. Use full lengths when supplied; otherwise use an explicitly labeled data extent covering supplied annotation features and declared block intervals for that role. Keep observed extent separate; neither derived extent is full sequence length. Coordinates exceeding a known full length are invalid. This refines the earlier feature-only fallback to support blocks whose annotation evidence is unavailable.
+- **Validation:** reject invalid canonical datasets with structured record/field/reason diagnostics. Duplicate identifiers within their namespace and unresolved references are errors. Features without anchor matches remain valid; do not invent partners or coordinates. Explicit conversion workflows may offer cleanup, but core must not silently discard or repair records.
+- **Blocks:** each block connects one contiguous query interval to one contiguous subject interval, each on a single reference sequence, with ascending bounds on both sides. A multi-sequence source group requires explicit splitting during conversion while preserving original group provenance.
+- **Dataset and block identity:** each dataset has an explicit identity and revision. Block IDs are unique within a dataset and stable across reordering/filtering, independently of array positions. Converters document ID generation and preserve source identifiers separately. Selection references identify the dataset revision they describe.
+- **Anchor evidence:** an anchor pair is one ordered query/subject feature relationship with separate source observations. Each observation preserves its source, raw score, tags, and source-group membership when available. Do not collapse multiple observations to one score or mutually exclusive seed/lifted flag. See `docs/adr/0004-anchor-pairs-and-source-observations.md`.
+- **Pair and observation identity:** canonical pairs are unique by ordered, fully qualified feature endpoints. Observations have separate identities; repeated source rows can be distinguishable observations of one pair. Duplicate canonical pair records are invalid. Conversion consolidates pairs explicitly while retaining observations.
+- **Source mapping and membership:** source groups are identified within their own artifacts. Mapping to canonical blocks must be verified and record its basis; matching group numbers across files is insufficient. Preserve ambiguous groups and their provenance without invented membership, with a diagnostic. Explicit membership records cite supporting observations and permit an anchor pair to belong to zero, one, or multiple blocks.
+- **Membership versus bounds:** declared members may extend outside block bounds but must reference the block's respective sequences. Preserve supplied bounds and membership; report each endpoint as contained, overlapping, or outside rather than silently expanding the block or discarding members. See `docs/adr/0005-block-bounds-independent-of-supporting-members.md`.
+- **Membership coverage:** each block declares complete, partial, or unavailable membership evidence. Valid blocks with unavailable anchors remain accepted when their spans, references, and provenance are valid. An empty membership list alone does not establish absence of supporting anchors.
+- **Provenance:** support file-derived, manual, and synthetic origins while explicitly retaining unknown metadata. Reference fixtures require input hashes, source revision, conversion options, and capture-environment details. Do not fabricate producer versions or assembly accessions.
+- **Scores and match reduction:** retain raw scores; numeric interpretation requires an explicit documented score definition. Evidence scores and derived block metrics are distinct. Alpha selection preserves all matching anchor pairs, including alternatives and ties. One-best-hit reduction is deferred until its score-source, missing-score, and tie rules are specified; fixtures still capture legacy one-best behavior.
+- **Orientation and strand:** block orientation is forward, reverse, or unknown, independently of feature strand. Preserve supplied orientation or derive it through a documented conversion rule; insufficient evidence stays unknown. Unknown orientation must have a distinct visual treatment and explicit label. Feature strand may also be unknown.
+- **Sequence order:** each comparison role has an explicit sequence order, defaulting to its supplied sequence-list order. Preserve it through layout and updates; alphabetical or natural sorting requires an explicit option. Query and subject orders can differ in a self-comparison.
+- **Region selection:** default to fully contained features, with an explicit positive-width-overlap option. Preserve original feature coordinates. Boundary-touching intervals do not overlap; region membership is distinct from declared block membership. Return separate query/subject feature collections, matching anchor pairs, and observations; a pair qualifies only when both endpoints satisfy their region rules. Preserve unmatched features without fabricated partners, include dataset/revision references, and use deterministic result ordering.
+- **Block selection:** return the supplied block and its explicitly declared anchor membership. Region selection gathers features and anchors by genomic bounds; proximity does not assign block membership. Shiny compatibility can explicitly use region selection for historical behavior. See `docs/adr/0003-declared-block-membership-and-region-selection.md`.
+- **Parallel scale:** use one shared base-pair scale across query and subject rows. Equal genomic spans have equal widths; the shorter total displayed sequence occupies less width rather than independently stretching to match the other row.
+- **Empty data:** accept structurally valid datasets with empty feature, anchor, and block collections. Return empty summaries and a clear rendered empty state. A sequence with neither known full length nor data extent has unavailable extent, not fabricated coordinates.
+- **Atomic updates:** validate proposed data/options before replacing chart state. Invalid updates return structured diagnostics and retain the current valid chart, indices, and selection.
+- **Immutable revisions:** a dataset revision identifies an immutable snapshot. Changed canonical content requires a new revision; resizing, styling, hovering, and selection do not. Reusing a revision identifier must not silently replace different biological content.
+- **Selection continuity:** preserve selection across valid updates when the same dataset identity and block ID remain present and eligible, refreshing the result to the new revision. Clear with an explicit reason when the block disappears, is filtered out, or the dataset identity changes. Invalid updates retain the previous state.
+- **Selection events:** emit compact references containing dataset identity, revision, selected block or cleared state, and change reason. Core resolves complete block details, intervals, orientation, declared pairs, and supporting observations. Hover and highlighting must not repeatedly copy large biological records.
+- **Event behavior:** emit once per committed selection change, clear, or refresh to a new dataset revision. Selecting the already-selected block or clearing an empty selection is a no-op. Invalid selection requests return diagnostics and preserve selection. Backend recovery must release failed resources and prevent stale asynchronous rendering or picking results from changing state.
+- **Disposal:** chart disposal is idempotent and permanent. Release listeners, observers, scheduled work, and rendering resources; ignore late asynchronous results. Repeated disposal succeeds harmlessly; later mutation requests return a disposed-instance diagnostic.
+- **Ribbon order and picking:** draw blocks in supplied order; the last-drawn matching ribbon wins a pointer hit. Highlighting does not change that priority. The accessible block list makes occluded blocks selectable.
+- **Schema version:** canonical datasets declare a schema version independently of dataset revision and package version. Reject unsupported versions explicitly; migrations are deliberate conversions rather than silent reinterpretation.
+- **Representation:** use row-oriented public records and explicit runtime validation. Keep derived layout fields separate from biological input. Schemas and types must share one source of truth.
+
+### Specification and evidence gates
+
+The objective/contract interview decisions through Q57 and consolidated plan are confirmed. Published specifications #2–#5 define concrete conversion, API, measurement, package-consumer and environment-matrix details; `docs/planning/alpha/` retains their approved snapshot. Reversible API naming, file organization, diagnostic codes, and test mechanics remain delegated implementation choices within those contracts; substantive conflicts must return to the user. Backend selection remains dependent on the agreed benchmark, and source capture/conversion conclusions require actual evidence.
+
+Public interfaces accept concrete data/options, return structured results, and expose typed events. Alpha renderers return instance handles with update, selection, subscription, status, resizing, and disposal behavior. Preserve geometry for later headless/vector reuse; downloadable PNG/SVG export and one-best-hit reduction are later milestones.
 
 ## Reference source map
 
@@ -65,7 +96,7 @@ Current Shiny message names to preserve in the compatibility adapter: `plotMacro
 
 ### 1. Behavioral baseline and contracts
 
-- Capture actual R-to-browser payloads and expected selection outputs.
+- Capture actual R-to-browser payloads and expected selection outputs from the pinned reference, using a Pixi-managed installation environment. Source-based reconstructions alone do not establish reference parity.
 - Establish data schemas and coordinate/identifier semantics.
 - Cover empty input, duplicate/missing references, inverted blocks, equal scores, and tiny regions.
 - Preserve upstream notices when source is ported. ShinySyn's MIT notice is copyright 2021 obenno; its JavaScript also attributes code to D3, SynVisio, and Observable examples. Record the specific source and license for each retained implementation.
@@ -73,6 +104,7 @@ Current Shiny message names to preserve in the compatibility adapter: `plotMacro
 ### 2. Core plus one renderer
 
 - Implement normalization, validation, summaries, block/region selection, and indexed gene lookup.
+- Complete rendering-backend research and an agreed workload/correctness benchmark before selecting the production browser backend. SVG is not a committed browser-rendering requirement.
 - Implement parallel macro layout and a browser renderer using instance-local state.
 - Verify that two charts coexist, updates preserve intended selection, disposal releases resources, and input data is not mutated.
 
