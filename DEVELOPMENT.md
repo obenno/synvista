@@ -710,3 +710,18 @@ independent packed consumers and a fresh R environment run are not claimed.
 Latest integration is merged before handoff; final commands, commit identities,
 red/green logs and full dependency evidence are recorded in
 `/data/tmp/opencode/synvista-alpha/t01-review.md`.
+
+### Authorized minimal install follow-up
+
+The maintainer subsequently authorized the two confirmed OS packages and required
+dependencies, conditional on a reviewed no-upgrade/no-removal preview and
+noninteractive privilege availability. Recaptured a version-pinned apt simulation
+with `--no-remove --no-upgrade`: exactly `libevent-2.1-7t64`
+2.1.12-stable-10ubuntu0.2, `libmanette-0.2-0` 0.2.13-1 and transitive
+`libhidapi-hidraw0` 0.15.0-2; **3 new, 0 upgraded, 0 removed**. Noninteractive
+`sudo -n true` then exited **1**: `interactive authentication is required`.
+Stopped without attempting installation, requesting/reading credentials or
+changing system configuration. Normal WebKit remains blocked; the prior isolated
+diagnostic pass is not promoted to normal acceptance. Latest integration
+`5c59232e7c86deac0c26cb86a5743471ed44c1ee` is already merged into this review
+branch; its complete development record was preserved as an exact byte prefix.
