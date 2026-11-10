@@ -13,6 +13,9 @@ import shutil
 from reference import ROOT, PIN, record_json, sha256, verify_checkout
 
 
+HARNESS_FILES = ["capture.py", "browser.mjs", "controlled.R", "capture-app.R", "reconcile.py", "reference.py", "smoke.R", "source-pin.json"]
+
+
 def stage(run, store, checkout, replace):
     verify_checkout(checkout)
     capture = json.loads((run / "capture.json").read_text())
@@ -22,6 +25,12 @@ def stage(run, store, checkout, replace):
     for relative, digest in capture["artifacts"].items():
         if sha256(run / relative) != digest:
             raise ValueError(f"capture artifact changed after execution: {relative}")
+    instrumentation = json.loads((run / "instrumentation.json").read_text())
+    if set(instrumentation["files"]) != set(HARNESS_FILES):
+        raise ValueError("capture harness inventory differs; capture again before staging")
+    for name in HARNESS_FILES:
+        if sha256(ROOT / "tools/reference" / name) != instrumentation["files"][name]:
+            raise ValueError(f"capture harness differs: {name}; capture again before staging")
     for mode, name in [("controlled-harness", "compact"), ("app-session", "full")]:
         directory = ROOT / "fixtures/reference" / name
         expected = directory / "expected.json"
@@ -68,7 +77,7 @@ def stage(run, store, checkout, replace):
         add("session-info", "session-info", run / subdirectory / "sessionInfo.txt", "environment/sessionInfo.txt")
         add("r-packages", "session-info", run / subdirectory / "r-packages.tsv", "environment/r-packages.tsv")
         add("instrumentation", "instrumentation", run / "instrumentation.json", "instrumentation.json", "json")
-        for source in ["capture.py", "browser.mjs", "controlled.R", "capture-app.R", "reconcile.py", "reference.py", "smoke.R", "source-pin.json"]:
+        for source in HARNESS_FILES:
             add("harness-" + source, "instrumentation", ROOT / "tools/reference" / source, "harness/" + source,
                 "json" if source.endswith(".json") else "text")
         add("commands", "action-log", run / "commands.json", "commands.json", "json")

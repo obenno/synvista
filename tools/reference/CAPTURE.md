@@ -58,7 +58,9 @@ order, including errors and stable warning text. It projects named results rathe
 than transport envelopes. Raw frames, session IDs, ephemeral ports/paths, upload
 RPCs and logs stay in separate files; they are not falsified into deterministic
 transport. No biological sorting or row removal is allowed. `compare` fails on
-reordered rows. Screenshots support, never replace exact payload checks.
+reordered rows. It also compares the complete `app/r-results.json` records,
+including lifted/seed-joined state beyond the selected regions; missing records
+for an app capture fail. Screenshots support, never replace exact payload checks.
 
 ## Recorded fixtures and review
 
@@ -73,13 +75,23 @@ reordered rows. Screenshots support, never replace exact payload checks.
 - `record-fixtures.py` is explicit staging only; requires an existing reviewed
   `expected.json`. It **never writes expectations**. `--replace-recording` replaces
   only captured artifacts/manifest for diff review. Routine tests never call it.
+  Before any fixture/store writes, staging requires the current eight capture
+  hook files to match the capture's hashed instrumentation inventory. After a
+  hook change, capture again; do not attach current hooks to an old recording.
+  Existing committed `harness/` files remain the versioned execution snapshot,
+  not a claim that the latest tool source is byte-identical. The T03 review changed
+  only repeat comparison/assertion validation in `capture.py`; recorded hooks and
+  evidence were not regenerated. The independent review record lists new
+  current-harness runs.
   To revise results, first capture to a new directory, independently inspect the
   result/error/attribution differences, review expected changes, then stage and
   review hashes/provenance together.
 - `check-recorded.mjs` validates compact integrity and semantic expectations
   without R/network/regeneration. Vitest exercises read-only success and a
   hash-consistent invented-partner corruption; integrity alone cannot detect the
-  latter. `capture.py check RUN --expected FILE` checks a fresh run read-only.
+  latter. Empty assertion sets and assertions without a comparison fail rather
+  than reporting a vacuous pass.
+  `capture.py check RUN --expected FILE` checks a fresh run read-only.
 
 The local content store is `/data/tmp/opencode/synvista-alpha/t03-content`.
 Each manifest artifact has its exact retrieval command, e.g.:

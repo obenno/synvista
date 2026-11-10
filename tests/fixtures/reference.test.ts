@@ -43,3 +43,57 @@ test("recorded compact R evidence rejects an invented partner even with consiste
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("recorded checker refuses an empty reviewed assertion set even with consistent byte hashes", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "synvista-no-assertions-"));
+  try {
+    await cp(fixture, directory, { recursive: true });
+    const path = join(directory, "expected.json");
+    const expected = JSON.parse(await readFile(path, "utf8"));
+    expected.assertions = [];
+    const bytes = JSON.stringify(expected);
+    await writeFile(path, bytes);
+    const manifestPath = join(directory, "manifest.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.artifacts.find((artifact: { id: string }) => artifact.id === "expected").sha256 =
+      createHash("sha256").update(bytes).digest("hex");
+    await writeFile(manifestPath, JSON.stringify(manifest));
+
+    const result = spawnSync(process.execPath, [cli, "--fixture", directory], { encoding: "utf8" });
+
+    expect(result.status).toBe(1);
+    expect(result.stdout + result.stderr).toContain(
+      "reviewed expectations must contain assertions",
+    );
+    expect(await readFile(path, "utf8")).toBe(bytes);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("recorded checker refuses a reviewed path with no comparison", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "synvista-no-comparison-"));
+  try {
+    await cp(fixture, directory, { recursive: true });
+    const path = join(directory, "expected.json");
+    const expected = JSON.parse(await readFile(path, "utf8"));
+    expected.assertions = [{ id: "no-comparison", path: ["compact"] }];
+    const bytes = JSON.stringify(expected);
+    await writeFile(path, bytes);
+    const manifestPath = join(directory, "manifest.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.artifacts.find((artifact: { id: string }) => artifact.id === "expected").sha256 =
+      createHash("sha256").update(bytes).digest("hex");
+    await writeFile(manifestPath, JSON.stringify(manifest));
+
+    const result = spawnSync(process.execPath, [cli, "--fixture", directory], { encoding: "utf8" });
+
+    expect(result.status).toBe(1);
+    expect(result.stdout + result.stderr).toContain(
+      "assertion requires a comparison: no-comparison",
+    );
+    expect(await readFile(path, "utf8")).toBe(bytes);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

@@ -41,7 +41,11 @@ try {
   );
   const semantic = { compact };
   const expectations = JSON.parse(await readFile(join(directory, "expected.json"), "utf8"));
+  if (!Array.isArray(expectations.assertions) || expectations.assertions.length === 0)
+    throw new Error("reviewed expectations must contain assertions");
   for (const assertion of expectations.assertions) {
+    if (!["equals", "sha256", "length"].some((key) => key in assertion))
+      throw new Error(`assertion requires a comparison: ${assertion.id}`);
     let value = semantic;
     for (const key of assertion.path) value = value[key];
     if (

@@ -14,6 +14,50 @@ COMMAND = ROOT / "tools/reference/capture.py"
 
 
 class ReferenceCaptureTests(unittest.TestCase):
+    def test_fresh_checker_rejects_an_assertion_with_no_comparison(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            (directory / "semantic.json").write_text('{"compact":[]}')
+            expected = directory / "expected.json"
+            expected.write_text(json.dumps({"assertions": [{"id": "no-comparison", "path": ["compact"]}]}))
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "check", str(directory), "--expected", str(expected)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("assertion requires a comparison: no-comparison", result.stderr)
+
+    def test_repeat_comparison_cannot_verify_missing_full_r_records(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            for name in ["first", "second"]:
+                run = directory / name
+                run.mkdir()
+                (run / "semantic.json").write_text('{"app":{"macro":{}}}')
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "compare", str(directory / "first"), str(directory / "second")],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("stable R results unavailable: app/r-results.json", result.stderr)
+
+    def test_repeat_comparison_rejects_changed_full_r_state_even_when_browser_projection_agrees(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            for name, genes in [("first", ["q1", "q2"]), ("second", ["q2", "q1"])]:
+                run = directory / name
+                (run / "app").mkdir(parents=True)
+                (run / "semantic.json").write_text('{"app":{"macro":{}}}')
+                (run / "app/r-results.json").write_text(json.dumps([
+                    {"type": "plotMacroSynteny", "anchorFull": {"q_Gene": genes}},
+                ]))
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "compare", str(directory / "first"), str(directory / "second")],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("stable R results differ: app/r-results.json", result.stderr)
+
     def test_repeat_comparison_retains_json_number_versus_boolean_type(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = pathlib.Path(temporary)

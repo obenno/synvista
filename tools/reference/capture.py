@@ -50,6 +50,15 @@ def compare(first, second):
     right = json.loads((second / "semantic.json").read_text())
     if canonical_json(left) != canonical_json(right):
         raise ValueError("semantic results differ (row order and values preserved; no biological normalization)")
+    # Full R state contains lifted rows not necessarily selected by any native
+    # click. Do not let the browser projection hide changes to that biology.
+    relative = "app/r-results.json"
+    left_r, right_r = first / relative, second / relative
+    if "app" in left or "app" in right or left_r.exists() or right_r.exists():
+        if not left_r.is_file() or not right_r.is_file():
+            raise ValueError(f"stable R results unavailable: {relative}")
+        if canonical_json(json.loads(left_r.read_text())) != canonical_json(json.loads(right_r.read_text())):
+            raise ValueError(f"stable R results differ: {relative} (all biological rows/types/order retained)")
     print(f"Stable semantic results: {sha256(first / 'semantic.json')}")
 
 
@@ -64,6 +73,8 @@ def check(output, expected):
     if not expectations.get("assertions"):
         raise ValueError("reviewed expectations must contain assertions")
     for assertion in expectations["assertions"]:
+        if not any(key in assertion for key in ("equals", "sha256", "length")):
+            raise ValueError(f"assertion requires a comparison: {assertion['id']}")
         value = semantic
         for key in assertion["path"]:
             value = value[key]

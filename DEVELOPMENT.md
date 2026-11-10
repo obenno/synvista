@@ -943,3 +943,127 @@ remain external, not relabeled as upstream errors or successful parity.
   `.prettierignore`, `.gitattributes`, and the measured research note: commands
   and limits. Core, schema, root npm dependencies and both lockfiles remain
   outside this delta.
+
+## 2026-11-10 — T03 independent evidence review and CLI corrections (#9 / S2)
+
+### Scope and acceptance boundary
+
+Reviewed `203026174d49ae543135dfc4974d3b2057856407` on isolated
+`feat/t03-review-fix`, worktree `/data/tmp/opencode/synvista-alpha/t03-review`.
+Verified integration `e03a52ac396a5fd07a575188e75cdc5787a23389` ancestry. Read live
+#9/#3 read-only, architecture, ADRs, handoff and tests before harness source.
+No nested agents, indexing, GitHub writes, pushes, OS installation, global/browser
+upgrades or edits to integration/original T03/T04/neighbor worktrees. T05 conversion
+and nonexpressible different-annotation-self/block-only cases stay separate.
+
+Original capture execution is supported: unmodified pinned R handlers and actual
+served minified asset, native pointer clicks, real incoming selections/outgoing
+micro messages, exact full-app untapped controls and controlled-R state controls.
+The compact served-function replay remains explicitly distinct from an app round
+trip. Independently inspected the literal assertions and raw joins/nulls/ties;
+exact hashes are frozen execution snapshots, not an assertion-time reconstruction.
+No expected artifact, retained source, raw evidence or fixture manifest was changed.
+
+### Findings, decisions and implementation
+
+Three tooling gaps were reproduced through the approved public CLI seams, then
+fixed minimally. Every red log records the old command returning **0** for the
+counterexample before implementation; green runs exercise real files/subprocesses.
+
+- **Post-capture hook drift:** staging copied current harness files alongside
+  historical instrumentation without comparing them. `record-fixtures.py` now
+  verifies the complete eight-file inventory and hashes before fixture/store
+  writes. The regression uses a complete synthetic staging candidate, changes
+  `browser.mjs` after recording, and checks rejection plus no fixture/store writes.
+- **Incomplete repeat comparison:** `semantic.json` omits full R lifted/seed-joined
+  state not necessarily represented by selected regions. `capture.py compare`
+  additionally compares all `app/r-results.json` records with type/order-preserving
+  JSON, and requires those records for app captures. Tests reject changed R row
+  order behind equal browser projections and missing full-R records.
+- **Vacuous expectation success:** the recorded checker accepted empty assertion
+  sets; both recorded/fresh checkers accepted an assertion without a comparison.
+  They now reject these cases. Regressions preserve the expected bytes and update
+  only temporary integrity hashes, demonstrating that bookkeeping alone is not a
+  semantic assertion. No expected-output regeneration was introduced.
+
+Only comparator/assertion logic in the captured `capture.py` changed; R/browser
+capture mechanics did not. Historical fixture `harness/capture.py` stays hashed
+`060e7e994b0242e4cc82c43a32cc6bb01ad24c94d4667be2ec2d9c7a761c66e5`.
+The current file is
+`df937019f2732173b5fa993d9398a53dd0226f3fbf6fbee03cb69da1c25ed9c5`.
+This difference is explicit versioned provenance, not a claim that old evidence
+used the new comparer. Staging old evidence with new hooks now fails. Current-hook
+captures below passed; no historical report or hook snapshot was rewritten.
+
+### Independent executions and observations
+
+Used exact `npm ci`, Pixi **0.77.1** `install --locked --no-config`,
+`PIXI_NO_CONFIG=1`, `TMPDIR=/data/tmp/opencode`, and the existing approved
+`PIXI_CACHE_DIR=/data/tmp/opencode/synvista-alpha/t02-clean-cache`. A new isolated
+prefix/checkout was provisioned from that cache; this is not a cold-cache install.
+Node **24.19.0**, npm **11.17.0**, R **4.4.3**, Shiny **1.14.0**, vroom **1.7.1**,
+Chromium **158.0.8127.18**, Playwright **1.65.0**. No browser download was needed.
+
+- Original-harness locked full captures: new external directories
+  `/data/tmp/opencode/synvista-alpha/t03-review-capture-1` and `-2`.
+- Final current-harness locked full captures: `t03-review-capture-6` and `-7`,
+  November 10, 2026 **09:36:57 / 09:38:25 UTC**. Intermediate `-3`/`-4`/`-5`
+  remain external with their own exact intermediate hashes, not relabeled final.
+- All seven successful semantic files equal the unchanged frozen SHA-256
+  `11994b1eb52ba760920dccda31c7b51072d2c9c10f82f2cc3ceed2c7ad9eea17`.
+  Final full-R results also repeat byte-for-byte with the original frozen
+  `96ba6fbbb8ded4e4e1826b19bd46e2a34985f7fb02b3e62003ea883488eeb146`.
+  Current `compare` passes the final pair and the original pair.
+- Independent read-only audit checks actual transport inputs/messages in order,
+  both role sequence orders, 7/381 choices, the actual 30-feature filter, 72 ribbons
+  (44+/28-), native forward/reverse selections and R-observed options. Block22 off
+  has 1554 joined/1384 paired/41 group23 rows; on has 819/540/6. Query/subject
+  counts are 585/704. Actual outputs, not research-note assertions, supply evidence.
+- Original source tokens and every actual R lifted row agree on order/endpoints
+  and inferred numeric values, including `L` coercion; compact ties retain first
+  source occurrence. Independently checked 22675/37889 source rows, 37891 pairs,
+  705 score differences, 2 seed-only pairs, all 140 shared-pair-supported mappings,
+  and 406 outside members/98 groups against actual R-joined bounds/coordinates.
+  Physical rows 120, 148/175, 7886 and 38026 remain inspectable, not reconstructed
+  payloads. The source reconciliation stays an audit, never conversion/R capture.
+- Small cases preserve unmatched/null/duplicate/repeated/overlapping rows,
+  invalid/missing coordinates, tiny/boundary/empty/degenerate outcomes, independent
+  self role order, and the real served-JS errors. Unequal inclusive 296/586 widths
+  both draw at 740 units. Raw frames retain empty-message DT validation responses
+  for unpopulated `microAnchor_out`; occurrence varies by session, not biology.
+- Retrieved all **18** external artifacts as independent copies into this review
+  worktree, verifying hashes before/after, without modifying the original store.
+  Capture reports contain metadata/path/hash inventories, not full biological
+  rows. Narrow whitespace/formatter exclusions concern hashed retained evidence;
+  authored code remains checked. MIT 2021 obenno and readable-JS attributions are
+  intact; sample redistribution/accession/producer unknowns remain null.
+
+### Validation and remaining gates
+
+- Initial unmodified root check/build/pack inventory: passed; **59/59** npm tests
+  passed. Initial committed-only fixture checks truthfully reported **18
+  unavailable** (routine exit 0; strict exit 1/18 errors), compact checker 36 pass.
+- After corrections: **61/61** npm tests and locked **16/16** reference tests
+  passed; the latter includes real R/browser captures plus four new public CLI
+  regressions. Captures/checkers pass **36 compact + 21 full** unchanged assertions.
+  Retrieved routine/strict fixtures: **3 manifests, 0 errors, 0 unavailable**.
+- All declared source/input/asset and capture-artifact hashes were checked in four
+  independently audited runs (original 1/2, current 6/7). Snapshot/current hook
+  differences are accounted for explicitly, no expected output automatically set.
+- Normal all-engine harness was actually run: Chromium/Firefox pass; WebKit fails
+  before launch on missing `libavif16` and `gstreamer1.0-libav`, aggregate **exit 1**.
+  No masking, skip, isolated-library workaround, OS install or expanded dependency
+  installation. Actual T03 Chromium execution passes independently. No native
+  Safari/GPU/product-renderer/packed-consumer or remote-CI acceptance claimed.
+- Both generated lockfiles remain unchanged (hashes in the preceding T03 record).
+  Neighbor ShinySyn remains pinned with only its original untracked research note.
+  Parent owns archival transfer, integration/CI and issue closure; no hosted
+  archive/data license permission is assumed. Final post-merge commands/cleanliness
+  and review findings are external at `/data/tmp/opencode/synvista-alpha/t03-review.md`
+  with logs/audit under `t03-review-evidence/`.
+
+Affected files: `tools/reference/{capture.py,check-recorded.mjs,record-fixtures.py,
+test_capture.py,test_record_fixtures.py,CAPTURE.md}`,
+`tests/fixtures/reference.test.ts`, dated reference research note and this log.
+Recheck staging provenance and full-R comparison whenever capture hooks change;
+never update retained evidence or assertions just to make a test pass.

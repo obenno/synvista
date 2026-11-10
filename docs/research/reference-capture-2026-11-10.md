@@ -114,6 +114,19 @@ Routine small-fixture checks need neither R nor network. Strict full-fixture che
 require explicitly retrieved external bytes. No hosted archival service is
 provisioned; parent must preserve/transfer the local store before removing it.
 
+Independent T03 review subsequently reproduced the frozen semantic bytes with the
+original harness, then hardened three tooling boundaries without changing recorded
+evidence: compare complete full R state as well as the browser projection, reject
+empty/no-comparison expectation sets, and reject staging with post-capture hook
+drift. Current-tool captures and exact hashes are recorded in `DEVELOPMENT.md`.
+Committed `harness/` remains the original execution snapshot; it is not rewritten
+to imply the hardened comparer was used for the historical capture.
+
+The full raw transport also retains empty-message `shiny.silent.error`/`validation`
+responses for the unpopulated `microAnchor_out` table around initial load/reorder.
+Their occurrence can vary between sessions; these are not JavaScript exceptions
+or failed macro/micro captures. They remain in raw frames, not removed from them.
+
 ## Correction handoff (T05, not implemented here)
 
 Use raw legacy evidence unchanged and implement canonical expectations separately:
