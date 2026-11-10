@@ -778,3 +778,168 @@ remains pending and required before closing **#7**. Parent owns push, CI watchin
 and GitHub updates; this merger made no push/GitHub write or issue closure.
 Harness, integrity and packing evidence do not establish product, biological,
 native-browser, GPU/performance or independent-consumer acceptance.
+
+## 2026-11-10 — Executed R/browser reference capture (T03 / #9)
+
+### Scope and source-of-truth boundaries
+
+Isolated branch `feat/t03-reference-capture`, worktree
+`/data/tmp/opencode/synvista-alpha/t03`, started exactly at integration
+`e03a52ac396a5fd07a575188e75cdc5787a23389`; ancestry was verified before edits.
+Read live #9/S2 and preparation notes. No nested agents, GitHub writes, pushes,
+OS installations, core/schema edits or npm dependency changes. T04 owns the
+canonical contract; this task supplies reference evidence, not conversion.
+
+- **Actual execution:** `pixi run --locked capture-reference` executes ShinySyn
+  `0d48d7b9778084a5c3ec5488926e4b49c33c7e8b` unchanged. Chromium uploads all four
+  original sample files, selects all 7 query/381 subject choices in server order,
+  and natively clicks exposed macro ribbons. Actual served `synteny.min.js`
+  constructs `selected_macroRegion`; the original R observer returns
+  `plotSelectedMicroSynteny`. Dot plot is explicitly off; one-best options and
+  sequence reversal are logged. There is no reconstructed R transformation.
+- **Instrumentation:** passive WebSocket frames and read-only DOM data plus a
+  recorded real-session message-method tap forwarding untouched arguments.
+  Original directory-app static/UI routing and server are retained. Every run
+  repeats the complete app entirely untapped and requires exact browser-result
+  equality. Compact `testServer()` runs the same original server, with/without
+  its message tap, and requires equal loaded/selected states. Every hook is
+  hashed; source patches/compatibility patches are empty; source/input hashes and
+  serialized message arguments remain unchanged.
+- **Small cases:** 13 self-authored input cases exercise original handlers even
+  where the fixed 30-feature cutoff prevents app ribbon selection. A separately
+  labeled controlled served-handler replay feeds those exact R messages to the
+  real minified functions. It is not claimed as another app round trip.
+- **Evidence versus expectations:** raw transport stays separate from a named
+  semantic projection preserving every biological column, array order, null,
+  score type, warning and error. No biological sorting/removal. Reviewed
+  expectations are distinct literal/exact-hash files: 36 compact/21 full
+  assertions. Capture/check/tests never update them; explicit staging requires
+  existing reviewed expectations and refuses expectation writes.
+- **Audit versus conversion:** reconciliation reads original source tokens and
+  actual R-produced joined/state/message tables. Shared pairs verify cross-file
+  group mappings; matching ordinal labels alone are not evidence. Audit counts
+  and outside witnesses do not replace R macro/micro outputs or implement T05.
+
+### Measured behavior and correction handoff
+
+The full app emits 72 ribbons (44 forward/28 reverse), confirming the earlier
+read-only reconstruction for the captured options. Native forward/reverse,
+block-22 and block-1 clicks emit ascending bounds without an orientation field.
+Block 22 off returns 585 query features/704 subject features, 1,554 joined rows,
+1,384 paired rows and 41 group-23 pairs; on returns 819 joined/540 paired/6
+group-23 pairs. Thus the earlier 41 claim is specifically one-best **off**.
+
+Source reconciliation preserves 22,675 seed/37,889 lifted rows, 37,891 unique
+pairs, 705 differing scores, two seed-only pairs and 15,216 L-suffixed tokens.
+All 140 group correspondences are supported by shared pairs; 406 lifted members
+across 98 groups extend beyond bounds audited from actual R seed joins. Actual
+locked `vroom` scores are numeric, including L-containing input; original tokens
+remain separate. Numeric ties select first source occurrence. Legacy behavior
+also preserves duplicate-row join multiplication and warnings, silently omits
+missing references from joins/regions, accepts invalid coordinates, errors on
+insufficient/zero-variance/missing-coordinate orientation, and presents eligible
+zero covariance as forward. Successful R empty/tiny results can fail in served
+JS; those TypeErrors remain recorded. Unequal 295/585 coordinate spans receive
+legacy inclusive widths 296/586, then both stretch to 740 SVG units.
+
+Canonical half-open/shared-scale/all-match/strict-validation/unknown-orientation
+corrections belong to T05 and separate expected artifacts. Different-annotation
+self-comparisons and block-only canonical cases are not expressible in legacy;
+they remain explicitly labeled T04/T05 synthetic gaps. Same-annotation self,
+reordering, unequal extents, unmatched/overlap, ties/repeats, invalid/missing/
+duplicate references, boundary/empty/tiny and degenerate outcomes are captured.
+The full coverage matrix and correction checklist are in
+`docs/research/reference-capture-2026-11-10.md`.
+
+### Reproducibility and artifact preservation
+
+Two final complete captures, each including tapped/untapped app and compact R,
+live at `/data/tmp/opencode/synvista-alpha/t03-release-evidence-1` and
+`/data/tmp/opencode/synvista-alpha/t03-release-evidence-2`. Commands used
+`PIXI_CACHE_DIR=/data/tmp/opencode/synvista-alpha/t02-clean-cache`,
+`PIXI_NO_CONFIG=1`, `TMPDIR=/data/tmp/opencode`, and
+`pixi run --locked --no-config capture-reference --output <new-directory>`.
+Both semantic files have SHA-256
+`11994b1eb52ba760920dccda31c7b51072d2c9c10f82f2cc3ceed2c7ad9eea17`.
+Exact canonical-JSON component hashes are compact
+`8ba4dd9e4c10647aad4532998260f76059d6d51c89ca17db8448ed2de6dc811b`, app
+`4978011d8e8e496189984e0609f8e8ea19c380a11a68dc3246fcb1844c1a15b6`, audit
+`1237f7187998564c19f5dd5eee4b75d7eedd3b9fa19b5fc25b657b7d1647029b`.
+Raw transport is intentionally session-dependent; final staged run-1 SHA-256 is
+`b1a83ae55561f8ab21fe3fd91d90eba12f0e48f48c2a48a839fcc3e2da5edbc4`;
+app results `e233d466cd55acf832a8309b31de477d05dd5cb51754d8747dc0d194d657005f`;
+R results `96ba6fbbb8ded4e4e1826b19bd46e2a34985f7fb02b3e62003ea883488eeb146`.
+
+Compact self-authored evidence, retained upstream source/notices, environment
+inventory and reviewed expectations are committed under `fixtures/reference/`.
+Full sample/raw biological results/six app screenshots are 18 content-addressed
+external artifacts. Their explicit retrieval verifies bytes without overwriting
+changed targets. Store: `/data/tmp/opencode/synvista-alpha/t03-content`.
+**Parent must preserve/transfer this store before cleanup**; no public hosting is
+authorized or provisioned. Missing optional external data reports unavailable,
+never verified; strict checks require retrieval. Unknown historical producer
+versions, assembly accessions and sample redistribution terms remain null.
+Software MIT permission is not treated as a data license. Retained ShinySyn MIT
+2021 obenno notice and readable-JS upstream attributions remain byte-identical;
+only retained upstream README/source trees are additionally excluded from format.
+
+### TDD, review and actual validation
+
+Public-command red-before-green cases included absent capture implementation,
+missing full-app evidence, unsupported repeat comparison, corrupt content-store
+retrieval, absent recorded checker, and Python's numeric `1 == True` comparison
+false positive. Exact serialized JSON now preserves types and row order. Tests
+also reject reordered biological rows, existing-output overwrite and a
+hash-consistent invented null partner. Test review found no blocking issue; tests
+use real command/files and independent reviewed literals, not transform mirrors.
+
+Final rerun logs/results: `/data/tmp/opencode/synvista-alpha/t03-handoff-evidence/`.
+
+- `npm run check`, `npm run build`, `npm run pack:check`: passed. Packing remains
+  scaffold inventory only, with no reference/cache/artifact files in packages.
+- `TMPDIR=/data/tmp/opencode npm test`: **59/59 passed**.
+- Routine and strict `fixtures:check`: **3 manifests, 0 errors, 0 unavailable**;
+  all 18 external artifacts were explicitly retrieved and verified.
+- `node tools/reference/check-recorded.mjs`: **36** reviewed assertions passed
+  read-only without R/network. Fresh-run checks passed all 36 compact/21 full
+  expectations; locked repeat comparison passed.
+- Locked/no-config `reference-test`: **12 tests passed in 50.428 s**, including
+  actual compact and full browser/R capture plus original environment smoke.
+- `npm run test:browser -- --project=chromium`: passed, **158.0.8127.18** harness
+  only; actual served-reference execution is separately evidenced above. No
+  all-engine/local WebKit pass claimed. Final aggregate `npm run test:browser`
+  returned **1**: Chromium and Firefox **159.0** passed, WebKit failed before
+  launch on missing `libavif16`/`gstreamer1.0-libav`. No skip/workaround/OS install.
+- Both saved captures' artifact hashes, current harness hashes and every staged
+  fixture/retained-source byte were reverified. Both generated locks unchanged:
+  Pixi `cbea7e35d362d85877e185ead5a0570958ca3720ae82d488a4a1fb6a3dcd435e`, npm
+  `204519e1523f862fd2f87f077e781b1cdf1e2b78e3f7b9b87365bb6c7b263f6f`.
+- Neighbor `/home/xzx/Development/ShinySyn` stays at its pin with only preexisting
+  untracked `research/`; ignored caches/raw external bytes remain untracked.
+  Initial staged `git diff --check` identified trailing spaces in verbatim
+  upstream README/R session/log output. Narrow `.gitattributes` rules preserve
+  those hashed bytes while keeping other whitespace checks; authored code/docs
+  remain fully checked. Final commit/ref/merge/cleanliness evidence is recorded
+  externally with the handoff rather than rewriting historical capture reports.
+
+Existing locked prefix/cache reused; no new fresh-install claim. R 4.4.3,
+Shiny 1.14.0, vroom 1.7.1, Pixi 0.77.1, 235 Conda/139 R packages; Node 24.19.0,
+npm 11.17.0, Playwright 1.65.0. No pipeline/JCVI/LAST execution, canonical
+conversion, product renderer, native-browser/GPU/performance, independent packed
+consumer or remote-CI acceptance claimed. Earlier harness defects/failure logs
+remain external, not relabeled as upstream errors or successful parity.
+
+### Files to check for future changes
+
+- `tools/reference/capture.py`, `browser.mjs`, `capture-app.R`, `controlled.R`,
+  `reconcile.py`, self-authored `inputs/`: execution and provenance seam. Any
+  behavior/hook change requires new captures and an explicit evidence review.
+- `tools/reference/artifacts.py`, `record-fixtures.py`, `check-recorded.mjs`,
+  Python command tests and `tests/fixtures/reference.test.ts`: retrieval/staging
+  and read-only semantic regression guards. Never refresh expectations in tests.
+- `fixtures/reference/{compact,full}/`: reviewed manifests/artifacts/expectations;
+  preserve notices and distinguish local compact from external full evidence.
+- `pixi.toml`, `tools/reference/{README,CAPTURE}.md`, `fixtures/README.md`,
+  `.prettierignore`, `.gitattributes`, and the measured research note: commands
+  and limits. Core, schema, root npm dependencies and both lockfiles remain
+  outside this delta.

@@ -13,3 +13,5 @@ fixtures/**
 !fixtures/**/manifest.json
 !fixtures/**/README.md
 fixtures/**/.external/**
+# Upstream retained source notices/README bytes are hashed evidence too.
+fixtures/reference/*/source/**

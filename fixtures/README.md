@@ -1,5 +1,10 @@
 # Fixture integrity and provenance
 
+T03 actual executed fixtures now live in [`reference/`](reference/README.md):
+compact self-authored input/R evidence and full app metadata with external raw
+biological captures. `node tools/reference/check-recorded.mjs` checks compact
+reviewed semantic assertions read-only; integrity alone still is not biology.
+
 **Integrity is not biological truth.** The committed `synthetic/integrity`
 sentinel is hand-authored ASCII/JSON for testing the checker, not a canonical
 dataset, R capture, ShinySyn parity assertion, or selection oracle. The temporary

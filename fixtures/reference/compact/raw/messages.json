@@ -1,0 +1,3792 @@
+[
+  {
+    "caseId": "scores-overlap",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q2",
+              "Q1"
+            ],
+            "start": [
+              100,
+              0
+            ],
+            "end": [
+              110,
+              60
+            ],
+            "chrLength": [
+              11,
+              61
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S2",
+              "S1"
+            ],
+            "start": [
+              200,
+              0
+            ],
+            "end": [
+              230,
+              120
+            ],
+            "chrLength": [
+              31,
+              121
+            ]
+          },
+          "ribbon": {
+            "blockID": [],
+            "queryChr": [],
+            "queryStart": [],
+            "queryEnd": [],
+            "subjectChr": [],
+            "subjectStart": [],
+            "subjectEnd": [],
+            "aspan": [],
+            "bspan": [],
+            "asize": [],
+            "bsize": [],
+            "orientation": [],
+            "q_startGene": [],
+            "q_endGene": [],
+            "s_startGene": [],
+            "s_endGene": [],
+            "score": []
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q2",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              0,
+              0,
+              0,
+              10,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              10,
+              10,
+              10,
+              20,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "+",
+              "+",
+              "+",
+              "-",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s2",
+              "sOverlap",
+              null,
+              "sTiny",
+              null,
+              "s3",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              null,
+              "S1",
+              null,
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              0,
+              20,
+              30,
+              0,
+              20,
+              30,
+              null,
+              80,
+              null,
+              60,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              20,
+              40,
+              50,
+              20,
+              40,
+              50,
+              null,
+              81,
+              null,
+              80,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              "-",
+              null,
+              "+",
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s2",
+              "s2",
+              "sOverlap",
+              null,
+              "sTiny",
+              null,
+              "s1",
+              "s3",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              null,
+              "S1",
+              null,
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              20,
+              20,
+              30,
+              null,
+              80,
+              null,
+              0,
+              60,
+              100
+            ],
+            "s_GeneEnd": [
+              40,
+              40,
+              50,
+              null,
+              81,
+              null,
+              20,
+              80,
+              120
+            ],
+            "s_GeneStrand": [
+              "-",
+              "-",
+              "+",
+              null,
+              "-",
+              null,
+              "+",
+              "+",
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              10,
+              15,
+              30
+            ],
+            "end": [
+              20,
+              25,
+              40
+            ],
+            "gene": [
+              "q2",
+              "qOverlap",
+              "q3"
+            ],
+            "score": [
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "-",
+              "+",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              20,
+              30,
+              60
+            ],
+            "end": [
+              40,
+              50,
+              80
+            ],
+            "gene": [
+              "s2",
+              "sOverlap",
+              "s3"
+            ],
+            "score": [
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "-",
+              "+",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q2",
+              "qOverlap",
+              "q3",
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              null
+            ],
+            "q_GeneStart": [
+              10,
+              15,
+              30,
+              null
+            ],
+            "q_GeneEnd": [
+              20,
+              25,
+              40,
+              null
+            ],
+            "q_GeneStrand": [
+              "-",
+              "+",
+              "+",
+              null
+            ],
+            "s_Gene": [
+              "s2",
+              "sOverlap",
+              null,
+              "s3"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              null,
+              "S1"
+            ],
+            "s_GeneStart": [
+              20,
+              30,
+              null,
+              60
+            ],
+            "s_GeneEnd": [
+              40,
+              50,
+              null,
+              80
+            ],
+            "s_GeneStrand": [
+              "-",
+              "+",
+              null,
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1"
+            ],
+            "start": [
+              40
+            ],
+            "end": [
+              41
+            ],
+            "gene": [
+              "qTiny"
+            ],
+            "score": [
+              0
+            ],
+            "strand": [
+              "-"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1"
+            ],
+            "start": [
+              80
+            ],
+            "end": [
+              81
+            ],
+            "gene": [
+              "sTiny"
+            ],
+            "score": [
+              0
+            ],
+            "strand": [
+              "-"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "qTiny"
+            ],
+            "q_GeneChr": [
+              "Q1"
+            ],
+            "q_GeneStart": [
+              40
+            ],
+            "q_GeneEnd": [
+              41
+            ],
+            "q_GeneStrand": [
+              "-"
+            ],
+            "s_Gene": [
+              "sTiny"
+            ],
+            "s_GeneChr": [
+              "S1"
+            ],
+            "s_GeneStart": [
+              80
+            ],
+            "s_GeneEnd": [
+              81
+            ],
+            "s_GeneStrand": [
+              "-"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [],
+            "start": [],
+            "end": [],
+            "gene": [],
+            "score": [],
+            "strand": []
+          },
+          "microSubjectRegion": {
+            "chr": [],
+            "start": [],
+            "end": [],
+            "gene": [],
+            "score": [],
+            "strand": []
+          },
+          "microAnchors": {
+            "q_Gene": [],
+            "q_GeneChr": [],
+            "q_GeneStart": [],
+            "q_GeneEnd": [],
+            "q_GeneStrand": [],
+            "s_Gene": [],
+            "s_GeneChr": [],
+            "s_GeneStart": [],
+            "s_GeneEnd": [],
+            "s_GeneStrand": []
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [],
+            "start": [],
+            "end": [],
+            "gene": [],
+            "score": [],
+            "strand": []
+          },
+          "microSubjectRegion": {
+            "chr": [],
+            "start": [],
+            "end": [],
+            "gene": [],
+            "score": [],
+            "strand": []
+          },
+          "microAnchors": {
+            "q_Gene": [],
+            "q_GeneChr": [],
+            "q_GeneStart": [],
+            "q_GeneEnd": [],
+            "q_GeneStrand": [],
+            "s_Gene": [],
+            "s_GeneChr": [],
+            "s_GeneStart": [],
+            "s_GeneEnd": [],
+            "s_GeneStrand": []
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "numeric-ties",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q1",
+              "Q2"
+            ],
+            "start": [
+              0,
+              100
+            ],
+            "end": [
+              60,
+              110
+            ],
+            "chrLength": [
+              61,
+              11
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S1",
+              "S2"
+            ],
+            "start": [
+              0,
+              200
+            ],
+            "end": [
+              120,
+              230
+            ],
+            "chrLength": [
+              121,
+              31
+            ]
+          },
+          "ribbon": {
+            "blockID": [],
+            "queryChr": [],
+            "queryStart": [],
+            "queryEnd": [],
+            "subjectChr": [],
+            "subjectStart": [],
+            "subjectEnd": [],
+            "aspan": [],
+            "bspan": [],
+            "asize": [],
+            "bsize": [],
+            "orientation": [],
+            "q_startGene": [],
+            "q_endGene": [],
+            "s_startGene": [],
+            "s_endGene": [],
+            "score": []
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q1",
+              "q1",
+              "q2",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              0,
+              0,
+              10,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              10,
+              10,
+              20,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "+",
+              "+",
+              "-",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s2",
+              null,
+              null,
+              null,
+              null,
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              null,
+              null,
+              null,
+              null,
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              20,
+              30,
+              0,
+              20,
+              null,
+              null,
+              null,
+              null,
+              60,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              40,
+              50,
+              20,
+              40,
+              null,
+              null,
+              null,
+              null,
+              80,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              null,
+              null,
+              null,
+              null,
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s2",
+              "s1",
+              null,
+              null,
+              null,
+              null,
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              null,
+              null,
+              null,
+              null,
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              20,
+              0,
+              null,
+              null,
+              null,
+              null,
+              30,
+              60,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              40,
+              20,
+              null,
+              null,
+              null,
+              null,
+              50,
+              80,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "-",
+              "+",
+              null,
+              null,
+              null,
+              null,
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "missing-references",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q1",
+              "Q2"
+            ],
+            "start": [
+              0,
+              100
+            ],
+            "end": [
+              60,
+              110
+            ],
+            "chrLength": [
+              61,
+              11
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S1",
+              "S2"
+            ],
+            "start": [
+              0,
+              200
+            ],
+            "end": [
+              120,
+              230
+            ],
+            "chrLength": [
+              121,
+              31
+            ]
+          },
+          "ribbon": {
+            "blockID": [],
+            "queryChr": [],
+            "queryStart": [],
+            "queryEnd": [],
+            "subjectChr": [],
+            "subjectStart": [],
+            "subjectEnd": [],
+            "aspan": [],
+            "bspan": [],
+            "asize": [],
+            "bsize": [],
+            "orientation": [],
+            "q_startGene": [],
+            "q_endGene": [],
+            "s_startGene": [],
+            "s_endGene": [],
+            "score": []
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              null,
+              null,
+              "s3",
+              null,
+              null,
+              "s2",
+              "sOverlap",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              null,
+              null,
+              "S1",
+              null,
+              null,
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              null,
+              null,
+              60,
+              null,
+              null,
+              20,
+              30,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              null,
+              null,
+              80,
+              null,
+              null,
+              40,
+              50,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              null,
+              null,
+              "+",
+              null,
+              null,
+              "-",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "duplicate-identifiers",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              40
+            ],
+            "chrLength": [
+              41
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S1",
+              "S2"
+            ],
+            "start": [
+              0,
+              200
+            ],
+            "end": [
+              120,
+              230
+            ],
+            "chrLength": [
+              121,
+              31
+            ]
+          },
+          "ribbon": {
+            "blockID": [],
+            "queryChr": [],
+            "queryStart": [],
+            "queryEnd": [],
+            "subjectChr": [],
+            "subjectStart": [],
+            "subjectEnd": [],
+            "aspan": [],
+            "bspan": [],
+            "asize": [],
+            "bsize": [],
+            "orientation": [],
+            "q_startGene": [],
+            "q_endGene": [],
+            "s_startGene": [],
+            "s_endGene": [],
+            "score": []
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              5,
+              10,
+              30
+            ],
+            "end": [
+              10,
+              15,
+              20,
+              40
+            ],
+            "gene": [
+              "q1",
+              "q1",
+              "q2",
+              "q3"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q2",
+              "q2",
+              "q3",
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              0,
+              0,
+              0,
+              5,
+              5,
+              5,
+              5,
+              10,
+              10,
+              30,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              10,
+              10,
+              10,
+              15,
+              15,
+              15,
+              15,
+              20,
+              20,
+              40,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "+",
+              "+",
+              "+",
+              "+",
+              "+",
+              "+",
+              "+",
+              "-",
+              "-",
+              "+",
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s2",
+              null,
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              null,
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              0,
+              20,
+              30,
+              0,
+              0,
+              20,
+              30,
+              0,
+              20,
+              null,
+              60,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              20,
+              40,
+              50,
+              20,
+              20,
+              40,
+              50,
+              20,
+              40,
+              null,
+              80,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              "+",
+              "-",
+              "+",
+              "+",
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              null,
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "invalid-coordinates",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q1"
+            ],
+            "start": [
+              -1
+            ],
+            "end": [
+              50
+            ],
+            "chrLength": [
+              52
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S1",
+              "S2"
+            ],
+            "start": [
+              0,
+              200
+            ],
+            "end": [
+              120,
+              230
+            ],
+            "chrLength": [
+              121,
+              31
+            ]
+          },
+          "ribbon": {
+            "blockID": [],
+            "queryChr": [],
+            "queryStart": [],
+            "queryEnd": [],
+            "subjectChr": [],
+            "subjectStart": [],
+            "subjectEnd": [],
+            "aspan": [],
+            "bspan": [],
+            "asize": [],
+            "bsize": [],
+            "orientation": [],
+            "q_startGene": [],
+            "q_endGene": [],
+            "s_startGene": [],
+            "s_endGene": [],
+            "score": []
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              -1,
+              10.5,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              30,
+              50
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "q3",
+              "qZero"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q2",
+              "q2",
+              "q3",
+              "qZero",
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              -1,
+              -1,
+              -1,
+              -1,
+              10.5,
+              10.5,
+              40,
+              50,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              10,
+              10,
+              10,
+              20,
+              20,
+              30,
+              50,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "+",
+              "+",
+              "+",
+              "-",
+              "-",
+              "+",
+              "+",
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s2",
+              null,
+              null,
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              null,
+              null,
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              0,
+              20,
+              30,
+              0,
+              20,
+              null,
+              null,
+              60,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              20,
+              40,
+              50,
+              20,
+              40,
+              null,
+              null,
+              80,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              null,
+              null,
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "insufficient-orientation",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "zero-query-variance",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "zero-covariance",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              60
+            ],
+            "chrLength": [
+              61
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              120
+            ],
+            "chrLength": [
+              121
+            ]
+          },
+          "ribbon": {
+            "blockID": [],
+            "queryChr": [],
+            "queryStart": [],
+            "queryEnd": [],
+            "subjectChr": [],
+            "subjectStart": [],
+            "subjectEnd": [],
+            "aspan": [],
+            "bspan": [],
+            "asize": [],
+            "bsize": [],
+            "orientation": [],
+            "q_startGene": [],
+            "q_endGene": [],
+            "s_startGene": [],
+            "s_endGene": [],
+            "score": []
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "empty-anchors",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              60
+            ],
+            "chrLength": [
+              61
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              120
+            ],
+            "chrLength": [
+              121
+            ]
+          },
+          "ribbon": {
+            "blockID": [],
+            "queryChr": [],
+            "queryStart": [],
+            "queryEnd": [],
+            "subjectChr": [],
+            "subjectStart": [],
+            "subjectEnd": [],
+            "aspan": [],
+            "bspan": [],
+            "asize": [],
+            "bsize": [],
+            "orientation": [],
+            "q_startGene": [],
+            "q_endGene": [],
+            "s_startGene": [],
+            "s_endGene": [],
+            "score": []
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "self-comparison",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q2",
+              "Q1"
+            ],
+            "start": [
+              100,
+              0
+            ],
+            "end": [
+              110,
+              60
+            ],
+            "chrLength": [
+              11,
+              61
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "Q1",
+              "Q2"
+            ],
+            "start": [
+              0,
+              100
+            ],
+            "end": [
+              60,
+              110
+            ],
+            "chrLength": [
+              61,
+              11
+            ]
+          },
+          "ribbon": {
+            "blockID": [],
+            "queryChr": [],
+            "queryStart": [],
+            "queryEnd": [],
+            "subjectChr": [],
+            "subjectStart": [],
+            "subjectEnd": [],
+            "aspan": [],
+            "bspan": [],
+            "asize": [],
+            "bsize": [],
+            "orientation": [],
+            "q_startGene": [],
+            "q_endGene": [],
+            "s_startGene": [],
+            "s_endGene": [],
+            "score": []
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      },
+      {
+        "type": "plotSelectedMicroSynteny",
+        "payload": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "q1",
+              null,
+              null,
+              "q3",
+              null,
+              null,
+              "q2",
+              "qOverlap",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "s_GeneChr": [
+              "Q1",
+              null,
+              null,
+              "Q1",
+              null,
+              null,
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "s_GeneStart": [
+              0,
+              null,
+              null,
+              30,
+              null,
+              null,
+              10,
+              15,
+              40,
+              50
+            ],
+            "s_GeneEnd": [
+              10,
+              null,
+              null,
+              40,
+              null,
+              null,
+              20,
+              25,
+              41,
+              60
+            ],
+            "s_GeneStrand": [
+              "+",
+              null,
+              null,
+              "+",
+              null,
+              null,
+              "-",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microForwardColor": "#af8dc3",
+          "microReverseColor": "#7fbf7b",
+          "microRibbonColor": "#10218b"
+        }
+      },
+      {
+        "type": "shinyjs-show",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "eligible-zero-covariance",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              295
+            ],
+            "chrLength": [
+              296
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              585
+            ],
+            "chrLength": [
+              586
+            ]
+          },
+          "ribbon": {
+            "blockID": [
+              1
+            ],
+            "queryChr": [
+              "Q1"
+            ],
+            "queryStart": [
+              0
+            ],
+            "queryEnd": [
+              295
+            ],
+            "subjectChr": [
+              "S1"
+            ],
+            "subjectStart": [
+              0
+            ],
+            "subjectEnd": [
+              585
+            ],
+            "aspan": [
+              30
+            ],
+            "bspan": [
+              30
+            ],
+            "asize": [
+              4
+            ],
+            "bsize": [
+              4
+            ],
+            "orientation": [
+              "+"
+            ],
+            "q_startGene": [
+              "q01"
+            ],
+            "q_endGene": [
+              "q30"
+            ],
+            "s_startGene": [
+              "s01"
+            ],
+            "s_endGene": [
+              "s30"
+            ],
+            "score": [
+              30
+            ]
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "eligible-reverse-unequal",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      },
+      {
+        "type": "plotMacroSynteny",
+        "payload": {
+          "querySpecies": "Self-authored query",
+          "queryChrInfo": {
+            "chr": [
+              "Q1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              295
+            ],
+            "chrLength": [
+              296
+            ]
+          },
+          "subjectSpecies": "Self-authored subject",
+          "subjectChrInfo": {
+            "chr": [
+              "S1"
+            ],
+            "start": [
+              0
+            ],
+            "end": [
+              585
+            ],
+            "chrLength": [
+              586
+            ]
+          },
+          "ribbon": {
+            "blockID": [
+              1
+            ],
+            "queryChr": [
+              "Q1"
+            ],
+            "queryStart": [
+              0
+            ],
+            "queryEnd": [
+              295
+            ],
+            "subjectChr": [
+              "S1"
+            ],
+            "subjectStart": [
+              0
+            ],
+            "subjectEnd": [
+              585
+            ],
+            "aspan": [
+              30
+            ],
+            "bspan": [
+              30
+            ],
+            "asize": [
+              2
+            ],
+            "bsize": [
+              2
+            ],
+            "orientation": [
+              "-"
+            ],
+            "q_startGene": [
+              "q01"
+            ],
+            "q_endGene": [
+              "q30"
+            ],
+            "s_startGene": [
+              "s01"
+            ],
+            "s_endGene": [
+              "s30"
+            ],
+            "score": [
+              30
+            ]
+          },
+          "plotMode": "parallel",
+          "queryChrColor": "#69a3b2",
+          "subjectChrColor": "#B27869",
+          "ribbonColor": "#808080"
+        }
+      },
+      {
+        "type": "waiter-hide",
+        "payload": {
+          "id": null
+        }
+      }
+    ]
+  },
+  {
+    "caseId": "missing-coordinate",
+    "messages": [
+      {
+        "type": "shinyjs-showSetting",
+        "payload": []
+      },
+      {
+        "type": "updateChrFontSize",
+        "payload": "1rem"
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_go",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-toggleState",
+        "payload": {
+          "id": "mcscan_download",
+          "condition": false,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "shinyjs-hide",
+        "payload": {
+          "id": "microSynteny_download",
+          "anim": false,
+          "animType": "slide",
+          "time": 0.5,
+          "selector": null,
+          "asis": false
+        }
+      },
+      {
+        "type": "waiter-show",
+        "payload": {
+          "id": null,
+          "html": "<div class=\"container--box\">\n  <div class=\"boxxy\">\n    <div class=\"spinner spinner--1\"><\/div>\n  <\/div>\n<\/div>",
+          "color": "#333e48",
+          "image": "",
+          "hideOnRender": false,
+          "hideOnSilentError": true,
+          "hideOnError": true,
+          "fadeOut": false,
+          "blur": null
+        }
+      }
+    ]
+  }
+]

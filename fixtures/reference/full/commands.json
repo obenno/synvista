@@ -1,0 +1,20 @@
+{
+  "task": "pixi run --locked --no-config capture-reference",
+  "captureArgv": [
+    "/data/tmp/opencode/synvista-alpha/t03/.pixi/envs/default/bin/python",
+    "tools/reference/capture.py",
+    "capture",
+    "--output",
+    "/data/tmp/opencode/synvista-alpha/t03-release-evidence-1"
+  ],
+  "r": [
+    "/data/tmp/opencode/synvista-alpha/t03/.pixi/envs/default/bin/Rscript",
+    "--vanilla",
+    "/data/tmp/opencode/synvista-alpha/t03/tools/reference/controlled.R",
+    "/data/tmp/opencode/synvista-alpha/t03/.reference/ShinySyn",
+    "/data/tmp/opencode/synvista-alpha/t03-release-evidence-1/compact",
+    "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs",
+    "tapped"
+  ],
+  "pixiNoConfig": "1"
+}

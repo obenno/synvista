@@ -1,0 +1,139 @@
+"""Public locked capture-command behavior; no transformation reimplementations."""
+
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+COMMAND = ROOT / "tools/reference/capture.py"
+
+
+class ReferenceCaptureTests(unittest.TestCase):
+    def test_repeat_comparison_retains_json_number_versus_boolean_type(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            for name, score in [("number", 1), ("boolean", True)]:
+                run = directory / name
+                run.mkdir()
+                (run / "semantic.json").write_text(json.dumps({"score": score}))
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "compare", str(directory / "number"), str(directory / "boolean")],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("semantic results differ", result.stderr)
+
+    def test_capture_refuses_existing_output_without_overwriting_evidence(self):
+        if not os.environ.get("PIXI_PROJECT_ROOT"):
+            self.skipTest("requires pixi run --locked reference-test")
+        with tempfile.TemporaryDirectory() as temporary:
+            output = pathlib.Path(temporary)
+            marker = output / "capture.json"
+            marker.write_text('"existing evidence"\n')
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "capture", "--output", str(output)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("capture output must be new", result.stderr)
+            self.assertEqual(marker.read_text(), '"existing evidence"\n')
+
+    def test_reviewed_expectation_check_detects_a_changed_null_partner(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            (directory / "semantic.json").write_text(json.dumps({"anchors": {"s_Gene": [None]}}))
+            expected = directory / "expected.json"
+            expected.write_text(json.dumps({"assertions": [{"id": "unmatched", "path": ["anchors", "s_Gene"], "equals": ["invented"]}]}))
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "check", str(directory), "--expected", str(expected)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("expectation failed: unmatched", result.stderr)
+
+    def test_repeat_comparison_rejects_changed_biological_row_order(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            for name, genes in [("first", ["q1", "q2"]), ("second", ["q2", "q1"])]:
+                run = directory / name
+                run.mkdir()
+                (run / "semantic.json").write_text(json.dumps({"microQueryRegion": {"gene": genes}}))
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "compare", str(directory / "first"), str(directory / "second")],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("semantic results differ", result.stderr)
+
+    def test_missing_checkout_cannot_claim_a_capture(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "capture", "--checkout",
+                 str(directory / "missing"), "--output", str(directory / "output")],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("reference checkout is missing", result.stderr)
+            self.assertFalse((directory / "output/capture.json").exists())
+
+    def test_compact_capture_executes_pinned_handlers_and_retains_null_partners(self):
+        if not os.environ.get("PIXI_PROJECT_ROOT"):
+            self.skipTest("requires pixi run --locked reference-test")
+        with tempfile.TemporaryDirectory() as temporary:
+            output = pathlib.Path(temporary) / "capture"
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "capture", "--suite", "compact",
+                 "--output", str(output)], capture_output=True, text=True, timeout=180,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            evidence = json.loads((output / "capture.json").read_text())
+            self.assertEqual(evidence["evidenceClass"], "executed-reference")
+            self.assertEqual(evidence["sourceRevision"],
+                             "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b")
+            cases = json.loads((output / "compact/results.json").read_text())
+            captured = next(case for case in cases if case["id"] == "scores-overlap")
+            self.assertEqual(captured["mode"], "controlled-harness")
+            # Reviewed execution: vroom's guesser accepts these trailing L tokens
+            # as numeric; the source tokens stay separately preserved in inputs.
+            self.assertEqual(captured["scoreType"], ["numeric"])
+            off = next(step for step in captured["steps"] if step["id"] == "all-off")
+            anchors = off["result"]["microAnchors"]
+            pairs = list(zip(anchors["q_Gene"], anchors["s_Gene"]))
+            self.assertIn(("qUnmatched", None), pairs)
+            self.assertIn((None, "sUnmatched"), pairs)
+            self.assertEqual(pairs.count(("q1", "s1")), 2)
+            self.assertTrue(evidence["inputsUnchanged"])
+
+    def test_full_app_executes_served_asset_clicks_and_receives_r_micro_results(self):
+        if not os.environ.get("PIXI_PROJECT_ROOT"):
+            self.skipTest("requires pixi run --locked reference-test")
+        with tempfile.TemporaryDirectory() as temporary:
+            output = pathlib.Path(temporary) / "capture"
+            result = subprocess.run(
+                [sys.executable, str(COMMAND), "capture", "--output", str(output)],
+                capture_output=True, text=True, timeout=240,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            browser = json.loads((output / "app/results.json").read_text())
+            self.assertEqual(browser["mode"], "app-session")
+            self.assertEqual(browser["servedAssets"]["www/js/synteny.min.js"]["sha256"],
+                             "0845f810e5edb4dd50ed2128a51c3a247059f70d972e1733aef1f1934412af80")
+            self.assertGreater(len(browser["macro"]["ribbon"]["blockID"]), 0)
+            self.assertEqual({step["orientation"] for step in browser["clicks"]}, {"+", "-"})
+            self.assertIn(22, [step["blockID"] for step in browser["clicks"]])
+            for step in browser["clicks"]:
+                self.assertIn("microAnchors", step["result"])
+                self.assertLess(step["input"]["macroQueryStart"], step["input"]["macroQueryEnd"])
+                self.assertLess(step["input"]["macroSubjectStart"], step["input"]["macroSubjectEnd"])
+                self.assertNotIn("orientation", step["input"])
+            self.assertTrue((output / "app/macro.png").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

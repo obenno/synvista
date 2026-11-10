@@ -1,0 +1,25 @@
+{
+  "sourcePatches": [],
+  "compatibilityPatches": [],
+  "files": {
+    "capture.py": "060e7e994b0242e4cc82c43a32cc6bb01ad24c94d4667be2ec2d9c7a761c66e5",
+    "browser.mjs": "6f9591348bb871544a58cd215f11777e976540cdaddc030a3391885c097dc410",
+    "controlled.R": "bd6bd58f8816b1223b5152c9bb954fde99e1e934b661b91e5f079415d78a0447",
+    "capture-app.R": "7a1493719ab20bc640019592d3dfc7d46e17d2abc9d47d4b50bf993fcecc60b4",
+    "source-pin.json": "3e7d1d6159b7184812a7075b3e4f466becc9a85d55023f66883ef8f1da1f2afc",
+    "smoke.R": "786e34823467fbe2374e0047bce0f998e34de4741b003d38daaa3327db8e523b",
+    "reference.py": "dac1d72e8829a54c789ae2156f10272ab075cc64d87095742949a5bcb89f60c6",
+    "reconcile.py": "d3dd8e098e102b3c58caaec89f052cab24f8b40506816b9f4a77fcfdf48d90a6"
+  },
+  "hooks": [
+    "MockShinySession sendCustomMessage (controlled cases only)",
+    "Real session sendCustomMessage via serverFuncSource hook; original method called with untouched arguments",
+    "Playwright passive WebSocket frames; read-only bound DOM data and native mouse clicks"
+  ],
+  "verification": {
+    "compactUntappedStatesEqual": true,
+    "fullAppUntappedResultsEqual": true,
+    "beforeAfterSerializedMessageEqual": true,
+    "checkoutAndInputsUnchanged": true
+  }
+}

@@ -1,0 +1,150 @@
+[
+  {
+    "id": "scores-overlap",
+    "query": "query.bed",
+    "subject": "subject.bed",
+    "seed": "seed.anchors",
+    "lifted": "lifted.anchors",
+    "queryOrder": ["Q2", "Q1"],
+    "subjectOrder": ["S2", "S1"],
+    "selections": [
+      { "id": "all-off", "oneBestSubject": false, "region": ["Q1", 0, 60, "S1", 0, 120] },
+      { "id": "all-on", "oneBestSubject": true, "region": ["Q1", 0, 60, "S1", 0, 120] },
+      { "id": "boundary", "oneBestSubject": false, "region": ["Q1", 10, 40, "S1", 20, 80] },
+      { "id": "tiny", "oneBestSubject": false, "region": ["Q1", 40, 41, "S1", 80, 81] },
+      { "id": "empty", "oneBestSubject": false, "region": ["Q1", 41, 50, "S1", 81, 100] },
+      { "id": "zero-width", "oneBestSubject": false, "region": ["Q1", 40, 40, "S1", 80, 80] }
+    ]
+  },
+  {
+    "id": "numeric-ties",
+    "query": "query.bed",
+    "subject": "subject.bed",
+    "seed": "seed.anchors",
+    "lifted": "numeric.anchors",
+    "queryOrder": ["Q1", "Q2"],
+    "subjectOrder": ["S1", "S2"],
+    "selections": [
+      { "id": "numeric-off", "oneBestSubject": false, "region": ["Q1", 0, 60, "S1", 0, 120] },
+      { "id": "numeric-on", "oneBestSubject": true, "region": ["Q1", 0, 60, "S1", 0, 120] }
+    ]
+  },
+  {
+    "id": "missing-references",
+    "query": "query.bed",
+    "subject": "subject.bed",
+    "seed": "missing.anchors",
+    "lifted": "missing.anchors",
+    "queryOrder": ["Q1", "Q2"],
+    "subjectOrder": ["S1", "S2"],
+    "selections": [
+      { "id": "missing-off", "oneBestSubject": false, "region": ["Q1", 0, 60, "S1", 0, 120] }
+    ]
+  },
+  {
+    "id": "duplicate-identifiers",
+    "query": "duplicate.bed",
+    "subject": "subject.bed",
+    "seed": "seed.anchors",
+    "lifted": "lifted.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1", "S2"],
+    "selections": [
+      { "id": "duplicate-off", "oneBestSubject": false, "region": ["Q1", 0, 60, "S1", 0, 120] }
+    ]
+  },
+  {
+    "id": "invalid-coordinates",
+    "query": "invalid.bed",
+    "subject": "subject.bed",
+    "seed": "seed.anchors",
+    "lifted": "lifted.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1", "S2"],
+    "selections": [
+      { "id": "invalid-off", "oneBestSubject": false, "region": ["Q1", -1, 60, "S1", 0, 120] }
+    ]
+  },
+  {
+    "id": "insufficient-orientation",
+    "query": "query.bed",
+    "subject": "subject.bed",
+    "seed": "single.anchors",
+    "lifted": "single.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1"],
+    "selections": []
+  },
+  {
+    "id": "zero-query-variance",
+    "query": "query.bed",
+    "subject": "subject.bed",
+    "seed": "zero-variance.anchors",
+    "lifted": "zero-variance.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1"],
+    "selections": []
+  },
+  {
+    "id": "zero-covariance",
+    "query": "query.bed",
+    "subject": "subject.bed",
+    "seed": "zero-covariance.anchors",
+    "lifted": "zero-covariance.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1"],
+    "selections": []
+  },
+  {
+    "id": "empty-anchors",
+    "query": "query.bed",
+    "subject": "subject.bed",
+    "seed": "empty.anchors",
+    "lifted": "empty.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1"],
+    "selections": []
+  },
+  {
+    "id": "self-comparison",
+    "query": "query.bed",
+    "subject": "query.bed",
+    "seed": "self.anchors",
+    "lifted": "self.anchors",
+    "queryOrder": ["Q2", "Q1"],
+    "subjectOrder": ["Q1", "Q2"],
+    "selections": [
+      { "id": "self-off", "oneBestSubject": false, "region": ["Q1", 0, 60, "Q1", 0, 60] }
+    ]
+  },
+  {
+    "id": "eligible-zero-covariance",
+    "query": "eligible-query.bed",
+    "subject": "eligible-subject.bed",
+    "seed": "eligible-zero-covariance.anchors",
+    "lifted": "eligible-zero-covariance.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1"],
+    "selections": []
+  },
+  {
+    "id": "eligible-reverse-unequal",
+    "query": "eligible-query.bed",
+    "subject": "eligible-subject.bed",
+    "seed": "eligible-reverse.anchors",
+    "lifted": "eligible-reverse.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1"],
+    "selections": []
+  },
+  {
+    "id": "missing-coordinate",
+    "query": "missing-value.bed",
+    "subject": "subject.bed",
+    "seed": "seed.anchors",
+    "lifted": "lifted.anchors",
+    "queryOrder": ["Q1"],
+    "subjectOrder": ["S1"],
+    "selections": []
+  }
+]
