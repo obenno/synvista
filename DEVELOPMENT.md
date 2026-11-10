@@ -454,3 +454,175 @@ binary captures are not committed.
   evidence and explicit T03/biological/browser limits.
 - `.gitignore`: ignored environments/checkouts/output; T01's root tooling owns
   machine-generated lockfile formatting exclusion and CI integration.
+
+## 2026-11-10 — Behavioral test and fixture infrastructure (T01 / #7)
+
+### Scope and decisions
+
+- Isolated branch `feat/t01-test-infrastructure`/worktree `t01` started exactly at
+  integration/reviewed `dev` commit `371784afe07a6578a3f86e81fd3de38f3ada01d1`;
+  verified both ancestry gates before editing. Read live-issue snapshot #7 and
+  S1/S2/S4 plus architecture/glossary. No GitHub writes or pushes.
+- Pinned tooling: Vitest **5.1.0**, its compatible Vite **8.3.7** peer, Playwright
+  Test **1.65.0**, Node declarations **22.20.5**, and tooling-only Zod **4.6.7**.
+  Confirmed current primary documentation and npm publisher metadata before
+  installation; `tests/README.md` records the sources. Fixture Zod is not a
+  biological schema or a production core dependency.
+- Public seams were explicitly approved before this task: fixture CLI/hash
+  integrity, locked reference execution, core public APIs/independent oracles,
+  browser public lifecycle/semantic controls, and independent packed consumers.
+  T01 implements only the fixture seam and runner startup. Later owners add real
+  product behavior; no empty-module, schema, benchmark or packed placeholders.
+- Node-only Vitest and separate Playwright projects have deterministic run modes,
+  no retry/focused-only/empty-test success. A separate test/config TypeScript
+  configuration contains Node/DOM types; core still inherits ECMAScript-only
+  `lib: ["ES2022"]`/`types: []`, unchanged.
+- CI checks PRs targeting `dev` (including integration PRs) and `dev` pushes:
+  `npm ci`, check/build/pack inventory, Vitest, fixture integrity, pinned engine
+  plus system-dependency installation and all browser projects. Actions use exact
+  v7.0.0 commit pins/read-only permissions/no persisted checkout credential. CI
+  has no absent-command placeholders, timing claims, secrets or R capture hook.
+
+### Fixture contract and important behavior
+
+- `scripts/fixtures/manifest.mjs` is the strict tooling-only manifest v1 source of
+  truth. Synthetic/source-inspection/executed-reference classes remain distinct.
+  Reference bookkeeping requires hashed pinned source/instrumentation/lock/session
+  artifacts, actual-command records, platform/R/package/browser/assets, raw
+  messages/results/action logs, role/order/scope/options/witness accounts, and
+  explicit transport normalization. T03 must provide actual executed evidence;
+  valid bookkeeping cannot establish authenticity or scientific truth.
+- Conversion bookkeeping is usable by T05: version/commands/options plus typed
+  canonical/diagnostics/correction artifacts. It does not validate biological
+  JSON; T04/T05 own semantic validity and real expected operation assertions.
+- The compact committed sentinel has hand-authored input and independent expected
+  descriptive JSON, not biological output. Expected artifacts require a reviewed
+  basis, distinct identity/path and appropriate evidence citations. Checks never
+  regenerate, fetch, execute metadata commands or refresh hashes. Unknown flags
+  such as `--update` fail. Actual capture/conversion regeneration remains explicitly
+  opt-in under T03/T05, with expected/provenance/hash diff review.
+- CLI rejects malformed/missing files, non-regular files, invalid UTF-8 JSON,
+  duplicate fixture/artifact IDs, inconsistent evidence/capture/conversion links,
+  path traversal/backslash/drive aliases, symlinks/ancestor escapes and hard-linked
+  artifact aliases. Diagnostics identify path/field, failure and corrective action;
+  hash failures show both digests. This is not a hostile concurrent-filesystem
+  sandbox. Equal independent file bytes cannot establish independent scientific
+  oracles; review remains required.
+- Larger artifacts use ignored `.external/<sha256>/<name>` paths with explicit
+  retrieval command/required policy. Missing optional data reports unavailable,
+  never verified; strict `--require-external` or required metadata makes absence
+  fail. Present optional corruption still fails; matching bytes report verified.
+  Reviewed expected outputs remain compact/local/required. No external dataset is
+  redistributed or fetched. Hashed payloads are excluded from formatting, while
+  manifests/docs remain checked. Requested `pixi.lock` exclusion preserves generated
+  T02 lock bytes without reformatting; incoming environment ignores are preserved.
+
+### TDD evidence
+
+Used the `tdd` skill and vertical CLI slices, executing failing tests before each
+minimal implementation. Observed red examples: missing CLI/hash diagnostic;
+missing expected file produced an unhandled ENOENT; evidence relabeling passed;
+input-as-expectation and aliases passed; traversal/symlink/hard-link cases passed
+or emitted the wrong diagnostic; malformed JSON/empty tree passed or crashed;
+external absence/strict status was unsupported; capture/conversion cross-links
+passed incorrectly; invalid UTF-8 JSON passed. Each became green via the real CLI
+against disposable filesystem copies, not mocks/private-helper assertions.
+
+Browser smoke independently went red when its fixture had only `Starting harness`
+and no JavaScript initializer, then green in runnable engines after adding the
+page initializer. It tests only runner/engine/page-JavaScript/semantic locator
+startup, not a surrogate SynVista renderer. Review of tests removed multi-action
+external-status assertions in favor of individual cases; later checks also confirm
+failed integrity runs leave manifest/expectation bytes unchanged.
+
+### Validation performed and limits
+
+Environment: Ubuntu **26.04.1**, Linux **7.0.0-38-generic**, x86_64; Node
+**24.19.0**, npm **11.17.0**. Clean `npm ci` succeeded; audit reported zero
+vulnerabilities. `npm ls --depth=0` resolved all direct exact pins and workspace
+links without invalid peer errors.
+
+- `npm run check`: passed formatting, both package type-checks and separate
+  test/config type-check. Confirmed formatter keeps manifest/docs in scope and
+  hashed expected payloads/external data/`pixi.lock` out of scope.
+- `npm run build`, `npm run pack:check`: passed both package scaffolds. Packing is
+  dry-run inventory only, not independent consumer acceptance.
+- `npm test`: **55 fixture CLI cases passed**, including corruption in temporary
+  copies, missing output, evidence/context/conversion inconsistencies, path safety,
+  external required/optional/strict/verified/corrupt statuses and read-only checks.
+- `npm run fixtures:check` and `npm run fixtures:check -- --require-external`:
+  **1 committed synthetic manifest, 0 errors, 0 unavailable external artifacts**.
+- `npm exec -- playwright install chromium firefox webkit`: downloaded the exact
+  package-associated engines. `npm run test:browser` attempted all three projects:
+  Chromium **158.0.8127.18** and patched Firefox **159.0** startup smoke passed;
+  WebKit **27.2** (revision **2388**) failed before launch because host libraries
+  `libevent-2.1-7t64` and `libmanette-0.2-0` are missing. Full command exits **1**;
+  WebKit is **blocked, not passed**. No OS packages installed, skip switches or
+  alternate-engine substitutions. CI installs required libraries on Ubuntu 24.04;
+  remote CI itself is unrun by this no-push task.
+- `git diff --check`: passed before commit. Latest integration merge and final
+  post-merge verification are recorded below at handoff.
+
+No biological runtime/schema/renderer/product accessibility/native Safari or
+Firefox/performance/packed-consumer acceptance is claimed. The existing empty
+core/browser packages remain empty. T02 owns the Pixi/R environment; this task
+does not duplicate or modify that implementation.
+
+### Affected files and next owners
+
+`package.json`, `package-lock.json`, `vitest.config.ts`, `playwright.config.ts`,
+`tsconfig.tests.json`, `.github/workflows/ci.yml`, ignore files, `README.md`,
+`tests/README.md`, fixture CLI/schema/tests, browser harness fixture/spec,
+`fixtures/README.md`, and `fixtures/synthetic/integrity/*`.
+T03 consumes capture/manifest conventions; T04 adds biological schema/behavior
+checks; T05 supplies conversion/independent expected outputs; later owners replace
+harness-only coverage with real public behavior without removing its limitation.
+
+### Integration handoff verification
+
+Merged latest integration tip `d2408c1b3b716b569f7b3b89f3d2dfa53df3389b`
+(T02 included) into T01 after implementation commit `bda4715`. Resolved append-only
+conflicts by retaining **both complete development sections** and all browser,
+fixture, `.pixi/`, `.reference/`, and Python cache ignores. No T02 source or lock
+bytes changed (`git diff --exit-code feat/internal-alpha-integration -- pixi.lock`
+passed). Post-merge `npm run check`, build, pack inventory, **55** CLI tests,
+strict fixture check and diff checks passed. Retried every browser project:
+Chromium/Firefox passed, WebKit remained blocked on the same two OS libraries;
+aggregate browser exit stayed **1**. R environment reproduction remains T02's
+record, not rerun or claimed by T01. GitHub CI remains unrun locally.
+
+## 2026-11-10 — T01 integration checkpoint (#7)
+
+### Resolution and preserved boundaries
+
+Integrated T01 `5c0cff5e9de2a22d407fd9e35aa4ac06a4615a7a` into
+`feat/internal-alpha-integration` after T02 merge `d2408c1`. The incoming
+development log inserted T01 before T02. Moved that entire T01 section after T02
+without changing its bytes, preserving the prior integration log as an exact
+prefix; appended this checkpoint. No tooling, fixture or biological behavior
+changed during integration. T02's generated `pixi.lock`, manifest, source pin,
+harness and documentation remain byte-identical. The additive `.prettierignore`
+exclusion fixes aggregate formatting without formatting the lock.
+
+### Combined validation and remaining acceptance
+
+- Node **24.19.0**, npm **11.17.0**; `npm ci` passed with zero reported
+  vulnerabilities. `npm ls --depth=0` confirmed every direct exact pin.
+- `npm run check` passed formatting, both package type-checks and test/config
+  types. `npm run build` and `npm run pack:check` passed; packing checks inventory
+  only, not independent consumers.
+- `npm run test`: **55 tests passed**. Routine and strict `fixtures:check` each
+  reported **1 manifest, 0 errors, 0 unavailable external artifacts**.
+- Existing integrated Pixi **0.77.1** environment: locked/no-config
+  `reference-smoke` passed; `reference-test` passed **4 tests in 4.357 s**. Reused
+  the already-provisioned prefix/cache; no new clean-install claim. This is
+  environment smoke, not biological capture or browser-JavaScript parity.
+- Working-tree and staged `git diff --check` passed before this note. Final
+  formatting/diff/ref checks and exact command output are retained externally at
+  `/data/tmp/opencode/synvista-alpha/t01-merge.md`.
+- Browser smoke was not rerun by the merger: T01's handoff reports
+  Chromium/Firefox pass and WebKit blocked on missing host libraries (aggregate
+  exit **1**). The isolated reviewer owns diagnosis/fixes. No OS packages or
+  reviewer worktrees changed. **#7 remains open** pending browser, independent
+  review and actual CI acceptance; no remote CI, product or native-browser
+  acceptance is claimed. No pushes or GitHub writes performed.

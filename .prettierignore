@@ -3,3 +3,13 @@ dist/
 coverage/
 package-lock.json
 *.tgz
+test-results/
+playwright-report/
+fixtures/**/.external/
+pixi.lock
+# Hashed artifact bytes are evidence, not formatter input.
+fixtures/**
+!fixtures/**/
+!fixtures/**/manifest.json
+!fixtures/**/README.md
+fixtures/**/.external/**
