@@ -15,9 +15,23 @@ npm ci
 npm run check
 npm run build
 npm run pack:check
+npm test
+npm run fixtures:check
+# Install browsers associated with the pinned Playwright version, not @latest:
+npm exec -- playwright install chromium firefox webkit
+npm run test:browser
 ```
 
 `npm run format` formats the workspace. Each package emits ESM JavaScript, type declarations, and source maps into its own `dist/` directory.
+
+`npm test` currently exercises the fixture-integrity CLI. Browser tests currently
+prove **engine/harness startup only**, not SynVista rendering or biological
+correctness. See [test conventions and pinned browser setup](tests/README.md)
+and [fixture manifests, retrieval and review rules](fixtures/README.md).
+
+CI runs the available checks above for PRs targeting `dev` (including an
+integration-branch PR) and pushes to `dev`. Schema, conversion, benchmark and
+independent packed-consumer commands are not implemented by the test scaffold.
 
 ## Workspace
 
