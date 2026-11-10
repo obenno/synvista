@@ -356,3 +356,18 @@ The maintainer explicitly authorized publishing the existing scaffold history as
 Published `main` and `dev` at `5a0c87b` without rewriting history. Read-only remote verification confirmed both branches and `main` as the default/release branch. The planning PR is limited to the approved documentation snapshot and this execution record; it does not complete any biological or rendering acceptance gate. T01/T02 remain blocked until the planning review and integration are recorded in #6.
 
 Validation before planning review: `npm run check`, `npm run build`, and `git diff --check dev...HEAD` passed. No CI workflow exists yet; T01 owns meaningful automated checks. Separate standards/spec reviews and the integrated commit/PR will be recorded on #6. GitHub Issues remain the live specification and dependency source; publication bodies under `docs/planning/alpha/` remain frozen.
+
+## 2026-11-10 — T00 planning review checkpoint correction
+
+### Scope and rationale
+
+Addressed the planning spec review's stale bootstrap sentence in `docs/planning/alpha/README.md`. The checkpoint now explicitly describes conditions at publication on November 10, 2026 and points to this file's T00 execution record and live issue #6 for authorization, branch publication, and the required planning review and integration gates. This preserves publication history without maintaining a competing live execution status in the planning index or implying that reviewed integration is complete.
+
+Only the planning index and this development record change. Frozen objective/specification/ticket bodies and the publication manifest remain unchanged; no product behavior or agent configuration is introduced.
+
+### Validation
+
+- Verified the isolated `feat/t00-review-fix` branch starts at planning tip `cff4e6a`, descending directly from the `dev` scaffold `5a0c87b` through `8050cc0`. The excluded `chore/agent-skills-setup` branch is not an ancestor.
+- `npm run check`: passed Prettier and both workspace TypeScript checks from the isolated worktree using the main repository's existing executables via `PATH`; no dependency installation was needed.
+- `git diff --check`: passed. Byte comparison against `cff4e6a` confirmed all 19 frozen objective/specification/ticket bodies and the manifest are unchanged.
+- Documentation-only validation; no product tests were invented or product acceptance claimed. No pushes or GitHub writes were performed for this correction.
