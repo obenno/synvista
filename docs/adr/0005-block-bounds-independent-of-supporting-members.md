@@ -1,0 +1,3 @@
+# Preserve block bounds independently of supporting membership
+
+The reference data contains lifted members outside seed-derived block spans, so requiring every member to be contained would discard evidence or silently change the supplied block. SynVista preserves declared bounds and explicitly supported membership independently, requiring member endpoints to resolve to the block's respective reference sequences while reporting their containment, overlap, or outside relationship. Blocks also declare membership coverage as complete, partial, or unavailable, allowing valid supplied blocks with unavailable anchor evidence without inventing members or implying that none exist.

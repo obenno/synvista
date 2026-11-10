@@ -1,0 +1,3 @@
+# Canonical half-open intervals and explicit legacy conversion
+
+ShinySyn passes BED coordinates through while applying inclusive-style arithmetic in some derived values. SynVista uses zero-based, half-open canonical intervals with length `end - start`, rather than perpetuating mixed conventions; reference conversion must distinguish captured legacy output from intentional corrections through fixtures. The alpha contract requires nonnegative safe-integer bounds and positive-length annotation-feature and block spans, so zero-width sites require explicit rejection even when their source format permits them.
