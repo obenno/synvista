@@ -626,3 +626,155 @@ exclusion fixes aggregate formatting without formatting the lock.
   reviewer worktrees changed. **#7 remains open** pending browser, independent
   review and actual CI acceptance; no remote CI, product or native-browser
   acceptance is claimed. No pushes or GitHub writes performed.
+
+## 2026-11-10 — T01 isolated test review and WebKit diagnosis
+
+### Scope, findings and minimal corrections
+
+Reviewed handoff `5c0cff5e9de2a22d407fd9e35aa4ac06a4615a7a` (implementation
+`bda4715`) on `feat/t01-review-fix` in a separate `t01-review` worktree. Confirmed
+integration `d2408c1` was an ancestor before editing. Main integration and the
+original T01 worktree were not edited. Read current #7/S1/S2/S4, architecture,
+glossary, ADRs and implementation records; read all 55 CLI cases and browser
+harness before source/CI. No nested agents, pushes, GitHub writes or issue closure.
+
+Two bookkeeping false positives required correction at the approved public CLI
+seam, not at invented product seams:
+
+- A pinned repository path could cite two different source artifacts/hashes in
+  one revision and still pass. Source paths must now be unique within that
+  provenance record; diagnostics identify the conflicting declaration.
+- `nested/.external/expected.json` passed as local/required even though git and
+  discovery ignore `.external` directories at every depth. Reserve `.external`
+  at the fixture root, where the existing content address/retrieval/required
+  policy applies; reject nested aliases before inspecting artifact bytes.
+
+Each literal counterexample was added to `tests/fixtures/check.test.ts` first,
+failed because the actual CLI returned **0**, then passed after its single scoped
+schema refinement. All existing 55 tests remain unchanged. The two new tests
+exercise real files/CLI diagnostics, not private validators or mocks. Updated
+`fixtures/README.md` for both invariants and `tests/README.md` with the pinned,
+read-only dependency dry-run. No package, engine, lockfile, production API or
+browser configuration changes.
+
+### Dependency diagnosis and environmental boundary
+
+The exact loop `npm run test:browser -- --project=webkit` failed repeatedly before
+page execution, naming absent `libevent-2.1-7t64` and `libmanette-0.2-0`. Ranked
+hypotheses before probes: missing host libraries; mismatched engine cache;
+unsupported OS dependency mapping; harness JavaScript error. Pinned Playwright
+1.65.0 selects the already installed WebKit 27.2/revision 2388 for Ubuntu 26.04;
+the version/OS match and loader/package checks supported only the first cause.
+
+`npm exec -- playwright install-deps --dry-run webkit` performed the documented
+apt simulation only and exited **1** with 75 packages in its complete
+font/media/dependency plan. A separate minimal apt simulation proposed **3 new,
+0 upgraded, 0 removed** packages: `libevent-2.1-7t64` (2.1.12-stable-10ubuntu0.2),
+`libmanette-0.2-0` (0.2.13-1), plus transitive `libhidapi-hidraw0` (0.15.0-2).
+No sudo, system installation/removal, desktop/config changes or incompatible
+library relinking occurred. Parent authorization is still required for any OS
+installation; the evidence report supplies the minimal noninteractive command.
+
+An explicitly diagnostic experiment downloaded those exact official Ubuntu
+packages without installation, checked SHA-256 against apt metadata and extracted
+them only under `/data/tmp/opencode/synvista-alpha/t01-review-evidence/`. A
+process-local `LD_LIBRARY_PATH` alone failed because WebKit's bundled launcher
+overwrites it; process-local `LD_PRELOAD` of the three matching extracted
+libraries let the unchanged WebKit harness pass once. No check was skipped, engine
+upgraded, launcher edited or normal command weakened. Removed only the dependency
+validation marker automatically created by this probe, restoring the browser
+cache's original dependency-check state. The unmodified command then reproduced
+the original missing-package diagnostic. This isolated success is **not** a
+normal-environment pass, native Safari evidence or renderer coverage.
+
+### Validation and remaining limits
+
+- Clean `npm ci` and `npm ls --depth=0`: exact direct pins/peers resolved.
+- `npm run check`, build and dry-run package inventory: passed.
+- `npm test`: **57 CLI cases passed**, including both red-before-green regressions.
+- Routine and strict `fixtures:check`: 1 manifest, 0 errors/unavailable artifacts.
+- Unmodified Chromium 158.0.8127.18 and patched Firefox 159.0 harness smoke: passed.
+- Unmodified WebKit and aggregate browser command: remain blocked/nonzero on
+  missing system libraries; isolated-library WebKit smoke is labeled separately.
+- Both lockfile byte hashes retained: npm
+  `204519e1523f862fd2f87f077e781b1cdf1e2b78e3f7b9b87365bb6c7b263f6f`, Pixi
+  `cbea7e35d362d85877e185ead5a0570958ca3720ae82d488a4a1fb6a3dcd435e`.
+- CI action commit pins resolve to their stated v7.0.0 tags; workflow targets
+  dev PRs/pushes with failure propagation. Remote execution remains **unrun**.
+
+No remaining implementation defect was established within this review scope.
+Integrity bookkeeping cannot authenticate R execution or scientific expectations;
+T03/T05 still own that evidence. Browser smoke tests only engine/page-JavaScript
+startup. Product behavior, renderer/native-browser/GPU/accessibility/performance,
+independent packed consumers and a fresh R environment run are not claimed.
+Latest integration is merged before handoff; final commands, commit identities,
+red/green logs and full dependency evidence are recorded in
+`/data/tmp/opencode/synvista-alpha/t01-review.md`.
+
+### Authorized minimal install follow-up
+
+The maintainer subsequently authorized the two confirmed OS packages and required
+dependencies, conditional on a reviewed no-upgrade/no-removal preview and
+noninteractive privilege availability. Recaptured a version-pinned apt simulation
+with `--no-remove --no-upgrade`: exactly `libevent-2.1-7t64`
+2.1.12-stable-10ubuntu0.2, `libmanette-0.2-0` 0.2.13-1 and transitive
+`libhidapi-hidraw0` 0.15.0-2; **3 new, 0 upgraded, 0 removed**. Noninteractive
+`sudo -n true` then exited **1**: `interactive authentication is required`.
+Stopped without attempting installation, requesting/reading credentials or
+changing system configuration. Normal WebKit remains blocked; the prior isolated
+diagnostic pass is not promoted to normal acceptance. Latest integration
+`5c59232e7c86deac0c26cb86a5743471ed44c1ee` is already merged into this review
+branch; its complete development record was preserved as an exact byte prefix.
+
+## 2026-11-10 — T01 review-fix integration checkpoint (#7)
+
+### Reviewed scope and preservation
+
+Accepted the two scoped integrity corrections from `feat/t01-review-fix`
+`5bfa3664a9eca1ec37a626bc7031880766703d41` (fix `8e4bf64`): reject contradictory
+pinned source-path accounts and nested `.external` artifact aliases. Read the
+review and all CLI tests before implementation; both new cases exercise real
+files and the public CLI. No outstanding finding within this five-file delta:
+`scripts/fixtures/manifest.mjs`, `tests/fixtures/check.test.ts`, fixture/test
+READMEs and this record. No product/API or browser configuration changes.
+
+Integrated with `--no-ff` from `5c59232e7c86deac0c26cb86a5743471ed44c1ee`.
+The entire previous integration record and incoming review record remain exact
+byte prefixes; this checkpoint is appended, with no previous sections rewritten.
+The other 71 tracked files are byte-identical, including both generated locks,
+Pixi manifest, reference harness/source pin, package sources/configuration and
+frozen planning contracts. The clean reference checkout remains at its pin; all
+22 declared source/input/asset hashes match. R smoke was not repeated because
+its implementation, environment declarations and reference bytes are unchanged.
+
+### Actual integration validation
+
+- Node **24.19.0**, npm **11.17.0**; `npm ls --depth=0` confirms exact pins/peers.
+  Existing dependencies reused; no new install or audit result claimed.
+- Root `npm run check`, `npm run build`, `npm run pack:check`: passed. Packing is
+  dry-run inventory, not independent-consumer acceptance.
+- `TMPDIR=/data/tmp/opencode npm test`: **57/57 passed**. Routine and strict
+  fixture checks each report **1 manifest, 0 errors, 0 unavailable artifacts**.
+- Working-tree, staged and incoming comparison `git diff --check`: passed.
+  Final committed-tree checks, parent/ref/cleanliness assertions and full command
+  logs: `/data/tmp/opencode/synvista-alpha/t01-review-merge.md`.
+
+### Updated host/CI checkpoint and remaining gates
+
+Parent-provided verified evidence supersedes the historical privilege blocker
+above: the user installed `libevent-2.1-7t64` **2.1.12-stable-10ubuntu0.2**,
+`libmanette-0.2-0` **0.2.13-1** and `libhidapi-hidraw0` **0.15.0-2**. The parent's
+normal integrated all-engine command passed Chromium/Firefox but still failed
+WebKit, now naming missing `libavif16` and `gstreamer1.0-libav`. The parent's
+read-only preview for these proposes **58 new packages, 0 upgrades/removals**;
+expanded installation is **not authorized or attempted**. This merger performed
+no OS work or browser rerun. The earlier isolated-library pass remains diagnostic
+only, not normal local acceptance; no failure is skipped or masked.
+
+Parent also verified prior CI **42776578558** succeeded for **5c59232**, including
+full engine installation/all-three harness smoke on **Ubuntu 24.04**. That run
+covered **55** CLI cases, not this review-fix merge's **57**. Fresh merge-head CI
+remains pending and required before closing **#7**. Parent owns push, CI watching
+and GitHub updates; this merger made no push/GitHub write or issue closure.
+Harness, integrity and packing evidence do not establish product, biological,
+native-browser, GPU/performance or independent-consumer acceptance.

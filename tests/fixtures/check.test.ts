@@ -312,6 +312,29 @@ test("executed-reference manifests can account for locked capture artifacts with
   expect(result.output).toContain("not biological validation");
 });
 
+test("one pinned source path cannot claim conflicting source artifact hashes", async () => {
+  const { root } = await fixtureCopy();
+  await addCapture(root);
+  const otherSource = "// A different source revision, not the pinned source bytes.\n";
+  await writeFile(join(root, "other-source.js"), otherSource);
+  await editManifest(root, (manifest) => {
+    manifest.artifacts.push({
+      ...manifest.artifacts.find((artifact: { id: string }) => artifact.id === "source"),
+      id: "other-source",
+      path: "other-source.js",
+      sha256: createHash("sha256").update(otherSource).digest("hex"),
+    });
+    manifest.provenance.source.files.push({ path: "source.js", artifactId: "other-source" });
+  });
+
+  const result = check(root);
+
+  expect(result.status).toBe(1);
+  expect(result.output).toContain("invalid-manifest");
+  expect(result.output).toContain("provenance.source.files.1.path");
+  expect(result.output).toContain("unique");
+});
+
 async function addCapture(root: string) {
   const source = "// Test-only capture metadata example. No actual R execution.\n";
   const records = [
@@ -458,6 +481,23 @@ test.each(["expected-external", "not-content-addressed", "missing-command"])(
     expect(result.output).toContain("invalid-manifest");
   },
 );
+
+test("reviewed expected outputs cannot hide in a nested ignored external directory", async () => {
+  const { root } = await fixtureCopy();
+  const hidden = join("nested", ".external", "expected.json");
+  await mkdir(join(root, "nested", ".external"), { recursive: true });
+  await cp(join(root, "expected.json"), join(root, hidden));
+  await editManifest(root, (manifest) => {
+    manifest.artifacts[1].path = "nested/.external/expected.json";
+  });
+
+  const result = check(root);
+
+  expect(result.status).toBe(1);
+  expect(result.output).toContain("invalid-manifest");
+  expect(result.output).toContain("artifacts.1.path");
+  expect(result.output).toContain(".external");
+});
 
 test("required external artifacts fail when unavailable", async () => {
   const { root } = await fixtureCopy();
