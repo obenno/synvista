@@ -52,6 +52,16 @@ runtime behavior. Final worktree rerun also passed (four tests, 4.422 s; recorde
 in `tests-final.log`). All cold-run and final evidence stays external; no full
 biological input, binary screenshot or checkout is committed.
 
+An additional clean Git clone at
+`/data/tmp/opencode/synvista-alpha/t02-committed-repro` then reproduced committed
+implementation `0c634af85c96f6e736c99bf37efea8481a210936`. Its fresh prefix and
+independent HTTPS ShinySyn clone passed locked installation, smoke and all four
+tests (4.266 s); the previously populated cold-run download cache was reused.
+`committed-install.log`, `committed-smoke.log`, `committed-tests.log` and
+`committed-smoke/` retain these results. The clone stayed Git-clean. Read-only
+live issue checks confirmed #8 and #3 still match the supplied November 10
+snapshot; neither issue was written or closed.
+
 ## Environment and inventory
 
 Measured host: Ubuntu 26.04.1 LTS, Linux `7.0.0-38-generic`, x86-64, glibc 2.43.

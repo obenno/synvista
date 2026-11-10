@@ -422,6 +422,10 @@ binary captures are not committed.
   `pixi run --locked --no-config reference-smoke` and `reference-test` (four
   tests, 4.381 s). Source was fetched over HTTPS independently of the neighbor.
   Cache: `/data/tmp/opencode/synvista-alpha/t02-clean-cache`.
+- A separate clean Git clone of implementation `0c634af` at
+  `/data/tmp/opencode/synvista-alpha/t02-committed-repro` passed fresh-prefix
+  locked install, smoke and all four tests (4.266 s), reusing only the download
+  cache. The clone stayed clean; logs are `committed-*.log` in the evidence root.
 - Actual inventory: 235 Conda packages, 139 R packages, 22 pinned files and five
   HTTP-served JS assets. App constructed and the unmodified server returned
   `updateChrFontSize: 15`, then idle. No compatibility patch required. Preserved
