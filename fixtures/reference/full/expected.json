@@ -1,0 +1,26 @@
+{
+  "reviewBasis": "Actual R/browser capture t03-capture-run-1 inspected before freezing these literals. Prior 72/41 hypotheses were not imposed by the capture. Full sample/raw captures remain external; these aggregate/identity-free counts are local. No canonical conversion asserted.",
+  "assertions": [
+    {"id":"exact-reviewed-app-results","path":["app"],"sha256":"4978011d8e8e496189984e0609f8e8ea19c380a11a68dc3246fcb1844c1a15b6"},
+    {"id":"exact-reviewed-source-reconciliation","path":["reconciliation"],"sha256":"1237f7187998564c19f5dd5eee4b75d7eedd3b9fa19b5fc25b657b7d1647029b"},
+    {"id":"unequal-query-rendered-width","path":["servedReplay","cases",1,"rowWidths",0,0,"width"],"equals":740},
+    {"id":"unequal-subject-rendered-width","path":["servedReplay","cases",1,"rowWidths",1,0,"width"],"equals":740},
+    {"id":"empty-micro-real-js-error","path":["servedReplay","cases",0,"steps",4,"outcome"],"equals":"legacy-js-error"},
+    {"id":"tiny-micro-real-js-error","path":["servedReplay","cases",0,"steps",3,"outcome"],"equals":"legacy-js-error"},
+    {"id":"actual-ribbon-count","path":["app","macro","ribbon","blockID"],"length":72},
+    {"id":"actual-first-dom-ribbon","path":["app","dom",0,"blockID"],"equals":81},
+    {"id":"actual-forward-click","path":["app","clicks",0,"orientation"],"equals":"+"},
+    {"id":"actual-reverse-click","path":["app","clicks",1,"orientation"],"equals":"-"},
+    {"id":"actual-block22-off","path":["app","clicks",2,"blockID"],"equals":22},
+    {"id":"block22-region-query-count","path":["app","clicks",2,"result","microQueryRegion","gene"],"length":585},
+    {"id":"block22-region-subject-count","path":["app","clicks",2,"result","microSubjectRegion","gene"],"length":704},
+    {"id":"block22-off-joined-count","path":["app","clicks",2,"result","microAnchors","q_Gene"],"length":1554},
+    {"id":"block22-on-joined-count","path":["app","clicks",3,"result","microAnchors","q_Gene"],"length":819},
+    {"id":"actual-reorder","path":["app","reorderedMacro","queryChrInfo","chr"],"equals":["ChrM","ChrC","Chr5","Chr4","Chr3","Chr2","Chr1"]},
+    {"id":"captured-and-source-counts","path":["reconciliation","counts"],"equals":{"seedRows":22675,"liftedRows":37889,"distinctPairs":37891,"sharedPairs":22673,"differingRawScorePairs":705,"seedOnlyPairs":2,"recruitedLTokens":15216,"capturedRSeedJoinedRows":22675,"capturedRSeedGroups":140,"verifiedLiftedGroups":140,"outsideLiftedRows":406,"outsideGroups":98,"actualMacroRibbons":72}},
+    {"id":"full-sample-actual-score-type","path":["reconciliation","actualScoreType"],"equals":["numeric"]},
+    {"id":"block22-group23-off","path":["reconciliation","regional",2,"liftedGroup23Rows"],"length":41},
+    {"id":"block22-group23-on","path":["reconciliation","regional",3,"liftedGroup23Rows"],"length":6},
+    {"id":"outside-member-not-regional","path":["reconciliation","regional",4,"outsideRecruitedPairPresent"],"equals":false}
+  ]
+}

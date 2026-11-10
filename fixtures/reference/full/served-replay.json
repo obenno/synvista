@@ -1,0 +1,146 @@
+{
+  "mode": "controlled-served-handler-replay",
+  "browser": {
+    "name": "Chromium",
+    "version": "158.0.8127.18"
+  },
+  "servedAssets": {
+    "www/js/synteny.min.js": {
+      "sha256": "0845f810e5edb4dd50ed2128a51c3a247059f70d972e1733aef1f1934412af80",
+      "bytes": 37523
+    },
+    "www/js/synteny.js": {
+      "sha256": "4b17be33f204f850402711c678372f7be1f6a2d5e4f25ebeffd64654473d0cad",
+      "bytes": 86589
+    }
+  },
+  "cases": [
+    {
+      "id": "scores-overlap",
+      "mode": "controlled-served-handler-replay",
+      "rowWidths": [
+        [
+          {
+            "width": 102.81637251220431,
+            "data": {
+              "chr": "Q2",
+              "start": 100,
+              "end": 110,
+              "chrLength": 11,
+              "idx": 0,
+              "accumulate_start": 1,
+              "accumulate_end": 11
+            }
+          },
+          {
+            "width": 616.8982350732257,
+            "data": {
+              "chr": "Q1",
+              "start": 0,
+              "end": 60,
+              "chrLength": 61,
+              "idx": 1,
+              "accumulate_start": 12.972972972972974,
+              "accumulate_end": 72.97297297297297
+            }
+          }
+        ],
+        [
+          {
+            "width": 145.04679498499027,
+            "data": {
+              "chr": "S2",
+              "start": 200,
+              "end": 230,
+              "chrLength": 31,
+              "idx": 0,
+              "accumulate_start": 1,
+              "accumulate_end": 31
+            }
+          },
+          {
+            "width": 580.1871799399612,
+            "data": {
+              "chr": "S1",
+              "start": 0,
+              "end": 120,
+              "chrLength": 121,
+              "idx": 1,
+              "accumulate_start": 34.054054054054056,
+              "accumulate_end": 154.05405405405406
+            }
+          }
+        ]
+      ],
+      "steps": [
+        {
+          "id": "all-off",
+          "outcome": "legacy-js-error",
+          "error": "page.evaluate: TypeError: Cannot read properties of null (reading 'getAttribute')"
+        },
+        {
+          "id": "all-on",
+          "outcome": "legacy-js-error",
+          "error": "page.evaluate: TypeError: Cannot read properties of null (reading 'getAttribute')"
+        },
+        {
+          "id": "boundary",
+          "outcome": "rendered",
+          "errors": []
+        },
+        {
+          "id": "tiny",
+          "outcome": "legacy-js-error",
+          "error": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'start')"
+        },
+        {
+          "id": "empty",
+          "outcome": "legacy-js-error",
+          "error": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'start')"
+        },
+        {
+          "id": "zero-width",
+          "outcome": "legacy-js-error",
+          "error": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'start')"
+        }
+      ],
+      "sourcePayloadSha256": "2c1d4ecbf098c3434cfe855ae7f5510f10106f37095defe95a9dcc65a33951e7"
+    },
+    {
+      "id": "eligible-reverse-unequal",
+      "mode": "controlled-served-handler-replay",
+      "rowWidths": [
+        [
+          {
+            "width": 740,
+            "data": {
+              "chr": "Q1",
+              "start": 0,
+              "end": 295,
+              "chrLength": 296,
+              "idx": 0,
+              "accumulate_start": 1,
+              "accumulate_end": 296
+            }
+          }
+        ],
+        [
+          {
+            "width": 740,
+            "data": {
+              "chr": "S1",
+              "start": 0,
+              "end": 585,
+              "chrLength": 586,
+              "idx": 0,
+              "accumulate_start": 1,
+              "accumulate_end": 586
+            }
+          }
+        ]
+      ],
+      "steps": [],
+      "sourcePayloadSha256": "88e53acc3eb1979e9dbefa1dc99def3f3d07636c40de785b944222e501feb9eb"
+    }
+  ]
+}

@@ -1,0 +1,4309 @@
+[
+  {
+    "id": "scores-overlap",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q2",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1"
+        ],
+        "start": [
+          100,
+          0,
+          10,
+          15,
+          30,
+          40,
+          50
+        ],
+        "end": [
+          110,
+          10,
+          20,
+          25,
+          40,
+          41,
+          60
+        ],
+        "gene": [
+          "qOther",
+          "q1",
+          "q2",
+          "qOverlap",
+          "q3",
+          "qTiny",
+          "qUnmatched"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S2",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1"
+        ],
+        "start": [
+          200,
+          0,
+          20,
+          30,
+          60,
+          80,
+          100
+        ],
+        "end": [
+          230,
+          20,
+          40,
+          50,
+          80,
+          81,
+          120
+        ],
+        "gene": [
+          "sOther",
+          "s1",
+          "s2",
+          "sOverlap",
+          "s3",
+          "sTiny",
+          "sUnmatched"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "-",
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q1",
+          "q1",
+          "q1",
+          "q1",
+          "q2",
+          "q2",
+          "qOverlap",
+          "qTiny"
+        ],
+        "s_Gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s1",
+          "s2",
+          "s1",
+          "sOverlap",
+          "sTiny"
+        ],
+        "score": [
+          99,
+          100,
+          99,
+          99,
+          7,
+          7,
+          10,
+          5
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [
+      {
+        "id": "all-off",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 0,
+          "macroQueryEnd": 60,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 0,
+          "macroSubjectEnd": 120
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q2",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              0,
+              0,
+              0,
+              10,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              10,
+              10,
+              10,
+              20,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "+",
+              "+",
+              "+",
+              "-",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s2",
+              "sOverlap",
+              null,
+              "sTiny",
+              null,
+              "s3",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              null,
+              "S1",
+              null,
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              0,
+              20,
+              30,
+              0,
+              20,
+              30,
+              null,
+              80,
+              null,
+              60,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              20,
+              40,
+              50,
+              20,
+              40,
+              50,
+              null,
+              81,
+              null,
+              80,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              "-",
+              null,
+              "+",
+              "+"
+            ]
+          }
+        },
+        "result": null
+      },
+      {
+        "id": "all-on",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 0,
+          "macroQueryEnd": 60,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 0,
+          "macroSubjectEnd": 120
+        },
+        "oneBestSubject": true,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s2",
+              "s2",
+              "sOverlap",
+              null,
+              "sTiny",
+              null,
+              "s1",
+              "s3",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              null,
+              "S1",
+              null,
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              20,
+              20,
+              30,
+              null,
+              80,
+              null,
+              0,
+              60,
+              100
+            ],
+            "s_GeneEnd": [
+              40,
+              40,
+              50,
+              null,
+              81,
+              null,
+              20,
+              80,
+              120
+            ],
+            "s_GeneStrand": [
+              "-",
+              "-",
+              "+",
+              null,
+              "-",
+              null,
+              "+",
+              "+",
+              "+"
+            ]
+          }
+        },
+        "result": null
+      },
+      {
+        "id": "boundary",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 10,
+          "macroQueryEnd": 40,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 20,
+          "macroSubjectEnd": 80
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              10,
+              15,
+              30
+            ],
+            "end": [
+              20,
+              25,
+              40
+            ],
+            "gene": [
+              "q2",
+              "qOverlap",
+              "q3"
+            ],
+            "score": [
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "-",
+              "+",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              20,
+              30,
+              60
+            ],
+            "end": [
+              40,
+              50,
+              80
+            ],
+            "gene": [
+              "s2",
+              "sOverlap",
+              "s3"
+            ],
+            "score": [
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "-",
+              "+",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q2",
+              "qOverlap",
+              "q3",
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              null
+            ],
+            "q_GeneStart": [
+              10,
+              15,
+              30,
+              null
+            ],
+            "q_GeneEnd": [
+              20,
+              25,
+              40,
+              null
+            ],
+            "q_GeneStrand": [
+              "-",
+              "+",
+              "+",
+              null
+            ],
+            "s_Gene": [
+              "s2",
+              "sOverlap",
+              null,
+              "s3"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              null,
+              "S1"
+            ],
+            "s_GeneStart": [
+              20,
+              30,
+              null,
+              60
+            ],
+            "s_GeneEnd": [
+              40,
+              50,
+              null,
+              80
+            ],
+            "s_GeneStrand": [
+              "-",
+              "+",
+              null,
+              "+"
+            ]
+          }
+        },
+        "result": null
+      },
+      {
+        "id": "tiny",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 40,
+          "macroQueryEnd": 41,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 80,
+          "macroSubjectEnd": 81
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1"
+            ],
+            "start": [
+              40
+            ],
+            "end": [
+              41
+            ],
+            "gene": [
+              "qTiny"
+            ],
+            "score": [
+              0
+            ],
+            "strand": [
+              "-"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1"
+            ],
+            "start": [
+              80
+            ],
+            "end": [
+              81
+            ],
+            "gene": [
+              "sTiny"
+            ],
+            "score": [
+              0
+            ],
+            "strand": [
+              "-"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "qTiny"
+            ],
+            "q_GeneChr": [
+              "Q1"
+            ],
+            "q_GeneStart": [
+              40
+            ],
+            "q_GeneEnd": [
+              41
+            ],
+            "q_GeneStrand": [
+              "-"
+            ],
+            "s_Gene": [
+              "sTiny"
+            ],
+            "s_GeneChr": [
+              "S1"
+            ],
+            "s_GeneStart": [
+              80
+            ],
+            "s_GeneEnd": [
+              81
+            ],
+            "s_GeneStrand": [
+              "-"
+            ]
+          }
+        },
+        "result": null
+      },
+      {
+        "id": "empty",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 41,
+          "macroQueryEnd": 50,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 81,
+          "macroSubjectEnd": 100
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [],
+            "start": [],
+            "end": [],
+            "gene": [],
+            "score": [],
+            "strand": []
+          },
+          "microSubjectRegion": {
+            "chr": [],
+            "start": [],
+            "end": [],
+            "gene": [],
+            "score": [],
+            "strand": []
+          },
+          "microAnchors": {
+            "q_Gene": [],
+            "q_GeneChr": [],
+            "q_GeneStart": [],
+            "q_GeneEnd": [],
+            "q_GeneStrand": [],
+            "s_Gene": [],
+            "s_GeneChr": [],
+            "s_GeneStart": [],
+            "s_GeneEnd": [],
+            "s_GeneStrand": []
+          }
+        },
+        "result": null
+      },
+      {
+        "id": "zero-width",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 40,
+          "macroQueryEnd": 40,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 80,
+          "macroSubjectEnd": 80
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [],
+            "start": [],
+            "end": [],
+            "gene": [],
+            "score": [],
+            "strand": []
+          },
+          "microSubjectRegion": {
+            "chr": [],
+            "start": [],
+            "end": [],
+            "gene": [],
+            "score": [],
+            "strand": []
+          },
+          "microAnchors": {
+            "q_Gene": [],
+            "q_GeneChr": [],
+            "q_GeneStart": [],
+            "q_GeneEnd": [],
+            "q_GeneStrand": [],
+            "s_Gene": [],
+            "s_GeneChr": [],
+            "s_GeneStart": [],
+            "s_GeneEnd": [],
+            "s_GeneStrand": []
+          }
+        },
+        "result": null
+      }
+    ],
+    "warnings": [],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "numeric-ties",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q2"
+        ],
+        "start": [
+          0,
+          10,
+          15,
+          30,
+          40,
+          50,
+          100
+        ],
+        "end": [
+          10,
+          20,
+          25,
+          40,
+          41,
+          60,
+          110
+        ],
+        "gene": [
+          "q1",
+          "q2",
+          "qOverlap",
+          "q3",
+          "qTiny",
+          "qUnmatched",
+          "qOther"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S2"
+        ],
+        "start": [
+          0,
+          20,
+          30,
+          60,
+          80,
+          100,
+          200
+        ],
+        "end": [
+          20,
+          40,
+          50,
+          80,
+          81,
+          120,
+          230
+        ],
+        "gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s3",
+          "sTiny",
+          "sUnmatched",
+          "sOther"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+",
+          "-"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q1",
+          "q1",
+          "q1",
+          "q2",
+          "q2"
+        ],
+        "s_Gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s1",
+          "s2"
+        ],
+        "score": [
+          9,
+          10,
+          10,
+          7,
+          7
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [
+      {
+        "id": "numeric-off",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 0,
+          "macroQueryEnd": 60,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 0,
+          "macroSubjectEnd": 120
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q1",
+              "q1",
+              "q2",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              0,
+              0,
+              10,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              10,
+              10,
+              20,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "+",
+              "+",
+              "-",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s2",
+              null,
+              null,
+              null,
+              null,
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              null,
+              null,
+              null,
+              null,
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              20,
+              30,
+              0,
+              20,
+              null,
+              null,
+              null,
+              null,
+              60,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              40,
+              50,
+              20,
+              40,
+              null,
+              null,
+              null,
+              null,
+              80,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              null,
+              null,
+              null,
+              null,
+              "+",
+              "-",
+              "+"
+            ]
+          }
+        },
+        "result": null
+      },
+      {
+        "id": "numeric-on",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 0,
+          "macroQueryEnd": 60,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 0,
+          "macroSubjectEnd": 120
+        },
+        "oneBestSubject": true,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s2",
+              "s1",
+              null,
+              null,
+              null,
+              null,
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              null,
+              null,
+              null,
+              null,
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              20,
+              0,
+              null,
+              null,
+              null,
+              null,
+              30,
+              60,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              40,
+              20,
+              null,
+              null,
+              null,
+              null,
+              50,
+              80,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "-",
+              "+",
+              null,
+              null,
+              null,
+              null,
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          }
+        },
+        "result": null
+      }
+    ],
+    "warnings": [],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "missing-references",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q2"
+        ],
+        "start": [
+          0,
+          10,
+          15,
+          30,
+          40,
+          50,
+          100
+        ],
+        "end": [
+          10,
+          20,
+          25,
+          40,
+          41,
+          60,
+          110
+        ],
+        "gene": [
+          "q1",
+          "q2",
+          "qOverlap",
+          "q3",
+          "qTiny",
+          "qUnmatched",
+          "qOther"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S2"
+        ],
+        "start": [
+          0,
+          20,
+          30,
+          60,
+          80,
+          100,
+          200
+        ],
+        "end": [
+          20,
+          40,
+          50,
+          80,
+          81,
+          120,
+          230
+        ],
+        "gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s3",
+          "sTiny",
+          "sUnmatched",
+          "sOther"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+",
+          "-"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q1",
+          "q3",
+          "qMissing"
+        ],
+        "s_Gene": [
+          "s1",
+          "s3",
+          "sMissing"
+        ],
+        "score": [
+          100,
+          20,
+          1
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [
+      {
+        "id": "missing-off",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 0,
+          "macroQueryEnd": 60,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 0,
+          "macroSubjectEnd": 120
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              null,
+              null,
+              "s3",
+              null,
+              null,
+              "s2",
+              "sOverlap",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              null,
+              null,
+              "S1",
+              null,
+              null,
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              null,
+              null,
+              60,
+              null,
+              null,
+              20,
+              30,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              null,
+              null,
+              80,
+              null,
+              null,
+              40,
+              50,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              null,
+              null,
+              "+",
+              null,
+              null,
+              "-",
+              "+",
+              "-",
+              "+"
+            ]
+          }
+        },
+        "result": null
+      }
+    ],
+    "warnings": [],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "duplicate-identifiers",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1"
+        ],
+        "start": [
+          0,
+          5,
+          10,
+          30
+        ],
+        "end": [
+          10,
+          15,
+          20,
+          40
+        ],
+        "gene": [
+          "q1",
+          "q1",
+          "q2",
+          "q3"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "+",
+          "-",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S2"
+        ],
+        "start": [
+          0,
+          20,
+          30,
+          60,
+          80,
+          100,
+          200
+        ],
+        "end": [
+          20,
+          40,
+          50,
+          80,
+          81,
+          120,
+          230
+        ],
+        "gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s3",
+          "sTiny",
+          "sUnmatched",
+          "sOther"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+",
+          "-"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q1",
+          "q1",
+          "q1",
+          "q1",
+          "q2",
+          "q2",
+          "qOverlap",
+          "qTiny"
+        ],
+        "s_Gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s1",
+          "s2",
+          "s1",
+          "sOverlap",
+          "sTiny"
+        ],
+        "score": [
+          99,
+          100,
+          99,
+          99,
+          7,
+          7,
+          10,
+          5
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [
+      {
+        "id": "duplicate-off",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 0,
+          "macroQueryEnd": 60,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 0,
+          "macroSubjectEnd": 120
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              5,
+              10,
+              30
+            ],
+            "end": [
+              10,
+              15,
+              20,
+              40
+            ],
+            "gene": [
+              "q1",
+              "q1",
+              "q2",
+              "q3"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q2",
+              "q2",
+              "q3",
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              0,
+              0,
+              0,
+              5,
+              5,
+              5,
+              5,
+              10,
+              10,
+              30,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              10,
+              10,
+              10,
+              15,
+              15,
+              15,
+              15,
+              20,
+              20,
+              40,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "+",
+              "+",
+              "+",
+              "+",
+              "+",
+              "+",
+              "+",
+              "-",
+              "-",
+              "+",
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s2",
+              null,
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              null,
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              0,
+              20,
+              30,
+              0,
+              0,
+              20,
+              30,
+              0,
+              20,
+              null,
+              60,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              20,
+              40,
+              50,
+              20,
+              20,
+              40,
+              50,
+              20,
+              40,
+              null,
+              80,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              "+",
+              "-",
+              "+",
+              "+",
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              null,
+              "+",
+              "-",
+              "+"
+            ]
+          }
+        },
+        "result": null
+      }
+    ],
+    "warnings": [
+      "Detected an unexpected many-to-many relationship between `x` and `y`.\nℹ Row 1 of `x` matches multiple rows in `y`.\nℹ Row 1 of `y` matches multiple rows in `x`.\nℹ If a many-to-many relationship is expected, set `relationship =\n  \"many-to-many\"` to silence this warning."
+    ],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "invalid-coordinates",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1"
+        ],
+        "start": [
+          -1,
+          10.5,
+          40,
+          50
+        ],
+        "end": [
+          10,
+          20,
+          30,
+          50
+        ],
+        "gene": [
+          "q1",
+          "q2",
+          "q3",
+          "qZero"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S2"
+        ],
+        "start": [
+          0,
+          20,
+          30,
+          60,
+          80,
+          100,
+          200
+        ],
+        "end": [
+          20,
+          40,
+          50,
+          80,
+          81,
+          120,
+          230
+        ],
+        "gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s3",
+          "sTiny",
+          "sUnmatched",
+          "sOther"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+",
+          "-"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q1",
+          "q1",
+          "q1",
+          "q1",
+          "q2",
+          "q2",
+          "qOverlap",
+          "qTiny"
+        ],
+        "s_Gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s1",
+          "s2",
+          "s1",
+          "sOverlap",
+          "sTiny"
+        ],
+        "score": [
+          99,
+          100,
+          99,
+          99,
+          7,
+          7,
+          10,
+          5
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [
+      {
+        "id": "invalid-off",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": -1,
+          "macroQueryEnd": 60,
+          "macroSubjectChr": "S1",
+          "macroSubjectStart": 0,
+          "macroSubjectEnd": 120
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              -1,
+              10.5,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              30,
+              50
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "q3",
+              "qZero"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "start": [
+              0,
+              20,
+              30,
+              60,
+              80,
+              100
+            ],
+            "end": [
+              20,
+              40,
+              50,
+              80,
+              81,
+              120
+            ],
+            "gene": [
+              "s1",
+              "s2",
+              "sOverlap",
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q1",
+              "q1",
+              "q1",
+              "q2",
+              "q2",
+              "q3",
+              "qZero",
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              -1,
+              -1,
+              -1,
+              -1,
+              10.5,
+              10.5,
+              40,
+              50,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              10,
+              10,
+              10,
+              20,
+              20,
+              30,
+              50,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "+",
+              "+",
+              "+",
+              "-",
+              "-",
+              "+",
+              "+",
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "s1",
+              "s1",
+              "s2",
+              "sOverlap",
+              "s1",
+              "s2",
+              null,
+              null,
+              "s3",
+              "sTiny",
+              "sUnmatched"
+            ],
+            "s_GeneChr": [
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              "S1",
+              null,
+              null,
+              "S1",
+              "S1",
+              "S1"
+            ],
+            "s_GeneStart": [
+              0,
+              0,
+              20,
+              30,
+              0,
+              20,
+              null,
+              null,
+              60,
+              80,
+              100
+            ],
+            "s_GeneEnd": [
+              20,
+              20,
+              40,
+              50,
+              20,
+              40,
+              null,
+              null,
+              80,
+              81,
+              120
+            ],
+            "s_GeneStrand": [
+              "+",
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              null,
+              null,
+              "+",
+              "-",
+              "+"
+            ]
+          }
+        },
+        "result": null
+      }
+    ],
+    "warnings": [],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "insufficient-orientation",
+    "mode": "controlled-harness",
+    "outcome": "legacy-error",
+    "scoreType": null,
+    "loadedState": null,
+    "macro": null,
+    "steps": [],
+    "warnings": [
+      "Error in mutate: ℹ In argument: `orientation = map2_chr(...)`.\nCaused by error in `map2_chr()`:\nℹ In index: 1.\nCaused by error in `if (slope < 0) ...`:\n! missing value where TRUE/FALSE needed"
+    ],
+    "errors": [
+      "handler session closed after recorded R warning"
+    ],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "zero-query-variance",
+    "mode": "controlled-harness",
+    "outcome": "legacy-error",
+    "scoreType": null,
+    "loadedState": null,
+    "macro": null,
+    "steps": [],
+    "warnings": [
+      "Error in mutate: ℹ In argument: `orientation = map2_chr(...)`.\nCaused by error in `map2_chr()`:\nℹ In index: 1.\nCaused by error in `if (slope < 0) ...`:\n! missing value where TRUE/FALSE needed"
+    ],
+    "errors": [
+      "handler session closed after recorded R warning"
+    ],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "zero-covariance",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1"
+        ],
+        "start": [
+          0,
+          10,
+          15,
+          30,
+          40,
+          50
+        ],
+        "end": [
+          10,
+          20,
+          25,
+          40,
+          41,
+          60
+        ],
+        "gene": [
+          "q1",
+          "q2",
+          "qOverlap",
+          "q3",
+          "qTiny",
+          "qUnmatched"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1"
+        ],
+        "start": [
+          0,
+          20,
+          30,
+          60,
+          80,
+          100
+        ],
+        "end": [
+          20,
+          40,
+          50,
+          80,
+          81,
+          120
+        ],
+        "gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s3",
+          "sTiny",
+          "sUnmatched"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q1",
+          "q1",
+          "q2",
+          "q2"
+        ],
+        "s_Gene": [
+          "s1",
+          "s2",
+          "s1",
+          "s2"
+        ],
+        "score": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [],
+    "warnings": [],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "empty-anchors",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "character"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1"
+        ],
+        "start": [
+          0,
+          10,
+          15,
+          30,
+          40,
+          50
+        ],
+        "end": [
+          10,
+          20,
+          25,
+          40,
+          41,
+          60
+        ],
+        "gene": [
+          "q1",
+          "q2",
+          "qOverlap",
+          "q3",
+          "qTiny",
+          "qUnmatched"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1"
+        ],
+        "start": [
+          0,
+          20,
+          30,
+          60,
+          80,
+          100
+        ],
+        "end": [
+          20,
+          40,
+          50,
+          80,
+          81,
+          120
+        ],
+        "gene": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s3",
+          "sTiny",
+          "sUnmatched"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [],
+        "s_Gene": [],
+        "score": []
+      }
+    },
+    "macro": null,
+    "steps": [],
+    "warnings": [
+      "There were 4 warnings in `summarize()`.\nThe first warning was:\nℹ In argument: `summarized_queryStart = min(queryStart)`.\nCaused by warning in `min()`:\n! no non-missing arguments to min; returning Inf\nℹ Run `dplyr::last_dplyr_warnings()` to see the 3 remaining warnings."
+    ],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "self-comparison",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q2",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1"
+        ],
+        "start": [
+          100,
+          0,
+          10,
+          15,
+          30,
+          40,
+          50
+        ],
+        "end": [
+          110,
+          10,
+          20,
+          25,
+          40,
+          41,
+          60
+        ],
+        "gene": [
+          "qOther",
+          "q1",
+          "q2",
+          "qOverlap",
+          "q3",
+          "qTiny",
+          "qUnmatched"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q2"
+        ],
+        "start": [
+          0,
+          10,
+          15,
+          30,
+          40,
+          50,
+          100
+        ],
+        "end": [
+          10,
+          20,
+          25,
+          40,
+          41,
+          60,
+          110
+        ],
+        "gene": [
+          "q1",
+          "q2",
+          "qOverlap",
+          "q3",
+          "qTiny",
+          "qUnmatched",
+          "qOther"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "-",
+          "+",
+          "+",
+          "-",
+          "+",
+          "+"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q1",
+          "q3"
+        ],
+        "s_Gene": [
+          "q1",
+          "q3"
+        ],
+        "score": [
+          1,
+          2
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [
+      {
+        "id": "self-off",
+        "outcome": "state-only",
+        "input": {
+          "macroQueryChr": "Q1",
+          "macroQueryStart": 0,
+          "macroQueryEnd": 60,
+          "macroSubjectChr": "Q1",
+          "macroSubjectStart": 0,
+          "macroSubjectEnd": 60
+        },
+        "oneBestSubject": false,
+        "selectedState": {
+          "microQueryRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microSubjectRegion": {
+            "chr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "start": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50
+            ],
+            "end": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60
+            ],
+            "gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "score": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "strand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+"
+            ]
+          },
+          "microAnchors": {
+            "q_Gene": [
+              "q1",
+              "q2",
+              "qOverlap",
+              "q3",
+              "qTiny",
+              "qUnmatched",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneChr": [
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1",
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStart": [
+              0,
+              10,
+              15,
+              30,
+              40,
+              50,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneEnd": [
+              10,
+              20,
+              25,
+              40,
+              41,
+              60,
+              null,
+              null,
+              null,
+              null
+            ],
+            "q_GeneStrand": [
+              "+",
+              "-",
+              "+",
+              "+",
+              "-",
+              "+",
+              null,
+              null,
+              null,
+              null
+            ],
+            "s_Gene": [
+              "q1",
+              null,
+              null,
+              "q3",
+              null,
+              null,
+              "q2",
+              "qOverlap",
+              "qTiny",
+              "qUnmatched"
+            ],
+            "s_GeneChr": [
+              "Q1",
+              null,
+              null,
+              "Q1",
+              null,
+              null,
+              "Q1",
+              "Q1",
+              "Q1",
+              "Q1"
+            ],
+            "s_GeneStart": [
+              0,
+              null,
+              null,
+              30,
+              null,
+              null,
+              10,
+              15,
+              40,
+              50
+            ],
+            "s_GeneEnd": [
+              10,
+              null,
+              null,
+              40,
+              null,
+              null,
+              20,
+              25,
+              41,
+              60
+            ],
+            "s_GeneStrand": [
+              "+",
+              null,
+              null,
+              "+",
+              null,
+              null,
+              "-",
+              "+",
+              "-",
+              "+"
+            ]
+          }
+        },
+        "result": null
+      }
+    ],
+    "warnings": [],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "eligible-zero-covariance",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1"
+        ],
+        "start": [
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70,
+          80,
+          90,
+          100,
+          110,
+          120,
+          130,
+          140,
+          150,
+          160,
+          170,
+          180,
+          190,
+          200,
+          210,
+          220,
+          230,
+          240,
+          250,
+          260,
+          270,
+          280,
+          290
+        ],
+        "end": [
+          5,
+          15,
+          25,
+          35,
+          45,
+          55,
+          65,
+          75,
+          85,
+          95,
+          105,
+          115,
+          125,
+          135,
+          145,
+          155,
+          165,
+          175,
+          185,
+          195,
+          205,
+          215,
+          225,
+          235,
+          245,
+          255,
+          265,
+          275,
+          285,
+          295
+        ],
+        "gene": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q15",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20",
+          "q21",
+          "q22",
+          "q23",
+          "q24",
+          "q25",
+          "q26",
+          "q27",
+          "q28",
+          "q29",
+          "q30"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1"
+        ],
+        "start": [
+          0,
+          20,
+          40,
+          60,
+          80,
+          100,
+          120,
+          140,
+          160,
+          180,
+          200,
+          220,
+          240,
+          260,
+          280,
+          300,
+          320,
+          340,
+          360,
+          380,
+          400,
+          420,
+          440,
+          460,
+          480,
+          500,
+          520,
+          540,
+          560,
+          580
+        ],
+        "end": [
+          5,
+          25,
+          45,
+          65,
+          85,
+          105,
+          125,
+          145,
+          165,
+          185,
+          205,
+          225,
+          245,
+          265,
+          285,
+          305,
+          325,
+          345,
+          365,
+          385,
+          405,
+          425,
+          445,
+          465,
+          485,
+          505,
+          525,
+          545,
+          565,
+          585
+        ],
+        "gene": [
+          "s01",
+          "s02",
+          "s03",
+          "s04",
+          "s05",
+          "s06",
+          "s07",
+          "s08",
+          "s09",
+          "s10",
+          "s11",
+          "s12",
+          "s13",
+          "s14",
+          "s15",
+          "s16",
+          "s17",
+          "s18",
+          "s19",
+          "s20",
+          "s21",
+          "s22",
+          "s23",
+          "s24",
+          "s25",
+          "s26",
+          "s27",
+          "s28",
+          "s29",
+          "s30"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q01",
+          "q01",
+          "q30",
+          "q30"
+        ],
+        "s_Gene": [
+          "s01",
+          "s30",
+          "s01",
+          "s30"
+        ],
+        "score": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [],
+    "warnings": [],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "eligible-reverse-unequal",
+    "mode": "controlled-harness",
+    "outcome": "executed",
+    "scoreType": [
+      "numeric"
+    ],
+    "loadedState": {
+      "queryBed": {
+        "chr": [
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1",
+          "Q1"
+        ],
+        "start": [
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70,
+          80,
+          90,
+          100,
+          110,
+          120,
+          130,
+          140,
+          150,
+          160,
+          170,
+          180,
+          190,
+          200,
+          210,
+          220,
+          230,
+          240,
+          250,
+          260,
+          270,
+          280,
+          290
+        ],
+        "end": [
+          5,
+          15,
+          25,
+          35,
+          45,
+          55,
+          65,
+          75,
+          85,
+          95,
+          105,
+          115,
+          125,
+          135,
+          145,
+          155,
+          165,
+          175,
+          185,
+          195,
+          205,
+          215,
+          225,
+          235,
+          245,
+          255,
+          265,
+          275,
+          285,
+          295
+        ],
+        "gene": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q15",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20",
+          "q21",
+          "q22",
+          "q23",
+          "q24",
+          "q25",
+          "q26",
+          "q27",
+          "q28",
+          "q29",
+          "q30"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+"
+        ]
+      },
+      "subjectBed": {
+        "chr": [
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1",
+          "S1"
+        ],
+        "start": [
+          0,
+          20,
+          40,
+          60,
+          80,
+          100,
+          120,
+          140,
+          160,
+          180,
+          200,
+          220,
+          240,
+          260,
+          280,
+          300,
+          320,
+          340,
+          360,
+          380,
+          400,
+          420,
+          440,
+          460,
+          480,
+          500,
+          520,
+          540,
+          560,
+          580
+        ],
+        "end": [
+          5,
+          25,
+          45,
+          65,
+          85,
+          105,
+          125,
+          145,
+          165,
+          185,
+          205,
+          225,
+          245,
+          265,
+          285,
+          305,
+          325,
+          345,
+          365,
+          385,
+          405,
+          425,
+          445,
+          465,
+          485,
+          505,
+          525,
+          545,
+          565,
+          585
+        ],
+        "gene": [
+          "s01",
+          "s02",
+          "s03",
+          "s04",
+          "s05",
+          "s06",
+          "s07",
+          "s08",
+          "s09",
+          "s10",
+          "s11",
+          "s12",
+          "s13",
+          "s14",
+          "s15",
+          "s16",
+          "s17",
+          "s18",
+          "s19",
+          "s20",
+          "s21",
+          "s22",
+          "s23",
+          "s24",
+          "s25",
+          "s26",
+          "s27",
+          "s28",
+          "s29",
+          "s30"
+        ],
+        "score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "strand": [
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+",
+          "+"
+        ]
+      },
+      "anchor_full": {
+        "q_Gene": [
+          "q01",
+          "q30"
+        ],
+        "s_Gene": [
+          "s30",
+          "s01"
+        ],
+        "score": [
+          1,
+          2
+        ]
+      }
+    },
+    "macro": null,
+    "steps": [],
+    "warnings": [],
+    "errors": [],
+    "messageTapUnchanged": true
+  },
+  {
+    "id": "missing-coordinate",
+    "mode": "controlled-harness",
+    "outcome": "legacy-error",
+    "scoreType": null,
+    "loadedState": null,
+    "macro": null,
+    "steps": [],
+    "warnings": [
+      "Error in mutate: ℹ In argument: `orientation = map2_chr(...)`.\nCaused by error in `map2_chr()`:\nℹ In index: 1.\nCaused by error in `lm.fit()`:\n! 0 (non-NA) cases"
+    ],
+    "errors": [
+      "handler session closed after recorded R warning"
+    ],
+    "messageTapUnchanged": true
+  }
+]
