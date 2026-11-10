@@ -371,3 +371,86 @@ Only the planning index and this development record change. Frozen objective/spe
 - `npm run check`: passed Prettier and both workspace TypeScript checks from the isolated worktree using the main repository's existing executables via `PATH`; no dependency installation was needed.
 - `git diff --check`: passed. Byte comparison against `cff4e6a` confirmed all 19 frozen objective/specification/ticket bodies and the manifest are unchanged.
 - Documentation-only validation; no product tests were invented or product acceptance claimed. No pushes or GitHub writes were performed for this correction.
+
+## 2026-11-10 — T02 pinned reference execution environment
+
+### Scope, decisions and boundaries
+
+Provisioned an isolated **Pixi environment**, not the PixiJS renderer. The feature
+branch/worktree started at integration/reviewed `dev`
+`371784afe07a6578a3f86e81fd3de38f3ada01d1`; ancestry was checked before edits.
+`pixi.toml` pins Pixi 0.77.1, Linux x86-64, R 4.4.3 and direct R/system/harness
+dependencies. Pixi generated `pixi.lock` with exact transitive builds/URLs/hashes;
+no lockfile bytes were hand-edited or formatted. Conda-forge supplies every R
+dependency; no separately installed CRAN package/global R is required.
+
+`tools/reference/` is the environment command seam. Preparation retrieves the
+public ShinySyn repository at
+`0d48d7b9778084a5c3ec5488926e4b49c33c7e8b` into ignored `.reference/ShinySyn`,
+verifies revision, clean worktree and committed source/input/asset hashes, and
+never resets or patches existing checkouts. Neighboring ShinySyn and its
+untracked research are untouched. `.pixi/`, `.reference/` and Python bytecode are
+additively ignored and excluded from product package output.
+
+Smoke executes the unmodified app via locked `Rscript --vanilla`/Shiny on
+loopback, verifies served/readable JS hashes and the UI's actual minified asset,
+opens a real HTTP/WebSocket Shiny session and observes its font-size input/custom
+message round trip and idle state. R startup/library/namespace paths are
+restricted to the Pixi prefix; a hostile inherited R profile/library test proves
+the exclusion. The process is reaped before recording log hashes. All raw
+messages, warnings, source/input hashes, environment/package inventories,
+`sessionInfo()`, commands and artifact hashes are external/ignored reports.
+Failure does not produce a success artifact and never refreshes expectations.
+
+This is **environment smoke**, not a biological payload capture or browser JS
+execution. No biological action/input transformation was reimplemented or
+triggered. T03 owns that work; JCVI/LAST/gffread pipeline execution is outside
+scope. Source and instrumentation patch ledgers are empty. Unknown producer
+versions/accessions/sample redistribution terms remain null; full input data and
+binary captures are not committed.
+
+### Validation performed and actual limits
+
+- Red-before-green command tests observed missing-checkout, changed served asset
+  and absent execution evidence failures before their implementation. Four final
+  behavioral checks pass: missing checkout; tampered served asset; actual idle
+  Shiny execution; exclusion of inherited global R settings. These are real
+  environment tests, not dummy scaffold/product acceptance tests.
+- Fresh-copy reproduction at
+  `/data/tmp/opencode/synvista-alpha/t02-clean-repro`, with no initial prefix,
+  source checkout or cache, passed `pixi install --locked --no-config`,
+  `pixi run --locked --no-config reference-smoke` and `reference-test` (four
+  tests, 4.381 s). Source was fetched over HTTPS independently of the neighbor.
+  Cache: `/data/tmp/opencode/synvista-alpha/t02-clean-cache`.
+- A separate clean Git clone of implementation `0c634af` at
+  `/data/tmp/opencode/synvista-alpha/t02-committed-repro` passed fresh-prefix
+  locked install, smoke and all four tests (4.266 s), reusing only the download
+  cache. The clone stayed clean; logs are `committed-*.log` in the evidence root.
+- Actual inventory: 235 Conda packages, 139 R packages, 22 pinned files and five
+  HTTP-served JS assets. App constructed and the unmodified server returned
+  `updateChrFontSize: 15`, then idle. No compatibility patch required. Preserved
+  warnings: deprecated `useShinyalert()` and help Markdown image embedding lookup.
+- `npm ci`, root type-check, build and dry-run pack checks passed. Package
+  inventories contain no reference environment/checkout/output. Initial aggregate
+  `npm run check` failed solely on Prettier formatting generated `pixi.lock`;
+  T01 owns the additive root `.prettierignore` entry and aggregate revalidation.
+  Do not reformat the lock. `git diff --check` passed.
+- Full execution record, exact versions/hashes, external command-output paths,
+  reproducibility commands and remaining limits:
+  `docs/research/reference-environment-2026-11-10.md`. External evidence root:
+  `/data/tmp/opencode/synvista-alpha/t02-evidence`; final run `smoke-final/`.
+- Harness-only initial errors were retained: R base namespace path introspection
+  needed public `find.package()`; websocket-client lifetime needed documented
+  `contextlib.closing()`. Neither changed upstream code/biological semantics.
+
+### Files to check for future changes
+
+- `pixi.toml`, generated `pixi.lock`: dependency/update/platform source of truth;
+  repeat a clean locked smoke after changes.
+- `tools/reference/reference.py`, `smoke.R`, `source-pin.json`, `test_smoke.py`:
+  checkout integrity, isolated execution and environment-evidence command seam.
+- `tools/reference/README.md`,
+  `docs/research/reference-environment-2026-11-10.md`: reproducibility, measured
+  evidence and explicit T03/biological/browser limits.
+- `.gitignore`: ignored environments/checkouts/output; T01's root tooling owns
+  machine-generated lockfile formatting exclusion and CI integration.

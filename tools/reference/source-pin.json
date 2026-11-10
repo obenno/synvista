@@ -1,0 +1,33 @@
+{
+  "repository": "https://github.com/obenno/ShinySyn.git",
+  "revision": "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b",
+  "files": {
+    "LICENSE": "8e1fc9a4fde64e7fee369a35bede085fd6dfc70a1441b476dbf2302ba3868167",
+    "README.md": "17fc9ed0687de908e76adc812463336e2deea4791011a0764a921be0a93bf0ce",
+    "app.R": "7407c9d28170043a79be28939a1ec8cc828aa747dace8304c750b3e7cc48e3fe",
+    "shinysyn_env.yml": "c635afe73a79088b111949841ac99d7084f868d5d9a8e1898e63ea365d54d3e9",
+    "server/main_view.server.R": "bed204443f8d06020c12a090a0c3e90b87e64177029db701d0415ad76fa013dc",
+    "server/pipeline.server.R": "e519d0b62415a8f2b5264432437e6d624907d45836681bfb4af4b7214f70c28f",
+    "ui/dot_view.ui.R": "849828412a1e0898d5b6dcdd365743829c9b677217ad39c2e76e477f5cf7a8e6",
+    "ui/help.ui.R": "5bf7a805e7ad6994c77b58838afd9df0e4c6f8b8f24707001d3400dd65e77aaf",
+    "ui/main_view.ui.R": "82d9e3e46bc0dc7f12c6544277aa0f3640418bbbf575bae0ad787174d161eeaf",
+    "ui/pipeline.ui.R": "957ab19c7b28a890a2c68a62d4f0f6ac38f0b0cf8142b5f8b79a389a2cabf950",
+    "utils.R": "0210d6f896af9b1a933c848b103956b1e0772bf03e7cd4472e93398a5e0f349f",
+    "test_data/Alyrata384.bed": "86e4e38d1b5de83577cd7139ae7fbc137c866ad3f86ff05cf4ee81e79a8e7498",
+    "test_data/Athaliana167.Alyrata384.anchors": "5135482fbc0f4ecd50529eeaaae1f51e71e4e789fcbbf8695cf339c48badb64f",
+    "test_data/Athaliana167.Alyrata384.lifted.anchors": "8afe1b127d176a884844dc426aeb97748aa73ba90cb8ac631bda18d69a4d5028",
+    "test_data/Athaliana167.bed": "d16aa6253337a210dfbab6c4ce75206284cd34fd8019b56c45330d49c1fbf95d",
+    "www/content/help.md": "daa36bce2eeac9911f5df78664db3cbd0bf42a1885c7ed310f7d02539cabc3b0",
+    "www/custom.css": "1bf24da15e4327e1f7e31816db02ff1c207c3f2a3543472a96393d14031c341b",
+    "www/js/d3.min.js": "83580a3e9712457b06b9f60bea67ac241f9247fcb9cd67ff5219ca6bbb93d390",
+    "www/js/popper.v2.11.5.min.js": "da7796caf9359015af4ecdf8c6ccbd53706ea4613932a9b6f81e442e49d5f626",
+    "www/js/synteny.js": "4b17be33f204f850402711c678372f7be1f6a2d5e4f25ebeffd64654473d0cad",
+    "www/js/synteny.min.js": "0845f810e5edb4dd50ed2128a51c3a247059f70d972e1733aef1f1934412af80",
+    "www/js/tippy-bundle.umd.v6.3.7.min.js": "3f0fe70eb26ccf28f6887a192e29d38dd7ef7c2f079a73304ad42ddc7bed37de"
+  },
+  "knownProducerMetadata": {
+    "jcviVersion": null,
+    "verifiedAssemblyAccessions": null,
+    "datasetRedistributionLicense": null
+  }
+}

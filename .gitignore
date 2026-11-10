@@ -10,3 +10,6 @@ coverage/
 .DS_Store
 .idea/
 .firecrawl/
+.pixi/
+.reference/
+__pycache__/
