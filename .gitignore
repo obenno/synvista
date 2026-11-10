@@ -13,3 +13,6 @@ coverage/
 test-results/
 playwright-report/
 fixtures/**/.external/
+.pixi/
+.reference/
+__pycache__/
