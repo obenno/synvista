@@ -348,3 +348,11 @@ GitHub Issues are now the operational source of truth. Local objective/specifica
 Re-read the full remote inventory and each issue's native blocking dependencies. Verified 19 unique open issues, exact titles/bodies/labels, 18 sub-issues and 20 dependency edges against the manifest; no fallback relationship text was needed. `npm run check` passed formatting and both workspace type-checks; `git diff --check` passed. Local validation also confirmed unique published issue mappings, task labels, body headers/blockers, acyclic dependencies matching the Mermaid graph, and clean planning-file whitespace.
 
 Remote branch bootstrap remains T00 (#6) and requires its own authorization. No commits, branch pushes, PRs, environment installation, R capture, benchmark or product implementation were performed during publication. T00 is the first actionable execution task; T01/T02 remain blocked by it.
+
+## 2026-11-10 — Authorized repository bootstrap (T00 / #6)
+
+The maintainer explicitly authorized publishing the existing scaffold history as remote `main` and `dev`, opening and independently reviewing the approved planning PR against `dev`, and merging that PR after validation. The maintainer separately excluded `chore/agent-skills-setup`; it remains unmerged. Inspection confirmed that `docs/alpha-specification` descends directly from scaffold commit `5a0c87b`, not from the agent-configuration branch.
+
+Published `main` and `dev` at `5a0c87b` without rewriting history. Read-only remote verification confirmed both branches and `main` as the default/release branch. The planning PR is limited to the approved documentation snapshot and this execution record; it does not complete any biological or rendering acceptance gate. T01/T02 remain blocked until the planning review and integration are recorded in #6.
+
+Validation before planning review: `npm run check`, `npm run build`, and `git diff --check dev...HEAD` passed. No CI workflow exists yet; T01 owns meaningful automated checks. Separate standards/spec reviews and the integrated commit/PR will be recorded on #6. GitHub Issues remain the live specification and dependency source; publication bodies under `docs/planning/alpha/` remain frozen.
