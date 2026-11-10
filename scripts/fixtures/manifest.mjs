@@ -163,6 +163,13 @@ export const fixtureManifest = z
             "Artifacts must have distinct paths; an input cannot also validate itself as expected output.",
         });
       paths.add(artifact.path);
+      if (artifact.path.split("/").slice(1).includes(".external"))
+        ctx.addIssue({
+          code: "custom",
+          path: ["artifacts", index, "path"],
+          message:
+            "The reserved .external directory is allowed only at the fixture root with retrieval metadata; nested aliases can hide required artifacts from review.",
+        });
       if (
         artifact.retrieval &&
         (artifact.kind === "expected" || !artifact.path.startsWith(`.external/${artifact.sha256}/`))
@@ -180,7 +187,15 @@ export const fixtureManifest = z
           message: "External artifacts require explicit retrieval instructions/status policy.",
         });
     }
+    const sourcePaths = new Set();
     for (const [index, file] of (manifest.provenance.source?.files ?? []).entries()) {
+      if (sourcePaths.has(file.path))
+        ctx.addIssue({
+          code: "custom",
+          path: ["provenance", "source", "files", index, "path"],
+          message: "Pinned source paths must be unique within one repository revision.",
+        });
+      sourcePaths.add(file.path);
       if (ids.get(file.artifactId)?.kind !== "source")
         ctx.addIssue({
           code: "custom",

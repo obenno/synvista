@@ -79,6 +79,8 @@ Artifact/manifest symlinks and symlink ancestors are forbidden; regular files on
 Hard-linked aliases of the manifest or another artifact also fail, preventing an
 input file from serving as its own expectation. The CLI is a local repository
 integrity tool, not a sandbox against a concurrently hostile filesystem writer.
+The ignored `.external` directory is reserved at the fixture root; nested
+`.external` components cannot disguise required local artifacts as reviewable files.
 
 An expectation contains `artifactId` referencing an `expected` artifact, `basis`
 (`hand-authored`, `source-inspection`, or `executed-reference`), `description`, and
@@ -101,7 +103,8 @@ bytes; it cannot prove that an author chose the right answer.
 ```
 
 Each file cites a hashed `source` artifact, retaining the original repository path
-separately from its fixture path. S2's reference pin remains
+separately from its fixture path. Repository paths are unique within the pinned
+revision; one source file cannot claim conflicting artifact hashes. S2's reference pin remains
 `0d48d7b9778084a5c3ec5488926e4b49c33c7e8b`. A valid generic manifest does not prove
 this pin or an execution; T03 must establish it from the actual checkout/run.
 

@@ -54,6 +54,16 @@ npm run test:browser -- --project=firefox
 npm run test:browser -- --project=webkit
 ```
 
+Inspect the pinned Linux dependency plan without changing system packages:
+
+```sh
+npm exec -- playwright install-deps --dry-run webkit
+```
+
+This simulates apt installation and exits nonzero when required packages are
+missing. Its complete dependency list can exceed the shared libraries blocking
+this minimal harness. Do not treat a diagnostic workaround as a normal-run pass.
+
 Failure traces go to ignored `test-results/`. Inspect a trace with the pinned
 CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
 
@@ -82,7 +92,8 @@ CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
 - Playwright engine installation/revisions/native-browser limitations:
   <https://playwright.dev/docs/browsers>.
 - Playwright projects, failure options and test artifact settings:
-  <https://playwright.dev/docs/test-configuration>.
+  <https://playwright.dev/docs/test-configuration> and CLI dependency dry-run:
+  <https://playwright.dev/docs/test-cli>.
 - Zod strict objects, JSON values and validation:
   <https://zod.dev/api>.
 - CI actions: <https://github.com/actions/checkout> and
