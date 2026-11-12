@@ -36,6 +36,13 @@ MCscan parsing, Shiny integration, CLI, and MCP packages will be added when thei
 - [Agent contribution instructions](AGENTS.md)
 - [Fixture provenance requirements](fixtures/README.md)
 
+## Isolated experiments
+
+[Selection optimization](experiments/selection-optimization/README.md) compares
+completed TypeScript/Rust-Wasm row consumers and independently selectable control
+versus dense immutable snapshot-array preparation. It is not production package
+functionality, a backend decision or final performance/memory acceptance.
+
 ## Branches
 
 `dev` is the integration branch; create feature branches from `dev` and target pull requests there. Promote tested changes from `dev` to the release branch, `main`.

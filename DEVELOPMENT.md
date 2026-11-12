@@ -584,3 +584,132 @@ numeric columns, browser/final matrix, controlled speedup, amortization,
 representative biology, memory-retention or rendering acceptance. Historical and
 corrected-smoke receipts are reused by verified identity, not claimed as new runs.
 Continue later tickets through the same public seam and retain separate evidence.
+
+## 2026-11-12 — SO-03 dense immutable snapshot arrays (#25)
+
+### Scope and decisions
+
+Implemented only the independently selectable snapshot-array construction axis
+in `experiments/selection-optimization/` on `experiment/so-03-dense`, starting
+clean at integration `7615f718fde2f9f829f75b08e0ca0be0afc18ef8` (verified ancestor
+before edits). No production package, dependency, structural schema/projection,
+generated contract, fixture/oracle, computational kernel, row result builder or
+completed consumer changes. Parallel SO-04 owns compact selection/index/consumer
+work; preparation plumbing remains a separate extensible options object.
+
+- `prepareFixture(input, backend, { snapshotArrayBuilder: "control" | "dense" })`
+  and `Prepared.prepare` retain the control by default. Own option descriptors are
+  detached and checked without getter reads; supplied invalid/null/undefined
+  builders fail structurally. Future independent axes must coexist rather than
+  replace this option or imply a combined optimization.
+- Only accepted-array population changes in `shape.ts`: dense append after the
+  existing descriptor/child traversal, freeze after filling. The control still
+  defines indexed own properties. Both retain original key enumeration, ordinary
+  object/null-prototype rules, safe own special keys, rejected hidden/symbol/
+  accessor/non-JSON values, ancestor-cycle checks, visit/depth/key/array limits,
+  optional/null/undefined distinctions, signed zero and exact strings/numbers.
+  Diagnostic precedence and array descriptor string-index versus child numeric-
+  index paths are unchanged. Repeated DAG references remain accepted per visit.
+- `input.ts` forwards the snapshot axis only to fixture detachment. Request and
+  lookup validation retain their unchanged control traversal. Shared schema/
+  semantic validation is untouched; no relaxation or normalization for speed.
+- Public prepare → select → completed-consumer tests use known literals and the
+  independent brute-force/BigInt consumer oracle, not private storage/loop shape.
+  Input rows, nested sequence/pair fields and arrays mutate **before** selection;
+  earlier/later independent handles retain their own values/identity. Nested
+  arbitrary options are accepted/rejected through this seam but not returned:
+  their inaccessible copied value/identity is not claimed as an observable proof.
+  The source delta retains recursive ownership without adding an inspection API.
+- `scripts/snapshot-smoke.mjs` freezes source/artifact/workload/output manifests
+  before runs, keeps the control result builder/kernels, and compares both
+  builders on both backends. Separate fresh memory processes avoid oracle/output
+  pins and keep identical input/prepared/0,1,3 row-result liveness with two GC
+  calls per observation. Roots are read after GC; releases/disposal do not promise
+  immediate reclamation. Kernel estimate/capacity stays separate from JS heap/RSS.
+
+### Validation performed
+
+Exclusive receipts/raw streams: `/data/tmp/opencode/synvista-so/evidence/so-03/`.
+
+- TDD red-before-green: new public option test first failed because baseline
+  ignored invalid supplied builder values (receipt `02-red-snapshot-option`,
+  exit 1); minimal option/array population change passed the same test (`04`).
+  Later descriptor, detachment, precision and oracle tests are characterization
+  of preserved behavior, not invented failures or private-allocation assertions.
+- Derivative strict TypeScript/declaration and offline release Wasm/native build,
+  `npm run typecheck`, full behavioral suite, and `cargo test --offline` passed.
+  Final suite **50/50**; native ordinal parity remains the original 30-request
+  check; Rust tests **2/2**.
+  Original baseline tests remain unchanged. New rejection tests assert entire
+  literal diagnostics, including hole+key count precedence, hidden/accessor/
+  symbol keys, canonical indices, depth, non-JSON/cycles and semantic errors.
+  40-million-visits/million-feature limits are unchanged source, not exhaustively
+  allocated in the bounded smoke tests.
+- Real packed package installed offline into an independent consumer passed both
+  builders/backends, public snapshot behavior and strict positive/negative types
+  without waivers. Initial tarball SHA-256:
+  `440c90db975d45658ec6638ad2e38220a402b33188b8497f1f5eee0024088a35`.
+  Packed browser qualification remains SO-08, not inferred from Node success.
+- Root `npm run check`, `npm run build`, `npm run pack:check` passed with existing
+  pinned tools; no dependencies or OS packages installed. No GitHub writes,
+  pushes, nested agents or sealed-original write-producing commands.
+- All timed work used the shared exclusive OS lock, retained in final receipt
+  `25-locked-final-source-smoke`:
+  `flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/snapshot-smoke.mjs --out .../evidence/so-03/smoke-final`.
+  No earlier SO-03 overlapping timing run exists.
+  Three fresh trials per backend/builder: **12 timed processes**, **12 memory
+  processes**, **1,152 individual samples**, **288 fixed batches / 3,456 completed
+  batch operations**, **1,152 separate diagnostics**. All four tasks and
+  sparse/medium/broad requests match independent outputs before warming and
+  checksums throughout; sparse/medium coincide at 10k and are explicitly labeled.
+  Successful Result unwrap branches on failure before serialization; useful
+  consumer work stays timed and parity assertions stay outside timing.
+- Frozen smoke manifest SHA-256
+  `14f3a03538ce783049ffe8c4e126255eb3f3359e0bdffd80218d5dd9f313d824`;
+  fixture `8fcbd87d56309a1b940f2625db05adea5f3137d1d02af109a63a3730656a44f6`;
+  workloads `7e0873f050f346055ed434e4f5576d364020dc7d259e47f540faf689c0c6a55d`;
+  independent output manifest
+  `dfb82c431ef97bc6fce3487518a37fcfd2310f187b7b164fdddbdc03442cdfc3`.
+- Loaded `review-testing`; self-review only, no independent reviewer/delegation.
+  Tests read first; added own `__proto__`/constructor rejection, required nullable
+  absence/undefined, array-prototype acceptance, exact max-safe one-base/touch
+  boundaries and stale-manifest refusal tests. Renamed metadata test to avoid
+  implying inaccessible values were observed. The backend/builder tables are
+  deliberate cross-backend public-contract matrices; no internal mocks.
+- Self-review restored the exact original object-property definition expression
+  in the control branch, instead of sharing a temporary detached child with the
+  array candidate. The initial `smoke/`/earlier packed outputs remain preserved
+  but are superseded by `smoke-final/` and final-source validation. Reran all 24
+  timing/memory processes under the shared lock; no timing claim reuses the old
+  source manifest. Final boundary receipt `28` verifies unchanged acquired
+  structural authority/kernels/generator/oracle/baseline tests, byte-identical
+  row builder and completed consumer/oracle against the integration base.
+- Read-only protected verification (`22`) rechecked all 256 historical sealed
+  files, preserved archives and protected worktree heads/clean status. Historical
+  seal hash remains `d38f7d1ae3a120c96aff44f9e245890175dea6a0d147a226d2ed6f1172f2e375`.
+- Final-source installed tarball (`30-final-source-packed`) passed all **8** public
+  snapshot tests on both builders/backends and strict positive/negative types.
+  Final tarball SHA-256:
+  `462d2ad7185cdf9c80de7f1a384e86a50612ab779ee3f255716e53520e66edee`.
+  Earlier packed receipts remain provenance, not the final delivered artifact;
+  final-source package bytes include the restored control branch and README.
+
+### Observations, limits and follow-up
+
+10k shared-host preparation wall ranges: TypeScript control 86.114–124.183 ms,
+dense 70.867–81.081 ms; Wasm control 81.962–92.663 ms, dense 71.499–77.409 ms.
+Input-plus-prepared zero-result heap observations: TS approximately 11.90 MB
+control / 11.45 MB dense, Wasm 11.82 MB / 11.36 MB (decimal MB). Same backend
+kernel report: 478,500 TS estimated bytes; 2,162,688 Wasm committed bytes.
+Full raw phases, per-cell latency/ranges, heap/RSS/external/ArrayBuffer stages and
+returned output sizes remain evidence; these are not peak-memory proof, a
+reclamation guarantee, compact snapshot-pinning measurement, a general speedup,
+amortization, browser/final matrix, representative biology or production winner.
+Diagnostic medians are not additive; batch p95 is not individual latency p95.
+
+Affected files: `src/{shape,input,index}.ts`, `test/snapshot{,-types,-smoke}.*`,
+`scripts/snapshot-{smoke,packed}.mjs` and experiment README, plus this append-only
+record. Preserve the snapshot axis alongside SO-02 result construction and SO-04
+compact additions at integration; combinations require separately labeled final
+qualification. Keep arbitrary metadata ownership claims bounded to the public
+seam plus unchanged source traversal; never add hidden-storage tests for speed.
