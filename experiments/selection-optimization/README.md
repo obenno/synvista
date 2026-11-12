@@ -1,11 +1,12 @@
-# Selection optimization — completed row control (SO-01)
+# Selection optimization — completed rows and result arrays
 
 Isolated experiment, **not a production package or benchmark winner**. Both
 indexed TypeScript and Rust/Wasm implement the same public seam:
-`prepareFixture(input, backend)` → `Prepared.selectRegions(request)` → completed
+`prepareFixture(input, backend, options?)` → `Prepared.selectRegions(request)` → completed
 consumer. The existing immutable `Selection` row interface remains unchanged.
-No compact selection, alternative array builder, direct count or retained numeric
-consumer columns are implemented here; subsequent tickets own those axes.
+SO-02 adds an independently selectable result-array builder. Compact selection,
+snapshot-array construction, direct count and retained numeric consumer columns
+have their own tickets; result construction does not implicitly enable them.
 
 ## Verified acquisition
 
@@ -40,6 +41,40 @@ Null/unsupported modes retain `invalid-shape` at `[role, "mode"]`; undefined
 retains the descriptor traversal's `invalid-shape` at `["queryMode"]` or
 `["subjectMode"]`. No TypeScript type was widened. Valid requests retain exact
 literal/oracle parity. Proxy sandboxing remains out of scope.
+
+## Result-array candidates (SO-02 / #24)
+
+`PreparationOptions.resultArrayBuilder` independently chooses `"control"`
+(default, original `Array.from` over three ordinal subviews) or `"indexed-fill"`
+(three preallocated arrays populated by indexed ordinal reads). Both return the
+same fresh **frozen** role/pair arrays and frozen container, referencing original
+frozen snapshot records. Dataset/revision, modes, deterministic order, exact
+identifiers, unmatched features, alternatives and self-roles are unchanged.
+Records are not cloned. Input mutation, mutation attempts on results, later
+queries and prepared disposal cannot change an already returned row result.
+
+Options use descriptor-based inspection without invoking getters; unsupported,
+null, explicitly undefined builders or unknown keys fail structurally. Selection
+request checking, snapshot construction, kernels, numeric transport and the Wasm
+ordinal copy are identical between result-array candidates.
+
+`profileQuery` is a **separate instrumented pass**, adding `resultArrayBuilder`,
+`returnedReferences`, `gatherMs`, `freezeArraysMs` and `freezeContainerMs` to its
+existing request/compute/copy/materialization timing. It gathers all three arrays,
+times their three freezes separately, then allocates/freezes the wrapper.
+`freezeContainerMs` includes wrapper allocation, not just `Object.freeze`.
+Primary selection still gathers/freezes each collection in the original order.
+Instrumentation and this sequencing difference mean phases are diagnostic only;
+phase medians are not additive or a substitute for completed-consumer latency.
+
+Logical allocation accounting: **three returned row arrays, one result container,
+and N existing record references**, no cloned rows, in either candidate. Control
+also constructs three temporary ordinal subview objects sharing the ordinal
+backing buffer; indexed fill does not. This is source-level accounting, **not an
+allocation profiler**: callback/iterator internals, engine array backing-store
+capacity/element kinds, GC and pointer sizes are not measured. Kernel working
+storage, copied ordinal output, structured result and completed-receipt wrappers
+remain shared costs; do not claim they disappear.
 
 ## Frozen completed consumers: `completed-rows-v1`
 
@@ -114,7 +149,9 @@ npm run typecheck
 npm test
 cargo test --offline
 node scripts/packed-consumer.mjs /absolute/new/evidence/packed
-node scripts/smoke.mjs --out /absolute/new/evidence/smoke
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/smoke.mjs --out /absolute/new/evidence/smoke
+node scripts/packed-result-arrays.mjs /absolute/new/evidence/packed-result-arrays
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/smoke-result-arrays.mjs --out /absolute/new/evidence/result-arrays
 ```
 
 `build` regenerates the contract, compiles strict TypeScript/declaration tests,
@@ -172,3 +209,25 @@ not equal live allocations, GC reclamation, peak-memory or compact-retention
 measurements. No forced GC, browser matrix, 100k/1m final trials, amortization,
 speedup, representative biological-data or hardware acceptance is claimed by
 this smoke. Later tickets own comparison candidates and final measurement gates.
+
+### SO-02 result-array smoke
+
+`scripts/smoke-result-arrays.mjs` freezes named candidates `row-result-control-v1`
+and `row-result-indexed-fill-v1` with control snapshot preparation and the same
+`completed-rows-v1` full-row consumer. Three independent processes per
+backend/builder (12 total), balanced candidate/backend order, same 10k fixture,
+sparse/medium/broad windows (sparse and medium coincide), 4 warm-ups, 8 individual
+calls and 2 fixed batches (16 sparse/medium, 4 broad) per cell. A primary operation
+performs a fresh query **and reads every returned record/declared attribute**.
+Successful unwraps only branch on `!ok`; no eager successful JSON serialization
+or assertions run inside timed operations. Every exact preflight output and
+timed checksum must agree with the independent selection/consumer oracles.
+
+Retains raw individual/batch samples, separate gathering/freezing/consumer
+diagnostics and per-trial median/p95/ranges. Returned-reference totals, logical
+array/container/view accounting and point heap/RSS observations are labeled
+separately from real engine allocations, peaks or reclamation. Source/artifact,
+fixture/workload hashes and tool/hardware versions are frozen before trials and
+checked afterwards. Only execute under the shared `flock` above. Slower is a
+valid outcome; this smoke does **not** select a winner, attribute combined
+materialization cost to freezing, qualify browsers/100k/1m, or migrate production.

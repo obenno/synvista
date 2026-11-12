@@ -57,7 +57,7 @@ import {completedFixture} from './test/completed-fixture.mjs';
 import {oracle} from './bench/oracle.mjs';
 import {expectedConsumers} from './bench/consumer-oracle.mjs';
 const module = new WebAssembly.Module(readFileSync(new URL(import.meta.resolve('@synvista-experiment/selection-optimization/kernel.wasm'))));
-const value = result => { assert.equal(result.ok, true, JSON.stringify(result)); return result.value; };
+const value = result => { if (!result.ok) throw new Error(JSON.stringify(result.diagnostics)); return result.value; };
 for (const backend of ['typescript', module]) {
   const {data, request} = completedFixture();
   const prepared = value(api.prepareFixture(data, backend));

@@ -584,3 +584,64 @@ numeric columns, browser/final matrix, controlled speedup, amortization,
 representative biology, memory-retention or rendering acceptance. Historical and
 corrected-smoke receipts are reused by verified identity, not claimed as new runs.
 Continue later tickets through the same public seam and retain separate evidence.
+
+## 2026-11-12 — SO-02 frozen result-array candidates (#24)
+
+### Scope and decisions
+
+Verified the parent-created clean `experiment/so-02-results` worktree at
+`7615f718fde2f9f829f75b08e0ca0be0afc18ef8` with current integration as an ancestor
+before edits (`evidence/so-02/ancestry-before.json`). This is an isolated result
+construction experiment, not a production change or a performance winner.
+
+- `PreparationOptions.resultArrayBuilder` independently selects `control`
+  (default, original `Array.from` plus ordinal subviews) or `indexed-fill`
+  (preallocated arrays populated by ordinal position). Only reference gathering
+  changes. Both freeze all three arrays and their result container and retain
+  exact original frozen snapshot row identities. Dataset/revision, modes,
+  deterministic order, alternatives and unmatched/self-role semantics stay fixed.
+- `src/rows.ts` is the minimal shared materializer. No compact implementation is
+  duplicated here; SO-04's explicit compact materialization will use this same
+  builder when integrated. SO-03's snapshot builder is an independent axis, not
+  an implied optimization. Request detachment/validation, snapshot construction,
+  numeric columns/kernels and Wasm ordinal copy remain unchanged in this ticket.
+- `profileQuery` adds separately instrumented gathering, array-freezing and
+  wrapper allocation/freezing phases, builder and returned-reference count.
+  Primary queries preserve collection-by-collection gathering/freezing order;
+  diagnostics gather all three first to separate phases. They are not primary
+  latency; instrumentation/sequencing differs, medians are not additive and the
+  combined materialization phase cannot establish which component is expensive.
+- Logical accounting is three returned arrays, one row container and N existing
+  record references for either candidate; control additionally creates three
+  temporary ordinal subviews sharing the ordinal backing store. No cloned rows.
+  This is source accounting, not observed engine allocations/backing-store bytes,
+  peak heap, array element kinds, GC or reclamation. Shared kernel/output/receipt
+  allocation costs are not claimed to disappear.
+- Tests use the approved public prepare → select → completed full-row seam with
+  literal values/identities and existing independent brute-force/BigInt oracles.
+  No helper/allocation-call mocks or private representation assertions. Actual
+  red-before-green receipts cover option rejection and new diagnostic completion.
+- Smoke freezes named individual candidates with **control snapshot preparation**,
+  complete full-row reading/checksums, identical seeds and 10k requests. It records
+  raw individual samples and batch throughput separately from diagnostics and
+  logical allocations. Successful unwraps branch only on `!ok`; no eager success
+  JSON serialization/assertion message in timing. All timed execution uses the
+  shared `flock -x /data/tmp/opencode/synvista-so/measurement.lock`.
+
+### Implementation validation and affected files
+
+Receipts are retained under `/data/tmp/opencode/synvista-so/evidence/so-02/`.
+Initial implementation: offline build, strict types, **105 tests** (40 existing +
+65 new at that point), **2 Rust tests** and native ordinal parity passed. Additional
+ownership/diagnostic cases, latest integration, final root/packed checks and smoke
+are recorded at final handoff rather than inferred from this intermediate run.
+The packed result-array consumer installs an actual tarball offline, runs public
+behavior on both backends/builders and validates strict positive/negative
+declarations; removing directives must yield the intended five type errors.
+
+Check `src/{index,rows}.ts`, `test/result-{arrays.test.mjs,array-types.ts,smoke.test.mjs}`,
+`scripts/{smoke-result-arrays,packed-result-arrays,packed-consumer}.mjs` and the
+experimental README for changes. Root DEVELOPMENT is append-only; production,
+contract/generator, baseline tests/oracles, sealed originals and dependencies are
+not changed. Browser/100k/1m/final matrix, winner/amortization and hardware/biology
+acceptance remain later gates. No nested agents, GitHub, push or OS installation.

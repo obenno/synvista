@@ -1,10 +1,13 @@
-import type { Feature, FeatureRef, Fixture, Pair } from "./contract.js";
+import type { Feature, FeatureRef } from "./contract.js";
 import { columns, lookup, queryArgs, validate } from "./input.js";
 import type { Context, Request } from "./input.js";
 import { TypeScriptKernel, WasmKernel } from "./kernel.js";
 import type { Kernel } from "./kernel.js";
-import { attempt, fail } from "./shape.js";
+import { attempt, detach, fail } from "./shape.js";
 import type { Result } from "./shape.js";
+import { materialize, profileMaterialize } from "./rows.js";
+import type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
+export type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
 export type { Fixture, Feature, Pair, FeatureRef, JsonValue } from "./contract.js";
 export type { Request, Region, Mode } from "./input.js";
 export type { Diagnostic, Result } from "./shape.js";
@@ -21,15 +24,6 @@ export type {
   CoordinateReceipt,
   FullRowsReceipt,
 } from "./consumers.js";
-export interface Selection {
-  readonly datasetId: string;
-  readonly revision: string;
-  readonly queryMode: "contained" | "overlap";
-  readonly subjectMode: "contained" | "overlap";
-  readonly queryFeatures: readonly Feature[];
-  readonly subjectFeatures: readonly Feature[];
-  readonly anchorPairs: readonly Pair[];
-}
 export interface PreparationMetrics {
   readonly validationMs: number;
   readonly columnsMs: number;
@@ -39,38 +33,48 @@ export interface PreparationMetrics {
   readonly totalMs: number;
   readonly kernelBytes: number;
 }
-function materialize(c: Context, args: readonly number[], raw: Uint32Array): Selection {
-  const nq = raw[0]!;
-  const ns = raw[1]!;
-  const np = raw[2]!;
-  return Object.freeze({
-    datasetId: c.snapshot.datasetId,
-    revision: c.snapshot.revision,
-    queryMode: args[3] ? "overlap" : "contained",
-    subjectMode: args[7] ? "overlap" : "contained",
-    queryFeatures: Object.freeze(
-      Array.from(raw.subarray(3, 3 + nq), (i) => c.snapshot.features[i]!),
-    ),
-    subjectFeatures: Object.freeze(
-      Array.from(raw.subarray(3 + nq, 3 + nq + ns), (i) => c.snapshot.features[i]!),
-    ),
-    anchorPairs: Object.freeze(
-      Array.from(raw.subarray(3 + nq + ns, 3 + nq + ns + np), (i) => c.snapshot.anchorPairs[i]!),
-    ),
-  });
+export interface PreparationOptions {
+  readonly resultArrayBuilder?: ResultArrayBuilder;
+}
+export interface QueryProfile extends RowMaterializationProfile {
+  readonly requestMs: number;
+  readonly computeMs: number;
+  readonly copyMs: number;
+  readonly materializeMs: number;
 }
 export class Prepared {
   #context: Context | undefined;
   #kernel: Kernel | undefined;
+  #resultArrayBuilder: ResultArrayBuilder;
   readonly metrics: PreparationMetrics;
-  private constructor(context: Context, kernel: Kernel, metrics: PreparationMetrics) {
+  private constructor(
+    context: Context,
+    kernel: Kernel,
+    metrics: PreparationMetrics,
+    builder: ResultArrayBuilder,
+  ) {
     this.#context = context;
     this.#kernel = kernel;
+    this.#resultArrayBuilder = builder;
     this.metrics = Object.freeze(metrics);
   }
-  static prepare(input: unknown, backend: "typescript" | WebAssembly.Module): Result<Prepared> {
+  static prepare(
+    input: unknown,
+    backend: "typescript" | WebAssembly.Module,
+    options: PreparationOptions = {},
+  ): Result<Prepared> {
     return attempt(() => {
       const start = performance.now();
+      const ownedOptions = detach(options);
+      if (!ownedOptions || typeof ownedOptions !== "object" || Array.isArray(ownedOptions))
+        fail("invalid-shape", []);
+      for (const key of Object.keys(ownedOptions))
+        if (key !== "resultArrayBuilder") fail("invalid-shape", [key]);
+      const builder = Object.hasOwn(ownedOptions, "resultArrayBuilder")
+        ? (ownedOptions as PreparationOptions).resultArrayBuilder
+        : "control";
+      if (builder !== "control" && builder !== "indexed-fill")
+        fail("invalid-shape", ["resultArrayBuilder"]);
       const c = validate(input);
       const validated = performance.now();
       const data = columns(c);
@@ -91,15 +95,20 @@ export class Prepared {
               c.groupCount,
             );
       const done = performance.now();
-      return new Prepared(c, k, {
-        validationMs: validated - start,
-        columnsMs: encoded - validated,
-        backendMs: done - encoded,
-        transferMs: k instanceof WasmKernel ? k.transferMs : 0,
-        indexMs: k instanceof WasmKernel ? k.buildMs : done - encoded,
-        totalMs: done - start,
-        kernelBytes: k.bytes(),
-      });
+      return new Prepared(
+        c,
+        k,
+        {
+          validationMs: validated - start,
+          columnsMs: encoded - validated,
+          backendMs: done - encoded,
+          transferMs: k instanceof WasmKernel ? k.transferMs : 0,
+          indexMs: k instanceof WasmKernel ? k.buildMs : done - encoded,
+          totalMs: done - start,
+          kernelBytes: k.bytes(),
+        },
+        builder,
+      );
     });
   }
   lookupFeature(ref: FeatureRef): Result<Feature> {
@@ -116,11 +125,17 @@ export class Prepared {
     return attempt(() => {
       const c = this.#live();
       const args = queryArgs(c, request);
-      return materialize(c, args, this.#kernel!.query(args));
+      return materialize(
+        c.snapshot,
+        args[3] ? "overlap" : "contained",
+        args[7] ? "overlap" : "contained",
+        this.#kernel!.query(args),
+        this.#resultArrayBuilder,
+      );
     });
   }
   /** Separate diagnostic pass; instrumentation is excluded from primary latency samples. */
-  profileQuery(request: Request) {
+  profileQuery(request: Request): Result<QueryProfile> {
     return attempt(() => {
       const start = performance.now();
       const c = this.#live();
@@ -128,9 +143,15 @@ export class Prepared {
       const checked = performance.now();
       const timed = this.#kernel!.queryTimed(args);
       const copied = performance.now();
-      const value = materialize(c, args, timed.raw);
+      const profiled = profileMaterialize(
+        c.snapshot,
+        args[3] ? "overlap" : "contained",
+        args[7] ? "overlap" : "contained",
+        timed.raw,
+        this.#resultArrayBuilder,
+      );
       return {
-        value,
+        ...profiled,
         requestMs: checked - start,
         computeMs: timed.computeMs,
         copyMs: timed.copyMs,
@@ -151,6 +172,7 @@ export class Prepared {
 export function prepareFixture(
   input: unknown,
   backend: "typescript" | WebAssembly.Module,
+  options: PreparationOptions = {},
 ): Result<Prepared> {
-  return Prepared.prepare(input, backend);
+  return Prepared.prepare(input, backend, options);
 }
