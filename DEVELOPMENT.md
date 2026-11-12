@@ -1592,6 +1592,190 @@ not newly exhaustively established. Live compact selections still pin snapshots.
 SO08/SO09 own final combination qualification; parent owns final review and
 push/PR/closure. No nested agents or GitHub operations; existing toolchain only.
 
+## 2026-11-12 — SO06 direct region counts (#28)
+
+### Scope, contracts and decisions
+
+Started clean isolated `experiment/so-06-counts` in `/data/tmp/opencode/synvista-so/so-06`
+at accepted integration `ff32ed545d24bcbf08b9900aa56bc3637e69c1bd`, verified ancestor
+before edits. Read operational #22/#28, workflow/count map/merge focus, architecture,
+GLOSSARY/ADRs and current APIs/tests first. Loaded `tdd` at the already approved
+prepare → selection/direct query → completed-consumer seam; no new private seam.
+Only experimental derivative source/tests/harness/README and this append-only log;
+root README exact pointer, production, structural authority/generator, fixture/
+oracles, sealed originals, dependencies and SO05 worktree untouched.
+
+- `Prepared.countRegions(request): Result<RegionCounts>` returns a fresh frozen
+  scalar description (dataset/revision/resolved modes) plus separate query-feature,
+  subject-feature and canonical-pair totals. Same shared corrected request check,
+  live-handle/role/bounds/half-open/safe-integer semantics as eager/compact queries.
+  Count values retain no snapshot/kernel/numeric buffer, survive later calls and
+  prepared disposal; new work after disposal fails before request inspection.
+- Both TS and safe Rust count traverse existing augmented subject trees, mark all
+  qualifying absolute feature ordinals and increment subject totals, then traverse
+  query trees and existing CSR adjacency to count every pair with marked endpoint.
+  Include unmatched role features/all alternatives, keep self roles separate.
+  No selected Q/S/P lists, full rows, result-sized ordinals or pair sort for count.
+  Existing O(N) u32 membership marks/trees/CSR are reused; new per-call storage is
+  fixed counters/closures/tuple/result plus O(log largest role tree) recursion.
+  Work depends on visited nodes and selected-query adjacency, **not constant time**.
+- Selection and count share unchanged nonzero uint32 generation advance/clear;
+  wrap clears all N marks and resumes at one. Existing selector walk/order/pair
+  assembly unchanged beyond factoring identical numeric validation/generation.
+  Normal mixed calls tested; 2^32-call rollover is source-reviewed, not forced via
+  private-field injection. Rust count borrows index fields separately from mutable
+  marks; no unsafe lifetime/pointer shortcut or collection to satisfy borrowing.
+- Checked private Wasm ABI adds `qb_count` success flag (1 even for valid empty,
+  0 invalid/no kernel) and `qb_counts` fixed three-u32 storage. JS obtains a fresh
+  post-call view, immediately copies scalar values; none of its view/buffer/pointer
+  is public. Existing full-selection `.slice()` copy remains untouched. Count
+  drops prior Rust ordinal output/reset counters; committed memory capacity need
+  not shrink, allocator/GC/OS reclamation is not promised.
+- `consumeDirectCount` consumes the exact same three totals/FNV receipt as row and
+  compact counts. Separate `profileCountQuery` exposes request/count (including
+  fixed Wasm scalar read)/result phases only; diagnostic medians are not additive.
+  Native `--count` and `--count --dump` invoke real Rust count, while original
+  ordinal dump/timed mode stay available. Native timing excludes JS completion.
+- Keep independent `snapshotArrayBuilder` control/dense and `resultArrayBuilder`
+  control/indexed-fill/defaults. Compact/profiled compact captures builder/private
+  owned ordinals/exact snapshot and materializes fresh frozen rows after prepared
+  disposal. No cache, clone, retained numeric columns, extraction or lifetime change.
+
+### Actual validation checkpoint
+
+Receipts/full streams `/data/tmp/opencode/synvista-so/evidence/so-06/`; final exact
+source/artifact/inventory/readback and head/ancestry handoff are retained separately.
+
+- Actual red→green slices: missing direct-count API (`02`→`04`), missing completed
+  direct consumer (`05`→`06`), actual native count mode (`08`→`09`), missing count
+  diagnostic (`12`→`13`). Native first harness07 used URL instead of pathname and
+  failed before mode; corrected harness and retained both failures. Initial matrix10
+  expected invalid-interval for known-bound overflow; fixed only that mistaken
+  test literal to existing out-of-bounds; all failures/streams remain preserved.
+- Derivative build/typecheck passes strict TS/declarations, unchanged generated
+  contract, offline release Wasm/native. Full locked `npm test` (`18`) **564/564**
+  tests, no skips/cancels/todo; **82** new SO06 tests beyond accepted482. Public
+  matrices cover all eight backend/snapshot/result cells, twelve seeded datasets ×
+  three selectivities ×20requests (**5,760** scenarios), each interleaving two direct
+  queries, compact and rows against independent oracle. Exact empty/one-empty/
+  unmatched/alternatives, long/touching/max-safe/-0/UTF16/scoped/self/role cases,
+  failed-operation recovery, stable earlier rows/selections, identity-label collision,
+  input/options mutation and both disposal orders. Preserved compact builder capture
+  verified with original frozen identity/fresh arrays after prepared disposal.
+- Offline Rust debug **4/4** and release **4/4** tests (`16`), actual numeric arg
+  rejection/recovery/valid-empty ABI status, `cargo fmt --check` pass. Native new
+  literal +30seeded request exact count/ordinal parity, original acquired 30request
+  ordinal parity retained unchanged. Full suite lock includes original native
+  timing call. Separate actual native timing receipt follows under common lock.
+- Root `npm run check`, `npm run build`, `npm run pack:check`, whitespace pass (`15`);
+  scaffold checks are not biology acceptance. Real tarball installed offline into
+  separate physical consumer (`19`) passes all retained snapshot/result/compact
+  runtime and new count matrices, strict positive/negative declarations with
+  `skipLibCheck:false`, no casts/waivers. Six intended count negatives checked by
+  exact codes/categories plus separate no-directive positive compile.
+- Loaded `review-testing`, tests-first **self-review**, addressed different-
+  annotation self, unsafe/fractional request, all-axis diagnostic/lifetime and
+  memory harness closure-root gaps. No helper/private-layout/allocation-hook tests;
+  not the parent's independent final two-axis review. Protected precheck confirms
+  all256 sealed files/archives/heads unchanged. Final readback follows.
+
+### Measurement and storage rules
+
+`scripts/count-smoke.mjs` freezes source/artifact/native/workload/output identities,
+control preparation axes, same10k requests and all three completed count routes.
+Three independent trials/backend, rotating three-candidate starts within each
+backend, alternating backend order; identical4warmups/8individual/2batches(16/16/4)
+per cell. Useful query+three-total checksum work stays timed; exact independent
+preflight and assertions outside timing, no success serialization. Disposal and
+diagnostics separate, batch retention labeled. Every timed workload uses exclusive
+`flock -x /data/tmp/opencode/synvista-so/measurement.lock`; no competing timing.
+
+Twelve separate backend/route/disposal-order memory processes retain0/1/4 outputs,
+32fresh queries with4retained, then disposal/drop under identical input-drop/two-GC
+policy; no oracle rows/compact full materialization pinned. Source review supports
+no output-sized count lists; point memory cannot prove exact allocations. Fixed
+Wasm counters12bytes are not JS-object size. Compact payload4(3+Q+S+P) pins whole
+snapshot; rows retain references; scalar count results do not pin snapshot. TS
+kernel estimate (`28N+8M+16T+4`) and Rust element payload
+(`20N+U(N+1)+(4+U)M+(U+8)T`) exclude overhead/Vec capacity; Wasm reports committed
+capacity instead. Existing marks4Nbytes reused, no extra count-sized workspace.
+Prior ordinal-output→count transition separately labeled; capacity can stay high.
+
+Affected files: `src/{index,kernel,consumers}.ts`, `rust/{lib,native}.rs`, new
+`test/count*`, `scripts/{count-smoke,count-native,packed-counts}.mjs`, experiment
+README and this log. Shared-host Node smoke only, not browser/100k/1m/final matrix,
+general speedup/winner/amortization, peak/GC/OS reclamation, biological/hardware/
+rendering/GPU or production acceptance. Latest integration is merged before final
+handoff; historical smoke identity stays separate if combined source changes.
+Parent owns integration/ticket closure/PR/final review. No nested agents, GitHub,
+push, dependency/OS installations or protected writes; existing tools only.
+
+### SO06 measured-source results and final readback
+
+Committed isolated implementation `ef9b3d4a884833033313be6ac8b6f4e9fd8d5e12`;
+pre-smoke latest-integration merge (`21`) already up to date at acceptedff32ed5.
+Archived clean source/dist/native before timings as
+`/data/tmp/opencode/synvista-so/preserved/so-06-ef9b3d4a8848.tar.gz`, SHA256
+`ab519261df7cca3d846b17d6dc661e3e777905dffdee8fe9fc66bed401328c95`.
+
+Actual locked count smoke (`24`): **6timed +12memory processes**,54cells,
+216warmups,**432individual samples**,**108batches/1,296operations**,**432separate
+diagnostics**. Every exact preflight/output/checksum matched; all6sinks397320139.
+Manifest `5254c3fa2f60f291727cb0b4aa3ae3847e852681d4de7c17e44c2797e9a63063`,
+**73measured source/artifact/native hashes**. Independent readback (`25`) verified
+complete file set, all hashes/fixture/workloads/outputs, every raw total/checksum,
+summary statistic, within-backend candidate rotation and all12memory processes.
+`measurement-notes.md` preserves raw-derived ranges, regressions and limitations.
+
+Broad completed individual three-trial median ranges(ms): TS row.119346–.122296,
+compact.046039–.047089,direct.024889–.025949; Wasm row.084248–.093667,
+compact.017160–.019199,direct.019569–.020659. **Wasm direct regresses slightly versus
+compact**; medium also overlaps/regresses. No uniform speedup, winner/default or
+amortization claim. Preparation wall97.360–106.973msTS /93.870–106.473msWasm,
+separate; sparse=medium10k, diagnostics/batch p95 not substituted for primary latency.
+
+Broad memory totals625query/626subject/600pairs,checksum3054660885. Compact
+private ordinal7,416bytes/result; direct no returned numeric buffer, fixed3count
+ABI12bytes is not JS object size. 0→1→4retained→32fresh queries ArrayBuffers:
+TS compact542111→549527→571775→571775 vs direct542111unchanged;
+Wasm compact143615→151031→173279→173279 vs direct143615unchanged. Prepared-first
+four-live heapUsed after prepared disposal: compact9,493,248TS /9,464,256Wasm;
+direct5,856,200TS /5,698,392Wasm bytes. Point observations only, not exact allocation,
+peak or reclamation proof; TS direct buffers dropped one stage later. All raw
+RSS/external/heap/ArrayBuffer/disposal-order points retained. Prior-ordinal→count
+transition left Wasm2,162,688committed capacity unchanged as documented.
+
+Actual native locked (`23`) count and ordinal modes each30requests,3warmup passes,
+30individual numeric samples/mode; exact independent dump/checksum parity:
+counts4603876481603512966,ordinals8630365145353174958. BinarySHA256
+`8ceb36fe7e4eecdd847d95d54ca094cd869015316729c46aeee31283a133c28b`.
+Numeric scope stays narrower than completed JS. No competing SO06 timed workload.
+
+Original measured README/source remain archived. This results-only append changes
+root development log, not the73measured files; any later merged SO05 source must
+keep old smoke identified separately and use new combined correctness checks,
+never silently relabel old timings. Final clean exact head/parents/integration
+ancestry, actual final root/derivative/packed results, full artifact/inventory
+readbacks are in `/data/tmp/opencode/synvista-so/handoffs/so-06.md`.
+
+Final-source root check/build/pack (`26`), derivative build/typecheck/offline
+debug+releaseRust4each/fmt (`27`), locked suite**564/564** (`28`) pass. Fresh final
+tarball/offline installation (`29`) passes **516public runtime tests** (438retained
+snapshot/result/compact +78count), original4row consumers/both backends, strict
+declarations and9compact+5result+4combined+4snapshot+6count intended unsuppressed
+negative errors; separate no-directive/no-waiver positive count compile passes.
+All**37package members** equal tarball=physical install=current source/build,
+SHA256 `13e69f2f1dee07b1d1aea982f741057115e2854c9f59d4fa9d5df67dc0bda8c1`.
+Rebuild preserves measured73file hashes. Before/after protected seal check (`30`)
+verifies all256original files/archives/heads. Byte/source guard (`20`) verifies
+**106base files** unchanged, full oldDEVELOPMENT prefix preserved, exact rootREADME,
+normalized unchanged TS/Rust selector and existing Wasm owned slice/timing paths.
+Readback (`34`) validates34completed receipt records/68streams and all154archived
+files. External readback harness32used plural rather than actual singular result-
+array receipt filename;33failed to recognize old harness's unflagged intentional
+negative compile. Corrected external readback only, retained both failed streams;
+34passes exact expected negative categories/counts. No implementation failure hidden.
+
 ## 2026-11-12 — SO05 reconciliation with accepted SO02 integration (#27)
 
 ### Decisions, scope and preserved boundaries
@@ -1772,3 +1956,206 @@ or production-adoption claim. SO07 owns retained numeric consumer columns; SO08/
 SO09 own combinations/browser/final evidence. Parent owns further historical smoke
 readback, final independent review and any push/PR/closure. Existing toolchain only;
 no installs of OS tooling/new dependencies, cleanup or parent progress/registry edits.
+
+## 2026-11-12 — SO06 reconciliation with accepted SO05 coordinates (#28 / #27)
+
+### Scope, decisions and preserved contracts
+
+From clean SO06 checkpoint `ff4995869bbf1f70d6ed6f8dab030932e708236d`, merged only
+parent's explicitly accepted SO05 integration
+`6b0f5329934a6a47e6cfe85cd37a8a7133a2a0b4` using
+`git merge --no-ff --no-commit`. Ordered accepted parents are ff32ed5 /32dd803.
+Read accepted handoff and coordinate tests before source; loaded `tdd` and
+`review-testing` at the already approved prepare → select/count → completed public
+consumer seam. No nested agents, other worktree edits/polling, GitHub/push/closure,
+dependencies/OS installs, production or sealed-source/evidence writes.
+
+- API/source auto-merged; only experimental README and this log conflicted.
+  Preserve every complete historical section from **both parents** verbatim/once
+  and in each parent's order, including original SO05 and all SO06 measurement
+  records. Git also inserted an older incoming SO05 section before shared SO02
+  sections; whole-file prefix is not the correct two-parent history rule.
+  Root README remains the exact accepted pointer, not a new production claim.
+- Accepted SO05 `coordinate-batch.ts`, `compact.ts`, coordinate tests/scripts/types
+  remain byte-identical. Shared `consumers.ts` is exactly accepted SO05 plus the
+  existing SO06 `consumeDirectCount`; accepted coordinate/completed consumer
+  semantics are unchanged. `index.ts` is exact SO06 plus accepted coordinate
+  exports only. SO06 TS/Rust kernels/native and all count tests/scripts are exact
+  isolated checkpoint bytes. Source guards verify all other parent files against
+  the correct parent, not merely a permissive changed-path list.
+- Independent snapshot `control | dense` and result `control | indexed-fill`
+  choices/defaults, request/mode diagnostics, identity, half-open/all-alternative/
+  unmatched/self semantics and permanent disposal remain intact. Regular/profiled
+  compact handles retain the exact frozen snapshot, owned Wasm ordinal `.slice()`
+  and captured result builder; lazy coordinate maps are selection-private.
+  Direct counts still traverse marks/trees/CSR without result-sized ordinal/row
+  collections and return frozen scalars that retain no selection or snapshot.
+  Count calls cannot mutate earlier coordinate/raw/row output or selection maps.
+
+### Actual combined qualification
+
+New evidence exclusively `/data/tmp/opencode/synvista-so/evidence/so-06-reconcile/`;
+handoff `handoffs/so-06-reconcile.md`. Earlier implementation checkpoint and smoke
+remain separately identified, never rewritten or relabeled as combined timing.
+
+- Combined public tracer: actual pre-merge red, eight cells fail specifically on
+  missing coordinate method; after accepted merge all eight pass. Added an
+  additional eight-cell selection-first/lazy-sibling regression slice after review,
+  not claimed as new implementation TDD. Final **16** cross-ticket tests preserve
+  literal geometry/checksums, actual invalid replacement-buffer atomicity, mixed
+  count/selection/profile failure recovery, caller ownership, immutable rows and
+  both disposal orders. No internal helper/membership/allocation hooks.
+- Root `npm run check`, `npm run build`, `npm run pack:check`, explicit experimental
+  formatting/whitespace pass. Derivative build/typecheck and offline release Wasm/
+  native pass; final full suite **1,334/1,334**, no skipped/cancelled/todo. Rust
+  `cargo test --offline` and `--offline --release`: **4/4 each**; fmt passes.
+  Existing native ordinal30request parity retained; additionally preserved exact
+  actual native `--count --dump` and `--dump` outputs for **30 requests each**
+  against unchanged independent oracle. Full suite acquires common flock because
+  inherited native test includes a timed invocation; no new performance sample
+  is inferred from test/command/profile wall duration.
+- Two new physical offline/scripts-disabled installs of the actual combined
+  `@synvista-experiment/selection-optimization` tarball: **759 coordinate/public**,
+  **438 retained snapshot/result/compact**, **78 direct-count**, **21 supplementary**
+  and **16 combined tracer** runtime tests pass. Initial eight-test installed
+  tracer retained separately before final strengthening, not double-counted.
+  All **41 files per install** equal tarball = physical installed bytes = current
+  rebuilt package, including declarations/maps/Wasm. Tarball SHA256
+  `003d57105453797c36e320724f27449d289596afaee7e6272ff74e719c692b90`.
+- Strict installed declarations (`skipLibCheck:false`, exact optionals) pass;
+  separate combined no-directive/no-any/no-assertion positive covers both entry
+  points/backends/all independent axes and all count/coordinate/lifetime APIs.
+  Unsuppressed negatives checked exact file/line/column/code: **8 coordinate,
+  9 compact, 5 result, 4 result/compact, 4 snapshot, 6 count**. Existing fake's
+  accepted TS2739 correctly lacks both private brand and new extraction method;
+  supplementary full-method fake yields solely private-brand TS2741.
+- Untimed new **8-cell installed**10k coordinate/count replay: **384 regular**
+  row/compact +**192 profiled compact** selections, **384 direct** +**192 diagnostic
+  count** queries; **1,536 count receipts**, **1,152 geometry receipts** (including
+  **384 after prepared disposal**), **384 other full/inspection receipts**,
+  **14,264 raw partial batches**, **192 byte-atomic rejections**. Per-cell count
+  sink **286141920**, geometry sink **397851396**. Same original fixture/workload
+  hashes; sparse/medium coincide at10k and remain labeled. Existing result replay
+  additionally passes384selections/1,728outputs/384diagnostics,sink2449053256each.
+- `review-testing` tests-first self-review approves this bounded integration,
+  not parent's final independent Standards/Spec review. Source routing establishes
+  captured builder/ordinal ownership; output equality alone cannot prove loop choice.
+  Retained environment-only build failure (tsc not on PATH) corrected using pinned
+  existing toolchain. External source guard prefix expectation corrected after
+  exact two-parent history inspection; initial helper/failed receipt retained.
+  No accepted source/test expectation or compiler waiver changed for either fix.
+
+### Historical evidence identity, limits and next ownership
+
+All **486 original implementation inventory entries** read back:469current exact,
+17legitimately changed workspace entries from archived clean ff49958 bytes. Both
+immutable **154-member** archives verified; all **73 measured files/exact file set**
+match archived `ef9b3d4a884833033313be6ac8b6f4e9fd8d5e12`, not combined source.
+Original37-file installed package also equals its historical tarball/archive.
+Original inventory SHA256 remains
+`c9110d5b226568b9177b596ba2e698887b47a7598865f239b3f56d0ec91b5f84`;
+smoke manifest remains
+`5254c3fa2f60f291727cb0b4aa3ae3847e852681d4de7c17e44c2797e9a63063`.
+Protected before/after checks verify all256original files/archives/clean heads.
+Clean committed combined source/dist/native archive, full command/artifact readback
+and new inventory are recorded externally after commit to avoid circular hashes.
+
+No additional timed smoke solely for reconciliation. Historical Wasm direct-count
+regression versus compact is preserved honestly. No combined timing/speedup/winner/
+amortization, browser/100k/1m/final matrix, exact allocation/peak/GC/OS reclamation,
+arbitrary Proxy/pre-import intrinsic sandbox, representative-biology/rendering/GPU
+or production-adoption claim. Compact handles still pin whole snapshots; dropping
+Rust output does not shrink committed Wasm memory. SO07 columns remain a separate
+task; only explicitly notified accepted integration advances may be reconciled.
+Parent owns integration, independent final review and push/PR/ticket closure.
+
+## 2026-11-12 — SO06 merger integration checkpoint (#28)
+
+### Scope, decisions and source boundaries
+
+Integrated clean incoming `9e11b3eff477e8201a0e5beb446d48d84fd65167` into exact clean
+SO05 integration `6b0f5329934a6a47e6cfe85cd37a8a7133a2a0b4` on
+`experiment/selection-optimization` with `git merge --no-ff --no-commit`. Incoming
+already contains the accepted integration ancestor; merge applied without conflicts.
+Only merger-authored source delta beyond incoming is this appended checkpoint.
+
+- Loaded `review-testing`, independently read incoming tests before implementation,
+  then reviewed actual public count routing, TypeScript/Rust traversal, fixed scalar
+  ABI and native `--count` versus retained query modes. No blocking defect found;
+  scoped merger review is not the parent's final independent Standards/Spec review.
+- Actual count traversal marks/counts subject-tree matches, counts query-tree matches
+  and qualifying CSR pairs without full rows or output-sized ordinal collections.
+  Safe Rust field borrows, shared generation/wrap-clear and separate self roles retain
+  unmatched features/all alternatives. Work is not constant-time; rollover was not
+  forced through private mutation or 2^32 calls. Wasm success differs from zero totals;
+  fresh post-call views copy three scalars only. Prior Rust ordinal output is dropped,
+  not committed linear-memory capacity. Existing selection `.slice()` stays unchanged.
+- Exact guards preserve accepted coordinate/compact/materializer/input/schema,
+  projection/generated types, fixtures/oracles and previous independent snapshot
+  `control | dense` / result `control | indexed-fill` axes/defaults. Regular/profiled
+  compact handles retain exact snapshots, captured builders and owned ordinals after
+  prepared disposal; lazy sibling coordinate maps remain independent. All 128 incoming
+  non-log tracked files are byte-identical. Entire target/incoming histories, plus
+  original SO06/SO05 sections, remain verbatim/once/in each parent's order; root and
+  experimental README retained intact. Target delta stays 15 experimental/log paths.
+
+### Actual combined validation
+
+New exclusive evidence `/data/tmp/opencode/synvista-so/evidence/so-06-merge/`, handoff
+`/data/tmp/opencode/synvista-so/handoffs/so-06-merge.md`. External helpers were inspected
+then copied/adapted to this worktree/new outputs; no original evidence, inventory or
+installed consumer was written. Existing pinned tools only, no dependencies/OS or
+host-policy change. Full behavior and actual native runs use the common exclusive
+`flock -x /data/tmp/opencode/synvista-so/measurement.lock`; command/profile durations
+are not performance samples.
+
+- Root `npm run check`, `npm run build`, `npm run pack:check`: pass; no root behavior
+  script. Derivative `npm run build` (generated contract, offline release Wasm/native),
+  `npm run typecheck`, full `npm test`: **1,334/1,334**, no skipped/cancelled/todo.
+  Offline Rust debug/release **4/4 each**, `cargo fmt -- --check` passes. Native actual
+  `--count --dump` and retained `--dump`: **30 requests each**, full raw outputs match
+  unchanged independent oracle; source implementation is not inferred from headers.
+- Two fresh offline/scripts-disabled physical installs of the actual
+  `@synvista-experiment/selection-optimization` tarball: **759 coordinate/public**,
+  **438 retained compact/snapshot/result**, **78 count**, **21 supplementary boundary**
+  and **16 final cross-ticket tracer** runtime tests pass. Both installs' **41 files**
+  each equal tarball and current build. Tarball SHA256
+  `003d57105453797c36e320724f27449d289596afaee7e6272ff74e719c692b90`.
+- Strict installed positives (`skipLibCheck:false`, exact optionals) and a separate
+  no-directive/no-any/no-assertion all-axis combined consumer pass. Exact unsuppressed
+  negative file/line/column/codes: **8 coordinate, 9 compact, 5 result, 4 combined,
+  4 snapshot, 6 count**. Complete-public-methods nominal fake yields solely private
+  brand TS2741, separately from accepted structural fake. Installed scalar/privacy
+  checks: **8 cells/576 interleaved queries**, seven frozen scalar own properties.
+- Fresh untimed installed all-axis replay: **384 regular + 192 profiled compact
+  selections**, **384 direct + 192 diagnostic count queries**, **1,536 count receipts**,
+  **1,152 geometries** (384 after prepared disposal), **384 full-row/inspection
+  receipts**, **14,264 raw batches**, **192 actual replacement-buffer atomic rejections**.
+  Per-cell count sink **286141920**, geometry sink **397851396**. Retained result
+  replay:384selections/1,728outputs/384diagnostics,sink2449053256each. Original10k
+  fixture/workload hashes unchanged; sparse/medium still coincide and are labeled.
+- Independently read all **691 reconciliation inventory entries**, digest
+  `bdd8f7fab4db44999eb0c64b7b5f5f6104ab151a3f96b38ecf7303f2f9a0b223`, and all175
+  incoming source/artifact archive members. Current rebuilt bytes match all174 other
+  members; this checkpoint alone changes DEVELOPMENT. All486original inventory
+  entries/two154-member archives/historical37-file install and all73measured files
+  remain verified. Actual protected baseline **256 files**, archive hashes and clean
+  heads verified, not inferred from a seal filename.
+- Read retained original raw smoke through a new read-only helper copy using exact
+  archived ef9b3d4 source:6latency/12memory processes,54cells,432individuals,
+  108batches/1,296operations,432diagnostics; six sinks397320139 and all raw receipt/
+  summary/working-storage identities match. Wasm broad direct-count regression versus
+  compact retained honestly. No new timed smoke/retention run or combined relabeling.
+
+### Limits, preservation and next owner
+
+Source/archive/receipt readback is local-only. Final committed identity, source plus
+actual root/experiment dist/native archive, all-member readback and noncircular full
+inventory/external digest sidecar are recorded after commit. Formatting/whitespace,
+source/data/scope/protected guards retained; no accepted test/compiler waiver changed.
+No combined speedup/winner/amortization, browser/100k/1m/final matrix, exact allocation/
+peak/GC/OS-reclamation, arbitrary Proxy/pre-import intrinsic sandbox, representative
+biology/rendering/GPU/input-to-frame or production acceptance. Compact handles still
+pin entire immutable snapshots; Wasm capacity is not live payload. No nested agents,
+other-worktree edits/cleanup, SO07 polling, pushes/GitHub/PR/closure or parent progress
+edits. Parent alone owns final independent review, push, #28 closure and draft PR32.

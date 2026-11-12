@@ -41,6 +41,11 @@ export function consumeCount(selection: Selection): CountReceipt {
   return countReceipt(queryFeatures, subjectFeatures, anchorPairs);
 }
 
+/** Same useful checksum over the three direct-query totals; no retained selection. */
+export function consumeDirectCount(counts: SelectionCounts): CountReceipt {
+  return countReceipt(counts.queryFeatures, counts.subjectFeatures, counts.anchorPairs);
+}
+
 function countReceipt(
   queryFeatures: number,
   subjectFeatures: number,
