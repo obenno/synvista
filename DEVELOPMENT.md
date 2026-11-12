@@ -1539,3 +1539,69 @@ rendering/GPU or production acceptance. Latest integration is merged before fina
 handoff; historical smoke identity stays separate if combined source changes.
 Parent owns integration/ticket closure/PR/final review. No nested agents, GitHub,
 push, dependency/OS installations or protected writes; existing tools only.
+
+### SO06 measured-source results and final readback
+
+Committed isolated implementation `ef9b3d4a884833033313be6ac8b6f4e9fd8d5e12`;
+pre-smoke latest-integration merge (`21`) already up to date at acceptedff32ed5.
+Archived clean source/dist/native before timings as
+`/data/tmp/opencode/synvista-so/preserved/so-06-ef9b3d4a8848.tar.gz`, SHA256
+`ab519261df7cca3d846b17d6dc661e3e777905dffdee8fe9fc66bed401328c95`.
+
+Actual locked count smoke (`24`): **6timed +12memory processes**,54cells,
+216warmups,**432individual samples**,**108batches/1,296operations**,**432separate
+diagnostics**. Every exact preflight/output/checksum matched; all6sinks397320139.
+Manifest `5254c3fa2f60f291727cb0b4aa3ae3847e852681d4de7c17e44c2797e9a63063`,
+**73measured source/artifact/native hashes**. Independent readback (`25`) verified
+complete file set, all hashes/fixture/workloads/outputs, every raw total/checksum,
+summary statistic, within-backend candidate rotation and all12memory processes.
+`measurement-notes.md` preserves raw-derived ranges, regressions and limitations.
+
+Broad completed individual three-trial median ranges(ms): TS row.119346–.122296,
+compact.046039–.047089,direct.024889–.025949; Wasm row.084248–.093667,
+compact.017160–.019199,direct.019569–.020659. **Wasm direct regresses slightly versus
+compact**; medium also overlaps/regresses. No uniform speedup, winner/default or
+amortization claim. Preparation wall97.360–106.973msTS /93.870–106.473msWasm,
+separate; sparse=medium10k, diagnostics/batch p95 not substituted for primary latency.
+
+Broad memory totals625query/626subject/600pairs,checksum3054660885. Compact
+private ordinal7,416bytes/result; direct no returned numeric buffer, fixed3count
+ABI12bytes is not JS object size. 0→1→4retained→32fresh queries ArrayBuffers:
+TS compact542111→549527→571775→571775 vs direct542111unchanged;
+Wasm compact143615→151031→173279→173279 vs direct143615unchanged. Prepared-first
+four-live heapUsed after prepared disposal: compact9,493,248TS /9,464,256Wasm;
+direct5,856,200TS /5,698,392Wasm bytes. Point observations only, not exact allocation,
+peak or reclamation proof; TS direct buffers dropped one stage later. All raw
+RSS/external/heap/ArrayBuffer/disposal-order points retained. Prior-ordinal→count
+transition left Wasm2,162,688committed capacity unchanged as documented.
+
+Actual native locked (`23`) count and ordinal modes each30requests,3warmup passes,
+30individual numeric samples/mode; exact independent dump/checksum parity:
+counts4603876481603512966,ordinals8630365145353174958. BinarySHA256
+`8ceb36fe7e4eecdd847d95d54ca094cd869015316729c46aeee31283a133c28b`.
+Numeric scope stays narrower than completed JS. No competing SO06 timed workload.
+
+Original measured README/source remain archived. This results-only append changes
+root development log, not the73measured files; any later merged SO05 source must
+keep old smoke identified separately and use new combined correctness checks,
+never silently relabel old timings. Final clean exact head/parents/integration
+ancestry, actual final root/derivative/packed results, full artifact/inventory
+readbacks are in `/data/tmp/opencode/synvista-so/handoffs/so-06.md`.
+
+Final-source root check/build/pack (`26`), derivative build/typecheck/offline
+debug+releaseRust4each/fmt (`27`), locked suite**564/564** (`28`) pass. Fresh final
+tarball/offline installation (`29`) passes **516public runtime tests** (438retained
+snapshot/result/compact +78count), original4row consumers/both backends, strict
+declarations and9compact+5result+4combined+4snapshot+6count intended unsuppressed
+negative errors; separate no-directive/no-waiver positive count compile passes.
+All**37package members** equal tarball=physical install=current source/build,
+SHA256 `13e69f2f1dee07b1d1aea982f741057115e2854c9f59d4fa9d5df67dc0bda8c1`.
+Rebuild preserves measured73file hashes. Before/after protected seal check (`30`)
+verifies all256original files/archives/heads. Byte/source guard (`20`) verifies
+**106base files** unchanged, full oldDEVELOPMENT prefix preserved, exact rootREADME,
+normalized unchanged TS/Rust selector and existing Wasm owned slice/timing paths.
+Readback (`34`) validates34completed receipt records/68streams and all154archived
+files. External readback harness32used plural rather than actual singular result-
+array receipt filename;33failed to recognize old harness's unflagged intentional
+negative compile. Corrected external readback only, retained both failed streams;
+34passes exact expected negative categories/counts. No implementation failure hidden.
