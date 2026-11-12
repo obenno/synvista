@@ -48,6 +48,30 @@ writeFileSync(
   ),
 );
 writeFileSync(
+  join(consumer, "compact-check.ts"),
+  readFileSync("test/compact-types.ts", "utf8").replaceAll(
+    '"../dist/index.js"',
+    '"@synvista-experiment/selection-optimization"',
+  ),
+);
+writeFileSync(
+  join(consumer, "negative.ts"),
+  readFileSync(join(consumer, "compact-check.ts"), "utf8").replace(
+    /^\s*\/\/ @ts-expect-error.*\n/gm,
+    "",
+  ),
+);
+for (const file of ["compact.test.mjs", "compact-parity.test.mjs"])
+  writeFileSync(
+    join(consumer, "test", file),
+    readFileSync(join("test", file), "utf8")
+      .replaceAll('"../dist/index.js"', '"@synvista-experiment/selection-optimization"')
+      .replaceAll(
+        'new URL("../dist/kernel.wasm", import.meta.url)',
+        'new URL(import.meta.resolve("@synvista-experiment/selection-optimization/kernel.wasm"))',
+      ),
+  );
+writeFileSync(
   join(consumer, "check.mjs"),
   `
 import assert from 'node:assert/strict';
@@ -91,11 +115,38 @@ writeFileSync(
       skipLibCheck: false,
       noEmit: true,
     },
-    include: ["check.ts"],
+    include: ["check.ts", "compact-check.ts"],
   }),
 );
 run(process.execPath, ["check.mjs"], consumer);
+run(
+  process.execPath,
+  ["--test", "test/compact.test.mjs", "test/compact-parity.test.mjs"],
+  consumer,
+);
 run("tsc", ["-p", "tsconfig.json"], consumer);
+const negativeConfig = JSON.parse(readFileSync(join(consumer, "tsconfig.json"), "utf8"));
+negativeConfig.include = ["negative.ts"];
+writeFileSync(join(consumer, "tsconfig.negative.json"), JSON.stringify(negativeConfig));
+const negative = spawnSync("tsc", ["-p", "tsconfig.negative.json"], {
+  cwd: consumer,
+  encoding: "utf8",
+});
+records.push({
+  command: ["tsc", "-p", "tsconfig.negative.json"],
+  cwd: consumer,
+  expectedFailure: true,
+  status: negative.status,
+  stdout: negative.stdout,
+  stderr: negative.stderr,
+});
+writeFileSync(join(out, "commands.json"), JSON.stringify(records, null, 2) + "\n");
+assert.notEqual(negative.status, 0, negative.stdout || negative.stderr);
+assert.match(negative.stdout, /Cannot assign to 'revision' because it is a read-only property/);
+assert.match(negative.stdout, /not assignable to parameter of type 'SelectionRole'/);
+assert.match(negative.stdout, /not assignable to parameter of type 'number'/);
+assert.match(negative.stdout, /'ordinals' does not exist/);
+assert.match(negative.stdout, /missing.*#private|#private.*missing/);
 writeFileSync(
   join(out, "accepted.json"),
   JSON.stringify(

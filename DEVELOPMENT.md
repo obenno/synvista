@@ -584,3 +584,118 @@ numeric columns, browser/final matrix, controlled speedup, amortization,
 representative biology, memory-retention or rendering acceptance. Historical and
 corrected-smoke receipts are reused by verified identity, not claimed as new runs.
 Continue later tickets through the same public seam and retain separate evidence.
+
+## 2026-11-12 — SO04 stable compact selection and completed consumers (#26)
+
+### Scope and decisions
+
+Isolated ticket branch `experiment/so-04-compact` starts at exact SO01 integration
+`7615f718fde2f9f829f75b08e0ca0be0afc18ef8`, verified ancestor before edits. The
+user-approved seam is prepare → selection → completed public consumer, exercised
+with both TypeScript and Rust/Wasm. No new seam confirmation, production changes,
+dependencies, nested agents, GitHub writes or pushes. SO03 owns snapshot-array
+construction/validation plumbing independently; this change leaves `shape.ts` and
+`input.ts` untouched. Preserve any merged preparation-option axis, not duplicate it.
+
+- `Prepared.selectCompact(request)` returns an opaque type-only `CompactSelection`.
+  Private runtime `#state` retains the **exact** immutable snapshot plus an owned
+  ordinal result, never a label-based registry, prepared Context/maps or kernel.
+  TS already returns fresh output; Wasm's existing ordinal `.slice()` is unchanged.
+  Private arrays/buffers are not exported. Frozen public handle cannot be extended;
+  nominal type prevents fabricated structural stand-ins. No exported constructor.
+- Frozen `describe()` returns dataset/revision and resolved request modes;
+  `counts()` reads three totals in constant-size work **after ordinal selection**.
+  This is not SO06 direct count-only execution or a constant-time query claim.
+  `featureAt(role, position)` and `pairAt(position)` address selection-local
+  positions, never cross-snapshot biological IDs. Safe-integer/range and role
+  checks return structured failures before lookup, without corrupting valid use.
+- `materialize()` creates fresh frozen result/arrays each call, retaining original
+  frozen-record identity and control order; no full-row cache/deep clone.
+  `src/rows.ts` factors the original Array.from/subarray builder so row and compact
+  explicit materialization share this behavior. Existing row methods remain usable.
+- Approved lifetime: prepared disposal releases context/kernel references and
+  rejects new work; prior compact selections retain their snapshot/ordinals and
+  remain usable. Selection disposal is permanent/idempotent, drops those private
+  references and returns `disposed-selection` on all later data/consumer methods.
+  Already returned frozen records/rows survive both disposals. Live compact
+  selections pin a **whole snapshot**, including unselected rows; no immediate GC
+  or OS-memory reclamation guarantee. Identical labels cannot alias snapshots.
+- `consumeCompactCount`, `consumeCompactInspection`, `consumeCompactFullRows`
+  return structured `Result` receipts with unchanged `completed-rows-v1` fields,
+  positions/attributes and checksums. Inspection resolves only the seeded draws,
+  never full arrays; full-row consumer explicitly materializes and reads every row.
+  Original row-inspection consumer stays intact; tiny count checksum logic shared.
+  `profileCompactQuery` is diagnostic only, separating checks/kernel/copy/handle
+  creation from completed consumer work. SO05 extraction/SO06 direct counts and
+  SO07 columns remain absent; schema/generator/fixtures/oracles/kernels unchanged.
+
+### Actual validation
+
+New receipts, real failures, packed artifact, raw samples and self-review:
+`/data/tmp/opencode/synvista-so/evidence/so-04/`. Handoff:
+`/data/tmp/opencode/synvista-so/handoffs/so-04.md`.
+
+- TDD vertical slices recorded actual red → green for compact creation/counts,
+  selected-position access/validation, explicit materialization, completed consumer
+  helpers and diagnostic profile. An inferred anonymous profile type failed strict
+  declaration emission; explicit `CompactQueryProfile` fixed naming without waivers.
+  Mutation test initially retained caller-owned oracle records; detached expected
+  values before mutation instead of changing correct production behavior. Failed
+  receipts remain preserved. No private helper/allocation assertions.
+- Experiment `npm run build`, `npm run typecheck`, `npm test`, `cargo test --offline`
+  passed: **139/139 behavioral tests**, including 40 existing unchanged tests,
+  99 SO04 tests, offline release Wasm/native builds, **2/2 Rust tests** and exact
+  native ordinal parity on **30 requests**. Compact oracle parity covers twelve
+  seeds × sparse/medium/broad × 20 requests × both backends (**1,440** queries),
+  literal ordering/checksums, empty/one-empty/unmatched-only roles, alternatives,
+  max-safe bounds/long overlaps/touching, exact UTF-16, signed zero, scoped IDs,
+  self-comparisons, input mutation, two selections, label collisions, rejected
+  operations and both disposal orders. Fresh immutable containers/record identity
+  and previously returned row usability explicitly asserted.
+- Independent actual tarball installed offline; both backend runtime tests
+  (**98 SO04 tests**) plus original four-consumer checks and strict declarations
+  passed with `skipLibCheck: false`, no casts/type waivers. Separate negative source
+  removes expectation directives and produces **9 intended errors** (readonly
+  records/arrays, invalid role/position, absent ordinal member, row interchange,
+  forged selection). First harness demanded exit 2, but TypeScript 7 returned 1
+  with all expected errors; corrected to nonzero plus precise diagnostic checks.
+  Accepted tarball SHA256
+  `f26a1739b5d39f98a7b7c6678dd0e08fde3c29f0137b2e5da69d6f49366407a6`.
+- Root `npm run check`, `npm run build`, `npm run pack:check`, `git diff --check`
+  passed. Loaded `review-testing`, tests-first **self-review**, no outstanding
+  blocking findings; added one-empty-role/label/negative-zero/stale-manifest gaps.
+  This is not the parent's independent final review or browser qualification.
+
+### Completed smoke and retention limits
+
+Accepted `smoke-reviewed/` runs under exclusive
+`flock -x /data/tmp/opencode/synvista-so/measurement.lock`, command retained in
+receipt. Six independent Node trials (three/backend), alternating backend/candidate
+order, 10k features, row-control/compact, sparse/medium/broad, completed count,
+inspection and explicit full rows. **864 individual samples**, **216 batches /
+2,592 operations**, **864 separate diagnostics**, four warm-ups/cell. All exact
+preflight outputs and measured checksums match independent SO01 outputs; each
+trial sink `3716106082`. Successful Results are not eagerly serialized inside
+timing. Useful completion stays timed, parity checks outside; disposal separate.
+Manifest SHA256 `ae5b2b44e08293cf4111de66b9ed8b7f110663db316f42f5fd85239f152e2077`,
+**63** measured source/artifact hashes; fixture/request hashes unchanged from SO01.
+Earlier locked `smoke/` retained/superseded after label/tool/control-helper review;
+it overlapped an untimed packed-check process and is not the accepted timing run.
+
+Eight separate retention processes cover backend/candidate/both disposal orders,
+zero/one/four selections and fixed two-GC-request policy with input dropped after
+preparation. Broad request totals **1,851 records**, compact ordinal payload
+**7,416 bytes/selection**, excluding JS overhead and whole-snapshot pinning.
+TS compact arrayBuffers 542,111 → 549,527 → 571,775 bytes; Wasm 143,615 → 151,031
+→ 173,279. Prepared-first compact heapUsed observations with four live selections
+after prepared disposal: TS 9,471,904 bytes, Wasm 9,456,264; after selection disposal
+while handles remain: 5,712,168 / 5,685,520. Raw RSS/external/all stages retained;
+these are observations, not exact live-object/retained-size/reclamation proof.
+TS kernel estimate 478,500 bytes is distinct from Wasm committed capacity 2,162,688.
+
+Shared-host Node/Linux smoke only; no final-performance/winner/amortization,
+100k/1m/browser/representative-biology/hardware/rendering/GPU claim. Sparse and
+medium coincide at 10k and are labeled. Batch p95 is not individual p95; diagnostic
+phase medians are not additive. SO08/SO09 own independent artifact/browser/final
+qualification. Check `src/{compact,rows,index,consumers}.ts`, `test/compact*`,
+`scripts/{compact-smoke,packed-consumer}.mjs` and README for future extensions.
