@@ -3,3 +3,6 @@ dist/
 coverage/
 package-lock.json
 *.tgz
+experiments/selection-optimization/target/
+experiments/selection-optimization/contract/
+experiments/selection-optimization/src/contract.ts

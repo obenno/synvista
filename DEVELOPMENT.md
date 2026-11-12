@@ -371,3 +371,148 @@ Only the planning index and this development record change. Frozen objective/spe
 - `npm run check`: passed Prettier and both workspace TypeScript checks from the isolated worktree using the main repository's existing executables via `PATH`; no dependency installation was needed.
 - `git diff --check`: passed. Byte comparison against `cff4e6a` confirmed all 19 frozen objective/specification/ticket bodies and the manifest are unchanged.
 - Documentation-only validation; no product tests were invented or product acceptance claimed. No pushes or GitHub writes were performed for this correction.
+
+## 2026-11-12 — SO-01 completed row-consumer control (#23)
+
+### Scope and source identity
+
+Authorized isolated follow-up to the sealed Rust/Wasm experiment, on
+`experiment/so-01-baseline` from the reviewed `dev` base `371784a`. Before edits,
+verified `experiment/selection-optimization` was an ancestor (both tips were
+`371784afe07a6578a3f86e81fd3de38f3ada01d1`) and the ticket worktree was clean.
+Production `packages/*`, frozen planning/specification bodies and sealed originals
+are unchanged. This ticket implements only the completed **row control**, not any
+later representation/storage/count optimization or final benchmark matrix.
+
+Verified seal SHA-256
+`d38f7d1ae3a120c96aff44f9e245890175dea6a0d147a226d2ed6f1172f2e375` and every one of
+its 256 files before acquisition. `experiments/selection-optimization/baseline.json`
+retains the original source identity and 23 acquired authored-file hashes. The
+source implementation is **uncommitted** on `experiment/rust-wasm-benchmark`;
+`371784a` is its base HEAD, not an implementation commit. Copied only required
+source/config/contract/test/bench files; no original `target`, `dist`, dependencies,
+caches or binaries. Builds and provenance replay ran in separate derivatives;
+no write-producing command ran in an original worktree or evidence root.
+
+### Decisions and contracts
+
+- Use the approved **prepare → selection → completed consumer** public seam for
+  both backends. The existing frozen row result and frozen-record identity remain
+  the control. `src/consumers.ts` exports count, fixed-seed position inspection,
+  deterministic coordinate/selection-local endpoint geometry preparation, and
+  complete full-row reading. Exact fields, seed, units, order and checksums are
+  frozen as `completed-rows-v1` in the experiment README and public protocol.
+- Coordinate bounds use binary64 without narrowing; outputs are newly
+  caller-owned `Float64Array`/`Uint32Array` workload buffers, **not retained consumer
+  columns**, a compact interface, rendering or GPU evidence. Each role includes
+  unmatched features; pair mapping resolves exact scoped IDs and retains all
+  alternatives in canonical order. Derived midpoints/deltas use documented
+  binary64 arithmetic; the safe-integer input bounds remain exact, including -0.
+- Keep `contract/fixture.schema.json`, `contract/projection.json`,
+  `generate-contract.py` and generated `src/contract.ts` byte-identical to the
+  baseline. The schema projection/generator is the sole structural authority;
+  no parallel input contract, new validator or dependency was introduced. Existing
+  descriptor ownership, resource limits, kernels and baseline tests remain intact.
+- Correct only the documented supplied-null mode mismatch in shared request
+  validation. Omission still defaults to containment; supplied null/undefined and
+  unsupported values fail structurally on both backends/select/profile paths.
+  Undefined already failed during historical detachment and retains that path;
+  null now fails at `[role, "mode"]`. No widened input types or weakened checks.
+  Labeled historical/follow-up replay receipts preserve that distinction.
+- Keep extensions small: pure completed workload consumers over `Selection`, an
+  independently calculated output oracle and public receipt types. SO-02/SO-03
+  own alternate builders; SO-04 owns compact selections; SO-05 owns reusable bulk
+  extraction; SO-06 owns direct count; SO-07 owns retained numeric columns. None
+  of those interfaces is anticipated or implemented here.
+- `scripts/acquire-baseline.py` fails on missing/mismatched seals, checks the
+  entire sealed inventory, verifies unchanged derivative structural authority
+  and can create only a new authored-only replay directory. `scripts/smoke.mjs`
+  freezes measured source/artifact/workload hashes before execution, checks exact
+  oracle outputs before measurement, and rejects stale sources/parity failures
+  rather than accepting partial measurement output.
+
+### Validation performed
+
+Command receipts, real red-before-green outputs, raw samples and inventories:
+`/data/tmp/opencode/synvista-so/evidence/so-01/`. No GitHub writes or pushes.
+
+- Historical derivative: offline release Rust/Wasm/native and TypeScript build;
+  all **30 original tests passed unchanged**, including independent randomized
+  selection oracle and exact native numeric ordinal parity. Historical replay:
+  literal boundary/unmatched output and **24 queries**, both backends. Original
+  null acceptance and undefined rejection retained in `historical-control.json`.
+- TDD vertical slices: actual failure then passing test for supplied-null modes,
+  row count, seeded inspection, coordinate/endpoint output and full-row
+  consumption. Literal independent Python calculations fixed checksums before
+  consumer implementation: count `1975886757`, inspect `3334846882`, coordinates
+  `944682682`, full rows `2965249994` for the adversarial tiny fixture. Additional
+  exact brute-force/BigInt-output parity covers empty/seeded selections, maximum
+  safe bounds, negative zero, unmatched features, alternatives and self-roles.
+- Derivative `npm run build`, `npm run typecheck`, `npm test`, `cargo test --offline`
+  passed: strict declarations, **37 tests** at the first complete run (30 original
+  plus 7 new), **2 Rust tests**, release Wasm/native builds and exact native parity.
+  Added negative seal/manifest and absent/empty-label tests also passed;
+  **40 tests** in the final suite.
+- Separate `followup-control.json` replay: **24 valid queries** plus literals
+  match the same independent oracle on both backends; invalid supplied modes
+  rejected. Valid historical and follow-up outputs/checksums agree.
+- `scripts/packed-consumer.mjs`: actual tarball installed offline in an independent
+  Node/declaration consumer; both backends and all four exact completed outputs
+  passed; strict positive/negative declarations passed without compiler waivers.
+  Tarball SHA-256:
+  `504d98aff922bc138e38e2bdb1dd858149e13dcafcfc1288cc54087322904b5f`.
+- Corrected small Node smoke (`smoke-corrected/`): **6 independent trials**
+  (3/backend), sequential alternating
+  backend order, 10k features, sparse/medium/broad, four separate tasks, 8 individual
+  samples/cell, 4 warm-ups and 2 fixed batches (16 sparse/medium, 4 broad). All
+  exact preflight outputs and timed/diagnostic checksums matched; every trial sink
+  `1228867981`. Sparse and medium requests coincide at 10k and are labeled.
+  Individual versus batch throughput and preparation versus diagnostic request,
+  compute, ordinal-copy, materialization and completed consumer timings are separate.
+  Manifest SHA-256:
+  `69378ff9bc33b3930c06f2d0976360855a73063ed3e2ec6b8ab3446e525dfcba`;
+  fixture `8fcbd87d56309a1b940f2625db05adea5f3137d1d02af109a63a3730656a44f6`;
+  workloads `7e0873f050f346055ed434e4f5576d364020dc7d259e47f540faf689c0c6a55d`.
+- The original `smoke/` run remains preserved but **superseded**, not timing
+  evidence: review found its success helper eagerly serialized every selected
+  result merely to supply an unused assertion message inside the timed path.
+  Removed that serialization (failure diagnostics only) and reran all 6 trials
+  into `smoke-corrected/`. Consumer/API outputs, seeds and artifact hashes did not
+  change. No claim is based on the superseded times.
+- Root `npm run check`, `npm run build`, `npm run pack:check` passed. The first
+  explicit formatting command unnecessarily named `.prettierignore`, which has
+  no Prettier parser and exited 2; the actual root format check passed afterwards.
+  A seeded empty-fixture test initially requested the preserved generator's
+  invalid zero-width broad window; corrected the test to its valid sparse window,
+  not the validator. These failed receipts are retained, not reported as passes.
+- Existing tools only: Node 24.19.0, npm 11.17.0, TypeScript 7.0.2,
+  Rust/Cargo 1.98.1. No installs, new dependencies, nested agents or sealed writes.
+- Loaded `review-testing` and performed a **self-review**, not an independent
+  review: new tests use public prepare/select/consumer APIs, known literal
+  positions/geometry/checksums plus a separately implemented brute-force/BigInt
+  reference, no internal mocks or private-storage assertions. Renamed the
+  inspection test to avoid claiming its outputs prove absence of internal
+  traversal; added a public absent-versus-empty-label regression. Retained the
+  existing baseline tests unchanged. Acquisition/manifest CLI negative tests
+  exercise refusal before writes. Broader variant/lifetime/buffer-misuse coverage
+  remains with its owning ticket, not fabricated here.
+
+### Measurement interpretation and follow-up discipline
+
+Smoke is shared-machine/Node-only, not a winner, comparative speedup, controlled
+acceptance, 100k/1m matrix or representative biological workload. Three-trial
+preparation wall times were TS 86.032–104.072 ms and Rust/Wasm 91.933–98.429 ms;
+raw per-cell latency/throughput samples remain primary evidence, not pooled
+confidence intervals. Batch p95 is not individual p95; diagnostic phase medians
+are not additive. No browser, paint/input-to-frame, peak-memory, snapshot-retention
+or amortization claim. Memory/output/kernel byte observations have distinct
+meanings, no forced GC. Browser/retention/final measurement gates belong to SO-08.
+
+Check `experiments/selection-optimization/README.md`, `baseline.json`, `src/index.ts`,
+`src/consumers.ts`, `src/input.ts`, `bench/*oracle.mjs`, `test/completed*.mjs`,
+`test/request-mode.test.mjs`, `test/consumer-types.ts`, `test/smoke.test.mjs` and
+`scripts/{acquire-baseline.py,replay-baseline.mjs,packed-consumer.mjs,smoke.mjs}`
+when extending the experiment. Root `.prettierignore` excludes only Cargo build
+output and the unchanged generated/contract authority from formatting. Preserve
+the original baseline tests and sealed inputs; add a named candidate only with
+its owning ticket and same-run completed output comparison.
