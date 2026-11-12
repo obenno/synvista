@@ -699,3 +699,297 @@ medium coincide at 10k and are labeled. Batch p95 is not individual p95; diagnos
 phase medians are not additive. SO08/SO09 own independent artifact/browser/final
 qualification. Check `src/{compact,rows,index,consumers}.ts`, `test/compact*`,
 `scripts/{compact-smoke,packed-consumer}.mjs` and README for future extensions.
+
+## 2026-11-12 — SO-03 dense immutable snapshot arrays (#25)
+
+### Scope and decisions
+
+Implemented only the independently selectable snapshot-array construction axis
+in `experiments/selection-optimization/` on `experiment/so-03-dense`, starting
+clean at integration `7615f718fde2f9f829f75b08e0ca0be0afc18ef8` (verified ancestor
+before edits). No production package, dependency, structural schema/projection,
+generated contract, fixture/oracle, computational kernel, row result builder or
+completed consumer changes. Parallel SO-04 owns compact selection/index/consumer
+work; preparation plumbing remains a separate extensible options object.
+
+- `prepareFixture(input, backend, { snapshotArrayBuilder: "control" | "dense" })`
+  and `Prepared.prepare` retain the control by default. Own option descriptors are
+  detached and checked without getter reads; supplied invalid/null/undefined
+  builders fail structurally. Future independent axes must coexist rather than
+  replace this option or imply a combined optimization.
+- Only accepted-array population changes in `shape.ts`: dense append after the
+  existing descriptor/child traversal, freeze after filling. The control still
+  defines indexed own properties. Both retain original key enumeration, ordinary
+  object/null-prototype rules, safe own special keys, rejected hidden/symbol/
+  accessor/non-JSON values, ancestor-cycle checks, visit/depth/key/array limits,
+  optional/null/undefined distinctions, signed zero and exact strings/numbers.
+  Diagnostic precedence and array descriptor string-index versus child numeric-
+  index paths are unchanged. Repeated DAG references remain accepted per visit.
+- `input.ts` forwards the snapshot axis only to fixture detachment. Request and
+  lookup validation retain their unchanged control traversal. Shared schema/
+  semantic validation is untouched; no relaxation or normalization for speed.
+- Public prepare → select → completed-consumer tests use known literals and the
+  independent brute-force/BigInt consumer oracle, not private storage/loop shape.
+  Input rows, nested sequence/pair fields and arrays mutate **before** selection;
+  earlier/later independent handles retain their own values/identity. Nested
+  arbitrary options are accepted/rejected through this seam but not returned:
+  their inaccessible copied value/identity is not claimed as an observable proof.
+  The source delta retains recursive ownership without adding an inspection API.
+- `scripts/snapshot-smoke.mjs` freezes source/artifact/workload/output manifests
+  before runs, keeps the control result builder/kernels, and compares both
+  builders on both backends. Separate fresh memory processes avoid oracle/output
+  pins and keep identical input/prepared/0,1,3 row-result liveness with two GC
+  calls per observation. Roots are read after GC; releases/disposal do not promise
+  immediate reclamation. Kernel estimate/capacity stays separate from JS heap/RSS.
+
+### Validation performed
+
+Exclusive receipts/raw streams: `/data/tmp/opencode/synvista-so/evidence/so-03/`.
+
+- TDD red-before-green: new public option test first failed because baseline
+  ignored invalid supplied builder values (receipt `02-red-snapshot-option`,
+  exit 1); minimal option/array population change passed the same test (`04`).
+  Later descriptor, detachment, precision and oracle tests are characterization
+  of preserved behavior, not invented failures or private-allocation assertions.
+- Derivative strict TypeScript/declaration and offline release Wasm/native build,
+  `npm run typecheck`, full behavioral suite, and `cargo test --offline` passed.
+  Final suite **50/50**; native ordinal parity remains the original 30-request
+  check; Rust tests **2/2**.
+  Original baseline tests remain unchanged. New rejection tests assert entire
+  literal diagnostics, including hole+key count precedence, hidden/accessor/
+  symbol keys, canonical indices, depth, non-JSON/cycles and semantic errors.
+  40-million-visits/million-feature limits are unchanged source, not exhaustively
+  allocated in the bounded smoke tests.
+- Real packed package installed offline into an independent consumer passed both
+  builders/backends, public snapshot behavior and strict positive/negative types
+  without waivers. Initial tarball SHA-256:
+  `440c90db975d45658ec6638ad2e38220a402b33188b8497f1f5eee0024088a35`.
+  Packed browser qualification remains SO-08, not inferred from Node success.
+- Root `npm run check`, `npm run build`, `npm run pack:check` passed with existing
+  pinned tools; no dependencies or OS packages installed. No GitHub writes,
+  pushes, nested agents or sealed-original write-producing commands.
+- All timed work used the shared exclusive OS lock, retained in final receipt
+  `25-locked-final-source-smoke`:
+  `flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/snapshot-smoke.mjs --out .../evidence/so-03/smoke-final`.
+  No earlier SO-03 overlapping timing run exists.
+  Three fresh trials per backend/builder: **12 timed processes**, **12 memory
+  processes**, **1,152 individual samples**, **288 fixed batches / 3,456 completed
+  batch operations**, **1,152 separate diagnostics**. All four tasks and
+  sparse/medium/broad requests match independent outputs before warming and
+  checksums throughout; sparse/medium coincide at 10k and are explicitly labeled.
+  Successful Result unwrap branches on failure before serialization; useful
+  consumer work stays timed and parity assertions stay outside timing.
+- Frozen smoke manifest SHA-256
+  `14f3a03538ce783049ffe8c4e126255eb3f3359e0bdffd80218d5dd9f313d824`;
+  fixture `8fcbd87d56309a1b940f2625db05adea5f3137d1d02af109a63a3730656a44f6`;
+  workloads `7e0873f050f346055ed434e4f5576d364020dc7d259e47f540faf689c0c6a55d`;
+  independent output manifest
+  `dfb82c431ef97bc6fce3487518a37fcfd2310f187b7b164fdddbdc03442cdfc3`.
+- Loaded `review-testing`; self-review only, no independent reviewer/delegation.
+  Tests read first; added own `__proto__`/constructor rejection, required nullable
+  absence/undefined, array-prototype acceptance, exact max-safe one-base/touch
+  boundaries and stale-manifest refusal tests. Renamed metadata test to avoid
+  implying inaccessible values were observed. The backend/builder tables are
+  deliberate cross-backend public-contract matrices; no internal mocks.
+- Self-review restored the exact original object-property definition expression
+  in the control branch, instead of sharing a temporary detached child with the
+  array candidate. The initial `smoke/`/earlier packed outputs remain preserved
+  but are superseded by `smoke-final/` and final-source validation. Reran all 24
+  timing/memory processes under the shared lock; no timing claim reuses the old
+  source manifest. Final boundary receipt `28` verifies unchanged acquired
+  structural authority/kernels/generator/oracle/baseline tests, byte-identical
+  row builder and completed consumer/oracle against the integration base.
+- Read-only protected verification (`22`) rechecked all 256 historical sealed
+  files, preserved archives and protected worktree heads/clean status. Historical
+  seal hash remains `d38f7d1ae3a120c96aff44f9e245890175dea6a0d147a226d2ed6f1172f2e375`.
+- Final-source installed tarball (`30-final-source-packed`) passed all **8** public
+  snapshot tests on both builders/backends and strict positive/negative types.
+  Final tarball SHA-256:
+  `462d2ad7185cdf9c80de7f1a384e86a50612ab779ee3f255716e53520e66edee`.
+  Earlier packed receipts remain provenance, not the final delivered artifact;
+  final-source package bytes include the restored control branch and README.
+
+### Observations, limits and follow-up
+
+10k shared-host preparation wall ranges: TypeScript control 86.114–124.183 ms,
+dense 70.867–81.081 ms; Wasm control 81.962–92.663 ms, dense 71.499–77.409 ms.
+Input-plus-prepared zero-result heap observations: TS approximately 11.90 MB
+control / 11.45 MB dense, Wasm 11.82 MB / 11.36 MB (decimal MB). Same backend
+kernel report: 478,500 TS estimated bytes; 2,162,688 Wasm committed bytes.
+Full raw phases, per-cell latency/ranges, heap/RSS/external/ArrayBuffer stages and
+returned output sizes remain evidence; these are not peak-memory proof, a
+reclamation guarantee, compact snapshot-pinning measurement, a general speedup,
+amortization, browser/final matrix, representative biology or production winner.
+Diagnostic medians are not additive; batch p95 is not individual latency p95.
+
+Affected files: `src/{shape,input,index}.ts`, `test/snapshot{,-types,-smoke}.*`,
+`scripts/snapshot-{smoke,packed}.mjs` and experiment README, plus this append-only
+record. Preserve the snapshot axis alongside SO-02 result construction and SO-04
+compact additions at integration; combinations require separately labeled final
+qualification. Keep arbitrary metadata ownership claims bounded to the public
+seam plus unchanged source traversal; never add hidden-storage tests for speed.
+
+## 2026-11-12 — SO-03 reviewed integration checkpoint (#25)
+
+### Merge and scope decisions
+
+Merged exact incoming `5926fe8d22b5ccc506e75a0f502c617cac2c2d8c` from
+`experiment/so-03-dense` into `experiment/selection-optimization`, starting clean
+at exact `7615f718fde2f9f829f75b08e0ca0be0afc18ef8`. Verified ancestry and clean
+incoming worktree first; used `git merge --no-ff --no-commit` with that full head.
+No conflicts. Retained every byte of existing development history and the entire
+incoming SO-03 record above; this checkpoint is the only merger-authored repo delta.
+
+- Keep `PreparationOptions.snapshotArrayBuilder` independently selectable with
+  control default. Dense changes accepted-array population only; descriptor/key/
+  diagnostic/resource checks, object handling, schema authority, recursive
+  ownership and original control result construction remain intact. No compact,
+  result-array or retained numeric-column changes enter this merge.
+- The root README adds only the explicitly authorized seven-line experiment
+  pointer/disclaimer; all prior text remains byte-identical. The external
+  `context/verify-so-scope.py` allowlist predates this pointer and excludes root
+  README. Did not silently widen that shared helper: retained exact-path/literal
+  pointer checks and complete outside-delta byte verification in merge evidence.
+- Read tests before implementation; loaded `review-testing`. Scoped review found
+  no blocking defects. Public literals and retained independent oracles remain
+  authoritative; arbitrary metadata is not exposed by queries and its hidden
+  copied values/identity are not claimed as directly observed. Parent final
+  independent Standards/Spec review is still separate.
+
+### Actual combined validation
+
+New receipts, full streams, review and byte inventories:
+`/data/tmp/opencode/synvista-so/evidence/so-03-merge/`.
+
+- Root `npm run check`, `npm run build`, `npm run pack:check` passed. Root has no
+  behavioral test script; the two scaffold package checks are not biology tests.
+- Derivative `npm run build`, `npm test`, `npm run typecheck` passed: strict
+  TypeScript/declarations, unchanged generated contract, offline release Wasm and
+  native build; **50/50** tests, no skipped/cancelled/todo, including all **30**
+  unchanged acquired tests and actual exact native ordinal parity for **30**
+  requests. `cargo test --offline`: **2/2**, no failures.
+- Created a **new independent consumer** from a new real tarball, installed
+  offline with scripts disabled. All **8/8** public snapshot tests run on both
+  builders/backends, original **4** completed consumer tasks run on both backends,
+  and both strict positive/negative declaration compiles pass without waivers
+  (`skipLibCheck: false`). All **29** tarball members match installed and rebuilt
+  integration bytes; tarball SHA-256 remains
+  `462d2ad7185cdf9c80de7f1a384e86a50612ab779ee3f255716e53520e66edee`.
+- Read back all **35** implementer receipt streams (only intentional TDD red
+  exits 1) and all **422** inventoried files. Rechecked acquired schema/projection,
+  generated types/generator, fixtures/oracle, kernels and baseline tests against
+  acquisition; control row builder remains byte-identical, SHA-256
+  `6f0c8afbd9e61c51db62d63142c01e75c2cc6ee44ee86bc250e7e07255fbe384`.
+- All **53 measured source/artifact files**, including the complete file set,
+  match final-source smoke after the integration rebuild. Reused its locked
+  **12 timed + 12 memory processes**, **1,152 individual samples**, **288 batches /
+  3,456 completed operations** and **1,152 diagnostics**, not a new measurement.
+  Recomputed fixture/workload/output hashes with retained generators/oracles,
+  checked every raw checksum, summary statistics, memory-stage liveness and
+  balanced process order; new **untimed** integrated replay passes **96** exact
+  selections / **384** completed consumer outputs. Smoke manifest SHA-256 remains
+  `14f3a03538ce783049ffe8c4e126255eb3f3359e0bdffd80218d5dd9f313d824`.
+- Read-only protected verification rechecked all **256** historical sealed files,
+  original protected heads/clean status and preserved archives. Original seal
+  remains `d38f7d1ae3a120c96aff44f9e245890175dea6a0d147a226d2ed6f1172f2e375`.
+- Used existing pinned tools: Node 24.19.0, npm 11.17.0, TypeScript 7.0.2,
+  Prettier 3.9.10, Rust/Cargo 1.98.1 and installed Wasm target. No dependencies,
+  OS work, competing timed benchmarks, nested agents, GitHub writes or pushes.
+  SO-04 worktree untouched. Authored formatting/whitespace checks pass.
+
+### Limits and follow-up boundaries
+
+11 incoming scoped files: experiment source/options/tests/harness/README, root
+README pointer and appended DEVELOPMENT. Other tracked files remain byte-identical.
+No production package changes, protected-original writes, historical evidence
+rewrite or frozen planning edits. Preserve this independent snapshot axis when
+SO-04/SO-02 later add their own axes; combinations need separate qualification.
+
+This bounded shared-host 10k smoke does not qualify browser/100k/1m final matrix,
+precise amortization, general speedup, peak memory/OS reclamation, compact snapshot
+pinning, representative biology or production adoption. Metadata acceptance is
+observable; inaccessible metadata copy identity/content and unchanged 40m visit /
+1m feature stress limits are not newly proven by queries. Parent owns push,
+ticket closure and PR32; no task or GitHub state changed here.
+
+## 2026-11-12 — SO04 reconciliation with accepted SO03 (#26 / #25)
+
+### Scope and conflict decisions
+
+From clean isolated SO04 `e6fb0dad67539438e8da570b95c5c533bc82ca21`, ran
+`git merge --no-edit experiment/selection-optimization` at accepted SO03 merge
+`e9039f4648c48359cd2e19f9149ae276e059db6a`. Content conflicts in `src/index.ts`,
+experimental README and this append-only log only. Resolved deliberately:
+
+- Retain SO03's complete `PreparationOptions.snapshotArrayBuilder` control/dense
+  axis, control default, detached option validation and pass-through to validation
+  for both `Prepared.prepare` and `prepareFixture`. Its source/validation/snapshot
+  tests and root README pointer remain byte-identical to accepted integration.
+- Retain SO04's opaque compact types/methods/consumers and shared `src/rows.ts`
+  builder. `src/{compact,rows,consumers}.ts`, numeric kernels and ordinal Wasm copy
+  remain byte-identical to isolated SO04. SO02 may extend shared row builder later;
+  no SO02 result-array option added here. No SO05 extraction/SO06 direct counts.
+- Keep full prior SO04 DEVELOPMENT as a **64,996-byte prefix**, then the complete
+  **14,378-byte** incoming SO03 implementer/merge suffix, then this record. No prior
+  sections truncated/rephrased. Experimental README keeps both API/protocol sections
+  and explicitly distinguishes isolated timing evidence from changed combined code.
+- Reconciliation changes only resolved paths, builder-parametrized public tests,
+  new composition tests/types and installed consumer coverage. Production packages,
+  schema/generator/fixtures/oracles, original baseline tests, dependencies/protected
+  sources untouched; no nested agents, GitHub writes or pushes.
+
+### Actual combined validation
+
+Exclusive receipts under `/data/tmp/opencode/synvista-so/evidence/so-04-reconcile/`;
+new handoff `/data/tmp/opencode/synvista-so/handoffs/so-04-reconcile.md`.
+
+- Before merge, new invalid snapshot-option regression failed through both SO04
+  backends (actual red02: old SO04 silently ignored third options argument).
+  Resolved SO03 option plumbing passes same exact diagnostic test (green04).
+  Approved public seam, no new private-field/helper/allocation tests.
+- Existing compact lifecycle/identity/error/immutability suite and twelve-seed
+  literal/oracle suite now run all **four** control/dense × TypeScript/Wasm cells.
+  Compact randomized coverage **2,880 queries** (12 × 3 × 20 × 2 × 2), plus empty,
+  one-role-empty, unmatched-only, UTF16, signed-zero, max-safe, self roles, repeated
+  selections, input mutation, label-collision snapshots, both disposal orders.
+  New composition tests cover omitted/empty options, null/undefined/unsupported
+  values and static preparation with option/input mutation plus post-disposal use.
+- Combined derivative `npm run build`, `npm run typecheck`, `npm test`,
+  `cargo test --offline` pass: strict TS/declarations, unchanged generated contract,
+  offline release Wasm/native, **261/261 tests**, **2/2 Rust tests**, exact native
+  ordinal parity **30 requests**, no skipped/cancelled/todo.
+- Fresh actual tarball/offline independent installation passes **218/218 tests**
+  across both builders/backends, including unchanged SO03 snapshot tests, complete
+  compact suites and composition regression. Original four-consumer literal checks
+  both backends, strict installed snapshot/compact/composition types and separate
+  **9 expected negative-type errors** retained (`skipLibCheck:false`, no waivers).
+  All **37** regular package members equal tarball = installed = current build.
+- Root `npm run check`, `npm run build`, `npm run pack:check`, authored formatting
+  and whitespace pass. Tests-first `review-testing` self-review found no remaining
+  blocker; not parent independent final review.
+- New **untimed** 10k replay uses unchanged SO01 fixture/workloads/oracles across
+  both builders/backends: **192** exact row/compact selections, **672** completed
+  outputs (four row plus three compact tasks), sink **3921976166** each cell.
+  Includes explicit materialization parity. No API handle creation substituted
+  for completed consumption; no measurements or claims derived from command wall.
+
+### Preserved evidence and limits
+
+Original SO04 source/dist/native archive reverified SHA256
+`d46007001b148813e096468b034859e3c55f390a88e9ac069711152621beed0c`,
+`/data/tmp/opencode/synvista-so/preserved/so-04-e6fb0dad6753.tar.gz`.
+Old inventory SHA256 remains
+`86bcbef474faa33ba5530eb6b4da82475350b8d00eec0cdbdb4de189f96a6ba7`:
+**409** entries reverified before merge, then read back via archive for **131**
+workspace paths plus **278** unchanged external evidence/handoff files. Old seal,
+receipts/handoff/timings never overwritten or reinterpreted as new combined code.
+
+Retained SO04 six timed/eight retention processes belong **only** to isolated
+`e6fb0dad`, and SO03 timings belong to its recorded source/manifest. Combined
+preparation code differs, so no new combined timing/performance/memory inference
+from them. No full timing rerun justified for this API-plumbing reconciliation;
+new behavioral and installed-artifact coverage supplies combined correctness only.
+No browser, final matrix, 100k/1m, speedup/winner/amortization, renderer/GPU/hardware,
+representative-biology or GC/OS-reclamation acceptance. SO08/SO09 still own those
+gates. Final reconciliation head must contain current accepted integration ancestor;
+parent owns integration/closure/push and final independent review.

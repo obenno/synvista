@@ -8,20 +8,20 @@ import { expectedConsumers } from "../bench/consumer-oracle.mjs";
 import { completedFixture } from "./completed-fixture.mjs";
 
 const wasm = new WebAssembly.Module(readFileSync(new URL("../dist/kernel.wasm", import.meta.url)));
-const backends = [
-  ["typescript", "typescript"],
-  ["rust-wasm", wasm],
-];
+const backends = ["control", "dense"].flatMap((snapshotArrayBuilder) => [
+  [`typescript/${snapshotArrayBuilder}`, "typescript", { snapshotArrayBuilder }],
+  [`rust-wasm/${snapshotArrayBuilder}`, wasm, { snapshotArrayBuilder }],
+]);
 const value = (result) => {
   if (!result.ok) assert.fail(JSON.stringify(result.diagnostics));
   return result.value;
 };
 
-for (const [name, backend] of backends) {
+for (const [name, backend, options] of backends) {
   for (const seed of Array.from({ length: 12 }, (_, index) => index + 1)) {
     test(`${name}: compact completed outputs match the independent oracle across seeded requests (${seed})`, (t) => {
       const data = fixture(400 + seed * 20, seed);
-      const prepared = value(api.prepareFixture(data, backend));
+      const prepared = value(api.prepareFixture(data, backend, options));
       t.after(() => prepared.dispose());
       for (const kind of ["sparse", "medium", "broad"]) {
         for (const request of requests(data, kind, 20, seed + 99)) {
@@ -44,7 +44,7 @@ for (const [name, backend] of backends) {
   test(`${name}: empty compact selection has zero counts, empty completed outputs and no valid position`, (t) => {
     const data = fixture(0);
     const request = requests(data, "sparse", 1)[0];
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact(request));
     t.after(() => selection.dispose());
@@ -98,7 +98,7 @@ for (const [name, backend] of backends) {
         subject: { annotationSetId: "subject", featureId: "\udfff" },
       },
     ];
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const request = {
       query: {
@@ -176,7 +176,7 @@ for (const [name, backend] of backends) {
         subject: { annotationSetId: "query", featureId: "qA" },
       },
     ];
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact(request));
     t.after(() => selection.dispose());
@@ -214,7 +214,7 @@ for (const [name, backend] of backends) {
     ];
     const region = { sequence: { assemblyId: "query", sequenceId: "c0" }, start: 0, end: 1 };
     const request = { query: region, subject: region };
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact(request));
     t.after(() => selection.dispose());
@@ -238,7 +238,7 @@ for (const [name, backend] of backends) {
     test(`${name}: one empty or unmatched-only role preserves independent inspection draws and zero pairs (end ${queryEnd})`, (t) => {
       const { data, request } = completedFixture();
       request.query.end = queryEnd;
-      const prepared = value(api.prepareFixture(data, backend));
+      const prepared = value(api.prepareFixture(data, backend, options));
       t.after(() => prepared.dispose());
       const selection = value(prepared.selectCompact(request));
       t.after(() => selection.dispose());
@@ -258,8 +258,8 @@ for (const [name, backend] of backends) {
     const absent = completedFixture();
     const empty = completedFixture();
     empty.data.features[0].label = "";
-    const first = value(api.prepareFixture(absent.data, backend));
-    const second = value(api.prepareFixture(empty.data, backend));
+    const first = value(api.prepareFixture(absent.data, backend, options));
+    const second = value(api.prepareFixture(empty.data, backend, options));
     t.after(() => first.dispose());
     t.after(() => second.dispose());
     const a = value(first.selectCompact(absent.request));

@@ -3,8 +3,8 @@ import { columns, lookup, queryArgs, validate } from "./input.js";
 import type { Context, Request } from "./input.js";
 import { TypeScriptKernel, WasmKernel } from "./kernel.js";
 import type { Kernel } from "./kernel.js";
-import { attempt, fail } from "./shape.js";
-import type { Result } from "./shape.js";
+import { attempt, detach, fail } from "./shape.js";
+import type { Result, SnapshotArrayBuilder } from "./shape.js";
 import { compact } from "./compact.js";
 import type { CompactSelection } from "./compact.js";
 import { materialize } from "./rows.js";
@@ -44,6 +44,9 @@ export interface PreparationMetrics {
   readonly totalMs: number;
   readonly kernelBytes: number;
 }
+export interface PreparationOptions {
+  readonly snapshotArrayBuilder?: SnapshotArrayBuilder;
+}
 export interface CompactQueryProfile {
   readonly value: CompactSelection;
   readonly requestMs: number;
@@ -68,10 +71,24 @@ export class Prepared {
     this.#kernel = kernel;
     this.metrics = Object.freeze(metrics);
   }
-  static prepare(input: unknown, backend: "typescript" | WebAssembly.Module): Result<Prepared> {
+  static prepare(
+    input: unknown,
+    backend: "typescript" | WebAssembly.Module,
+    options: PreparationOptions = {},
+  ): Result<Prepared> {
     return attempt(() => {
       const start = performance.now();
-      const c = validate(input);
+      const ownedOptions = detach(options);
+      if (!ownedOptions || typeof ownedOptions !== "object" || Array.isArray(ownedOptions))
+        fail("invalid-shape", []);
+      for (const key of Object.keys(ownedOptions))
+        if (key !== "snapshotArrayBuilder") fail("invalid-shape", [key]);
+      const arrayBuilder = Object.hasOwn(ownedOptions, "snapshotArrayBuilder")
+        ? (ownedOptions as PreparationOptions).snapshotArrayBuilder
+        : "control";
+      if (arrayBuilder !== "control" && arrayBuilder !== "dense")
+        fail("invalid-shape", ["snapshotArrayBuilder"]);
+      const c = validate(input, arrayBuilder);
       const validated = performance.now();
       const data = columns(c);
       const encoded = performance.now();
@@ -177,6 +194,7 @@ export class Prepared {
 export function prepareFixture(
   input: unknown,
   backend: "typescript" | WebAssembly.Module,
+  options: PreparationOptions = {},
 ): Result<Prepared> {
-  return Prepared.prepare(input, backend);
+  return Prepared.prepare(input, backend, options);
 }

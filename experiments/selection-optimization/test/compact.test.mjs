@@ -7,19 +7,19 @@ import { oracle } from "../bench/oracle.mjs";
 import { expectedConsumers } from "../bench/consumer-oracle.mjs";
 
 const wasm = new WebAssembly.Module(readFileSync(new URL("../dist/kernel.wasm", import.meta.url)));
-const backends = [
-  ["typescript", "typescript"],
-  ["rust-wasm", wasm],
-];
+const backends = ["control", "dense"].flatMap((snapshotArrayBuilder) => [
+  [`typescript/${snapshotArrayBuilder}`, "typescript", { snapshotArrayBuilder }],
+  [`rust-wasm/${snapshotArrayBuilder}`, wasm, { snapshotArrayBuilder }],
+]);
 const value = (result) => {
   if (!result.ok) assert.fail(JSON.stringify(result.diagnostics));
   return result.value;
 };
 
-for (const [name, backend] of backends) {
+for (const [name, backend, options] of backends) {
   test(`${name}: compact selection describes the revision and separate role/pair totals`, (t) => {
     const { data, request } = completedFixture();
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact({ ...request, queryMode: "overlap" }));
     t.after(() => selection.dispose());
@@ -45,7 +45,7 @@ for (const [name, backend] of backends) {
 
   test(`${name}: selected-position inspection returns the original frozen records in role and pair order`, (t) => {
     const { data, request } = completedFixture();
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact(request));
     t.after(() => selection.dispose());
@@ -81,7 +81,7 @@ for (const [name, backend] of backends) {
 
   test(`${name}: explicit materialization creates fresh frozen containers with control record identity`, (t) => {
     const { data, request } = completedFixture();
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact(request));
     t.after(() => selection.dispose());
@@ -117,7 +117,7 @@ for (const [name, backend] of backends) {
 
   test(`${name}: completed compact consumers preserve the frozen inspection positions, attributes and full-row checksums`, (t) => {
     const { data, request } = completedFixture();
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact(request));
     t.after(() => selection.dispose());
@@ -144,7 +144,7 @@ for (const [name, backend] of backends) {
 
   test(`${name}: diagnostic compact creation still completes the same public consumers`, (t) => {
     const { data, request } = completedFixture();
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const profile = value(prepared.profileCompactQuery(request));
     t.after(() => profile.value.dispose());
@@ -174,7 +174,7 @@ for (const [name, backend] of backends) {
   ]) {
     test(`${name}: rejected selected position ${String(position)} leaves both record accessors usable`, (t) => {
       const { data, request } = completedFixture();
-      const prepared = value(api.prepareFixture(data, backend));
+      const prepared = value(api.prepareFixture(data, backend, options));
       t.after(() => prepared.dispose());
       const selection = value(prepared.selectCompact(request));
       t.after(() => selection.dispose());
@@ -200,7 +200,7 @@ for (const [name, backend] of backends) {
   for (const role of ["pairs", "QUERY", "__proto__", null, undefined, 0, {}]) {
     test(`${name}: rejected selected role ${String(role)} leaves selection usable`, (t) => {
       const { data, request } = completedFixture();
-      const prepared = value(api.prepareFixture(data, backend));
+      const prepared = value(api.prepareFixture(data, backend, options));
       t.after(() => prepared.dispose());
       const selection = value(prepared.selectCompact(request));
       t.after(() => selection.dispose());
@@ -217,7 +217,7 @@ for (const [name, backend] of backends) {
 
   test(`${name}: earlier selections survive different queries and caller input mutation`, (t) => {
     const { data, request } = completedFixture();
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const first = value(prepared.selectCompact(request));
     t.after(() => first.dispose());
@@ -246,8 +246,8 @@ for (const [name, backend] of backends) {
     const original = completedFixture();
     const changed = completedFixture();
     changed.data.features[2].label = "different snapshot";
-    const first = value(api.prepareFixture(original.data, backend));
-    const second = value(api.prepareFixture(changed.data, backend));
+    const first = value(api.prepareFixture(original.data, backend, options));
+    const second = value(api.prepareFixture(changed.data, backend, options));
     t.after(() => first.dispose());
     t.after(() => second.dispose());
     const a = value(first.selectCompact(original.request));
@@ -264,7 +264,7 @@ for (const [name, backend] of backends) {
 
   test(`${name}: prepared-first disposal retains compact access and already returned rows`, (t) => {
     const { data, request } = completedFixture();
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact(request));
     t.after(() => selection.dispose());
@@ -295,7 +295,7 @@ for (const [name, backend] of backends) {
 
   test(`${name}: selection-first disposal is permanent/idempotent and leaves prepared and sibling selection usable`, (t) => {
     const { data, request } = completedFixture();
-    const prepared = value(api.prepareFixture(data, backend));
+    const prepared = value(api.prepareFixture(data, backend, options));
     t.after(() => prepared.dispose());
     const selection = value(prepared.selectCompact(request));
     const sibling = value(prepared.selectCompact(request));
@@ -342,7 +342,7 @@ for (const [name, backend] of backends) {
   ]) {
     test(`${name}: rejected ${reason} request has the row diagnostic and cannot corrupt a retained selection`, (t) => {
       const { data, request } = completedFixture();
-      const prepared = value(api.prepareFixture(data, backend));
+      const prepared = value(api.prepareFixture(data, backend, options));
       t.after(() => prepared.dispose());
       const selection = value(prepared.selectCompact(request));
       t.after(() => selection.dispose());

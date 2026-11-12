@@ -61,7 +61,12 @@ writeFileSync(
     "",
   ),
 );
-for (const file of ["compact.test.mjs", "compact-parity.test.mjs"])
+for (const file of [
+  "compact.test.mjs",
+  "compact-parity.test.mjs",
+  "compact-snapshot.test.mjs",
+  "snapshot.test.mjs",
+])
   writeFileSync(
     join(consumer, "test", file),
     readFileSync(join("test", file), "utf8")
@@ -70,6 +75,14 @@ for (const file of ["compact.test.mjs", "compact-parity.test.mjs"])
         'new URL("../dist/kernel.wasm", import.meta.url)',
         'new URL(import.meta.resolve("@synvista-experiment/selection-optimization/kernel.wasm"))',
       ),
+  );
+for (const file of ["compact-snapshot-types.ts", "snapshot-types.ts"])
+  writeFileSync(
+    join(consumer, file),
+    readFileSync(join("test", file), "utf8").replaceAll(
+      '"../dist/index.js"',
+      '"@synvista-experiment/selection-optimization"',
+    ),
   );
 writeFileSync(
   join(consumer, "check.mjs"),
@@ -81,7 +94,7 @@ import {completedFixture} from './test/completed-fixture.mjs';
 import {oracle} from './bench/oracle.mjs';
 import {expectedConsumers} from './bench/consumer-oracle.mjs';
 const module = new WebAssembly.Module(readFileSync(new URL(import.meta.resolve('@synvista-experiment/selection-optimization/kernel.wasm'))));
-const value = result => { assert.equal(result.ok, true, JSON.stringify(result)); return result.value; };
+const value = result => { if (!result.ok) assert.fail(JSON.stringify(result.diagnostics)); return result.value; };
 for (const backend of ['typescript', module]) {
   const {data, request} = completedFixture();
   const prepared = value(api.prepareFixture(data, backend));
@@ -115,13 +128,19 @@ writeFileSync(
       skipLibCheck: false,
       noEmit: true,
     },
-    include: ["check.ts", "compact-check.ts"],
+    include: ["check.ts", "compact-check.ts", "compact-snapshot-types.ts", "snapshot-types.ts"],
   }),
 );
 run(process.execPath, ["check.mjs"], consumer);
 run(
   process.execPath,
-  ["--test", "test/compact.test.mjs", "test/compact-parity.test.mjs"],
+  [
+    "--test",
+    "test/compact.test.mjs",
+    "test/compact-parity.test.mjs",
+    "test/compact-snapshot.test.mjs",
+    "test/snapshot.test.mjs",
+  ],
   consumer,
 );
 run("tsc", ["-p", "tsconfig.json"], consumer);

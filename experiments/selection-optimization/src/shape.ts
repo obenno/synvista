@@ -59,8 +59,10 @@ export function attempt<T>(fn: () => T): Result<T> {
   }
 }
 
+export type SnapshotArrayBuilder = "control" | "dense";
+
 /** One descriptor-based traversal owns the snapshot; no user getter is invoked. */
-export function detach(input: unknown): unknown {
+export function detach(input: unknown, arrayBuilder: SnapshotArrayBuilder = "control"): unknown {
   const active = new Set<object>();
   let nodes = 0;
   function visit(value: unknown, path: (string | number)[]): unknown {
@@ -92,10 +94,15 @@ export function detach(input: unknown): unknown {
       const descriptor = Object.getOwnPropertyDescriptor(value, key)!;
       if (!("value" in descriptor) || !descriptor.enumerable) fail("invalid-shape", [...path, key]);
       const child: unknown = descriptor.value;
-      Object.defineProperty(output, key, {
-        value: visit(child, [...path, array ? Number(key) : key]),
-        enumerable: true,
-      });
+      // Accepted array indices arrive in ascending order. Keep all inspection above
+      // identical; only population changes, and freezing restores immutable indices.
+      if (array && arrayBuilder === "dense")
+        (output as unknown[]).push(visit(child, [...path, Number(key)]));
+      else
+        Object.defineProperty(output, key, {
+          value: visit(child, [...path, array ? Number(key) : key]),
+          enumerable: true,
+        });
     }
     active.delete(value);
     return Object.freeze(output);
