@@ -14,6 +14,7 @@ function consume(
 ): void {
   const builder: ResultArrayBuilder = "indexed-fill";
   const options: PreparationOptions = { resultArrayBuilder: builder };
+  prepareFixture(input, backend, { snapshotArrayBuilder: "dense", resultArrayBuilder: builder });
   const prepared = prepareFixture(input, backend, options);
   Prepared.prepare(input, backend, { resultArrayBuilder: "control" });
   if (!prepared.ok) return;

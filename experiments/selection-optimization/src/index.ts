@@ -4,7 +4,7 @@ import type { Context, Request } from "./input.js";
 import { TypeScriptKernel, WasmKernel } from "./kernel.js";
 import type { Kernel } from "./kernel.js";
 import { attempt, detach, fail } from "./shape.js";
-import type { Result } from "./shape.js";
+import type { Result, SnapshotArrayBuilder } from "./shape.js";
 import { materialize, profileMaterialize } from "./rows.js";
 import type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
 export type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
@@ -34,6 +34,7 @@ export interface PreparationMetrics {
   readonly kernelBytes: number;
 }
 export interface PreparationOptions {
+  readonly snapshotArrayBuilder?: SnapshotArrayBuilder;
   readonly resultArrayBuilder?: ResultArrayBuilder;
 }
 export interface QueryProfile extends RowMaterializationProfile {
@@ -69,13 +70,19 @@ export class Prepared {
       if (!ownedOptions || typeof ownedOptions !== "object" || Array.isArray(ownedOptions))
         fail("invalid-shape", []);
       for (const key of Object.keys(ownedOptions))
-        if (key !== "resultArrayBuilder") fail("invalid-shape", [key]);
+        if (key !== "resultArrayBuilder" && key !== "snapshotArrayBuilder")
+          fail("invalid-shape", [key]);
       const builder = Object.hasOwn(ownedOptions, "resultArrayBuilder")
         ? (ownedOptions as PreparationOptions).resultArrayBuilder
         : "control";
       if (builder !== "control" && builder !== "indexed-fill")
         fail("invalid-shape", ["resultArrayBuilder"]);
-      const c = validate(input);
+      const arrayBuilder = Object.hasOwn(ownedOptions, "snapshotArrayBuilder")
+        ? (ownedOptions as PreparationOptions).snapshotArrayBuilder
+        : "control";
+      if (arrayBuilder !== "control" && arrayBuilder !== "dense")
+        fail("invalid-shape", ["snapshotArrayBuilder"]);
+      const c = validate(input, arrayBuilder);
       const validated = performance.now();
       const data = columns(c);
       const encoded = performance.now();

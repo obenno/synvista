@@ -351,6 +351,55 @@ for (const [backendName, backend] of backends)
   }
 
 for (const [backendName, backend] of backends) {
+  for (const snapshotArrayBuilder of ["control", "dense"])
+    for (const resultArrayBuilder of builders)
+      test(`${backendName}/${snapshotArrayBuilder}/${resultArrayBuilder}: snapshot and result builders remain independently selectable`, () => {
+        const { data, request } = completedFixture();
+        const prepared = value(
+          api.prepareFixture(data, backend, { snapshotArrayBuilder, resultArrayBuilder }),
+        );
+        try {
+          const rows = value(prepared.selectRegions(request));
+          assert.equal(api.consumeFullRows(rows).checksum, 2965249994);
+          assert.deepEqual(
+            api.consumeFullRows(rows),
+            expectedConsumers(oracle(data, request))["full-rows"],
+          );
+          assert.equal(
+            value(prepared.profileQuery(request)).resultArrayBuilder,
+            resultArrayBuilder,
+          );
+          assert.equal(
+            rows.queryFeatures[0],
+            value(prepared.lookupFeature({ annotationSetId: "query", featureId: "qA" })),
+          );
+        } finally {
+          prepared.dispose();
+        }
+      });
+
+  for (const builder of builders)
+    test(`${backendName}/${builder}: unsupported snapshot options retain their own structured diagnostics`, () => {
+      const { data } = completedFixture();
+      assert.deepEqual(
+        api.prepareFixture(data, backend, {
+          resultArrayBuilder: builder,
+          snapshotArrayBuilder: "bad",
+        }),
+        {
+          ok: false,
+          diagnostics: [
+            {
+              code: "invalid-shape",
+              severity: "error",
+              path: ["snapshotArrayBuilder"],
+              message: "invalid-shape",
+            },
+          ],
+        },
+      );
+    });
+
   for (const [name, options, path] of [
     ["null", null, []],
     ["array", [], []],
