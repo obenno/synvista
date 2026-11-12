@@ -5,10 +5,20 @@ import * as api from "../dist/index.js";
 import { completedFixture } from "./completed-fixture.mjs";
 
 const wasm = new WebAssembly.Module(readFileSync(new URL("../dist/kernel.wasm", import.meta.url)));
-const backends = ["control", "dense"].flatMap((snapshotArrayBuilder) => [
-  [`typescript/${snapshotArrayBuilder}`, "typescript", { snapshotArrayBuilder }],
-  [`rust-wasm/${snapshotArrayBuilder}`, wasm, { snapshotArrayBuilder }],
-]);
+const backends = ["control", "dense"].flatMap((snapshotArrayBuilder) =>
+  ["control", "indexed-fill"].flatMap((resultArrayBuilder) => [
+    [
+      `typescript/${snapshotArrayBuilder}/${resultArrayBuilder}`,
+      "typescript",
+      { snapshotArrayBuilder, resultArrayBuilder },
+    ],
+    [
+      `rust-wasm/${snapshotArrayBuilder}/${resultArrayBuilder}`,
+      wasm,
+      { snapshotArrayBuilder, resultArrayBuilder },
+    ],
+  ]),
+);
 const value = (result) => {
   if (!result.ok) assert.fail(JSON.stringify(result.diagnostics));
   return result.value;
@@ -134,15 +144,26 @@ for (const [name, backend, options] of backends) {
       const selection = value(prepared.selectCompact(request));
       t.after(() => selection.dispose());
       const { workspace, output } = buffers(3, 3, 3);
-      const original = [...Object.values(workspace), ...Object.values(output)];
-      original.forEach((view) => view.fill(83));
-      const before = original.map((view) => new Uint8Array(view.buffer).slice());
+      const original = [...Object.values(workspace), ...Object.values(output)].map(
+        (view) => view.buffer,
+      );
       change(workspace, output);
+      // Keep replaced backings too; inspect descriptors without invoking the late accessor.
+      const supplied = [workspace, output].flatMap((record) =>
+        Object.values(Object.getOwnPropertyDescriptors(record)).flatMap((descriptor) =>
+          "value" in descriptor && ArrayBuffer.isView(descriptor.value)
+            ? [descriptor.value.buffer]
+            : [],
+        ),
+      );
+      const storage = [...new Set([...original, ...supplied])];
+      storage.forEach((buffer) => new Uint8Array(buffer).fill(83));
+      const before = storage.map((buffer) => new Uint8Array(buffer).slice());
       assert.deepEqual(api.consumeCompactCoordinates(selection, workspace, output), {
         ok: false,
         diagnostics: [{ code, severity: "error", path, message: code }],
       });
-      original.forEach((view, i) => assert.deepEqual(new Uint8Array(view.buffer), before[i]));
+      storage.forEach((buffer, i) => assert.deepEqual(new Uint8Array(buffer), before[i]));
       const recovery = buffers(3, 3, 3, 1);
       assert.equal(
         value(api.consumeCompactCoordinates(selection, recovery.workspace, recovery.output))

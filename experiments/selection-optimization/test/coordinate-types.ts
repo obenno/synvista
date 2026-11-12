@@ -1,4 +1,9 @@
-import { consumeCompactCoordinates, consumeRowCoordinatesInto } from "../dist/index.js";
+import {
+  consumeCompactCoordinates,
+  consumeRowCoordinatesInto,
+  Prepared,
+  prepareFixture,
+} from "../dist/index.js";
 import type {
   CompactSelection,
   CoordinateBatch,
@@ -36,6 +41,14 @@ function consume(selection: CompactSelection, rows: Selection): void {
     receipt.pairEndpoints[0] = 0;
   }
   consumeRowCoordinatesInto(rows, output);
+  prepareFixture({}, "typescript", {
+    snapshotArrayBuilder: "dense",
+    resultArrayBuilder: "indexed-fill",
+  });
+  Prepared.prepare({}, "typescript", {
+    snapshotArrayBuilder: "control",
+    resultArrayBuilder: "control",
+  });
   // @ts-expect-error batch ranges are numeric
   selection.extractCoordinates({ ...batch, query: { ...batch.query, start: "0" } });
   selection.extractCoordinates({

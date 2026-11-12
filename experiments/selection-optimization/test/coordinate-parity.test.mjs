@@ -8,10 +8,20 @@ import { expectedConsumers } from "../bench/consumer-oracle.mjs";
 import { completedFixture } from "./completed-fixture.mjs";
 
 const wasm = new WebAssembly.Module(readFileSync(new URL("../dist/kernel.wasm", import.meta.url)));
-const backends = ["control", "dense"].flatMap((snapshotArrayBuilder) => [
-  [`typescript/${snapshotArrayBuilder}`, "typescript", { snapshotArrayBuilder }],
-  [`rust-wasm/${snapshotArrayBuilder}`, wasm, { snapshotArrayBuilder }],
-]);
+const backends = ["control", "dense"].flatMap((snapshotArrayBuilder) =>
+  ["control", "indexed-fill"].flatMap((resultArrayBuilder) => [
+    [
+      `typescript/${snapshotArrayBuilder}/${resultArrayBuilder}`,
+      "typescript",
+      { snapshotArrayBuilder, resultArrayBuilder },
+    ],
+    [
+      `rust-wasm/${snapshotArrayBuilder}/${resultArrayBuilder}`,
+      wasm,
+      { snapshotArrayBuilder, resultArrayBuilder },
+    ],
+  ]),
+);
 const value = (result) => {
   if (!result.ok) assert.fail(JSON.stringify(result.diagnostics));
   return result.value;
@@ -66,6 +76,34 @@ function batches(selection, counts, size) {
 }
 
 for (const [name, backend, options] of backends) {
+  test(`${name}: profiled coordinate selection retains complete full-row semantics and captured axes after prepared disposal`, (t) => {
+    const { data, request } = completedFixture();
+    const ownedOptions = { ...options };
+    const expected = expectedConsumers(oracle(data, request));
+    const prepared = value(api.Prepared.prepare(data, backend, ownedOptions));
+    t.after(() => prepared.dispose());
+    const profiled = value(prepared.profileCompactQuery(request));
+    const regular = value(prepared.selectCompact(request));
+    t.after(() => profiled.value.dispose());
+    t.after(() => regular.dispose());
+    const canonical = value(prepared.lookupFeature({ annotationSetId: "query", featureId: "qA" }));
+    ownedOptions.snapshotArrayBuilder = "invalid";
+    ownedOptions.resultArrayBuilder = "invalid";
+    prepared.dispose();
+    assert.deepEqual(complete(profiled.value, 1), expected.coordinates);
+    assert.deepEqual(complete(regular, 1), expected.coordinates);
+    const rows = value(profiled.value.materialize());
+    const next = value(profiled.value.materialize());
+    assert.deepEqual(rows, expected["full-rows"].rows);
+    assert.notEqual(rows, next);
+    assert.notEqual(rows.queryFeatures, next.queryFeatures);
+    assert.equal(rows.queryFeatures[0], canonical);
+    assert.equal(next.queryFeatures[0], canonical);
+    assert.deepEqual(value(api.consumeCompactFullRows(profiled.value)), expected["full-rows"]);
+    assert(Object.isFrozen(rows.queryFeatures));
+    assert.equal(value(regular.featureAt("query", 0)), canonical);
+  });
+
   for (const seed of [1, 17, 31, 111]) {
     test(`${name}: bounded raw and completed geometry match independent oracle selections (seed ${seed})`, (t) => {
       const data = fixture(600 + seed, seed);
