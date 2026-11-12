@@ -1,0 +1,24 @@
+{
+  "name": "@synvista-experiment/selection-optimization",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md",
+    "contract"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./kernel.wasm": "./dist/kernel.wasm"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc -p tsconfig.tests.json",
+    "smoke": "node scripts/smoke.mjs"
+  }
+}

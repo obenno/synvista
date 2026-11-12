@@ -1,0 +1,150 @@
+{
+  "seal_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark-evidence/integrity-final.json",
+  "seal_sha256": "d38f7d1ae3a120c96aff44f9e245890175dea6a0d147a226d2ed6f1172f2e375",
+  "source_workspace": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark",
+  "source_branch": "experiment/rust-wasm-benchmark",
+  "source_base_head": "371784afe07a6578a3f86e81fd3de38f3ada01d1",
+  "implementation_commit": null,
+  "implementation_state": "Uncommitted experiment outside dev; base HEAD is not an implementation commit.",
+  "verified_seal_files": 256,
+  "copied_files": [
+    {
+      "path": ".gitignore",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/.gitignore",
+      "bytes": 23,
+      "sha256": "9279e35f6f8a1c90297a26ce26d469ff40f073b1fe95f8f1dd3918fc53fd8663"
+    },
+    {
+      "path": ".prettierignore",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/.prettierignore",
+      "bytes": 40,
+      "sha256": "2aad1bfded57eb971630bfaff3893ac849523fc50674f5dc244f3371b5b68327"
+    },
+    {
+      "path": "Cargo.lock",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/Cargo.lock",
+      "bytes": 159,
+      "sha256": "c078a9b25aed6e9c99884becf5665ba67109619cab644f08f0eef42403250935"
+    },
+    {
+      "path": "Cargo.toml",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/Cargo.toml",
+      "bytes": 299,
+      "sha256": "ea4ade8701c542a52f2f8a537b83b2ac0a54265f6486a43494ef9f427ebe6989"
+    },
+    {
+      "path": "README.md",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/README.md",
+      "bytes": 7460,
+      "sha256": "525bf60c3f6b11dead008804ad0ffa300c39fad4bc3fbeaac2d34e5a84f9cacf"
+    },
+    {
+      "path": "package.json",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/package.json",
+      "bytes": 470,
+      "sha256": "1a9ce974848db1765acf4c99a00be131b02e4c0dbf54f19c03ec564b8a4034ea"
+    },
+    {
+      "path": "tsconfig.json",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/tsconfig.json",
+      "bytes": 175,
+      "sha256": "dc47938cb8fcbc6f50a719206665a56c32a766864210e6f5a2b57dd3d8ebaae8"
+    },
+    {
+      "path": "tsconfig.tests.json",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/tsconfig.tests.json",
+      "bytes": 139,
+      "sha256": "19c27692bd357ec5bea1acf6c2d08699c7f3f7c13505054aef27562a2d8f1213"
+    },
+    {
+      "path": "generate-contract.py",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/generate-contract.py",
+      "bytes": 4695,
+      "sha256": "aab078ce4ad987f30b3585b802f14ff0c6d363667a827cf84ae24c1435a3fd87"
+    },
+    {
+      "path": "contract/fixture.schema.json",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/contract/fixture.schema.json",
+      "bytes": 7931,
+      "sha256": "2b94e9cd7c9a4682da5c189031eba6e42c2fa2e241b8257f66940738ffe3190e"
+    },
+    {
+      "path": "contract/projection.json",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/contract/projection.json",
+      "bytes": 900,
+      "sha256": "641e058bd3337ce91bc96fb5e0b55c836cae374554c9a9ab99d413f8847d170c"
+    },
+    {
+      "path": "src/contract.ts",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/src/contract.ts",
+      "bytes": 9991,
+      "sha256": "e7cbee3fc6236a7783b03889193cf09f3fc0232a39954975587c0aa13f364cf7"
+    },
+    {
+      "path": "src/index.ts",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/src/index.ts",
+      "bytes": 4885,
+      "sha256": "2ffd2aacfbb04e962bf8e769cd89c08903b657213088e80ca9e0b774df934385"
+    },
+    {
+      "path": "src/input.ts",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/src/input.ts",
+      "bytes": 8662,
+      "sha256": "2c4954a16d490188e56b5231e8ce6902eee2031a48f1c23530119ffaa34b94f2"
+    },
+    {
+      "path": "src/kernel.ts",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/src/kernel.ts",
+      "bytes": 6858,
+      "sha256": "ad8b32f77dce30003647ef2e120acbc293bb4435c5b944ce5800acbc5f6ec14c"
+    },
+    {
+      "path": "src/shape.ts",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/src/shape.ts",
+      "bytes": 5715,
+      "sha256": "9b9aac919ddae39d9e1e388e6198639a62bea986f16c14d704f1345592553ce5"
+    },
+    {
+      "path": "rust/lib.rs",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/rust/lib.rs",
+      "bytes": 8082,
+      "sha256": "357a790caccf133a8a349382755ac1d96224a378a1ff677d75c66c322e9090a1"
+    },
+    {
+      "path": "rust/native.rs",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/rust/native.rs",
+      "bytes": 1840,
+      "sha256": "35130236da23c6f30b8c7e4ef6f5c6f238104f9f1b03e8ce1350f01f71747d8e"
+    },
+    {
+      "path": "test/parity.test.mjs",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/test/parity.test.mjs",
+      "bytes": 14032,
+      "sha256": "5083bb95deabc9a213b5b86c9e5050a4465367107988161275d8b2f324fcdbad"
+    },
+    {
+      "path": "test/types.ts",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/test/types.ts",
+      "bytes": 1002,
+      "sha256": "57e0cd8069402d1eefb8036a2069fe6a45f51cfb44ddeaea9a86e0c6d929c472"
+    },
+    {
+      "path": "bench/fixture.mjs",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/bench/fixture.mjs",
+      "bytes": 3742,
+      "sha256": "5aae51134d7a94e11692271c8a4eb29b40bb2d7b38b9bb1436e17baed44267da"
+    },
+    {
+      "path": "bench/oracle.mjs",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/bench/oracle.mjs",
+      "bytes": 1677,
+      "sha256": "1d9229ce3d7f00f964bf908ada141a7a876a1f27d3fc01713e87c12ef89c8ffc"
+    },
+    {
+      "path": "scripts/build.mjs",
+      "source_path": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/experiments/rust-wasm/scripts/build.mjs",
+      "bytes": 700,
+      "sha256": "0831f9ec98610a8570328b14088805dbe23596b3ffb83400b5accf7130b4854a"
+    }
+  ]
+}

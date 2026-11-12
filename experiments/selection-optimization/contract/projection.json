@@ -1,0 +1,32 @@
+{
+  "source_path": "/data/tmp/opencode/synvista-alpha/t04-portability/packages/core/schemas/dataset.schema.json",
+  "source_sha256": "9e406e713d468bcc799ddcdecee2be4b200d2c76e95500abbc60b3fb416e3816",
+  "source_commit": "d1544fda69543491f917f37ff5f432331247cfee",
+  "retained": [
+    "schemaVersion",
+    "datasetId",
+    "revision",
+    "coordinateSystem",
+    "comparison",
+    "assemblies",
+    "sequences",
+    "annotationSets",
+    "features",
+    "anchorPairs"
+  ],
+  "excluded": [
+    "observations",
+    "blocks",
+    "memberships",
+    "sources",
+    "sourceGroups",
+    "sourceMappings",
+    "scoreDefinitions",
+    "provenance"
+  ],
+  "added": {
+    "fixtureProfile": "experimental discriminator",
+    "options": "relocated original provenance.transformations.items.options shape"
+  },
+  "semantics": "Frozen spec-data subset, explicit references in README; not full dataset validation"
+}

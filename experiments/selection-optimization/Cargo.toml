@@ -1,0 +1,20 @@
+[package]
+name = "query-benchmark"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "rust/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "native-bench"
+path = "rust/native.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

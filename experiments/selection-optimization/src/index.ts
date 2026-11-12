@@ -1,0 +1,156 @@
+import type { Feature, FeatureRef, Fixture, Pair } from "./contract.js";
+import { columns, lookup, queryArgs, validate } from "./input.js";
+import type { Context, Request } from "./input.js";
+import { TypeScriptKernel, WasmKernel } from "./kernel.js";
+import type { Kernel } from "./kernel.js";
+import { attempt, fail } from "./shape.js";
+import type { Result } from "./shape.js";
+export type { Fixture, Feature, Pair, FeatureRef, JsonValue } from "./contract.js";
+export type { Request, Region, Mode } from "./input.js";
+export type { Diagnostic, Result } from "./shape.js";
+export {
+  consumerProtocol,
+  consumeCount,
+  consumeInspection,
+  consumeCoordinates,
+  consumeFullRows,
+} from "./consumers.js";
+export type {
+  CountReceipt,
+  InspectionReceipt,
+  CoordinateReceipt,
+  FullRowsReceipt,
+} from "./consumers.js";
+export interface Selection {
+  readonly datasetId: string;
+  readonly revision: string;
+  readonly queryMode: "contained" | "overlap";
+  readonly subjectMode: "contained" | "overlap";
+  readonly queryFeatures: readonly Feature[];
+  readonly subjectFeatures: readonly Feature[];
+  readonly anchorPairs: readonly Pair[];
+}
+export interface PreparationMetrics {
+  readonly validationMs: number;
+  readonly columnsMs: number;
+  readonly backendMs: number;
+  readonly transferMs: number;
+  readonly indexMs: number;
+  readonly totalMs: number;
+  readonly kernelBytes: number;
+}
+function materialize(c: Context, args: readonly number[], raw: Uint32Array): Selection {
+  const nq = raw[0]!;
+  const ns = raw[1]!;
+  const np = raw[2]!;
+  return Object.freeze({
+    datasetId: c.snapshot.datasetId,
+    revision: c.snapshot.revision,
+    queryMode: args[3] ? "overlap" : "contained",
+    subjectMode: args[7] ? "overlap" : "contained",
+    queryFeatures: Object.freeze(
+      Array.from(raw.subarray(3, 3 + nq), (i) => c.snapshot.features[i]!),
+    ),
+    subjectFeatures: Object.freeze(
+      Array.from(raw.subarray(3 + nq, 3 + nq + ns), (i) => c.snapshot.features[i]!),
+    ),
+    anchorPairs: Object.freeze(
+      Array.from(raw.subarray(3 + nq + ns, 3 + nq + ns + np), (i) => c.snapshot.anchorPairs[i]!),
+    ),
+  });
+}
+export class Prepared {
+  #context: Context | undefined;
+  #kernel: Kernel | undefined;
+  readonly metrics: PreparationMetrics;
+  private constructor(context: Context, kernel: Kernel, metrics: PreparationMetrics) {
+    this.#context = context;
+    this.#kernel = kernel;
+    this.metrics = Object.freeze(metrics);
+  }
+  static prepare(input: unknown, backend: "typescript" | WebAssembly.Module): Result<Prepared> {
+    return attempt(() => {
+      const start = performance.now();
+      const c = validate(input);
+      const validated = performance.now();
+      const data = columns(c);
+      const encoded = performance.now();
+      const k =
+        backend === "typescript"
+          ? new TypeScriptKernel(
+              data,
+              c.snapshot.features.length,
+              c.snapshot.anchorPairs.length,
+              c.groupCount,
+            )
+          : new WasmKernel(
+              backend,
+              data,
+              c.snapshot.features.length,
+              c.snapshot.anchorPairs.length,
+              c.groupCount,
+            );
+      const done = performance.now();
+      return new Prepared(c, k, {
+        validationMs: validated - start,
+        columnsMs: encoded - validated,
+        backendMs: done - encoded,
+        transferMs: k instanceof WasmKernel ? k.transferMs : 0,
+        indexMs: k instanceof WasmKernel ? k.buildMs : done - encoded,
+        totalMs: done - start,
+        kernelBytes: k.bytes(),
+      });
+    });
+  }
+  lookupFeature(ref: FeatureRef): Result<Feature> {
+    return attempt(() => {
+      const c = this.#live();
+      return c.snapshot.features[lookup(c, ref)]!;
+    });
+  }
+  #live(): Context {
+    if (!this.#context) fail("disposed-instance", []);
+    return this.#context;
+  }
+  selectRegions(request: Request): Result<Selection> {
+    return attempt(() => {
+      const c = this.#live();
+      const args = queryArgs(c, request);
+      return materialize(c, args, this.#kernel!.query(args));
+    });
+  }
+  /** Separate diagnostic pass; instrumentation is excluded from primary latency samples. */
+  profileQuery(request: Request) {
+    return attempt(() => {
+      const start = performance.now();
+      const c = this.#live();
+      const args = queryArgs(c, request);
+      const checked = performance.now();
+      const timed = this.#kernel!.queryTimed(args);
+      const copied = performance.now();
+      const value = materialize(c, args, timed.raw);
+      return {
+        value,
+        requestMs: checked - start,
+        computeMs: timed.computeMs,
+        copyMs: timed.copyMs,
+        materializeMs: performance.now() - copied,
+      };
+    });
+  }
+  memoryBytes(): number {
+    this.#live();
+    return this.#kernel!.bytes();
+  }
+  dispose(): void {
+    this.#kernel?.dispose();
+    this.#kernel = undefined;
+    this.#context = undefined;
+  }
+}
+export function prepareFixture(
+  input: unknown,
+  backend: "typescript" | WebAssembly.Module,
+): Result<Prepared> {
+  return Prepared.prepare(input, backend);
+}
