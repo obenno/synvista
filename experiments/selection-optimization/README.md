@@ -1,4 +1,4 @@
-# Selection optimization — result arrays, dense snapshots and compact selections
+# Selection optimization — immutable builders, compact selections and direct counts
 
 Isolated experiment, **not a production package or benchmark winner**. Both
 indexed TypeScript and Rust/Wasm implement the same public seam:
@@ -7,8 +7,9 @@ consumer. The existing immutable `Selection` row interface remains unchanged.
 SO-02 result-array and SO-03 snapshot-array builders are independently selectable.
 `Prepared.selectCompact(request)` adds opaque compact selection and explicit
 completed consumers; full materialization honors the prepared result builder.
-No bulk compact extraction, direct count or retained numeric consumer columns are
-implemented here; other tickets own them.
+`Prepared.countRegions(request)` adds direct count-only traversal without selected
+ordinal or row output. No bulk compact extraction or retained numeric consumer
+columns are implemented here; other tickets own them.
 
 ## Verified acquisition
 
@@ -454,3 +455,121 @@ confidence interval or backend/production winner is inferred.
 The earlier `smoke/` is preserved but superseded: self-review restored the exact
 control object-property expression (rather than sharing a temporary child value),
 then reran every timing/memory process under the shared lock with final source.
+
+## Direct region counts (SO06 / #28)
+
+`Prepared.countRegions(request): Result<RegionCounts>` returns a fresh frozen,
+constant-size value: `datasetId`, `revision`, resolved `queryMode`/`subjectMode`,
+and separate numeric `queryFeatures`, `subjectFeatures`, `anchorPairs`. It uses
+the **same** live-handle check and shared corrected request validation as eager
+and compact selection. Only omitted modes default; explicit null/undefined and
+unsupported modes fail with the existing structured diagnostics. Identity is the
+exact prepared snapshot's scalar identity, not a global label lookup. No ordinal,
+row, buffer, Wasm view/pointer or disposal obligation is returned by a count.
+The scalar result remains usable after later queries and prepared disposal;
+new count/profile calls after disposal fail `disposed-instance` before requests
+are inspected. Snapshot and result builders remain independently selectable.
+
+`consumeDirectCount(counts)` completes the identical three-total FNV checksum as
+`consumeCount(rows)` and `consumeCompactCount(compact)`; only the route to those
+totals differs. Compact `.counts()` is still a read after output-sized selection,
+not a direct kernel query. `profileCountQuery` is a separate diagnostic pass with
+request, count (including fixed Wasm scalar reads) and frozen-result construction
+phases. It does not report a fictitious zero-cost ordinal copy, nor replace
+primary fresh-query-plus-completed-consumer latency. Phase medians are not sums.
+
+### Traversal and actual working storage
+
+Both numeric kernels advance the same nonzero membership generation used by
+ordinary selection. They visit the existing augmented subject interval tree,
+increment the subject total and mark **absolute feature ordinals**. They then
+visit the query tree, increment its total and scan each qualifying feature's
+existing CSR adjacency; each pair whose subject endpoint has the current mark
+increments the pair total. This includes unmatched role features and **every**
+qualifying canonical alternative, self/forward/reverse pair; query and subject
+remain separate even in self-comparisons. Strict half-open predicates and subtree
+max-end pruning preserve long overlaps and touching exclusion. All coordinates
+remain exact binary64 safe integers; negative zero is not normalized.
+
+No selected query/subject/pair list, result-sized ordinal array, row collection,
+pair sorting or new membership-sized allocation is used by `count`. Existing
+marks are **4N bytes** and shared with selection; existing trees/CSR are reused.
+New per-call storage is three counters, fixed-size closures/tuple/result and the
+balanced traversal stack, **O(log largest role tree)** deep. Work depends on tree
+nodes visited plus adjacency scanned for selected query features; it is **not
+constant time**. Generation wraps using uint32 arithmetic, clears all N marks
+and resumes at one; both query methods call that same advance/clear helper.
+Normal interleaving has behavioral coverage; 2^32 calls are not executed merely
+to force rollover, and no private-generation injection test is used. Source
+review, not allocation hooks/private-layout assertions, supports traversal claims.
+
+Rust's count visitor safely borrows starts/ends/tree fields separately from the
+mutable marks field; it does not collect IDs to appease borrowing or use unsafe
+lifetimes. The original selector's traversal/order and output assembly remain
+intact apart from sharing unchanged numeric argument and generation rules.
+The unchanged JS full-selection `.slice()` still owns the Wasm ordinal copy.
+
+Private checked Wasm ABI: `qb_count(eight f64 args)` returns **1 for success**, even
+for zero totals, **0 for invalid numeric args/no kernel**; `qb_counts()` addresses
+three u32 counters. JS checks both exports, calls first, obtains a **fresh
+post-call** memory view, immediately reads three scalar values and exposes none
+of that view/buffer/pointer. The count entry drops prior Rust ordinal output on
+success/failure, resets counters before evaluation and never constructs ordinals.
+Dropping Vec storage does **not** shrink committed linear-memory capacity or
+guarantee allocator/OS reclamation; earlier JS-owned selections remain valid.
+
+Existing TS `memoryBytes()` is typed payload plus estimated tree ID slots
+(`28N + 8M + 16T + 4`, T=role memberships), excluding snapshot/maps/JS overhead.
+Rust element payload remains `20N + U(N+1) + (4+U)M + (U+8)T`, U=`usize` bytes,
+excluding Vec capacity/headers/allocator; rank/cursor construction temporaries
+are separate. Wasm `memoryBytes()` instead reports committed capacity. Fixed
+three-u32 ABI counters are **12 bytes**, not a JS-object-size claim. A compact
+result's private ordinal payload is `4(3+Q+S+P)` bytes and pins its whole snapshot;
+row arrays retain existing record references; direct scalar results pin neither.
+
+### Reproduce count checks and locked comparison
+
+```sh
+npm run build
+npm run typecheck
+# Original acquired parity test includes native timing: lock the full suite.
+flock -x /data/tmp/opencode/synvista-so/measurement.lock npm test
+cargo test --offline
+cargo test --offline --release
+node scripts/packed-counts.mjs /absolute/new/evidence/packed-counts
+flock -x /data/tmp/opencode/synvista-so/measurement.lock \
+  node scripts/count-native.mjs /absolute/new/evidence/native-counts
+flock -x /data/tmp/opencode/synvista-so/measurement.lock \
+  node scripts/count-smoke.mjs --out /absolute/new/evidence/count-smoke
+```
+
+Native `--count --dump` calls the actual direct Rust method and emits triples;
+`--dump` retains exact ordinal output. Timed `--count` consumes all three counters
+with the native checksum and labels its narrower numeric-only scope. Native
+timings never stand in for JS completed-consumer results.
+
+Count smoke freezes source/artifact/native-binary/workload/output hashes, versions
+and hardware before three independent processes/backend. Fixed 10k fixture and
+sparse/medium/broad requests (sparse=medium here), control snapshot/result options,
+three routes, **four warm-ups, eight individual samples and two fixed batches**
+(16/16/4) per cell. Candidate starts rotate by stable backend index + trial, each
+starts once/backend; backend process order alternates. Every fresh operation
+queries and consumes the same useful three totals/checksum; exact independent
+oracle preflight/checksums run outside timing, no eager success serialization.
+Disposal and separately instrumented phases stay separate; batch results remain
+live until batch end. Batch-amortized p95 is not individual p95.
+
+Twelve separate memory processes (backend × route × both disposal orders) use
+identical input drop/two-GC-request policy, zero/one/four retained results, then
+32 fresh queries with four retained, disposal and dropping. Readable retained
+outputs are consumed after GC. No oracle rows or compact full materializations
+remain in these processes. The direct route separately labels a prior-ordinal
+output → count transition; high-water Wasm capacity can remain unchanged.
+Heap/RSS/external/ArrayBuffers, logical returned payload and kernel estimate or
+capacity are distinct, not exact allocation/peak/retained-size/reclamation proof.
+Only run timed workloads under the common exclusive lock; behavior/builds are
+not competing timings. Retained SO06 receipts live at
+`/data/tmp/opencode/synvista-so/evidence/so-06/`; later integration must preserve
+the measured source identity rather than relabeling old timings. This bounded
+shared-host smoke is not browser/100k/1m/final-combination qualification, a general
+speedup/amortization/backend winner, representative biology or production change.

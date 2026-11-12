@@ -1,5 +1,6 @@
 export interface Kernel {
   query(args: readonly number[]): Uint32Array;
+  count(args: readonly number[]): readonly [number, number, number];
   queryTimed(args: readonly number[]): { raw: Uint32Array; computeMs: number; copyMs: number };
   dispose(): void;
   bytes(): number;
@@ -90,11 +91,7 @@ export class TypeScriptKernel implements Kernel {
   query(a: readonly number[]): Uint32Array {
     const q = this.select(a[0]!, a[1]!, a[2]!, a[3]!);
     const s = this.select(a[4]!, a[5]!, a[6]!, a[7]!);
-    this.generation = (this.generation + 1) >>> 0;
-    if (!this.generation) {
-      this.marks.fill(0);
-      this.generation = 1;
-    }
+    this.nextGeneration();
     for (const i of s) this.marks[i] = this.generation;
     const pairs: number[] = [];
     for (const i of q)
@@ -109,6 +106,51 @@ export class TypeScriptKernel implements Kernel {
     result.set(s, 3 + q.length);
     result.set(pairs, 3 + q.length + s.length);
     return result;
+  }
+  private nextGeneration(): void {
+    this.generation = (this.generation + 1) >>> 0;
+    if (!this.generation) {
+      this.marks.fill(0);
+      this.generation = 1;
+    }
+  }
+  count(a: readonly number[]): readonly [number, number, number] {
+    this.nextGeneration();
+    let queryFeatures = 0;
+    let subjectFeatures = 0;
+    let anchorPairs = 0;
+    const visit = (offset: number, subject: boolean): void => {
+      const tree = this.trees[a[offset]!]!;
+      const start = a[offset + 1]!;
+      const end = a[offset + 2]!;
+      const overlap = a[offset + 3]!;
+      const walk = (lo: number, hi: number): void => {
+        if (lo >= hi) return;
+        const mid = (lo + hi) >>> 1;
+        if (tree.max[mid]! <= start || this.starts[tree.ids[lo]!]! >= end) return;
+        walk(lo, mid);
+        const id = tree.ids[mid]!;
+        if (
+          overlap
+            ? this.starts[id]! < end && this.ends[id]! > start
+            : this.starts[id]! >= start && this.ends[id]! <= end
+        ) {
+          if (subject) {
+            subjectFeatures++;
+            this.marks[id] = this.generation;
+          } else {
+            queryFeatures++;
+            for (let j = this.offsets[id]!; j < this.offsets[id + 1]!; j++)
+              if (this.marks[this.subjects[this.adjacency[j]!]!] === this.generation) anchorPairs++;
+          }
+        }
+        walk(mid + 1, hi);
+      };
+      walk(0, tree.ids.length);
+    };
+    visit(4, true);
+    visit(0, false);
+    return [queryFeatures, subjectFeatures, anchorPairs];
   }
   bytes(): number {
     return (
@@ -138,6 +180,8 @@ type Exports = {
   qb_prepare: (n: number, m: number, groups: number) => number;
   qb_query: (...args: number[]) => number;
   qb_output: () => number;
+  qb_count: (...args: number[]) => number;
+  qb_counts: () => number;
   qb_dispose: () => void;
 };
 export class WasmKernel implements Kernel {
@@ -153,7 +197,15 @@ export class WasmKernel implements Kernel {
   ) {
     const instance = new WebAssembly.Instance(module, {});
     // Runtime-checked numeric ABI; never exposed to package consumers.
-    for (const name of ["qb_input", "qb_prepare", "qb_query", "qb_output", "qb_dispose"])
+    for (const name of [
+      "qb_input",
+      "qb_prepare",
+      "qb_query",
+      "qb_output",
+      "qb_count",
+      "qb_counts",
+      "qb_dispose",
+    ])
       if (typeof instance.exports[name] !== "function") throw new Error(`Missing export ${name}`);
     if (!(instance.exports.memory instanceof WebAssembly.Memory)) throw new Error("Missing memory");
     this.exports = instance.exports as Exports;
@@ -170,6 +222,13 @@ export class WasmKernel implements Kernel {
     const length = this.exports.qb_query(...args);
     if (length < 3) throw new Error("Invalid internal query");
     return new Uint32Array(this.exports.memory.buffer, this.exports.qb_output(), length).slice();
+  }
+  count(args: readonly number[]): readonly [number, number, number] {
+    if (this.exports.qb_count(...args) !== 1) throw new Error("Invalid internal count query");
+    const pointer = this.exports.qb_counts();
+    // Acquire memory after the call; copy only scalars, never retain/expose a live view.
+    const counts = new Uint32Array(this.exports.memory.buffer, pointer, 3);
+    return [counts[0]!, counts[1]!, counts[2]!];
   }
   queryTimed(args: readonly number[]) {
     const start = performance.now();
