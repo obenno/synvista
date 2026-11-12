@@ -308,11 +308,8 @@ if (args[0] === "--trial") {
   const commands = [];
   const paths = [];
   for (let trial = 0; trial < protocol.trials; trial++)
-    for (const [bi, backend] of (trial % 2
-      ? ["rust-wasm", "typescript"]
-      : ["typescript", "rust-wasm"]
-    ).entries())
-      for (const builder of (trial + bi) % 2
+    for (const backend of trial % 2 ? ["rust-wasm", "typescript"] : ["typescript", "rust-wasm"])
+      for (const builder of (trial + (backend === "rust-wasm" ? 1 : 0)) % 2
         ? ["indexed-fill", "control"]
         : ["control", "indexed-fill"]) {
         const output = join(out, `${backend}-${builder}-${trial}.json`);

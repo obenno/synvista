@@ -150,6 +150,12 @@ for (const [backendName, backend] of backends)
           { code: "disposed-instance", severity: "error", path: [], message: "disposed-instance" },
         ],
       });
+      assert.deepEqual(prepared.profileQuery(request), {
+        ok: false,
+        diagnostics: [
+          { code: "disposed-instance", severity: "error", path: [], message: "disposed-instance" },
+        ],
+      });
     });
 
     test(`${backendName}/${builder}: long enclosing intervals overlap but touching boundaries never do`, () => {

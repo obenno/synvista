@@ -232,6 +232,17 @@ checked afterwards. Only execute under the shared `flock` above. Slower is a
 valid outcome; this smoke does **not** select a winner, attribute combined
 materialization cost to freezing, qualify browsers/100k/1m, or migrate production.
 
+SO-02 retained evidence: `/data/tmp/opencode/synvista-so/evidence/so-02/`.
+Initial locked smoke (**superseded for timing after candidate-order review**)
+completed all 12 processes/36 cells with 288 individual
+samples, 72 batches (864 operations) and 288 diagnostic samples; every checksum
+matched (trial sink `1756854248`). Broad selections returned 1,847–1,853 original
+row references. Completed individual trial-median ranges overlapped, including
+slower indexed-fill trials. **Keep control as default**; retain indexed fill for
+the final comparison, not as an accepted speedup. `measurement-notes.md` records
+separate gathering/freezing observations and limits; final-source acceptance and
+any superseded-run labels are in the handoff, not inferred from historical runs.
+
 ## Independently selectable dense snapshot construction (SO-03)
 
 ```ts

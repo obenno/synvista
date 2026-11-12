@@ -646,6 +646,43 @@ contract/generator, baseline tests/oracles, sealed originals and dependencies ar
 not changed. Browser/100k/1m/final matrix, winner/amortization and hardware/biology
 acceptance remain later gates. No nested agents, GitHub, push or OS installation.
 
+### SO-02 integration and initial evidence checkpoint
+
+Merged latest integration `e9039f4` (SO-03) into this ticket as `a2ddc31`.
+Reconciled only overlapping options/materializer/README and appended log content;
+kept all SO-03 implementation, tests and full development records. Added public
+coverage for every snapshot/result combination and invalid snapshot diagnostics;
+neither option implicitly enables the other. Combined build/types/**141 tests**,
+Rust2/native parity, root check/build/pack and independently installed complete
+result/declaration consumers passed at that checkpoint.
+
+Actual initial locked SO-02 smoke: 12 independent Node processes (three per
+backend/builder), 36 full-row cells, 144 warm-ups, **288 individual samples**,
+**72 batches /864 completed operations**, **288 separate diagnostics**. Every exact
+preflight and checksum matched independent oracles; all sinks `1756854248`.
+Returned references 56–60 sparse/medium (identical 10k windows), 1,847–1,853 broad.
+Manifest `311f8dee1ff3d8872884bd65f002904a2440dda8066ab717c97186d60197f220`;
+readback verifies all60source/artifact hashes and raw cells, separate gather/array
+freeze/wrapper/consumer phase variability. Logical allocation labels are not
+engine allocation measurements. Keep **control default**, indexed fill available
+for comparison: trial-median completed ranges overlap, include regressions and
+do not establish stable speedup. No freezing-cost conclusion from materialization.
+
+Review discovered builder order was not counterbalanced _within each backend_
+despite balanced global starts: parity between trial and backend-list position
+canceled the intended alternate order. Changed to stable backend identity plus
+trial parity; initial smoke remains retained but is **superseded for timing**.
+Final-source locked smoke/validation receipts and integration state follow in the
+handoff; historical numbers above are not substituted for the corrected run.
+
+The first reviewed-source check failed because a newly added disposed-profile
+assertion was accidentally placed in the accessor test (undefined local handle),
+not because of a production regression. Moved it into the lifecycle scenario;
+`reviewed-source-checks-fixed` passes all141tests/Rust2/native parity and root
+check/build/pack. Failed streams remain retained. Strict packed reviewed consumer
+passes both builders/backends, all snapshot/result combinations and all five
+intended negative type diagnostic categories without compiler waivers.
+
 ## 2026-11-12 — SO-03 dense immutable snapshot arrays (#25)
 
 ### Scope and decisions
