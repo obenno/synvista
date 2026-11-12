@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { root, command, files, read, sha, verifyArtifact, write } from "./io.mjs";
+
+export async function qualify(args) {
+  if (args[0] === "--verify") {
+    verifyArtifact(resolve(args[1]));
+    console.log("Installed artifact verified");
+    return;
+  }
+  assert.equal(args[0], "--out", "Use --out NEW_DIRECTORY");
+  const out = resolve(args[1]);
+  mkdirSync(out, { recursive: false });
+  const pack = JSON.parse(
+    command(out, "pack", "npm", ["pack", "--json", "--pack-destination", out]),
+  )[0];
+  const tarball = join(out, pack.filename),
+    consumer = join(out, "consumer");
+  mkdirSync(consumer);
+  write(join(out, "pack-listing.json"), pack);
+  write(join(consumer, "package.json"), {
+    name: "so08-independent-consumer",
+    private: true,
+    type: "module",
+  });
+  command(
+    out,
+    "install",
+    "npm",
+    ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", tarball],
+    consumer,
+  );
+  const installed = join(consumer, "node_modules/@synvista-experiment/selection-optimization");
+  const members = files(installed);
+  assert.deepEqual(members.map((f) => f.path).sort(), pack.files.map((f) => f.path).sort());
+  for (const member of members) {
+    assert.equal(sha(readFileSync(join(root, member.path))), member.sha256);
+    const bytes = command(out, `member-${member.path.replaceAll("/", "_")}`, "python3", [
+      "-c",
+      "import tarfile,sys,hashlib; print(hashlib.sha256(tarfile.open(sys.argv[1]).extractfile('package/'+sys.argv[2]).read()).hexdigest())",
+      tarball,
+      member.path,
+    ]);
+    assert.equal(bytes.trim(), member.sha256);
+  }
+  const importer = `import * as api from "@synvista-experiment/selection-optimization";\nexport { api };\nexport const entry = import.meta.resolve("@synvista-experiment/selection-optimization");\nexport const wasm = import.meta.resolve("@synvista-experiment/selection-optimization/kernel.wasm");\n`;
+  writeFileSync(join(consumer, "measurement-import.mjs"), importer, { flag: "wx" });
+  writeFileSync(
+    join(consumer, "closed-exports.mjs"),
+    `import assert from "node:assert/strict";\nimport * as api from "@synvista-experiment/selection-optimization";\nassert.equal('NumericColumns' in api,false);\nfor (const path of ['dist/input.js','dist/compact.js','dist/numeric-columns.js','dist/kernel.js']) await assert.rejects(import('@synvista-experiment/selection-optimization/'+path), {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'});\nconsole.log(import.meta.resolve('@synvista-experiment/selection-optimization'));\n`,
+    { flag: "wx" },
+  );
+  command(out, "closed-exports", process.execPath, ["closed-exports.mjs"], consumer);
+  const tests = [
+    "numeric-source",
+    "coordinates",
+    "coordinate-consumer",
+    "coordinate-parity",
+    "completed",
+    "compact",
+    "compact-parity",
+    "compact-snapshot",
+    "result-compact",
+    "result-arrays",
+    "snapshot",
+    "request-mode",
+    "counts",
+    "count-coordinate",
+    "count-numeric",
+  ];
+  for (const dir of ["test", "bench"]) mkdirSync(join(consumer, dir));
+  for (const f of files(join(root, "bench")))
+    copyFileSync(join(root, "bench", f.path), join(consumer, "bench", f.path));
+  copyFileSync(
+    join(root, "test/completed-fixture.mjs"),
+    join(consumer, "test/completed-fixture.mjs"),
+  );
+  const rewrite = (source) =>
+    source
+      .replaceAll('"../dist/index.js"', '"@synvista-experiment/selection-optimization"')
+      .replaceAll(
+        'new URL("../dist/kernel.wasm", import.meta.url)',
+        'new URL(import.meta.resolve("@synvista-experiment/selection-optimization/kernel.wasm"))',
+      );
+  for (const name of tests)
+    writeFileSync(
+      join(consumer, "test", `${name}.test.mjs`),
+      rewrite(readFileSync(join(root, "test", `${name}.test.mjs`), "utf8")),
+      { flag: "wx" },
+    );
+  command(
+    out,
+    "installed-behavior",
+    process.execPath,
+    ["--test", ...tests.map((n) => `test/${n}.test.mjs`)],
+    consumer,
+  );
+  const served = join(out, "served");
+  mkdirSync(served);
+  mkdirSync(join(served, "pkg"));
+  cpSync(join(installed, "dist"), join(served, "pkg/dist"), {
+    recursive: true,
+    errorOnExist: true,
+  });
+  cpSync(join(consumer, "bench"), join(served, "bench"), { recursive: true, errorOnExist: true });
+  mkdirSync(join(served, "test"));
+  copyFileSync(
+    join(root, "test/completed-fixture.mjs"),
+    join(served, "test/completed-fixture.mjs"),
+  );
+  const adaptations = [];
+  for (const name of tests) {
+    const source = readFileSync(join(root, "test", `${name}.test.mjs`), "utf8");
+    const browser = source
+      .replace(
+        'import assert from "node:assert/strict";',
+        'import assert, { test, runInNewContext } from "../bench/browser-test-host.mjs";',
+      )
+      .replace('import test from "node:test";\n', "")
+      .replace('import { readFileSync } from "node:fs";\n', "")
+      .replace('import { runInNewContext } from "node:vm";\n', "")
+      .replaceAll('"../dist/index.js"', '"../pkg/dist/index.js"')
+      .replace(
+        'new WebAssembly.Module(readFileSync(new URL("../dist/kernel.wasm", import.meta.url)))',
+        'await WebAssembly.compile(await (await fetch("/pkg/dist/kernel.wasm")).arrayBuffer())',
+      );
+    assert(!browser.includes("node:"), `Unadapted host import ${name}`);
+    writeFileSync(join(served, "test", `${name}.test.mjs`), browser, { flag: "wx" });
+    adaptations.push({
+      name,
+      sourceSha256: sha(source),
+      browserSha256: sha(browser),
+      changes:
+        "Only host imports, Wasm read/compile and installed module URL; assertions and expectations unchanged. VM foreign realm uses iframe. Browser host implements exact Object.is/deep enumerable and typed element assertions.",
+    });
+  }
+  writeFileSync(
+    join(served, "index.html"),
+    "<!doctype html><title>SO08 installed qualification</title><body></body>",
+    { flag: "wx" },
+  );
+  write(join(out, "browser-adaptations.json"), adaptations);
+  const artifact = {
+    tarball,
+    tarballSha256: sha(readFileSync(tarball)),
+    consumer,
+    installed,
+    served,
+    members,
+    measurementImportSha256: sha(importer),
+    harness: files(served).filter((f) => !f.path.startsWith("pkg/")),
+    tests,
+  };
+  write(join(out, "artifact.json"), artifact);
+  verifyArtifact(out);
+  await (await import("./types.mjs")).checkTypes(out, consumer);
+  const browser = await (await import("./browser.mjs")).qualifyBrowsers(out, artifact);
+  write(join(out, "accepted.json"), {
+    artifactSha256: sha(readFileSync(join(out, "artifact.json"))),
+    tarballSha256: artifact.tarballSha256,
+    node: true,
+    ...browser,
+    scope:
+      "Installed behavior/declarations/HTTP-byte qualification, not final performance. Required engines must all pass.",
+  });
+  console.log(JSON.stringify({ qualified: true, out, tarballSha256: artifact.tarballSha256 }));
+}

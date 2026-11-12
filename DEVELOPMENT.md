@@ -2560,3 +2560,233 @@ biology/rendering/GPU/input-to-frame or production-adoption claims. Live selecti
 pin whole snapshots plus columns. No nested agents, other-worktree writes/cleanup,
 OS/dependencies, GitHub/push/PR/closure or SO08 implementation. Parent alone accepts,
 pushes/closes #29 and schedules SO08/final independent review.
+
+## 2026-11-12 — SO08 installed qualification and frozen SO09 runner (#30)
+
+### Scope, decisions and preserved boundaries
+
+Started clean parent-created `experiment/so-08-qualified` from explicitly accepted
+integration `ddd6707654e92500a67a17abb59f8dd64ada2948`; verified its ancestry before
+work. Read architecture, operational #22/#30/#31, prior handoffs and measurement/
+protocol notes; loaded `tdd` at the approved installed public consumer seam and
+`review-testing`. Parent's bounded accepted-source checkpoint found no substantiated
+blocking/required implementation defect. It is not final SO08 acceptance.
+
+- No package implementation, public contract, generated schema/types, selector,
+  TS/Rust kernel, consumer, original fixture/oracle or existing test changes.
+  Experimental README, new qualification/measurement harnesses, new harness tests,
+  frozen protocol and this append are the scoped changes. Complete historical
+  DEVELOPMENT bytes remain a verbatim prefix; production/dependency/OS/protected
+  inputs and parent-owned integration/context/registry remain untouched.
+- Nine explicit candidates preserve attribution: `row-control`, `row-result`,
+  `row-snapshot`, `row-reuse`, `compact-row`, `compact-columns`, `direct-count`,
+  `row-dense-indexed`, `compact-dense-indexed-columns`. Actual builder/numeric axes
+  are stored per ID. Direct count applies only to count; inspection/coordinates/
+  full rows are explicit N/A, never substituted. Rows/control/control stay default.
+- `scripts/qualify-installed.mjs` physically installs a real tarball offline with
+  lifecycle scripts disabled, verifies every member, then imports its package
+  exports in an independent consumer. Browser-serving copies originate only from
+  that install. Actual HTTP response bytes for executed modules and every built
+  declaration/Wasm member are checked against installed inventory, not inferred
+  from filesystem equality. Executable/version/flags/process/page identities,
+  response failures/page errors and strict declaration receipts are retained.
+- Reuse all 15 existing public semantic test modules. Node changes only package
+  imports/Wasm resolution. Browser adaptations change host imports/Wasm loading/
+  foreign-realm VM to iframe; assertions, fixtures, literal expectations and
+  independent references remain unchanged. Browser assertion host compares exact
+  typed elements, `Object.is`, absent keys and UTF16; it is not a package/type shim.
+- New `bench/scalable-reference.mjs` streams independent BigInt checksums and uses
+  nested exact-ID endpoint maps, avoiding the acquired reference's quadratic lookup
+  at 1m. It never imports implementation helpers and is independently cross-checked
+  against the unchanged small BigInt reference and literal completed checksum.
+
+### Actual installed qualification, pilot and revision identity
+
+All new evidence exclusively `/data/tmp/opencode/synvista-so/evidence/so-08/`;
+handoff `/data/tmp/opencode/synvista-so/handoffs/so-08.md`. Failures/partial attempts,
+commands, environment, stdout/stderr and original source snapshots are preserved.
+
+- Actual final physical `installed-v2` artifact: **2,206/2,206** unchanged semantic
+  tests each in Node, Chromium and Firefox. Strict positive declarations use
+  `exactOptionalPropertyTypes:true`, `skipLibCheck:false`, no widening/waivers;
+  exactly **18 intended unsuppressed negative diagnostics** checked by position/code.
+  Every **45 package members** read back tarball = physical install = rebuilt
+  package; actual served implementation/declaration/Wasm responses match.
+- Tarball SHA256
+  `9a8f4a8df4891f81d6b0bb46c835fa189c1f40022244793a3000fc99f1b2618c`.
+  Earlier `installed-final` tarball
+  `fbda5522c44d25b62e1174e9584079f169e729db7148c5f47b515c3b6e358cd6`
+  differs only in packaged README, not implementation/declaration/Wasm. Both
+  physical identities remain distinct; neither replaces accepted SO07's tarball.
+  Retain this exact qualified artifact rather than repacking later documentation.
+- Genuine red→green receipts cover missing qualification CLI, scalable reference,
+  candidate inventory, artifact boundary and unfrozen-runner rejection. Later
+  stale-source/digest guards assert no output-directory creation; assertion-host
+  self-tests reject signed-zero/absent-key/UTF16/typed-value mismatches. New harness
+  checks pass **9/9** at this checkpoint. Expected diagnostic exit/code and HTTP
+  `/`→`index.html` association mistakes, plus one self-test message regex mistake,
+  were corrected only in harness expectations; all failed receipts remain.
+- Pilot v1 completed **84 primary +108 retention runtimes**, including actual
+  **18 1m trials** across all three engines/both backends/control/compact-row/
+  compact-columns, exact reference and all useful tasks. Observed preparation
+  **11.19–16.03s**, broad independent reference **0.93–3.56s**. Coarse conservative
+  primary planning envelope **5.83 hours**, not forecast/final result; startup,
+  shared-host load/GC/memory pressure and unobserved candidates add uncertainty.
+- Explicit v2 revision, preserved in `pilot-revision-v2.md`: eager raw batch-write
+  accounting corrected to zero (compact writes explicit), constant count-summary
+  liveness labeled, prepared disposal/host/executable receipts added, requested
+  secondary local equal-value sequential/indexed gathers restored. No package
+  implementation change. Entire affected feasibility/retention pilot reruns under
+  the distinct v2 source/artifact identities before freeze, not pooled with v1.
+- Measured source was **uncommitted atop ddd6707**, not identified by base HEAD.
+  Pilot v2 plan SHA256
+  `31ac7a1968cd7e1eab5d7b5122777dccec1c36cf6baf95f365a21cab98f53147`
+  binds **101 measured files**; complete source/dist/native archive SHA256
+  `165b643e758239cf40c16a4ccee9538045e9136e4dad69bbd7cd83dc88eb1370`
+  independently matches all measured members. Final committed archive and protocol
+  identities are recorded externally after completion; no circular self-hash here.
+
+### Frozen measurement, memory and runner contracts
+
+`protocol/so08-qualified-v1.json` plus digest sidecar records executable/source/
+artifact/harness/consumer/workload/request/output identities and the exact schedule.
+Freeze occurs only after actual final-source pilot preparation/reference/consumer
+work. Final required axes remain all three engines, both backends, 10k/100k/1m,
+three selectivities, four applicable completed tasks, every named candidate and
+**three genuinely independent runtime replicas per applicable primary cell**.
+No historical-control replacement, omitted slower candidate or engine waiver.
+
+- **486 primary runtimes /5,346 task-trial cells**, **108 isolated retention
+  runtimes**, **54 secondary local-copy gather runtimes**: **648 total** for SO09.
+  Fresh Node process or fresh browser process+page per candidate/backend/size/
+  replica, only its prepared handle reused across sequential tasks/selectivities.
+  Fresh selection/query plus demanded useful consumer/checksum inside each primary
+  interval; disposal separate. Import/compile/preparation/column construction/
+  output allocation/diagnostics/repeated-existing-selection reads remain separate.
+- Four fixed seeded requests/kind, two warmups, eight individual samples, two
+  fixed batches (8 sparse/4 medium/2 broad), two diagnostic passes and four reads
+  of an existing selection after first use. Direct count has no existing-selection
+  scenario. Batch handles/receipts retained until batch end; reusable outputs
+  overwritten sequentially. One selectivity's reference arrays scoped at a time.
+  Eight-sample p95 is coarse/often maximum; no manufactured significance/CI/precise
+  break-even. Batch-amortized p95 is not individual latency; phases nonadditive.
+- Deterministic candidate rotation/reversal and alternating backend starts pair
+  contemporaneous controls; actual schedule/position counts retained. Nine
+  candidates/three replicas leave residual imbalance, not a perfect Latin square.
+  Same10k sparse/medium requests coincide and remain separately labeled. Runtime
+  independence is not cold OS/module-cache/hardware control or biological diversity.
+- Retention uses 10k/all candidates/backends/engines/both disposal orders, **0/1/4**
+  results, dropped input/no oracle, identical output/scratch roots even for unused
+  direct-count buffers. Constant count summary remains until final output release
+  (aliases first direct scalar result, never snapshot). Row results have no dispose
+  and survive until reference release. Two Node GC requests per point, no forced
+  browser GC; Firefox unsupported metrics **null**, not zero. Heap/RSS/ArrayBuffers,
+  ordinal/map/output/scratch payload, canonical references and Wasm committed
+  capacity are distinct observations; no exact JS allocation/peak/reclamation claim.
+- Columns add **16*N+8*M bytes**, reused0, once per snapshot; canonical rows remain.
+  Compact handles pin whole snapshot plus columns. Numeric ordinal versus scoped-
+  string lazy map keys are part of this candidate, not pure field-load isolation.
+  Secondary gathers use equal-value local row/column copies from public installed
+  rows, with address/column/output bytes explicit; not private package columns,
+  primary selection or completed useful geometry, never substitute evidence.
+- Final runner rejects changed protocol/source/artifact/harness/executable identities,
+  uses exclusive destination ownership and stream creation, validates completed
+  receipt identities/files/coverage/checksums on resume, and retains failed/partial
+  attempts in new attempt directories. Live/stale locks are never auto-stolen.
+  Labeled `--pilot-cells` qualification cannot resume as final matrix. SO09 must
+  execute the accepted frozen runner without edits; actual measured changes require
+  explicit revision and affected requalification/reruns, never silent relabeling.
+
+### Validation, limits and next owner
+
+All full-suite/native/timed/memory work uses common exclusive
+`flock -x /data/tmp/opencode/synvista-so/measurement.lock`; measured workloads
+sequential. Earlier root check/build/pack during pilot v1 are disclosed as incidental
+shared-host CPU activity, not a second timed workload or controlled measurement.
+Post-pilot actual root check/build/pack, derivative build/types/full behavior, offline
+Rust debug/release/fmt, native count/ordinal parity, frozen-runner fault/resume gates,
+source/history/archive/protected readbacks and final clean commit are recorded in
+the completion section and external handoff. Root has no biological-test script.
+
+Read back all256original sealed files and historical archive/inventory chain;
+accepted tracked files unchanged except README/log. Bounded `review-testing`
+self-review is not parent's independent final Standards/Spec acceptance. Evidence
+seal excludes itself/sidecars and open streams to avoid circularity; local readback
+is not off-machine durability. Exact final commit/ordered parents, integration
+ancestry, qualified artifact/protocol IDs and SO09 command are in the handoff.
+
+**No final performance matrix run in SO08**, winner/default/backend/production
+approval, Safari/controlled-hardware/representative-biology/rendering/GPU/input-to-
+frame, zero-copy, exact memory/GC/OS-return or arbitrary pre-import-intrinsic sandbox
+claim. No nested agents, GitHub/push/PR/ticket closure, OS/dependency installation,
+other-worktree edits/cleanup or protected evidence mutation. Parent owns acceptance,
+integration, independent review, push/closure and separate pre-SO09 gate.
+
+### SO08 completion evidence and explicit runner revision
+
+Final measurement-source pilot v2 (`33` / independent readback `38`) passes **198
+serial runtimes**: **84 primary**, **108 retention /864 memory points**, **6
+secondary gathers**. Includes **18 actual1m trials** and all9candidates at10k on
+both backends/all3engines. Exact full outputs and all sampled checksums pass:
+**1,908 primary individual samples**, **954 batches**, **954 diagnostics**,
+**936 existing-selection reads**. These remain labeled pilot, not final results.
+
+First protocol freeze/one-cell runner gates (`39`–`42`) succeeded, but stronger
+public resume gate (`43`) exposed a real orchestration defect: with an earlier
+missing cell and later corrupt completed receipt, earlier work executed before
+later corruption was rejected. This violated the pre-resume verification boundary.
+Preserved first protocol/sidecar/runner/freezer in `superseded-freeze-v1/`, plus
+failed gate and all labeled pilot outputs. **Never run SO09 from that first freeze.**
+
+Explicit protocol **revision2**, same `so08-qualified-v1` protocol family, fixes
+global completed-receipt preflight under exclusive destination ownership before
+any resumed runtime; per-cell verification remains too. New regression units
+(`45`) pass **10/10**. Only measured files changed since measurement pilot are
+`scripts/qualification/final-runner.mjs` and `freeze.mjs`; machine-readable revision
+records exact before/after identities and requires affected public runner gates.
+Freezer verifies pilot plan/hash/file set and rejects any other measured change.
+Measurement worker/browser/bench/package bytes remain exact v2 pilot bytes, so
+old pilot evidence is retained under its original101-file manifest, **not relabeled
+as running revision2 orchestration**. Regenerated four-request exact workload/output
+identities and current measured-source freeze (`46`–`48`) retain all648runtimes.
+
+Generated JSON formatting occurs before publication/runner qualification; generated
+and published digests both retained with semantic equality receipt. No silent
+post-freeze formatter change, package repack or README artifact substitution.
+
+Revision2 affected public runner gates (`49` / `50`) pass: labeled one-cell
+execution, duplicate refusal, hash-verified no-rewrite resume, corrupt-output refusal,
+exclusive lock refusal without lock removal, preserved partial attempt followed by
+new attempt, verified second-attempt resume, and later corruption rejected **before
+any earlier missing runtime**. Only copied deliberate faults, never original
+qualified artifact/protocol or measured pilot outputs. No final matrix executed.
+
+Final actual checks (`52`) pass root `npm run check`, `npm run build`,
+`npm run pack:check`; derivative build/typecheck and full locked **2,261/2,261**
+tests (no skips/cancelled/todo), offline Rust debug/release **4/4 each**, Rust fmt,
+locked native **30 count +30 ordinal requests**, and whitespace. Native binary
+`8ceb36fe7e4eecdd847d95d54ca094cd869015316729c46aeee31283a133c28b` remains exact;
+native durations are validation diagnostics, not completed-consumer comparisons.
+Explicit latest-accepted merge (`53`) is already up to date atddd6707.
+
+Final source/package/HTTP/adaptation readback (`56`) verifies **135 accepted files**
+unchanged, full **194,506-byte** historical log prefix, all101frozen measured files,
+all45retained package members and all15unchanged semantic modules. Frozen revision2
+protocol SHA256
+`f5203bfb86999b0c6fd0681abce91ae14f3dbfe0d95313d690036dfcc509b2cf`.
+Protected final check (`54`) verifies original256files/three archives/three clean
+protected heads. Historical final check (`55`) reads **16 inventories /16 archives /
+7,314 entries**,136legitimately changed historic paths resolved from their original
+archives, never replacing historical identities with current files. Final committed
+source/dist/native archive, complete command-stream readback and exclusive
+noncircular inventory/sidecar follow outside open receipts; exact clean commit,
+parents and inventory digest are retained externally in the handoff.
+
+Additional copied-identity guards (`58`) reject all seven changes before creating
+results: protocol/workload digest, measured source, executable, tarball, physical
+install, served implementation, harness inventory. Final pilot budget readback
+(`59`) keeps v1 separate: v2 actual1m preparation **11.73–17.61s**, broad reference
+**0.92–4.78s**; same coarse primary planning envelope **6.03h**, not an upper bound
+or forecast and excluding startup/exact preflight/gather/retention work. Required
+matrix/sampling/order unchanged. Parent should recheck shared-host capacity before
+SO09; no cleanup, host-policy change or deletion authorized by these observations.
