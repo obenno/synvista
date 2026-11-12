@@ -11,6 +11,12 @@ export type { ResultArrayBuilder, RowMaterializationProfile, Selection } from ".
 import { compact } from "./compact.js";
 import type { CompactSelection } from "./compact.js";
 export type {
+  CoordinateBatch,
+  FeatureCoordinateBatch,
+  PairEndpointBatch,
+  CoordinateBatchReceipt,
+} from "./coordinate-batch.js";
+export type {
   CompactSelection,
   SelectionCounts,
   SelectionDescription,
@@ -28,11 +34,15 @@ export {
   consumeCompactCount,
   consumeCompactInspection,
   consumeCompactFullRows,
+  consumeCompactCoordinates,
+  consumeRowCoordinatesInto,
 } from "./consumers.js";
 export type {
   CountReceipt,
   InspectionReceipt,
   CoordinateReceipt,
+  CoordinateWorkspace,
+  CoordinateOutput,
   FullRowsReceipt,
 } from "./consumers.js";
 export interface PreparationMetrics {

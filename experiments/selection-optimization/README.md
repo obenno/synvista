@@ -1,14 +1,16 @@
-# Selection optimization — result arrays, dense snapshots and compact selections
+# Selection optimization — result arrays, dense snapshots and compact coordinates
 
 Isolated experiment, **not a production package or benchmark winner**. Both
 indexed TypeScript and Rust/Wasm implement the same public seam:
-`prepareFixture(input, backend, options?)` → `Prepared.selectRegions(request)` → completed
-consumer. The existing immutable `Selection` row interface remains unchanged.
+`prepareFixture(input, backend, options?)` → `Prepared.selectRegions(request)` →
+completed consumer. The existing immutable `Selection` row interface remains
+unchanged.
 SO-02 result-array and SO-03 snapshot-array builders are independently selectable.
 `Prepared.selectCompact(request)` adds opaque compact selection and explicit
 completed consumers; full materialization honors the prepared result builder.
-No bulk compact extraction, direct count or retained numeric consumer columns are
-implemented here; other tickets own them.
+SO05 adds atomic caller-owned compact coordinate batches and completed geometry.
+No direct count or retained numeric consumer columns are implemented here; other
+tickets own them.
 
 ## Verified acquisition
 
@@ -312,7 +314,7 @@ without materializing full arrays. Full rows explicitly materialize and read all
 records; handle creation alone is not completion. The diagnostic-only
 `profileCompactQuery` separates request checks, kernel work, existing ordinal
 copy and handle creation; subsequent completed consumption is measured separately.
-Coordinates/bulk extraction remain SO05, not silently implemented via full rows.
+SO05 coordinates/bulk extraction below do not silently materialize full rows.
 
 ### Compact completed smoke and retention observations
 
@@ -342,6 +344,169 @@ inspection references/row arrays are not numeric-output buffers. GC observations
 are neither exact retained-size/peak-memory proof nor a reclamation guarantee.
 This remains a shared-host Node smoke, **not final performance**, browser
 qualification, amortization, a winner, a production migration or paint evidence.
+
+## Atomic compact coordinate batches (SO05)
+
+```ts
+const result = selection.extractCoordinates({
+  query: { start: 0, count: 2, coordinates: new Float64Array(4) },
+  subject: { start: 1, count: 1, coordinates: new Float64Array(2) },
+  pairs: { start: 0, count: 2, endpoints: new Uint32Array(4) },
+});
+```
+
+All three batches are required. Each independently specifies a **zero-based selected
+position** `start` and nonnegative safe-integer `count`; `0 <= start <= total` and
+`count <= total - start`. Negative zero denotes zero. No implicit truncation: callers
+request the smaller final batch explicitly. `start === total, count === 0` and empty
+selections work, but every buffer is still checked on zero-work calls. Exact roles
+are `query`, `subject`, `pairs`; unknown slots are rejected. Batch records are
+ordinary/null-prototype objects with exactly the required own enumerable **data**
+properties. Accessors (including hidden slots), symbols, extra properties, custom
+prototypes and missing slots reject without invoking caller getters. Proxy
+sandboxing and mutation of platform intrinsics before module initialization are
+outside this ordinary-object contract.
+
+Feature outputs are `Float64Array` strides `[start, end]`, **base pairs**, original
+nonnegative safe-integer positive-length half-open `[start,end)` intervals. No
+clipping, 32-bit narrowing or negative-zero normalization. Query/subject selected
+orders include unmatched features. Pair outputs are `Uint32Array` strides
+`[queryIndex, subjectIndex]` in canonical selected pair order, including **all**
+alternatives. Indices address each **complete selected role**, not the input
+snapshot, another selection, or the requested feature batch. Self-comparison roles
+may have different subsets; even shared biological endpoints map separately.
+
+Only the first `2 * count` elements of each view change; tails and bytes outside
+nonzero-offset subviews stay untouched. The frozen `CoordinateBatchReceipt` reports
+separate written feature/pair counts and `outputBytes = 16*q + 16*s + 8*p`, **not**
+backing capacities or allocations. It exposes no private views, ordinals, lookup
+maps or live Wasm memory. Caller mutation cannot affect any row/selection or a
+later extraction. Previous selections still work after later queries and prepared
+disposal; selection disposal is idempotent/permanent and takes precedence over bad
+arguments (`disposed-selection` at `[]`). Already returned outputs stay owned.
+
+### Buffer policy and atomic validation
+
+Supported output storage is **attached, fixed, nonshared ArrayBuffer backing only**.
+All shared/growable and all resizable backing reject (including in-bounds fixed
+views or `maxByteLength === byteLength`). Detached views reject even at zero count;
+attached zero-length views are valid. Intrinsic brand/getters, not `instanceof`,
+caller methods, tags or ordinary `.buffer`/`.length`, establish element type,
+capacity, byte offset and backing storage. Genuine foreign-realm views/subclasses
+are accepted; own/subclass shadows are bypassed. Prototype fakes, DataView,
+Float32/Int32 and brand-spoofed views reject.
+
+The complete operation preflights all records, ranges, actual brands, supported
+storage, view capacities and cross-output **written** byte ranges before writing.
+Every requested pair endpoint is resolved and integer/Uint32/role-bound checked
+before the first write. Nonempty intersections sharing one supported backing buffer
+reject; touching/disjoint written prefixes and empty footprints may share storage
+even if unused view capacity overlaps. Cached validated references and indexed
+stores avoid caller property/method callbacks after preflight. An invalid call
+leaves every caller buffer and public selection behavior unchanged; later valid
+calls recover. Structured diagnostics:
+
+| Code                    | Path                                                      |
+| ----------------------- | --------------------------------------------------------- |
+| `disposed-selection`    | `[]`, before other checks                                 |
+| `invalid-role`          | unknown root slot                                         |
+| `invalid-batch`         | invalid container/descriptor or missing/extra nested slot |
+| `invalid-range`         | `[role, "start"                                           | "count"]`     |
+| `invalid-buffer`        | `[role, "coordinates"                                     | "endpoints"]` |
+| `unsupported-storage`   | same buffer slot                                          |
+| `insufficient-capacity` | same buffer slot                                          |
+| `overlapping-output`    | later conflicting role                                    |
+| `invalid-endpoint`      | `["pairs", selectedPosition]`, private invariant guard    |
+
+No full record/coordinate/endpoint materialization cache is added. Coordinates
+read frozen **rows**, not new numeric columns. On first nonempty pair extraction,
+two private scoped-ID → selected-local-position maps are built lazily (one entry per
+selected role feature, including unmatched features). They remain with that
+selection, do not retain the prepared context/kernel, and release with selection
+state. Fresh-query timing includes this construction; repeated extraction may
+reuse maps and is labeled separately. Map/string/JS-object retained bytes are
+engine-dependent, not equal to ordinal/output byte formulas. A live selection still
+pins the **whole immutable snapshot**. SO07 owns the independent consumer-column axis.
+
+### Completed geometry with allocation separated
+
+`consumeCompactCoordinates(selection, workspace, output): Result<CoordinateReceipt>`
+fills the **same four outputs and checksum** as SO01 `consumeCoordinates`, without
+constructing full selected row arrays. `CoordinateWorkspace` has raw-batch `query`,
+`subject` Float64 buffers and `pairEndpoints` Uint32 buffer. Capacity may differ per
+role; a nonempty collection needs at least two elements; its batch capacity is
+`floor(length/2)`. Empty roles may use attached zero-length buffers. `CoordinateOutput`
+has query/subject four-scalar geometry, pairEndpoints two-scalar mappings, and
+pairGeometry three-scalar geometry as frozen `completed-rows-v1` above. Callers
+allocate these separately; only required prefixes change, and receipt buffers are
+exactly the supplied references. `outputBytes` counts written geometry bytes,
+`32*(q+s+p)`, not scratch capacity. Workspace raw writes total `16*(q+s)+8*p` bytes.
+Final output arrays intentionally remain output-sized useful geometry; they are
+not retained dataset columns. Buffer reuse avoids output allocation, **not copying**.
+
+The complete consumer checks all seven workspace/output slots, capacities, storage
+and all nonempty written-range conflicts before any write. A workspace/output
+conflict rejects even if a particular role is processed earlier: persistent output
+must survive later batch writes. Paths prepend `workspace`/`output`. No buffer
+method/getter callbacks are used after preflight. `consumeRowCoordinatesInto(rows,
+output)` is the row comparator with identical preallocated geometry/checksum work
+and output validation, for canonical row selections returned by this package; it
+does not validate arbitrary forged row selections. Original allocating
+`consumeCoordinates` remains unchanged for SO01 compatibility. Literal fixture
+geometry is 288 output bytes and checksum **944682682**; precision/derived-midpoint
+rules remain those of `completed-rows-v1`.
+
+Coordinate extraction is independent of `snapshotArrayBuilder` and
+`resultArrayBuilder`; both prepare entry points accept the options together.
+Regular/profiled compact handles capture the result builder for later full-row
+materialization even after prepared disposal; geometry reads the exact snapshot,
+not a builder-specific or identity-label lookup. Public coordinate tests exercise
+all eight snapshot/result/backend cells, including preserved full-row record
+identity/lifetime, without using output equality to pretend it identifies a private
+gather-loop choice. Shared `src/rows.ts` remains the single accepted materializer.
+
+```sh
+node scripts/coordinates-packed.mjs /absolute/new/evidence/packed
+flock -x /data/tmp/opencode/synvista-so/measurement.lock \
+  node scripts/coordinates-smoke.mjs --out /absolute/new/evidence/coordinate-smoke
+```
+
+The smoke freezes source/artifact/protocol/workload hashes, uses three independent
+Node processes/backend and rotates three candidates: original allocating
+`row-control-v1`, preallocated `row-reuse-v1`, row-backed `compact-batches-v1`.
+The reusable row comparator supplies a like-for-like reused-output baseline,
+including output preflight and indexed stores rather than SO01's per-stride `set`;
+its difference from SO01 is **not** a pure allocation-only causal estimate. No typed
+columns or direct counts. Control snapshot construction, 10k fixture/request seeds, sparse/medium/broad
+requests (sparse=medium at10k), 64-record coordinate batches, eight individual calls,
+four warm-ups and two fixed batches (16/16/4) are declared before runs. Primary
+samples include **fresh selection + demanded extraction + completed geometry and
+checksum**, private lazy-map construction included. Buffer allocation is separately
+timed for reused candidates; original control retains allocating consumption inside
+timing. Preflight exact outputs and every completed checksum use independent SO01
+oracles outside timing. Successful Result unwraps branch on `!ok`, no eager JSON
+or parity assertions inside measured work. Repeated access after first consumption
+has its own samples; no warmed-map result is called fresh-query latency. Diagnostic
+query and extraction+geometry phases are separate, not additive medians. Fixed-batch
+receipts/selections remain live through batch end, but reused outputs are overwritten
+sequentially. Batch-amortized p95 is not individual p95.
+
+Twelve independent retention processes cover three candidates/both backends/both
+disposal orders. Input is dropped after preparation; two GC requests precede every
+observation. Stages distinguish zero/one/four selections, before/after first map
+construction, one reused geometry output/workspace, prepared disposal, selection
+disposal and dropping outputs. Retained map entries, ordinal payload, raw writes,
+geometry bytes and TS kernel estimate/Wasm committed capacity are reported apart
+from heap/RSS/external/ArrayBuffer observations. No exact map-size, peak-memory,
+GC/OS-reclamation, browser/100k/1m/final-combination, speedup/winner/amortization,
+representative-biology, paint/GPU/input-to-frame or production claim follows.
+
+Retained isolated SO05 `smoke-final/` protocolv2 belongs only to its72-file manifest
+`2dad68ccff5cdc02d1292ca2c502523cec527892fb1c77cdfe63475d5fe0afa8`,
+archived with isolated source33a4719 before SO02 option reconciliation. New combined
+build/public/type/physical-installed checks qualify the current source, **not**
+combined timing. Never relabel these isolated observations or the earlier superseded
+protocolv1 as a measurement of the later merged preparation/materialization path.
 
 ### Snapshot/compact reconciliation evidence
 
