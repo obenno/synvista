@@ -16,6 +16,109 @@ selection does not replace any other axis or the SO06 direct-count operations.
 
 ## Verified acquisition
 
+### SO08 installed qualification and SO09 reproduction
+
+`scripts/qualify-installed.mjs --out NEW_DIRECTORY` packs this experimental package,
+installs it offline into a physical independent consumer, reads back every tarball
+member, and executes unchanged public semantic tests through package imports. Browser
+copies originate only from that installation. Node host imports in the same tests
+are adapted to an explicitly inventoried browser test host; assertions, fixtures,
+literal expectations and BigInt references are unchanged. The host compares typed
+elements with `Object.is`, not JSON: signed zero, absent/undefined and exact UTF-16
+remain distinguishable. Native/VM machinery stays in Node; foreign-realm views use
+an iframe in browsers. Strict no-waiver positive and unsuppressed negative declarations
+use `exactOptionalPropertyTypes:true`, `skipLibCheck:false`. Actual HTTP response
+bytes for the imported module closure and every declaration/Wasm file are hashed
+against installed members, with executable/flags/process/page identities retained.
+Revision3 can instead take `--tarball RETAINED_TGZ --sha256 EXACT_HASH`: it copies
+the exact retained artifact into the new qualification scope without repacking.
+Every installed member must equal that tarball; implementation/declaration/Wasm,
+contract and package metadata also match the rebuilt workspace. Only the historical
+README may differ. The revised Node/browser measurement modules execute a literal
+arithmetic-median check, and every served harness file is HTTP-byte verified.
+
+Named candidates preserve individual attribution: `row-control`, `row-result`,
+`row-snapshot`, `row-reuse`, `compact-row`, `compact-columns`, `direct-count`,
+`row-dense-indexed`, `compact-dense-indexed-columns`. Direct counts apply only to
+count; other tasks are explicit N/A. `row-reuse` separates the matched preallocated
+geometry interface, not a pure allocation-only claim. Matched compact columns add
+`16*N+8*M` bytes, reuse zero and retain canonical rows; their numeric-ordinal map
+keys differ from row-backed scoped-string keys. No Wasm copy is removed.
+
+`bench/scalable-reference.mjs` is an additional independently implemented streaming
+BigInt reference with nested exact-ID endpoint maps. It is cross-checked against
+unchanged `bench/consumer-oracle.mjs` and literal outputs; the acquired oracle remains
+unchanged. This avoids quadratic endpoint search at 1m, not exact-output verification.
+Sequential-versus-indexed numeric gathers remain a **secondary local-copy** diagnostic
+in separate runtimes: public canonical rows supply independently checked identical
+values; diagnostic columns/address arrays/output allocations are retained explicitly.
+This is not package-private column, query, lazy-map or completed-consumer timing.
+`scripts/qualification/pilot.mjs` runs **labeled pilot only**, including actual 1m
+preparation, independent reference and all useful tasks. It also records isolated
+zero/one/four-result memory cases for every named candidate/backend/runtime and both
+disposal orders. Input/oracle roots, outputs, explicit Node GC requests and null
+Firefox metrics remain explicit; heap/RSS, ordinal/output/column payload and Wasm
+capacity are different quantities. A compact selection pins its whole snapshot.
+
+After the fresh revision3 pilot, `scripts/qualification/freeze.mjs` takes
+`--artifact DIRECTORY --pilot DIRECTORY --out NEW_JSON --previous REVISION2_JSON`.
+The published protocol is `protocol/so08-qualified-revision3.json` plus SHA256
+sidecar. The original `so08-qualified-v1.json` revision2 remains historical and is
+not usable against changed source. Revision3 binds actual source,
+artifact, consumer/workload/request/output identities and an enumerated schedule:
+Node/Chromium/Firefox, both backends, 10k/100k/1m, sparse/medium/broad, all applicable
+tasks and **three genuinely independent process/page replicas per cell**. Each
+candidate/backend/size/replica gets a fresh Node process or browser process+page;
+only its prepared handle is reused across sequential task/selectivity passes.
+Prepared, page and OS caches are not interchangeable cold-start claims. Candidate
+rotation/reversal retains residual imbalance (nine candidates, three replicas),
+not a perfect Latin square. Same-run controls accompany every block.
+
+Frozen primary counts: four deterministic requests/selectivity, two warmups,
+eight individual calls, two fixed batches (8 sparse/4 medium/2 broad), two separate
+diagnostic calls and four existing-selection reads after first use. Primary calls
+always select afresh and complete the demanded consumer/checksum inside timing;
+disposal is separate. Batched handles/receipts live to batch end; reusable buffers
+are overwritten sequentially. Repeated existing selections are a distinct scenario.
+Eight observations give coarse p95 (often maximum), not manufactured significance,
+confidence intervals or a precise break-even. Phase medians are nonadditive;
+batch-amortized p95 is not individual-call latency p95.
+Statistics use the sorted central observation for odd sample counts and the
+arithmetic mean of the two central observations for even counts. p95 remains the
+nearest-rank observation `ceil(0.95*n)`; empty estimates are null. Original v1/v2
+pilot raw statistics retain their old upper-middle estimator/identity; revision3
+uses new qualification and all 198 new pilot runtimes, not relabeled old timings.
+
+```sh
+export PATH=/home/xzx/Development/synvista/node_modules/.bin:$PATH
+export PLAYWRIGHT_MODULE=/home/xzx/Development/synvista/node_modules/playwright/index.mjs
+# SO08 qualification/pilot only, always new evidence directories:
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/qualify-installed.mjs --out /absolute/new/installed
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/qualification/pilot.mjs --artifact /absolute/new/installed --out /absolute/new/pilot
+# SO09 only, after accepted frozen SO08 handoff (do not edit frozen runner):
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/run-qualified.mjs --protocol protocol/so08-qualified-revision3.json --out /absolute/new/final
+# Same identity / completed receipts must verify before any resumed work:
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/run-qualified.mjs --protocol protocol/so08-qualified-revision3.json --out /absolute/new/final --resume
+```
+
+The final runner verifies source/package/harness/protocol and exact completed-cell
+coverage/checksums before resume, uses exclusive destination/stream writes and
+retains failed/partial attempts. Under destination ownership it enumerates every
+existing entry before any runtime: unknown/out-of-pilot IDs, malformed names,
+missing bases/intermediate attempts without a verified completion, symlinks and multiple completions reject
+without creating earlier work or overwriting evidence. A single verified completion
+is reused even when earlier attempt directories are absent; skipping does not
+depend on base-directory existence. Partial attempts without a completion must
+be contiguous from the base before retry; a new sibling never fills a historical
+gap. A live destination lock is never stolen. Hard-kill
+stale locks require explicit investigation. `--pilot-cells N` is labeled runner
+qualification only and cannot be resumed as a final matrix. SO08 does not run the
+final matrix. Revision3 evidence belongs to
+`/data/tmp/opencode/synvista-so/evidence/so-08-revision3/`; original `so-08/` is immutable;
+handoff supplies exact artifact/protocol/verdict and receipts. Shared-host pilot
+and installed qualification are not controlled hardware, Safari, real-data,
+rendering/GPU/input-to-frame, speedup/winner or production/backend acceptance.
+
 `baseline.json` identifies the sealed original and every acquired file by SHA-256.
 The original implementation is **uncommitted** on
 `experiment/rust-wasm-benchmark`; `371784afe07a6578a3f86e81fd3de38f3ada01d1` is its
