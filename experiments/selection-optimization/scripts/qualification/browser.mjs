@@ -127,6 +127,14 @@ export async function qualifyBrowsers(out, artifact) {
           for (const name of names) await import(`/test/${name}.test.mjs`);
           return (await import("/bench/browser-test-host.mjs")).runTests();
         }, artifact.tests);
+        const harnessQualification = await page.evaluate(async () => {
+          const { summarize } = await import("/bench/qualified-workload.mjs");
+          await import("/bench/qualified-gather.mjs");
+          const statistics = summarize([1, 2, 3, 4, 5, 6, 7, 100]);
+          if (statistics.median !== 4.5 || statistics.p95 !== 100 || statistics.n !== 8)
+            throw new Error("Served measurement estimator mismatch");
+          return { statistics, measurementModulesImported: true };
+        });
         // A separate fetch of every implementation/declaration/Wasm file binds
         // readable HTTP response bytes, in addition to executed-module requests.
         await page.evaluate(
@@ -139,7 +147,14 @@ export async function qualifyBrowsers(out, artifact) {
           },
           artifact.members.filter((m) => m.path.startsWith("dist/")),
         );
-        return tests;
+        await page.evaluate(async (harness) => {
+          for (const file of harness) {
+            const response = await fetch(`/${file.path}`);
+            if (!response.ok) throw new Error(`Harness HTTP ${response.status}`);
+            await response.arrayBuffer();
+          }
+        }, artifact.harness);
+        return { ...tests, harnessQualification };
       });
       for (const response of receipt.responses) {
         const expected = response.path.startsWith("/pkg/")
@@ -154,6 +169,8 @@ export async function qualifyBrowsers(out, artifact) {
       }
       for (const m of artifact.members.filter((m) => m.path.startsWith("dist/")))
         assert(receipt.responses.some((r) => r.path === `/pkg/${m.path}`));
+      for (const file of artifact.harness)
+        assert(receipt.responses.some((r) => r.path === `/${file.path}`));
       assert(receipt.responses.some((r) => r.path === "/pkg/dist/index.js" && r.type === "script"));
       write(join(out, `${engine}-qualification.json`), receipt);
       assert.equal(

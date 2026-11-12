@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { constants, copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { root, command, files, read, sha, verifyArtifact, write } from "./io.mjs";
 
 export async function qualify(args) {
@@ -11,12 +11,41 @@ export async function qualify(args) {
   }
   assert.equal(args[0], "--out", "Use --out NEW_DIRECTORY");
   const out = resolve(args[1]);
+  let retained;
+  if (args.length > 2) {
+    assert.equal(args[2], "--tarball");
+    assert.equal(args[4], "--sha256");
+    assert.equal(args.length, 6);
+    assert(/^[a-f0-9]{64}$/.test(args[5]), "Retained tarball SHA256 required");
+    retained = resolve(args[3]);
+    assert.equal(sha(readFileSync(retained)), args[5], "Retained tarball hash mismatch");
+  }
   mkdirSync(out, { recursive: false });
-  const pack = JSON.parse(
-    command(out, "pack", "npm", ["pack", "--json", "--pack-destination", out]),
-  )[0];
+  const pack = retained
+    ? {
+        filename: basename(retained),
+        files: JSON.parse(
+          command(out, "retained-members", "python3", [
+            "-c",
+            "import json,sys,tarfile; t=tarfile.open(sys.argv[1]); m=t.getmembers(); assert all(x.isfile() and x.name.startswith('package/') and '..' not in x.name.split('/') for x in m); assert len({x.name for x in m})==len(m); print(json.dumps([{'path':x.name.removeprefix('package/'),'size':x.size} for x in m]))",
+            retained,
+          ]),
+        ),
+      }
+    : JSON.parse(command(out, "pack", "npm", ["pack", "--json", "--pack-destination", out]))[0];
   const tarball = join(out, pack.filename),
     consumer = join(out, "consumer");
+  if (retained) {
+    copyFileSync(retained, tarball, constants.COPYFILE_EXCL);
+    assert.equal(sha(readFileSync(tarball)), args[5]);
+    write(join(out, "retained-tarball.json"), {
+      source: retained,
+      tarball,
+      sha256: args[5],
+      repacked: false,
+      rule: "All installed members equal retained tarball; executable/declaration/Wasm/contract/package bytes also equal workspace. Only historical README may differ.",
+    });
+  }
   mkdirSync(consumer);
   write(join(out, "pack-listing.json"), pack);
   write(join(consumer, "package.json"), {
@@ -35,7 +64,8 @@ export async function qualify(args) {
   const members = files(installed);
   assert.deepEqual(members.map((f) => f.path).sort(), pack.files.map((f) => f.path).sort());
   for (const member of members) {
-    assert.equal(sha(readFileSync(join(root, member.path))), member.sha256);
+    if (!retained || member.path !== "README.md")
+      assert.equal(sha(readFileSync(join(root, member.path))), member.sha256, member.path);
     const bytes = command(out, `member-${member.path.replaceAll("/", "_")}`, "python3", [
       "-c",
       "import tarfile,sys,hashlib; print(hashlib.sha256(tarfile.open(sys.argv[1]).extractfile('package/'+sys.argv[2]).read()).hexdigest())",
@@ -154,6 +184,17 @@ export async function qualify(args) {
   };
   write(join(out, "artifact.json"), artifact);
   verifyArtifact(out);
+  command(
+    out,
+    "installed-harness",
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      'import assert from "node:assert/strict"; import { summarize } from "./bench/qualified-workload.mjs"; await import("./bench/qualified-gather.mjs"); assert.deepEqual(summarize([1,2,3,4,5,6,7,100]), {n:8,min:1,median:4.5,p95:100,max:100}); console.log("Installed consumer harness: arithmetic median and nearest-rank p95 verified");',
+    ],
+    consumer,
+  );
   await (await import("./types.mjs")).checkTypes(out, consumer);
   const browser = await (await import("./browser.mjs")).qualifyBrowsers(out, artifact);
   write(join(out, "accepted.json"), {

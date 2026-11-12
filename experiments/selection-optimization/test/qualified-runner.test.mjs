@@ -4,6 +4,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { createHash } from "node:crypto";
 import test from "node:test";
 
+const temporary = (name) =>
+  mkdtempSync(`${process.env.SO08_TEST_ROOT ?? "/data/tmp/opencode"}/so08-${name}-`);
+
 test("installed qualification CLI describes the frozen public consumer boundary", () => {
   const result = spawnSync(process.execPath, ["scripts/qualify-installed.mjs", "--help"], {
     encoding: "utf8",
@@ -12,8 +15,38 @@ test("installed qualification CLI describes the frozen public consumer boundary"
   assert.match(result.stdout, /offline.*Node.*Chromium.*Firefox/);
 });
 
+test("installed qualification CLI exposes hash-pinned retained tarballs without repacking", () => {
+  const result = spawnSync(process.execPath, ["scripts/qualify-installed.mjs", "--help"], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /--tarball.*--sha256/);
+});
+
+test("a wrong retained tarball hash is refused before creating qualification output", () => {
+  const directory = temporary("retained-hash");
+  const tarball = `${directory}/package.tgz`;
+  writeFileSync(tarball, "not the requested tarball");
+  const result = spawnSync(
+    process.execPath,
+    [
+      "scripts/qualify-installed.mjs",
+      "--out",
+      `${directory}/results`,
+      "--tarball",
+      tarball,
+      "--sha256",
+      "0".repeat(64),
+    ],
+    { encoding: "utf8" },
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Retained tarball hash mismatch/);
+  assert.equal(existsSync(`${directory}/results`), false);
+});
+
 test("SO09 runner rejects unfrozen protocol before creating results", () => {
-  const directory = mkdtempSync("/data/tmp/opencode/so08-unfrozen-");
+  const directory = temporary("unfrozen");
   const result = spawnSync(
     process.execPath,
     [
@@ -31,7 +64,7 @@ test("SO09 runner rejects unfrozen protocol before creating results", () => {
 });
 
 test("SO09 refuses a digest-valid protocol with stale source without producing evidence", () => {
-  const directory = mkdtempSync("/data/tmp/opencode/so08-stale-protocol-");
+  const directory = temporary("stale-protocol");
   const path = `${directory}/protocol.json`;
   const bytes = JSON.stringify({ id: "so08-qualified-v1", status: "frozen", measuredFiles: [] });
   writeFileSync(path, bytes);
@@ -47,7 +80,7 @@ test("SO09 refuses a digest-valid protocol with stale source without producing e
 });
 
 test("SO09 refuses a changed protocol digest before creating a result directory", () => {
-  const directory = mkdtempSync("/data/tmp/opencode/so08-tampered-protocol-");
+  const directory = temporary("tampered-protocol");
   const path = `${directory}/protocol.json`;
   writeFileSync(path, JSON.stringify({ id: "so08-qualified-v1", status: "frozen" }));
   writeFileSync(`${path}.sha256`, "0".repeat(64));
@@ -63,7 +96,7 @@ test("SO09 refuses a changed protocol digest before creating a result directory"
 
 test("resume rejects a later damaged completion before running an earlier missing cell", async () => {
   const { measuredFiles } = await import("../scripts/qualification/io.mjs");
-  const directory = mkdtempSync("/data/tmp/opencode/so08-resume-preflight-");
+  const directory = temporary("resume-preflight");
   const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
   const write = (path, data) => writeFileSync(path, JSON.stringify(data));
   // Minimal filesystem contract fixture, NOT a qualified installed artifact.
@@ -141,7 +174,7 @@ test("resume rejects a later damaged completion before running an earlier missin
 });
 
 test("independent installed qualification refuses a missing artifact before runtime work", () => {
-  const directory = mkdtempSync("/data/tmp/opencode/so08-missing-artifact-");
+  const directory = temporary("missing-artifact");
   const result = spawnSync(
     process.execPath,
     ["scripts/qualify-installed.mjs", "--verify", directory],

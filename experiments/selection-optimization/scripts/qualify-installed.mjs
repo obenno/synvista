@@ -1,6 +1,6 @@
 if (process.argv.includes("--help")) {
   console.log(
-    "Qualify one offline installed package: Node + Chromium + Firefox. --out NEW_DIRECTORY",
+    "Qualify one offline installed package: Node + Chromium + Firefox. --out NEW_DIRECTORY [--tarball RETAINED_TGZ --sha256 EXACT_HASH] (retained bytes, no repack)",
   );
 } else if (process.argv.includes("--describe")) {
   const { candidates } = await import("../bench/qualified-candidates.mjs");

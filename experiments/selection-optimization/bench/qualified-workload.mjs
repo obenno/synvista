@@ -33,7 +33,11 @@ export const summarize = (samples) => {
   return {
     n: a.length,
     min: a[0] ?? null,
-    median: a[Math.floor(a.length / 2)] ?? null,
+    median: a.length
+      ? a.length % 2
+        ? a[Math.floor(a.length / 2)]
+        : (a[a.length / 2 - 1] + a[a.length / 2]) / 2
+      : null,
     p95: a[Math.ceil(a.length * 0.95) - 1] ?? null,
     max: a.at(-1) ?? null,
   };

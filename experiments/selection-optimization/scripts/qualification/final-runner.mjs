@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  unlinkSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { read, write, root, sha, jsonHash, measuredFiles, verifyArtifact } from "./io.mjs";
 import { verifyResult, resultOf } from "./runtime.mjs";
@@ -115,6 +124,14 @@ export async function run(args) {
       "Invalid labeled pilot limit",
     );
   const schedule = pilotLimit === null ? protocol.schedule : protocol.schedule.slice(0, pilotLimit);
+  const items = new Map();
+  for (const item of schedule) {
+    assert(
+      /^[a-zA-Z0-9_-]+$/.test(item.id) && !item.id.includes(".attempt-") && !items.has(item.id),
+      "Invalid/duplicate scheduled result ID",
+    );
+    items.set(item.id, item);
+  }
   if (!resume) mkdirSync(out, { recursive: false });
   else assert(existsSync(out), "Resume directory missing");
   // O_EXCL locks one destination. Only remove this own live lock in finally;
@@ -131,35 +148,67 @@ export async function run(args) {
     };
     if (resume) assert.deepEqual(read(join(out, "identity.json")), identity);
     else write(join(out, "identity.json"), identity);
-    // Validate ALL existing completions before executing any missing runtime.
-    // In-order checks alone could run an earlier hole before finding later damage.
+    // Enumerate the complete namespace under destination ownership, not a prefix
+    // starting at each base. Missing bases/intermediate attempts must not hide
+    // completions; unknown IDs and malformed names must not be silently ignored.
     const completedAttempts = new Map();
-    if (resume)
-      for (const item of schedule) {
-        const directory = join(out, item.id);
-        if (!existsSync(directory)) continue;
-        for (let n = 0; ; n++) {
-          const attempt = n ? `${directory}.attempt-${n}` : directory;
-          if (!existsSync(attempt)) break;
-          if (existsSync(join(attempt, "completed.json"))) {
-            assert(!completedAttempts.has(item.id), "Multiple completed attempts for one cell");
-            verifyCompleted(attempt, item, protocol, protocolHash);
-            completedAttempts.set(item.id, attempt);
-          }
+    if (resume) {
+      const attempts = new Map();
+      for (const entry of readdirSync(out, { withFileTypes: true })) {
+        const path = join(out, entry.name);
+        assert(!entry.isSymbolicLink(), `Unexpected result symlink: ${entry.name}`);
+        if (
+          entry.name === "identity.json" ||
+          entry.name === "runner.lock" ||
+          /^accepted-[0-9]+\.json$/.test(entry.name)
+        ) {
+          assert(entry.isFile(), `Invalid result metadata: ${entry.name}`);
+          continue;
         }
+        const suffix = /^(.*)\.attempt-([1-9][0-9]*)$/.exec(entry.name);
+        const id = suffix ? suffix[1] : entry.name;
+        const index = suffix ? Number(suffix[2]) : 0;
+        assert(items.has(id), `Unknown result attempt: ${entry.name}`);
+        assert(entry.isDirectory(), `Invalid result attempt directory: ${entry.name}`);
+        assert(Number.isSafeInteger(index), `Invalid result attempt index: ${entry.name}`);
+        const completion = join(path, "completed.json");
+        const completed = existsSync(completion);
+        if (completed)
+          assert(lstatSync(completion).isFile(), `Invalid completion receipt: ${entry.name}`);
+        const group = attempts.get(id) ?? [];
+        group.push({ path, index, completed });
+        attempts.set(id, group);
       }
+      for (const [id, group] of attempts) {
+        const completed = group.filter((a) => a.completed);
+        assert(completed.length <= 1, `Multiple completed attempts for one cell: ${id}`);
+        group.sort((a, b) => a.index - b.index);
+        // A unique valid completion can safely be reused even if earlier failed
+        // directories were removed. Never fill that historical gap or run again.
+        // Without a completion, require a contiguous namespace before retrying.
+        if (!completed.length)
+          assert(
+            group.every((a, i) => a.index === i),
+            `Orphan/gapped result attempts without completion: ${id}`,
+          );
+        if (completed.length) completedAttempts.set(id, completed[0].path);
+      }
+      // Verify every completion before any earlier missing cell can execute.
+      for (const [id, attempt] of completedAttempts)
+        verifyCompleted(attempt, items.get(id), protocol, protocolHash);
+    }
     const done = [];
     for (const item of schedule) {
       verifyProtocol(protocolFile);
       const directory = join(out, item.id);
+      const completed = completedAttempts.get(item.id);
+      if (completed) {
+        verifyCompleted(completed, item, protocol, protocolHash);
+        done.push(item.id);
+        continue;
+      }
       if (existsSync(directory)) {
         assert(resume, "Duplicate result write refused");
-        const completed = completedAttempts.get(item.id);
-        if (completed) {
-          verifyCompleted(completed, item, protocol, protocolHash);
-          done.push(item.id);
-          continue;
-        }
         // Failed attempts are immutable. Resume in a new sibling attempt, and
         // retain exact attempt inventory; never overwrite partial streams.
       }

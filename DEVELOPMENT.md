@@ -2790,3 +2790,146 @@ install, served implementation, harness inventory. Final pilot budget readback
 or forecast and excluding startup/exact preflight/gather/retention work. Required
 matrix/sampling/order unchanged. Parent should recheck shared-host capacity before
 SO09; no cleanup, host-policy change or deletion authorized by these observations.
+
+## SO08 revision3 — parent-required statistics and complete resume namespace
+
+November 12, 2026. Rework incoming `7ca26fce47927c1d37f0765baadc5a8c4415cbd4`
+on the same isolated `experiment/so-08-qualified` branch. Parent marked the
+incoming revision2 **changes required**; previous completion notes above remain
+historical, not revised acceptance. Parent owns acceptance/merger/SO09/push/closure.
+New evidence only in `/data/tmp/opencode/synvista-so/evidence/so-08-revision3/`,
+new handoff `handoffs/so-08-revision3.md`; original evidence/handoff/protocol/source
+archives and original2957-entry seal remain untouched. Full incoming DEVELOPMENT
+prefix preserved; this record is append-only.
+
+### Scope and decisions
+
+- Fix exported `bench/qualified-workload.mjs` statistics: conventional arithmetic
+  even-sample median, central odd observation, null empty estimates. Nearest-rank
+  p95 unchanged. Literal eight-sample test first failed **5 vs4.5** (`02`), then
+  passed (`03`). Literal odd/two-batch/empty/quantized/20-observation p95 and input-
+  preservation checks do not derive expected values from implementation.
+- Fix public runner under exclusive destination ownership: enumerate **all**
+  top-level result/attempt entries before any runtime. Reject unknown/out-of-pilot
+  IDs, malformed suffixes, symlinks and duplicate completions. Require contiguous
+  attempts from base only when no completion exists. Verify all existing unique
+  completions' protocol/item/five files/runtime/exact outputs before missing work.
+  A valid completion can be orphaned/gapped and must be reused **independently of
+  base-directory existence**; never create a duplicate runtime/fill historical gaps.
+  Contiguous failed partial streams still resume in a fresh sibling, no overwrite.
+- Actual CLI synthetic tests initially reproduced earlier work before invalid
+  orphan/gap/unknown/hidden-duplicate namespace rejection (`04`/`05`), then green.
+  Parent clarified valid orphan/gap safe reuse during the first rerun. Added both
+  tests first; actual red (`13`) proved strict reject-all-gaps policy too strong;
+  minimal completion-map skip correction green (`14`). Invalid orphan/gap tests
+  now corrupt copied raw receipt files, rather than treating missing history alone
+  as invalidity. Parent synthetic probe remains read-only, additional gate only.
+- Retained-package qualifier accepts hash-pinned `--tarball ... --sha256 ...`,
+  validates hash before creating output, copies exact bytes and never repacks.
+  All45installed members equal original retained tarball; executable/declaration/
+  Wasm/contract/package bytes also equal rebuilt workspace. Historical README is
+  deliberately allowed to differ from revised documentation, not relabeled.
+- New Node/browser harness qualification executes the literal median and imports
+  primary/gather modules. HTTP verification additionally fetches **every** served
+  harness file, alongside package dist/declarations/Wasm and actual module closure.
+  Independent readback (`16`) passes: same2206semantic names each Node/Chromium/
+  Firefox,116exact HTTP responses/browser,15unchanged semantic modules,strict
+  positive and18intended unsuppressed negatives/private-brand check. Exact tarball
+  remains `9a8f4a8df4891f81d6b0bb46c835fa189c1f40022244793a3000fc99f1b2618c`.
+- Explicit **revision3** freeze publishes a new
+  `protocol/so08-qualified-revision3.json` plus sidecar, preserving old revision2
+  `so08-qualified-v1.json` bytes. Records old/new manifests and estimators; final
+  schedule/workload expectations must equal historical revision2 exactly. Requires
+  fresh revision3 pilot and **zero** pilot-to-freeze measured changes. No old
+  runner-only exception, no relabeled/pooled historical pilot timings.
+
+### Qualification and pilot provenance
+
+First new physical qualification/full198pilot/strict-gap freeze (`11`) passed.
+Parent safe-reuse clarification arrived during that job; no measured source bytes
+changed while it held the shared lock. Preserved intermediate freeze/runner/freezer
+in `superseded-strict-gap-freeze/`, pilot in `pilot/`, source in `pilot-source/`.
+These are explicit intermediate identities, not the final revised freeze.
+
+Follow-up exact manifest (`safe-reuse-followup-manifest.json`) changes only
+`final-runner.mjs`/`freeze.mjs` since that pilot. Installed physical package, served
+bench harness and worker/browser measurement bytes remain exact. Nevertheless
+rerun **all198pilot runtimes again** from final measured bytes (`15`,
+`pilot-final/`, `pilot-source-final/`), avoiding narrowed qualification or a
+runner-only exception. New independent raw-statistics readback uses Python
+`statistics.median` and nearest-rank p95, not the JS helper. Both pilot runs remain
+separate and retain all streams/failed/red evidence.
+
+Unchanged axes: all9named candidates at10k; both backends/all3engines; 100k control/
+columns and18actual1m row-control/compact-row/compact-columns trials;108memory
+runtimes/864points covering both disposal orders/0–1–4results;6secondary gathers.
+Final matrix stays **648runtimes/486primary/5,346task-trial cells**, all tasks/sizes/
+requests/candidates/three independent replicas and existing sampling/order rules.
+No final matrix executed, no winner/performance/default/production approval.
+
+### Affected boundaries and validation discipline
+
+Affected executable files: workload statistics, final runner, installed/public
+qualifier, browser qualification, pilot/freezer. New committed tests and revised
+experimental README describe behavior/provenance. Accepted production/candidate/
+consumer/kernel/Rust/contracts/original oracle/semantic tests unchanged. Root
+dependencies/host policy unchanged. Original256-file baseline/three archives/three
+protected clean heads verified (`12`); originalSO08seal2957entries verified before
+edits (`01`) and midway (`17`). Parent independent36request brute-force/BigInt
+regeneration is explicitly **historical revision2**, not revised acceptance.
+
+Every qualification/full-pilot/full-suite/native/timed/memory workload uses common
+exclusive `flock -x /data/tmp/opencode/synvista-so/measurement.lock`; sequential
+measurements, no polling. Read-only inventory/documentation work during pilot is
+not controlled-host isolation. Final actual checks, public frozen gates, source/
+archive/receipt/preservation readbacks and new noncircular seal are recorded in the
+completion addendum/handoff after they run. No nested agents, GitHub/push/integration
+or parent-context edits, OS/dependency changes, production changes or final matrix.
+
+### Revision3 completion checks and exact new identities
+
+Final-source rerun (`15`) passes **198fresh runtimes**:84primary/108retention/
+6gather,864memory points,18actual1m trials,all66distinct process IDs per engine/
+132distinct browser pages. Raw samples:1,908individual/954batch/954diagnostic/
+936existing-selection reads. Independent readback recomputes **1,932statistics**
+with Python arithmetic median/nearest-rank p95; all exact. Final pilot plan
+SHA256 `884109d8f8a21a51786577fd6e39fb7d9e7f0376233f05dc79bb89d9ebf0db8b`,
+source archive `83594d72024ed45d451e29dfbfbde48d798d6e6e731e71e382c0b25cf8e45ba3`.
+This source snapshot is explicitly uncommitted atop incoming7ca26fc at capture,
+not falsely identified by its HEAD. Final freeze has **zero** measured differences
+from that pilot;7changed measured files vs revision2 are listed with exact old/new
+bytes/hashes in protocol and `protocol-readback.json`.
+
+Published new protocol revision3 SHA256
+`632366385a3838075b8e3e947545eea0777488200c3b522b004d8e3aba5812f9`;
+old `f5203bfb…` protocol remains byte-identical and historical. Regenerated full
+36request expected workload objects and648runtime schedule equal revision2,
+including all1,782distinct applicable primary cells×3replicas=5,346task-trial cells.
+All252final-pilot first-request reference records match new frozen expectations
+for applicable tasks (`25`). Readback24 initially compared direct-count's count-
+only checksum map to all4tasks; corrected evidence helper, rerun25passed. Original
+failed read-only receipt retained; no measured/source/evidence inputs changed.
+Observed actual1m preparation10.90–15.88s,broad independent reference0.97–3.58s;
+pilot budget observations only, no forecast/upper bound/final performance claim.
+
+Real frozen public gates (`19`) pass:7one-cell/new/duplicate/resume/corrupt/lock/
+partial-preservation cases;8namespace negatives with no earlier runtime/all files
+unchanged;valid contiguous/orphan/gapped completions reused without duplicate
+execution or gap filling;7copied protocol/source/executable/package/install/serve/
+harness identity negatives. Parent's read-only synthetic public probe passes
+**12/12**, including literal medians, damaged base/orphan/gap/unknown/duplicate
+namespace and valid orphan/gap reuse. Synthetic historical receipt copies are
+integrity fixtures, not new performance. Post-fix regression sensitivity (`22`)
+runs final literal/damaged namespace tests against exact incoming source in a new
+copy:6expected failures. It is an additional sensitivity check, not falsely
+chronological TDD; actual prior red/green loops remain02–14.
+
+Actual final11checks (`21`, readback23) all pass:root `npm run check`/build/pack;
+derivative build/typecheck/full **2,282/2,282tests**,zero skips/cancelled/todo;
+offline Rust debug/release **4+4**,fmt;native count30+ordinal30 and whitespace.
+Shared lock held once across all11checks; no nested lock descriptors. Retained
+native binary/hash and numeric/query/checksums equal prior accepted validation.
+Bounded test review covers final safe-reuse/invalid namespace semantics; it is
+not parent acceptance. New committed archive/clean HEAD/ordered parent/source/
+original-boundary readbacks and final noncircular seal follow outside open streams,
+with exact identity in the new handoff. No final matrix, merge, push or closure.

@@ -11,14 +11,21 @@ const args = process.argv.slice(2);
 assert.equal(args[0], "--artifact");
 assert.equal(args[2], "--pilot");
 assert.equal(args[4], "--out");
+assert.equal(args[6], "--previous");
+assert.equal(args.length, 8);
 const artifactDirectory = resolve(args[1]),
   pilotDirectory = resolve(args[3]),
-  destination = resolve(args[5]);
+  destination = resolve(args[5]),
+  previousFile = resolve(args[7]);
+const previous = read(previousFile);
+assert.equal(previous.id, "so08-qualified-v1");
+assert.equal(previous.revision, 2);
 const artifact = verifyArtifact(artifactDirectory),
   pilot = read(join(pilotDirectory, "accepted.json"));
 const accepted = read(join(artifactDirectory, "accepted.json"));
 assert(accepted.node && accepted.chromium && accepted.firefox);
 const pilotPlan = read(join(pilotDirectory, "plan.json"));
+assert.equal(pilotPlan.revision, 3, "Fresh revision3 pilot required");
 assert.equal(sha(readFileSync(join(pilotDirectory, "plan.json"))), pilot.planSha256);
 const currentFiles = measuredFiles();
 const pilotFilePaths = pilotPlan.measuredFiles.map((f) => f.path);
@@ -27,16 +34,17 @@ assert.deepEqual(
   pilotFilePaths,
   "Pilot measured file set changed",
 );
-const runnerOnlyPaths = [
-  "scripts/qualification/final-runner.mjs",
-  "scripts/qualification/freeze.mjs",
-];
 const pilotChanges = currentFiles.filter(
   (f, i) => jsonHash(f) !== jsonHash(pilotPlan.measuredFiles[i]),
 );
-assert(
-  pilotChanges.every((f) => runnerOnlyPaths.includes(f.path)),
-  "Changed measured runtime requires new pilot",
+assert.deepEqual(pilotChanges, [], "Revision3 freeze requires exact rerun pilot source bytes");
+assert.equal(
+  artifact.tarballSha256,
+  previous.tarballSha256,
+  "Retain the original physical package",
+);
+const changedSinceRevision2 = currentFiles.filter(
+  (f) => jsonHash(f) !== jsonHash(previous.measuredFiles.find((old) => old.path === f.path)),
 );
 assert.equal(pilot.trialRuntimes, 84);
 assert.equal(pilot.memoryRuntimes, 108);
@@ -143,6 +151,12 @@ for (const engine of ["node", "chromium", "firefox"])
         schedule.push({ id: `gather-${engine}-${size}-${backend}-${replica}`, spec });
       }
 const versionDir = dirname(destination);
+assert.deepEqual(schedule, previous.schedule, "Final runtime/task/replica matrix must not change");
+assert.deepEqual(
+  workloads,
+  previous.workloads,
+  "Final deterministic requests/expected outputs unchanged",
+);
 const versions = Object.fromEntries(
   [
     ["node", process.execPath, ["--version"]],
@@ -158,7 +172,7 @@ const versions = Object.fromEntries(
 const protocol = {
   id: "so08-qualified-v1",
   status: "frozen",
-  revision: 2,
+  revision: 3,
   frozenAt: new Date().toISOString(),
   artifactDirectory,
   artifactManifestSha256: sha(readFileSync(join(artifactDirectory, "artifact.json"))),
@@ -166,17 +180,24 @@ const protocol = {
   tarballSha256: artifact.tarballSha256,
   measuredFiles: currentFiles,
   revisions: [
+    ...previous.revisions,
     {
-      revision: 2,
+      revision: 3,
       reason:
-        "Public labeled resume gate found later damaged completion after earlier missing runtime executed. Preflight now validates every existing completed receipt before any resumed work. No workload/candidate/installed artifact/runtime measurement bytes changed; prior pilot stays tied to its original exact source manifest.",
-      affectedFiles: pilotChanges.map((current) => ({
+        "Parent reproduced upper-middle even-sample statistics and skipped orphan/gapped result attempts. Arithmetic median and whole-namespace preflight now apply. A unique verified completion is reused independently of base/gap existence; incomplete gaps, damaged/unknown/duplicate completions reject before work. Original package retained without repack; new installed/HTTP harness qualification and all198 fresh pilot runtimes replace no historical timings. Final648-runtime/5346-task-trial matrix unchanged.",
+      previousProtocol: {
+        path: previousFile,
+        sha256: sha(readFileSync(previousFile)),
+        revision: previous.revision,
+      },
+      affectedFiles: changedSinceRevision2.map((current) => ({
         path: current.path,
-        pilot: pilotPlan.measuredFiles.find((f) => f.path === current.path),
+        previous: previous.measuredFiles.find((f) => f.path === current.path) ?? null,
         frozen: current,
       })),
+      pilotToFreezeChanges: pilotChanges,
       requiredQualification:
-        "New frozen-runner labeled pilot/fault/resume gates including corrupt-later/missing-earlier, then final source checks. Final matrix not run in SO08.",
+        "New exact installed package/served harness Node+Chromium+Firefox qualification; full198-runtime pilot including memory/gather/actual1m; public frozen CLI namespace/fault/resume/no-earlier-work gates; final actual source checks. Final matrix not run in SO08.",
     },
   ],
   candidates,
@@ -243,6 +264,7 @@ const protocol = {
       "omitted contained, explicit null/undefined rejected uniformly; original historical controls not reused",
   },
   timing: {
+    estimators: pilotPlan.estimators,
     primary:
       "fresh selection/query plus demanded completed consumer and checksum; dispose separately; success only branches on failed Result",
     initialization:

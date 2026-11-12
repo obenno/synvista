@@ -23,7 +23,13 @@ const sampling = {
 };
 const plan = {
   label:
-    "SO08 PILOT v2 - not final performance; v1 preserved, accounting/disposal/secondary-gather revision",
+    "SO08 revision3 PILOT - fresh arithmetic-median harness rerun; original v1/v2 timings remain historical, not final performance",
+  revision: 3,
+  estimators: {
+    median:
+      "Sorted central observation for odd n; arithmetic mean of the two central observations for even n; null for empty samples",
+    p95: "Nearest rank: sorted[ceil(0.95*n)-1]; null for empty samples",
+  },
   sampling,
   measuredFiles: measuredFiles(),
   artifactDirectory,
