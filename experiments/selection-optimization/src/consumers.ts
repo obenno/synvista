@@ -1,5 +1,8 @@
-import type { Selection } from "./index.js";
+import type { Selection } from "./rows.js";
 import type { Feature, Pair } from "./contract.js";
+import type { CompactSelection, SelectionCounts, SelectionDescription } from "./compact.js";
+import { attempt, fail } from "./shape.js";
+import type { Result } from "./shape.js";
 
 export const consumerProtocol = Object.freeze({
   id: "completed-rows-v1",
@@ -34,12 +37,20 @@ export function consumeCount(selection: Selection): CountReceipt {
   const queryFeatures = selection.queryFeatures.length;
   const subjectFeatures = selection.subjectFeatures.length;
   const anchorPairs = selection.anchorPairs.length;
+  return countReceipt(queryFeatures, subjectFeatures, anchorPairs);
+}
+
+function countReceipt(
+  queryFeatures: number,
+  subjectFeatures: number,
+  anchorPairs: number,
+): CountReceipt {
   const hash = new Checksum();
   for (const count of [queryFeatures, subjectFeatures, anchorPairs]) hash.feed(count);
   return Object.freeze({ queryFeatures, subjectFeatures, anchorPairs, checksum: hash.value });
 }
 
-function header(hash: Checksum, selection: Selection): void {
+function header(hash: Checksum, selection: SelectionDescription): void {
   for (const value of [
     selection.datasetId,
     selection.revision,
@@ -121,6 +132,88 @@ export function consumeInspection(selection: Selection): InspectionReceipt {
     anchorPairs: pairs.records,
     checksum: hash.value,
   });
+}
+
+// Keep the original row-control consumer body above intact for the same-run comparator.
+function inspection(
+  description: SelectionDescription,
+  counts: SelectionCounts,
+  queryAt: (position: number) => Feature,
+  subjectAt: (position: number) => Feature,
+  pairAt: (position: number) => Pair,
+): InspectionReceipt {
+  const hash = new Checksum();
+  header(hash, description);
+  let state = consumerProtocol.inspectionSeed;
+  function inspect<T>(
+    length: number,
+    at: (position: number) => T,
+    read: (hash: Checksum, row: T) => void,
+  ) {
+    const positions: number[] = [];
+    const records: T[] = [];
+    hash.feed(length);
+    for (let i = 0; length && i < consumerProtocol.inspectionsPerCollection; i++) {
+      state ^= state << 13;
+      state ^= state >>> 17;
+      state ^= state << 5;
+      const position = Math.floor(((state >>> 0) / 4294967296) * length);
+      const row = at(position);
+      positions.push(position);
+      records.push(row);
+      hash.feed(position);
+      read(hash, row);
+    }
+    return { positions: Object.freeze(positions), records: Object.freeze(records) };
+  }
+  const query = inspect(counts.queryFeatures, queryAt, feature);
+  const subject = inspect(counts.subjectFeatures, subjectAt, feature);
+  const pairs = inspect(counts.anchorPairs, pairAt, pair);
+  return Object.freeze({
+    positions: Object.freeze({
+      query: query.positions,
+      subject: subject.positions,
+      pairs: pairs.positions,
+    }),
+    queryFeatures: query.records,
+    subjectFeatures: subject.records,
+    anchorPairs: pairs.records,
+    checksum: hash.value,
+  });
+}
+
+function required<T>(result: Result<T>): T {
+  if (!result.ok) {
+    const diagnostic = result.diagnostics[0]!;
+    fail(diagnostic.code, diagnostic.path);
+  }
+  return result.value;
+}
+
+/** Same completed count checksum; creation already computed and retained ordinals. */
+export function consumeCompactCount(selection: CompactSelection): Result<CountReceipt> {
+  return attempt(() => {
+    const counts = required(selection.counts());
+    return countReceipt(counts.queryFeatures, counts.subjectFeatures, counts.anchorPairs);
+  });
+}
+
+/** Resolve only the fixed seeded positions; never materialize complete role/pair arrays. */
+export function consumeCompactInspection(selection: CompactSelection): Result<InspectionReceipt> {
+  return attempt(() =>
+    inspection(
+      required(selection.describe()),
+      required(selection.counts()),
+      (position) => required(selection.featureAt("query", position)),
+      (position) => required(selection.featureAt("subject", position)),
+      (position) => required(selection.pairAt(position)),
+    ),
+  );
+}
+
+/** Explicit materialization plus complete attribute consumption, not handle creation alone. */
+export function consumeCompactFullRows(selection: CompactSelection): Result<FullRowsReceipt> {
+  return attempt(() => consumeFullRows(required(selection.materialize())));
 }
 
 export interface CoordinateReceipt {

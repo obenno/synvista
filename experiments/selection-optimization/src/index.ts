@@ -1,10 +1,21 @@
-import type { Feature, FeatureRef, Fixture, Pair } from "./contract.js";
+import type { Feature, FeatureRef } from "./contract.js";
 import { columns, lookup, queryArgs, validate } from "./input.js";
 import type { Context, Request } from "./input.js";
 import { TypeScriptKernel, WasmKernel } from "./kernel.js";
 import type { Kernel } from "./kernel.js";
 import { attempt, detach, fail } from "./shape.js";
 import type { Result, SnapshotArrayBuilder } from "./shape.js";
+import { compact } from "./compact.js";
+import type { CompactSelection } from "./compact.js";
+import { materialize } from "./rows.js";
+import type { Selection } from "./rows.js";
+export type { Selection } from "./rows.js";
+export type {
+  CompactSelection,
+  SelectionCounts,
+  SelectionDescription,
+  SelectionRole,
+} from "./compact.js";
 export type { Fixture, Feature, Pair, FeatureRef, JsonValue } from "./contract.js";
 export type { Request, Region, Mode } from "./input.js";
 export type { Diagnostic, Result } from "./shape.js";
@@ -14,6 +25,9 @@ export {
   consumeInspection,
   consumeCoordinates,
   consumeFullRows,
+  consumeCompactCount,
+  consumeCompactInspection,
+  consumeCompactFullRows,
 } from "./consumers.js";
 export type {
   CountReceipt,
@@ -21,15 +35,6 @@ export type {
   CoordinateReceipt,
   FullRowsReceipt,
 } from "./consumers.js";
-export interface Selection {
-  readonly datasetId: string;
-  readonly revision: string;
-  readonly queryMode: "contained" | "overlap";
-  readonly subjectMode: "contained" | "overlap";
-  readonly queryFeatures: readonly Feature[];
-  readonly subjectFeatures: readonly Feature[];
-  readonly anchorPairs: readonly Pair[];
-}
 export interface PreparationMetrics {
   readonly validationMs: number;
   readonly columnsMs: number;
@@ -42,25 +47,20 @@ export interface PreparationMetrics {
 export interface PreparationOptions {
   readonly snapshotArrayBuilder?: SnapshotArrayBuilder;
 }
-function materialize(c: Context, args: readonly number[], raw: Uint32Array): Selection {
-  const nq = raw[0]!;
-  const ns = raw[1]!;
-  const np = raw[2]!;
-  return Object.freeze({
-    datasetId: c.snapshot.datasetId,
-    revision: c.snapshot.revision,
-    queryMode: args[3] ? "overlap" : "contained",
-    subjectMode: args[7] ? "overlap" : "contained",
-    queryFeatures: Object.freeze(
-      Array.from(raw.subarray(3, 3 + nq), (i) => c.snapshot.features[i]!),
-    ),
-    subjectFeatures: Object.freeze(
-      Array.from(raw.subarray(3 + nq, 3 + nq + ns), (i) => c.snapshot.features[i]!),
-    ),
-    anchorPairs: Object.freeze(
-      Array.from(raw.subarray(3 + nq + ns, 3 + nq + ns + np), (i) => c.snapshot.anchorPairs[i]!),
-    ),
-  });
+export interface CompactQueryProfile {
+  readonly value: CompactSelection;
+  readonly requestMs: number;
+  readonly computeMs: number;
+  readonly copyMs: number;
+  readonly compactMs: number;
+}
+function rows(c: Context, args: readonly number[], raw: Uint32Array): Selection {
+  return materialize(
+    c.snapshot,
+    args[3] ? "overlap" : "contained",
+    args[7] ? "overlap" : "contained",
+    raw,
+  );
 }
 export class Prepared {
   #context: Context | undefined;
@@ -133,7 +133,14 @@ export class Prepared {
     return attempt(() => {
       const c = this.#live();
       const args = queryArgs(c, request);
-      return materialize(c, args, this.#kernel!.query(args));
+      return rows(c, args, this.#kernel!.query(args));
+    });
+  }
+  selectCompact(request: Request): Result<CompactSelection> {
+    return attempt(() => {
+      const c = this.#live();
+      const args = queryArgs(c, request);
+      return compact(c.snapshot, args, this.#kernel!.query(args));
     });
   }
   /** Separate diagnostic pass; instrumentation is excluded from primary latency samples. */
@@ -145,13 +152,32 @@ export class Prepared {
       const checked = performance.now();
       const timed = this.#kernel!.queryTimed(args);
       const copied = performance.now();
-      const value = materialize(c, args, timed.raw);
+      const value = rows(c, args, timed.raw);
       return {
         value,
         requestMs: checked - start,
         computeMs: timed.computeMs,
         copyMs: timed.copyMs,
         materializeMs: performance.now() - copied,
+      };
+    });
+  }
+  /** Diagnostic pass only; separates request, kernel/copy, and compact-handle construction. */
+  profileCompactQuery(request: Request): Result<CompactQueryProfile> {
+    return attempt(() => {
+      const start = performance.now();
+      const c = this.#live();
+      const args = queryArgs(c, request);
+      const checked = performance.now();
+      const timed = this.#kernel!.queryTimed(args);
+      const copied = performance.now();
+      const value = compact(c.snapshot, args, timed.raw);
+      return {
+        value,
+        requestMs: checked - start,
+        computeMs: timed.computeMs,
+        copyMs: timed.copyMs,
+        compactMs: performance.now() - copied,
       };
     });
   }

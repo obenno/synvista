@@ -1,12 +1,13 @@
-# Selection optimization — row control and dense snapshots (SO-01/SO-03)
+# Selection optimization — row control, dense snapshots and compact selections
 
 Isolated experiment, **not a production package or benchmark winner**. Both
 indexed TypeScript and Rust/Wasm implement the same public seam:
 `prepareFixture(input, backend, options?)` → `Prepared.selectRegions(request)` →
 completed consumer. The existing immutable `Selection` row interface remains
-unchanged. The snapshot-array candidate is independently selectable; no compact
-selection, alternative result-array builder, direct count or retained numeric
-consumer columns are implemented here; other tickets own those axes.
+unchanged. `Prepared.selectCompact(request)` adds opaque compact selection and
+explicit completed consumers independently of the `control | dense` snapshot-array
+option. No alternative result-array builder, bulk compact extraction, direct count
+or retained numeric consumer columns are implemented here; other tickets own them.
 
 ## Verified acquisition
 
@@ -115,7 +116,7 @@ npm run typecheck
 npm test
 cargo test --offline
 node scripts/packed-consumer.mjs /absolute/new/evidence/packed
-node scripts/smoke.mjs --out /absolute/new/evidence/smoke
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/smoke.mjs --out /absolute/new/evidence/smoke
 ```
 
 `build` regenerates the contract, compiles strict TypeScript/declaration tests,
@@ -173,6 +174,98 @@ not equal live allocations, GC reclamation, peak-memory or compact-retention
 measurements. No forced GC, browser matrix, 100k/1m final trials, amortization,
 speedup, representative biological-data or hardware acceptance is claimed by
 this smoke. Later tickets own comparison candidates and final measurement gates.
+
+## Compact selections (SO04)
+
+`Prepared.selectCompact(request): Result<CompactSelection>` uses the same checked
+request and ordinal kernels as the row control. It retains **private owned**
+ordinals plus the exact immutable snapshot, not a dataset/revision-string lookup,
+the prepared Context/maps, or kernel. TS already returns a fresh ordinal array;
+Wasm's existing `.slice()` ownership copy remains unchanged. No raw ordinals,
+buffers or Wasm views appear at the package export boundary; `CompactSelection`
+is an opaque type, not an exported constructor or structural stand-in.
+
+Data methods return `Result`, using the existing structured diagnostics:
+
+- `describe()` returns frozen dataset/revision and resolved query/subject modes.
+- `counts()` returns frozen query-feature, subject-feature and pair totals. This
+  is a constant-size read **after** selection computed output ordinals, not the
+  SO06 direct-count kernel or a constant-time query.
+- `featureAt("query" | "subject", position)` and `pairAt(position)` resolve one
+  zero-based **selected position**, not an input ordinal or persistent ID.
+  Invalid roles yield `invalid-role` at `["role"]`; non-safe-integer, negative or
+  out-of-range positions yield `invalid-position` at `["position"]`, before any
+  record lookup. Rejection leaves the handle usable. Negative zero denotes zero.
+- `materialize()` returns a fresh frozen row container and three fresh frozen
+  arrays every call, preserving control ordering and original frozen-record
+  identity. No result cache or deep clone is introduced. The shared builder in
+  `src/rows.ts` retains the control's Array.from/subarray population behavior.
+- `dispose()` drops the private snapshot/ordinal state; permanent and idempotent.
+  All later data/consumer access returns `disposed-selection` at `[]`.
+
+Prepared disposal still releases its context/kernel and rejects new operations
+with `disposed-instance`. **Existing compact selections remain usable**, so any
+live compact selection pins its **whole** immutable snapshot even when very few
+records qualify. Disposing a selection cannot invalidate records/rows already
+returned, and does not promise immediate GC or OS-memory reclamation. Different
+prepared snapshots sharing the same identity/revision labels stay independent.
+
+`consumeCompactCount`, `consumeCompactInspection`, `consumeCompactFullRows` return
+structured results with the exact frozen `completed-rows-v1` receipts/checksums.
+Inspection resolves only the fixed seeded draws and consumes the same attributes
+without materializing full arrays. Full rows explicitly materialize and read all
+records; handle creation alone is not completion. The diagnostic-only
+`profileCompactQuery` separates request checks, kernel work, existing ordinal
+copy and handle creation; subsequent completed consumption is measured separately.
+Coordinates/bulk extraction remain SO05, not silently implemented via full rows.
+
+### Compact completed smoke and retention observations
+
+```sh
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/compact-smoke.mjs --out /absolute/new/evidence/compact-smoke
+```
+
+The outer lock serializes the full timed run against other SO tickets. Protocol
+and measured source/artifact/fixture/request hashes freeze before child processes.
+Three independent Node trials/backend alternate backend/candidate order; 10k
+features, sparse/medium/broad (sparse=medium at this size), count/inspection/full
+rows, 8 individual calls/cell, 4 warm-ups and 2 fixed batches (16/16/4). All exact
+preflight outputs and timed checksums must match independent SO01 oracles before
+acceptance. Primary samples include fresh creation **plus completed consumer**;
+disposal and diagnostic phases stay separate. No successful result serialization
+or parity assertion belongs in the timed path. Batch receipts/selections stay
+live until batch end; batch p95 is not individual p95; phase medians are not sums.
+
+Eight separate `--expose-gc` processes cover both backends, row/compact candidates
+and both disposal orders with identical two-GC-request observation policy. Keep
+zero/one/four-selection heap/RSS/external/arrayBuffer observations, then disposal
+and dropping. Compact ordinal payload bytes are `4 * (3 + q + s + pairs)` per
+selection; these exclude object overhead and the pinned snapshot. Control has
+three frozen arrays of existing record references, not copied biological rows.
+Kernel bytes distinguish TS accounting from committed Wasm capacity. Returned
+inspection references/row arrays are not numeric-output buffers. GC observations
+are neither exact retained-size/peak-memory proof nor a reclamation guarantee.
+This remains a shared-host Node smoke, **not final performance**, browser
+qualification, amortization, a winner, a production migration or paint evidence.
+
+### Snapshot/compact reconciliation evidence
+
+Both `prepareFixture` and `Prepared.prepare` retain
+`PreparationOptions.snapshotArrayBuilder: "control" | "dense"`, with control the
+default. Both builders support the same compact methods, immutable record identity,
+structured diagnostics and disposal rules; choosing compact is not a replacement
+for a preparation option. `test/compact*.test.mjs` and the independently installed
+packed consumer exercise both builders/backends, including oracle and lifecycle
+coverage. SO02 should extend shared `src/rows.ts` for its later independent result
+builder; no SO02 implementation is included by this reconciliation.
+
+Retained SO04 smoke/retention observations belong to isolated source
+`e6fb0dad67539438e8da570b95c5c533bc82ca21`, before SO03 preparation plumbing was
+merged. Retained SO03 observations likewise belong to its separately identified
+source/manifest. Neither measures this changed combined implementation or establishes
+combined performance. `/data/tmp/opencode/synvista-so/evidence/so-04-reconcile/`
+contains new **untimed** combined behavior/build/installed-artifact checks; no
+full timing or memory rerun, no browser/final-performance qualification claimed.
 
 ## Independently selectable dense snapshot construction (SO-03)
 
