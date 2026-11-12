@@ -9,7 +9,7 @@ import { materialize, profileMaterialize } from "./rows.js";
 import type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
 export type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
 import { compact } from "./compact.js";
-import type { CompactSelection } from "./compact.js";
+import type { CompactSelection, SelectionCounts, SelectionDescription } from "./compact.js";
 import { NumericColumns } from "./numeric-columns.js";
 import type { NumericSource } from "./numeric-columns.js";
 export type { NumericSource } from "./numeric-columns.js";
@@ -31,6 +31,7 @@ export type { Diagnostic, Result } from "./shape.js";
 export {
   consumerProtocol,
   consumeCount,
+  consumeDirectCount,
   consumeInspection,
   consumeCoordinates,
   consumeFullRows,
@@ -79,6 +80,29 @@ export interface CompactQueryProfile {
   readonly computeMs: number;
   readonly copyMs: number;
   readonly compactMs: number;
+}
+export interface RegionCounts extends SelectionDescription, SelectionCounts {}
+export interface CountQueryProfile {
+  readonly value: RegionCounts;
+  readonly requestMs: number;
+  /** Includes Wasm's fixed three-scalar read, not an ordinal copy. */
+  readonly countMs: number;
+  readonly resultMs: number;
+}
+function regionCounts(
+  c: Context,
+  args: readonly number[],
+  counts: readonly [number, number, number],
+): RegionCounts {
+  return Object.freeze({
+    datasetId: c.snapshot.datasetId,
+    revision: c.snapshot.revision,
+    queryMode: args[3] ? "overlap" : "contained",
+    subjectMode: args[7] ? "overlap" : "contained",
+    queryFeatures: counts[0],
+    subjectFeatures: counts[1],
+    anchorPairs: counts[2],
+  });
 }
 export class Prepared {
   #context: Context | undefined;
@@ -210,6 +234,14 @@ export class Prepared {
       );
     });
   }
+  /** Indexed count traversal; no row arrays or output-sized ordinal result. */
+  countRegions(request: Request): Result<RegionCounts> {
+    return attempt(() => {
+      const c = this.#live();
+      const args = queryArgs(c, request);
+      return regionCounts(c, args, this.#kernel!.count(args));
+    });
+  }
   /** Separate diagnostic pass; instrumentation is excluded from primary latency samples. */
   profileQuery(request: Request): Result<QueryProfile> {
     return attempt(() => {
@@ -257,6 +289,24 @@ export class Prepared {
         computeMs: timed.computeMs,
         copyMs: timed.copyMs,
         compactMs: performance.now() - copied,
+      };
+    });
+  }
+  /** Diagnostic pass only; primary samples use countRegions plus the completed consumer. */
+  profileCountQuery(request: Request): Result<CountQueryProfile> {
+    return attempt(() => {
+      const start = performance.now();
+      const c = this.#live();
+      const args = queryArgs(c, request);
+      const checked = performance.now();
+      const counts = this.#kernel!.count(args);
+      const counted = performance.now();
+      const value = regionCounts(c, args, counts);
+      return {
+        value,
+        requestMs: checked - start,
+        countMs: counted - checked,
+        resultMs: performance.now() - counted,
       };
     });
   }
