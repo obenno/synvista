@@ -11,6 +11,12 @@ import { materialize } from "./rows.js";
 import type { Selection } from "./rows.js";
 export type { Selection } from "./rows.js";
 export type {
+  CoordinateBatch,
+  FeatureCoordinateBatch,
+  PairEndpointBatch,
+  CoordinateBatchReceipt,
+} from "./coordinate-batch.js";
+export type {
   CompactSelection,
   SelectionCounts,
   SelectionDescription,
@@ -28,11 +34,15 @@ export {
   consumeCompactCount,
   consumeCompactInspection,
   consumeCompactFullRows,
+  consumeCompactCoordinates,
+  consumeRowCoordinatesInto,
 } from "./consumers.js";
 export type {
   CountReceipt,
   InspectionReceipt,
   CoordinateReceipt,
+  CoordinateWorkspace,
+  CoordinateOutput,
   FullRowsReceipt,
 } from "./consumers.js";
 export interface PreparationMetrics {

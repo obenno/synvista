@@ -4,6 +4,8 @@ import { attempt, fail } from "./shape.js";
 import type { Result } from "./shape.js";
 import { materialize } from "./rows.js";
 import type { Selection } from "./rows.js";
+import { CoordinateAccess } from "./coordinate-batch.js";
+import type { CoordinateBatch, CoordinateBatchReceipt } from "./coordinate-batch.js";
 
 export interface SelectionDescription {
   readonly datasetId: string;
@@ -30,6 +32,7 @@ interface State {
   /** Already owned: fresh TS output or the retained Wasm-to-JS copy. Never exposed. */
   readonly raw: Uint32Array;
   readonly description: SelectionDescription;
+  coordinates?: CoordinateAccess;
 }
 
 class SelectionHandle {
@@ -80,6 +83,14 @@ class SelectionHandle {
       const { snapshot, raw } = this.#live();
       positionIn(position, raw[2]!);
       return snapshot.anchorPairs[raw[3 + raw[0]! + raw[1]! + position]!]!;
+    });
+  }
+  /** Atomic caller-owned bounds/endpoint batches; no raw ordinals or internal views escape. */
+  extractCoordinates(batch: CoordinateBatch): Result<CoordinateBatchReceipt> {
+    return attempt(() => {
+      const state = this.#live();
+      state.coordinates ??= new CoordinateAccess(state.snapshot, state.raw);
+      return state.coordinates.extract(batch);
     });
   }
   /** Fresh immutable row arrays on every call; no materialization cache. */

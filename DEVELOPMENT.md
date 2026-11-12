@@ -1086,3 +1086,160 @@ evidence edits, GitHub operations or pushes. No browser/final combinations,
 100k/1m matrix, speedup/winner/amortization, peak memory/reclamation, hardware,
 real-biology or rendering/GPU acceptance. SO08/SO09 own final combinations and
 qualification; parent owns final independent review, closure/push/PR.
+
+## 2026-11-12 — SO05 atomic compact batches and completed geometry (#27)
+
+### Scope, seam and decisions
+
+Started in parent-created clean `experiment/so-05-coordinates` worktree at
+`36e5fd14c82900370311f74b0ab4c6a0ba16a549`; verified accepted integration ancestor
+before edits. Read SO22/27, workflow, buffer-validation semantic probes, accepted
+SO04 implementer/merger handoffs, architecture/GLOSSARY/ADRs and frozen SO01
+geometry/checksum contract. Loaded `tdd` / `review-testing`; public prepare →
+compact selection → **completed geometry** seam already approved. No nested
+agents/GitHub/push/dependency/OS installs/protected writes/production migration.
+SO02 independently owns shared `src/rows.ts` and result-builder option plumbing:
+SO05 never edits that builder or preparation semantics; later reconciliation must
+preserve both snapshot/result axes and complete DEVELOPMENT history.
+
+- Added one **atomic** `CompactSelection.extractCoordinates(CoordinateBatch)`:
+  three explicit query/subject/pair start/count/output slots, not three operations
+  that could partially write before a later invalid role. Selected ranges are
+  zero-based, safe-integer bounded, support explicit partial/end/empty batches;
+  negative zero denotes zero. Float64 `[start,end]` bounds preserve exact base-pair
+  positive-length half-open intervals, safe/max-safe values and signed zero.
+  Uint32 pair endpoints address the **complete respective selected roles**, not
+  snapshot ordinals or feature batch positions. Unmatched role features, canonical
+  supplied pair order, alternatives and different self-role subsets survive.
+- Accepted output domain: attached/fixed/nonshared ArrayBuffer backing only.
+  Reject detached/shared/growable/resizable (even fixed in-bounds views). Captured
+  intrinsic brand/getters/values validate real type, actual buffer, view capacity,
+  offset and attachment, bypassing ordinary/shadow getters/methods. Genuine foreign
+  views/subclasses work; `instanceof`, tags and caller methods are not authority.
+  Containers accept ordinary/null-prototype own enumerable data slots only;
+  descriptor inspection never invokes getters. Proxy/pre-import intrinsic tamper
+  sandboxing is explicitly out of scope.
+- All slots/ranges/storage/types/capacities plus all nonempty written-byte
+  intersections preflight before the first write. Overlapping unused capacity,
+  touching/empty footprints accepted; mixed Float64/Uint32 written overlap rejects.
+  Every requested endpoint establishes integer/Uint32/selected-role bounds before
+  writing. No caller property/method reads after preflight; fixed nonshared storage
+  cannot detach/resize concurrently in this synchronous ordinary-object domain.
+  Rejections preserve caller bytes and public selection behavior; recovery works.
+- Private lazy two-map scoped-ID → selected-local index lookup builds on first
+  nonempty pair extraction, one entry per selected role feature (including unmatched).
+  Account construction inside fresh extraction, engine-managed retained map/key
+  overhead separately from raw byte formulas, release with selection. No full row,
+  coordinate or endpoint cache; no raw private buffers/live Wasm views escape.
+  Coordinates read canonical frozen **rows** directly, not new numeric columns.
+  SO07 owns the independent consumer-column comparison. Existing ordinal copy,
+  snapshot pinning, both disposal orders and permanent disposal remain unchanged.
+- `consumeCompactCoordinates(selection, workspace, output)` completes all four
+  frozen SO01 geometry arrays/checksum using bounded caller raw batches and separate
+  caller output allocation. Validates all seven workspace/output slots and written
+  ranges before any mutation. Output-sized final geometry arrays are demanded useful
+  work, not selected record arrays or dataset columns. Exact supplied view references,
+  nonzero offsets and untouched tails preserved. Output bytes `32*(q+s+p)`; compact
+  raw batch writes `16*(q+s)+8*p`; buffer capacity/allocation reported separately.
+- `consumeRowCoordinatesInto(rows, output)` supplies the same reused-output useful
+  geometry/checksum for canonical row selections. Original SO01 allocating consumer
+  untouched. This comparator uses output preflight/indexed stores versus SO01
+  per-stride `set`: not a pure allocation-only causal estimate. It does not validate
+  arbitrary forged structural row selections. Literal geometry remains288bytes,
+  checksum **944682682**; midpoint rounding still normal binary64 near safe limit.
+
+### Affected files and source-of-truth boundaries
+
+New `src/coordinate-batch.ts` encapsulates row-backed extraction and complete buffer
+preflight. `src/compact.ts` adds opaque method/lazy private access state;
+`src/consumers.ts` adds completed compact/reused-row consumers;
+`src/index.ts` only extends exports, no preparation/query change.
+New `test/coordinates.test.mjs`, `coordinate-consumer.test.mjs`,
+`coordinate-parity.test.mjs`, `coordinate-types.ts`, `coordinate-smoke.test.mjs`;
+`scripts/coordinates-packed.mjs`, `coordinates-smoke.mjs`; experimental README
+documents precise API/storage/lifetime/measurement. Root log appended only.
+Schema/projection/generator/generated types, frozen generators/oracles, input/
+snapshot validation, kernels/Rust, shared rows builder, production packages,
+dependencies and historical sources/evidence unchanged.
+
+### Actual red/green, review and validation
+
+Exclusive external evidence `/data/tmp/opencode/synvista-so/evidence/so-05/`.
+Command receipts preserve full stdout/stderr and failures, not just summaries.
+
+- Actual red before implementation for raw literal batch, completed compact
+  geometry and reused row comparator (`red-*` / `green-*`). Broader public matrices
+  verify byte-exact all-or-nothing failure and later recovery; no private helper/
+  allocation-call mocks. Test literals initially reversed two pair orders; corrected
+  expectations to established canonical supplied order, no production fix. Formatter
+  moved two type-error sites; moved directives to actual properties, no compiler
+  waiver. Both failed receipts retained.
+- Final isolated root `npm run check`, `npm run build`, `npm run pack:check`, explicit
+  experimental Prettier and `git diff --check`: pass. Root has no biological test
+  script; its scaffold checks are not biological acceptance.
+- `final-isolated-experiment-validation`: build/strict declarations/typecheck,
+  offline release Wasm/native, **611/611 tests**, no skips/cancelled/todo;
+  `cargo test --offline` **2/2**, unchanged exact native ordinal parity30requests.
+  New seeded independent geometry parity:4seeds ×3kinds ×12requests ×4 backend/
+  snapshot cells = **576 selections**, raw/row-reuse/compact geometry all compared
+  to unchanged independent SO01 oracle/BigInt consumer oracle. Additional literals:
+  long/touching,32/40bit/MAX_SAFE_INTEGER/-0,UTF16/scoped/self,unmatched/empty,
+  partial/tails/offsets,brands/shadows/foreign storage,mutation/interleaving/lifetimes.
+- Real tarball/offline physical independent install (`packed-final/`), **355/355**
+  public runtime tests with both backends/snapshot builders and original SO01
+  geometry. Strict installed positive declarations (`skipLibCheck:false`), exactly
+  **8 unsuppressed intended negative errors**, no any/skip/ignore waiver. Tarball
+  SHA256 **fa966dba424162011e5451de3f6aedd10ea1ee4699d0ad844840c07a4ebc6623**.
+- Loaded review-testing; tests-first implementer review `review-testing.md`:
+  Approve in stated scope, not final independent Standards/Spec review. Public
+  encapsulation assertions observe only exports/handle/receipt, not private layout.
+  Original256file seal, archives and protected heads reverified unchanged.
+
+### Completed smoke, allocation/copying and memory — isolated identity only
+
+Accepted `smoke-final/`, protocol `so-05-coordinate-smoke-v2`, manifest SHA256
+**2dad68ccff5cdc02d1292ca2c502523cec527892fb1c77cdfe63475d5fe0afa8**.
+`locked-coordinate-smoke-final` command actually uses
+`flock -x /data/tmp/opencode/synvista-so/measurement.lock`; no concurrent SO05
+commands during run. All **72** measured source/artifact hashes are independently
+retained/read back in `smoke-final-measured-bytes.tar.gz` / provenance JSON.
+Earlier `smoke/` v1 preserved/superseded after clarifying comparator causality;
+its72originalhashes also archived/read back, never relabeled asv2/current source.
+
+- Six independent Node processes,3/backend,10k fixed seeds, sparse/medium/broad
+  (sparse=medium at10k), three candidate blocks rotate: original allocating row,
+  reused row, compact64record raw batches. **432 individual samples**, **108 fixed
+  batches /1,296 completed operations**, **432 separate diagnostics**, **432
+  repeated-existing samples**,216warm-ups +54existing-selection initial consumptions.
+  Primary includes fresh query +all extraction +complete useful geometry/checksum;
+  first private map construction inside boundary, disposal separate. Successful
+  Result unwrap branches `!ok`; no eager JSON/assertion in timing. All exact
+  independent preflights/checksums pass; six sinks **2231015786**.
+- Output/workspace allocations separately timed for reused candidates, output
+  reused per request; original allocating row consumer stays unchanged. Diagnostic
+  phases not additive medians; batch p95 not individual p95; warmed-map repeated
+  selection separate. Shared-host observations only: prep TS82.976–94.860ms,
+  Wasm90.387–100.592ms. Broad per-trial median ranges row/reuse/compact:
+  TS1.343–1.558/1.333–1.493/1.424–2.766ms;
+  Wasm1.303–1.411/1.191–2.232/1.481–2.358ms. No speedup claim required or made.
+- Twelve dedicated retention processes (backend ×3candidates ×2disposal orders),
+  input dropped after prep, two-GC requests/point, zero/one/four selection stages,
+  before/after extraction maps, one final geometry output/workspace, disposal/drop.
+  Broad625query +626subject +600pairs: geometry**59,232bytes**, compact raw writes
+  **24,816bytes**, scratch capacity**2,560bytes**, ordinals**7,416bytes/selection**,
+  **1,251 private map entries/extracted selection** plus engine-specific key/map
+  overhead. Not zero-copy, not whole-snapshot elimination, heap deltas not map size.
+  Raw heap/RSS/external/arrayBuffer points and TS-estimate/Wasm-capacity accounting
+  retained. GC/disposal not exact retained/peak/OS-reclamation proof.
+
+### Limits and follow-up discipline
+
+Existing Node24.19.0/npm11.17.0/TS7.0.2/Prettier3.9.10/Rust-Cargo1.98.1 only.
+No browser/100k/1m/final combinations, winner/amortization, maximum resource ceiling
+allocation, hardware/representative-biology or renderer/GPU/input-to-frame claim.
+SO08/SO09 own those gates; SO07 columns must hold this raw/output semantics fixed.
+Any later reconciliation changes measured source identity: preserve isolated timings
+above and independently check actual combined source/installed artifact, never call
+old smoke a measurement of new option plumbing. Parent owns final independent
+review/integration/closure/push/PR; latest accepted integration must be ancestor
+before handoff. Full DEVELOPMENT history and independent option axes must survive.
