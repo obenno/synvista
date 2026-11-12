@@ -1772,3 +1772,188 @@ or production-adoption claim. SO07 owns retained numeric consumer columns; SO08/
 SO09 own combinations/browser/final evidence. Parent owns further historical smoke
 readback, final independent review and any push/PR/closure. Existing toolchain only;
 no installs of OS tooling/new dependencies, cleanup or parent progress/registry edits.
+
+## 2026-11-12 — SO07 independently selectable private numeric consumer columns (#29)
+
+### Scope, decisions and source-of-truth boundaries
+
+Started exact clean parent-created `experiment/so-07-columns` worktree from explicitly
+accepted integration `6b0f5329934a6a47e6cfe85cd37a8a7133a2a0b4`; verified ancestry
+before changes. SO05 supplies accepted atomic extraction and completed geometry.
+Read architecture/glossary/ADRs, #22/#29, workflow, buffer notes and accepted SO05
+handoffs; loaded `tdd` at already approved prepare → select → completed-consumer
+seam and `review-testing`. No nested agents or access to the independent SO06 slot.
+
+- Added `PreparationOptions.numericSource: "rows" | "columns"`, independently of
+  snapshot/result construction, with **rows default**. Both prepare entry points
+  use existing descriptor-based detachment/strict option checking. Regular/profiled
+  compact selections capture the result builder and exact snapshot/column reference.
+  All original row APIs/consumers/algorithms and safe Wasm ordinal copy retained.
+- Columns are built **once per successful immutable prepared snapshot** from the
+  existing validated context, never lazily/per selection. Two private Float64
+  starts/ends arrays preserve negative zero/every accepted safe integer. Two private
+  Uint32 pair endpoint arrays check integer/nonnegative/Uint32/snapshot bounds before
+  narrowing. Exact scoped UTF16 identities/metadata and frozen canonical rows remain.
+- **No kernel storage reused** (`consumerColumnReusedBytes=0`): uniform backend-neutral
+  ownership makes first extraction safe after prepared disposal without retaining a
+  kernel or live Wasm views. Explicitly added payload **16*N +8*M bytes** per snapshot,
+  not per selection, plus four view/buffer/private-wrapper engine overhead. Original
+  kernels already have Float64/Uint32 numeric storage; original temporary transport
+  is40*N+16*M. No row elimination or zero-copy inference. Peak memory is not equal to
+  retained payload; transport and construction coexist transiently.
+- Row extraction reads row numeric fields and scoped endpoint strings directly.
+  Column extraction really reads private Float64 bounds/Uint32 endpoint ordinals,
+  with lazy per-role ordinal→selected-position maps. Number-vs-scoped-string keys
+  are an explicit part of the numeric-access candidate, not an unchanged-map or
+  pure coordinate-load claim. Both preserve identical extraction/consumer preflight,
+  canonical ordinal order, local endpoint bounds, caller stores and useful geometry.
+  Private columns do not escape through values/types/exports. No full row cache.
+- Live compact handles pin whole rows **and optional columns**, each retaining its
+  own ordinals/lazy maps independently of prepared lifetime. Prepared disposal drops
+  its context/kernel/column references; selection disposal permanently releases its
+  own references, not siblings or previously returned rows/buffers. No GC/OS promise.
+- Kept `columnsMs` for original kernel transport; added `consumerColumnsMs`, exact
+  added/reused payload counts and numeric-source label to frozen preparation metrics.
+  Kernel-only `memoryBytes`/`kernelBytes` semantics unchanged; total preparation
+  includes optional columns. Diagnostic phases/medians are not additive.
+- Acquired schema/projection/generator/generated contract, fixtures/independent
+  oracles, input/shape validation, consumers, rows materializer, TS/Rust kernels,
+  dependencies and production scaffold unchanged. No new validator/contract/tooling.
+
+### Public behavioral and installed validation
+
+Retained evidence `/data/tmp/opencode/synvista-so/evidence/so-07/`, including original
+red/failed attempts, exact commands/stdout/stderr and self-review. No earlier SO
+timing is relabeled as this candidate. First genuine red: both backends reject new
+numeric-source option; green follows actual implementation. New test's initial
+`inspection` oracle-key typo corrected to existing `inspect`, failure retained.
+
+- Expanded unchanged SO05 assertion bodies across **16** backend/numeric/snapshot/
+  result cells: exact raw/geometry/literal signed-zero/max-safe, scoped/self-role
+  indices, boundaries, empty/unmatched/alternatives, offset views, actual replaced
+  backing-byte atomicity, overlap footprints, detached/shared/resizable/hostile
+  descriptors and recovery. Input/output mutation, interleaved queries, sibling
+  selections, equal-label independent snapshots, both disposal orders retained.
+  Seeded coordinate oracle coverage **2,304 selections** (4×3×12×16).
+- New retained-selection test disposes prepared **before any extraction**, then
+  completes all four tasks with exact independent receipts, canonical record identity
+  and fresh frozen full-row arrays, including profiled captured builder. Invalid
+  numeric options/accessors, unsafe/fractional/negative coordinates and unresolved/
+  wrong-role endpoints require shared structured failures, not truncation.
+- Initial full experimental suite **2,105/2,105**; expanded public subset **1,618**.
+  Real offline/scripts-disabled physical installation: **2,064/2,064 public tests**,
+  strict no-waiver positive consumer with `skipLibCheck:false`, exactly **8** intended
+  unsuppressed negatives checked at file/line/column/code; private runtime exports
+  and subpaths reject. **45 package members** tarball=installed=rebuilt bytes. Harness
+  initially expected2322 for literal typo, pinned TS reports2820; corrected only
+  diagnostic expectation with complete failed receipts/artifact retained.
+- Root check/build, offline Rust **2/2**, Rust formatting and derivative build pass
+  at this checkpoint. Final reruns/pack/source/artifact identity are retained after
+  substantive documentation. Root has no biological test script.
+- Measurement-protocol exception recorded explicitly: first unchanged full suite
+  emitted native kernel timings inside legacy parity without shared lock. Those
+  durations are **excluded** as measurement evidence. Final full/native qualification
+  uses the shared flock; all dedicated smoke/gather/memory workloads use it.
+
+### Measurement protocol and limits
+
+`scripts/numeric-packed.mjs` and `numeric-smoke.mjs` bind a real installed tarball,
+freeze and verify source/artifact/fixture/workload/protocol hashes before/after.
+`so-07-numeric-smoke-v1` isolates numeric source with control snapshot/result,
+original request/selection kernels,10k same generator/seeds, sparse/medium/broad
+(sparse=medium), same caller outputs/64-record scratch and completed-rows-v1 work.
+Twelve independent processes (three/source/backend), alternating source/backend
+starts, four warmups/eight individual samples/two fixed batches16/16/4 per task/cell.
+Fresh-selection query **plus completed count/inspect/coordinates/full rows** is primary;
+separate first-use maps, repeated existing-selection, prep/column build/kernel copy/
+consumer/disposal/output allocation costs are not hidden. Actual measurements and
+limits appended after successful locked execution; no invented result here.
+
+Six secondary sequential/indexed gather processes use explicit **local copies from
+public canonical rows**, not package-private access: equal scalar order/output/sum,
+separate construction/address/output bytes. They are not a substitute for completed
+public extraction. Eight dedicated memory processes cover0/1/4 retained selections,
+before/after first extraction, both disposal orders, identical dropped-input/no-oracle
+roots/two-GC policy/one reused output+scratch. Added columns counted once/snapshot,
+ordinals/maps per selection; JS heap/RSS/external/ArrayBuffer points separate from
+TS kernel estimate and committed Wasm capacity. No exact map-size/peak/reclamation,
+browser/100k/1m/final matrix, stable winner/speedup/amortization, renderer/GPU/input-
+to-frame, representative-biology or production claim. Rows stay default; regressions
+are acceptable. Parent owns accepted-tip notification, review/integration/GitHub.
+
+Affected files: `src/{index,compact,coordinate-batch,numeric-columns}.ts`, three
+existing coordinate suites, new numeric-source runtime/type/protocol tests,
+`scripts/numeric-{packed,smoke}.mjs`, experiment README and this development log only.
+
+### Actual locked installed smoke and retention observations
+
+Shared-lock command receipt `locked-numeric-smoke-esm` passes protocolv1: **12**
+primary processes, **6** secondary local-copy gather processes, **8** dedicated
+retention processes. Manifest SHA256
+`034effd91bf5c0a05ce9b8dba4a5880afc508766509595dde94245a24920222f`;
+actual physical installed tarball SHA256
+`193bab8bf42af7018a7f3adbf6920e31e804e3de76efbff5e7af07561d417e8a`.
+All45members byte-equal; hashed ESM package-name bridge imports installed exports.
+Archived/read back **85** exact source/dist/installed/bridge/manifest members before
+further documentation/integration; archive SHA256
+`3b953bfbd8e70821757dff4bd3bdf04a0367d228909f26bc9e0cba3b3183f3b1`.
+
+- **1,152** individual primary samples, **288** fixed batches/**3,456** completed
+  operations, **1,152**diagnostics, **1,152**repeated-existing samples, **576**warmups.
+  Every exact preflight and completed checksum matches unchanged independent oracles;
+  all12trial sinks**1378037776**. Six gathers retain288individual samples plus48batches/
+  1,536operations and equal consumed sum**168776663**. Local-copy diagnostics explicitly
+  do not measure package-private columns or replace public extraction+geometry.
+- Broad individual coordinate **trial-median ranges**, ms: TypeScript rows
+  **1.5501–1.9705**,columns**0.9355–0.9632**; Rust/Wasm rows**1.4842–1.8377**,
+  columns**0.9545–1.2669**. Column construction**1.5365–3.6617ms** across both backends;
+  total preparation varies/includes regressions (TS rows82.7659–97.8114ms vs columns
+  88.7573–100.5165ms;Wasm rows84.5339–89.1684ms vs columns84.7146–91.5414ms).
+  Count/inspect/full-row still read canonical rows; their variability/regressions do
+  not establish a column-load speedup. No stable-winner/general-speedup/default change.
+- Exact10k added consumer payload**198,496bytes** (=160,000coordinate+38,496endpoint),
+  reused0. Broad625query/626subject/600pair output: **7,416**ordinal bytes/selection,
+  **1,251**lazy map entries, **24,816**raw copied bytes, **59,232**useful geometry bytes,
+  **2,560**caller scratch capacity. Four selections share one column object/snapshot;
+  releasing prepared first retains columns until selections dispose. All8memory
+  checksums**1342596966**; source/selection/order liveness policies identical. TS
+  kernel estimate478,500bytes, Wasm committed2,162,688bytes; no false equivalence with
+  exact JS live allocations. GC observations neither exact sizes nor OS-return proof.
+- Corrected smoke harness failure retained: first locked trial aborted **before
+  preparation/samples** because CommonJS`require.resolve` cannot resolve import-only
+  exports. Switched to real ESM consumer bridge; new artifact/protocol evidence path,
+  no package workaround/waiver. Earlier failed manifest/source retained. Locked final
+  full experimental suite also passes**2,105/2,105**, including30native parity requests.
+
+Isolated SO07 samples remain tied to their archive/manifest; any subsequent accepted
+count integration is separately qualified **untimed**, never relabeling these samples.
+Full raw observations and limitations: external`measurement-notes.md`/`receipt-note.md`.
+
+### Final isolated qualification and accepted-tip boundary
+
+Parent explicitly reconfirmed accepted integration remains6b0f532; active SO06 count
+reconciliation is **not accepted** and is not merged/read/edited. Explicit merge of
+that accepted SHA returns already up to date; original ancestry/log histories retained.
+All four completed receipts were additionally checked against independent oracles
+for every2,304coordinate randomized selection; final-source suite remains
+**2,105/2,105**, no skips/cancelled/todo. Final build/typecheck/check/pack/format and
+locked full suite/native30requests pass, offline Rust debug/release**2/2** each.
+
+Fresh final physical-installed suite **2,064/2,064** plus strict no-waiver positives/
+eight exact numeric-source negatives/private runtime exports pass. Current final
+package SHA256 `2c4409a58b5e3a387dea4efd9558b479fc0d35d9ad68037252c0a294e518ac7c`,
+all45members verified; differs from measured tarball only by appended README record,
+not executable code/declarations/Wasm. Separate unchanged coordinate pack harness
+passes **1,511/1,511** installed tests and original8coordinate negatives/strict
+coordinate/compact/consumer declarations. Both final tarballs identify their own
+bytes; not substituted for measured tarball or old SO05 package.
+
+Guard verifies **113** accepted protected files unchanged and **138,002** accepted
+DEVELOPMENT bytes preserved as complete verbatim prefix. Baseline acquisition
+readback verifies original256sealed files; schema/generated contract/oracles and
+production/dependency boundaries untouched. No source changes after measured archive
+besides documentation/test-assertion strengthening. Formatting-only assertion check
+failure and corrected rerun retained. Final committed source/archive/inventory,
+exact scoped head/parents and clean state recorded in external handoff after commit;
+no self-referential digest embedded here. Later accepted SO06 may be reconciled by
+parent-owned follow-up; this handoff never represents unaccepted count behavior.
