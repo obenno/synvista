@@ -3,6 +3,7 @@ import type { Feature, Pair } from "./contract.js";
 import type { CompactSelection, SelectionCounts, SelectionDescription } from "./compact.js";
 import { attempt, fail } from "./shape.js";
 import type { Result } from "./shape.js";
+import { checkedView, disjoint, slots } from "./coordinate-batch.js";
 
 export const consumerProtocol = Object.freeze({
   id: "completed-rows-v1",
@@ -231,6 +232,201 @@ export interface CoordinateReceipt {
   readonly pairGeometry: Float64Array;
   readonly outputBytes: number;
   readonly checksum: number;
+}
+
+/** Reusable raw [start,end]/[queryIndex,subjectIndex] batches; capacity may differ per role. */
+export interface CoordinateWorkspace {
+  readonly query: Float64Array;
+  readonly subject: Float64Array;
+  readonly pairEndpoints: Uint32Array;
+}
+/** Caller allocation is separate from useful geometry work. Only written prefixes change. */
+export interface CoordinateOutput extends CoordinateWorkspace {
+  readonly pairGeometry: Float64Array;
+}
+
+/** Reused-buffer row comparator. The original allocating SO01 consumer below stays intact. */
+export function consumeRowCoordinatesInto(
+  selection: Selection,
+  output: CoordinateOutput,
+): Result<CoordinateReceipt> {
+  return attempt(() => {
+    const keys = ["query", "subject", "pairEndpoints", "pairGeometry"];
+    const destination = slots(output, keys, ["output"]);
+    const writes = [
+      selection.queryFeatures.length * 4,
+      selection.subjectFeatures.length * 4,
+      selection.anchorPairs.length * 2,
+      selection.anchorPairs.length * 3,
+    ];
+    const out = destination.map((view, i) =>
+      checkedView(view, i === 2 ? "Uint32Array" : "Float64Array", writes[i]!, ["output", keys[i]!]),
+    );
+    disjoint(
+      out,
+      keys.map((key) => ["output", key]),
+    );
+    const hash = new Checksum();
+    header(hash, selection);
+    function role(rows: readonly Feature[], output: Float64Array) {
+      const positions = new Map<string, number>();
+      hash.feed(rows.length);
+      rows.forEach((row, index) => {
+        const width = row.end - row.start;
+        const midpoint = row.start + width / 2;
+        output[index * 4] = row.start;
+        output[index * 4 + 1] = row.end;
+        output[index * 4 + 2] = width;
+        output[index * 4 + 3] = midpoint;
+        positions.set(key(row.annotationSetId, row.id), index);
+        for (const value of [row.start, row.end, width, midpoint]) hash.feed(value);
+      });
+      return positions;
+    }
+    const query = out[0]!.view as Float64Array;
+    const subject = out[1]!.view as Float64Array;
+    const pairEndpoints = out[2]!.view as Uint32Array;
+    const pairGeometry = out[3]!.view as Float64Array;
+    const q = role(selection.queryFeatures, query);
+    const s = role(selection.subjectFeatures, subject);
+    hash.feed(selection.anchorPairs.length);
+    selection.anchorPairs.forEach((row, index) => {
+      const qi = q.get(key(row.query.annotationSetId, row.query.featureId));
+      const si = s.get(key(row.subject.annotationSetId, row.subject.featureId));
+      if (qi === undefined || si === undefined) throw new Error("Invalid selected pair endpoints");
+      const qm = query[qi * 4 + 3]!;
+      const sm = subject[si * 4 + 3]!;
+      pairEndpoints[index * 2] = qi;
+      pairEndpoints[index * 2 + 1] = si;
+      pairGeometry[index * 3] = qm;
+      pairGeometry[index * 3 + 1] = sm;
+      pairGeometry[index * 3 + 2] = sm - qm;
+      for (const value of [qi, si, qm, sm, sm - qm]) hash.feed(value);
+    });
+    return Object.freeze({
+      query,
+      subject,
+      pairEndpoints,
+      pairGeometry,
+      outputBytes: writes.reduce((bytes, count, i) => bytes + count * (i === 2 ? 4 : 8), 0),
+      checksum: hash.value,
+    });
+  });
+}
+
+/** Same completed-rows-v1 geometry/checksum, using bounded raw batches, never full row arrays. */
+export function consumeCompactCoordinates(
+  selection: CompactSelection,
+  workspace: CoordinateWorkspace,
+  output: CoordinateOutput,
+): Result<CoordinateReceipt> {
+  return attempt(() => {
+    const description = required(selection.describe());
+    const counts = required(selection.counts());
+    const totals = [counts.queryFeatures, counts.subjectFeatures, counts.anchorPairs];
+    const keys = ["query", "subject", "pairEndpoints"];
+    const scratch = slots(workspace, keys, ["workspace"]);
+    const destination = slots(output, [...keys, "pairGeometry"], ["output"]);
+    const work = scratch.map((view, i) => {
+      const path = ["workspace", keys[i]!];
+      const expected = i === 2 ? "Uint32Array" : "Float64Array";
+      const info = checkedView(view, expected, totals[i]! ? 2 : 0, path);
+      return checkedView(
+        view,
+        expected,
+        Math.min(totals[i]!, Math.floor(info.capacity / 2)) * 2,
+        path,
+      );
+    });
+    const writes = [totals[0]! * 4, totals[1]! * 4, totals[2]! * 2, totals[2]! * 3];
+    const out = destination.map((view, i) =>
+      checkedView(view, i === 2 ? "Uint32Array" : "Float64Array", writes[i]!, [
+        "output",
+        [...keys, "pairGeometry"][i]!,
+      ]),
+    );
+    disjoint(
+      [...work, ...out],
+      [
+        ...keys.map((key) => ["workspace", key]),
+        ...[...keys, "pairGeometry"].map((key) => ["output", key]),
+      ],
+    );
+    const q = work[0]!.view as Float64Array;
+    const s = work[1]!.view as Float64Array;
+    const p = work[2]!.view as Uint32Array;
+    const query = out[0]!.view as Float64Array;
+    const subject = out[1]!.view as Float64Array;
+    const pairEndpoints = out[2]!.view as Uint32Array;
+    const pairGeometry = out[3]!.view as Float64Array;
+    const hash = new Checksum();
+    header(hash, description);
+    for (let role = 0; role < 2; role++) {
+      const total = totals[role]!;
+      const batchSize = Math.floor(work[role]!.capacity / 2);
+      const bounds = role === 0 ? q : s;
+      const geometry = role === 0 ? query : subject;
+      hash.feed(total);
+      for (let start = 0; start < total; start += batchSize) {
+        const count = Math.min(batchSize, total - start);
+        required(
+          selection.extractCoordinates({
+            query: { start: role === 0 ? start : 0, count: role === 0 ? count : 0, coordinates: q },
+            subject: {
+              start: role === 1 ? start : 0,
+              count: role === 1 ? count : 0,
+              coordinates: s,
+            },
+            pairs: { start: 0, count: 0, endpoints: p },
+          }),
+        );
+        for (let i = 0; i < count; i++) {
+          const begin = bounds[i * 2]!;
+          const end = bounds[i * 2 + 1]!;
+          const width = end - begin;
+          const midpoint = begin + width / 2;
+          const offset = (start + i) * 4;
+          geometry[offset] = begin;
+          geometry[offset + 1] = end;
+          geometry[offset + 2] = width;
+          geometry[offset + 3] = midpoint;
+          for (const value of [begin, end, width, midpoint]) hash.feed(value);
+        }
+      }
+    }
+    hash.feed(totals[2]!);
+    const batchSize = Math.floor(work[2]!.capacity / 2);
+    for (let start = 0; start < totals[2]!; start += batchSize) {
+      const count = Math.min(batchSize, totals[2]! - start);
+      required(
+        selection.extractCoordinates({
+          query: { start: 0, count: 0, coordinates: q },
+          subject: { start: 0, count: 0, coordinates: s },
+          pairs: { start, count, endpoints: p },
+        }),
+      );
+      for (let i = 0; i < count; i++) {
+        const qi = p[i * 2]!;
+        const si = p[i * 2 + 1]!;
+        const qm = query[qi * 4 + 3]!;
+        const sm = subject[si * 4 + 3]!;
+        pairEndpoints[(start + i) * 2] = qi;
+        pairEndpoints[(start + i) * 2 + 1] = si;
+        pairGeometry[(start + i) * 3] = qm;
+        pairGeometry[(start + i) * 3 + 1] = sm;
+        pairGeometry[(start + i) * 3 + 2] = sm - qm;
+        for (const value of [qi, si, qm, sm, sm - qm]) hash.feed(value);
+      }
+    }
+    return Object.freeze({
+      query,
+      subject,
+      pairEndpoints,
+      pairGeometry,
+      outputBytes: writes.reduce((bytes, count, i) => bytes + count * (i === 2 ? 4 : 8), 0),
+      checksum: hash.value,
+    });
+  });
 }
 
 const key = (annotationSetId: string, id: string): string => JSON.stringify([annotationSetId, id]);
