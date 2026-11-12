@@ -8,6 +8,14 @@ import type { Result, SnapshotArrayBuilder } from "./shape.js";
 import { materialize, profileMaterialize } from "./rows.js";
 import type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
 export type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
+import { compact } from "./compact.js";
+import type { CompactSelection } from "./compact.js";
+export type {
+  CompactSelection,
+  SelectionCounts,
+  SelectionDescription,
+  SelectionRole,
+} from "./compact.js";
 export type { Fixture, Feature, Pair, FeatureRef, JsonValue } from "./contract.js";
 export type { Request, Region, Mode } from "./input.js";
 export type { Diagnostic, Result } from "./shape.js";
@@ -17,6 +25,9 @@ export {
   consumeInspection,
   consumeCoordinates,
   consumeFullRows,
+  consumeCompactCount,
+  consumeCompactInspection,
+  consumeCompactFullRows,
 } from "./consumers.js";
 export type {
   CountReceipt,
@@ -42,6 +53,13 @@ export interface QueryProfile extends RowMaterializationProfile {
   readonly computeMs: number;
   readonly copyMs: number;
   readonly materializeMs: number;
+}
+export interface CompactQueryProfile {
+  readonly value: CompactSelection;
+  readonly requestMs: number;
+  readonly computeMs: number;
+  readonly copyMs: number;
+  readonly compactMs: number;
 }
 export class Prepared {
   #context: Context | undefined;
@@ -141,6 +159,13 @@ export class Prepared {
       );
     });
   }
+  selectCompact(request: Request): Result<CompactSelection> {
+    return attempt(() => {
+      const c = this.#live();
+      const args = queryArgs(c, request);
+      return compact(c.snapshot, args, this.#kernel!.query(args), this.#resultArrayBuilder);
+    });
+  }
   /** Separate diagnostic pass; instrumentation is excluded from primary latency samples. */
   profileQuery(request: Request): Result<QueryProfile> {
     return attempt(() => {
@@ -163,6 +188,25 @@ export class Prepared {
         computeMs: timed.computeMs,
         copyMs: timed.copyMs,
         materializeMs: performance.now() - copied,
+      };
+    });
+  }
+  /** Diagnostic pass only; separates request, kernel/copy, and compact-handle construction. */
+  profileCompactQuery(request: Request): Result<CompactQueryProfile> {
+    return attempt(() => {
+      const start = performance.now();
+      const c = this.#live();
+      const args = queryArgs(c, request);
+      const checked = performance.now();
+      const timed = this.#kernel!.queryTimed(args);
+      const copied = performance.now();
+      const value = compact(c.snapshot, args, timed.raw, this.#resultArrayBuilder);
+      return {
+        value,
+        requestMs: checked - start,
+        computeMs: timed.computeMs,
+        copyMs: timed.copyMs,
+        compactMs: performance.now() - copied,
       };
     });
   }

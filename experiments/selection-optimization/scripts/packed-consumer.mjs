@@ -48,6 +48,43 @@ writeFileSync(
   ),
 );
 writeFileSync(
+  join(consumer, "compact-check.ts"),
+  readFileSync("test/compact-types.ts", "utf8").replaceAll(
+    '"../dist/index.js"',
+    '"@synvista-experiment/selection-optimization"',
+  ),
+);
+writeFileSync(
+  join(consumer, "negative.ts"),
+  readFileSync(join(consumer, "compact-check.ts"), "utf8").replace(
+    /^\s*\/\/ @ts-expect-error.*\n/gm,
+    "",
+  ),
+);
+for (const file of [
+  "compact.test.mjs",
+  "compact-parity.test.mjs",
+  "compact-snapshot.test.mjs",
+  "snapshot.test.mjs",
+])
+  writeFileSync(
+    join(consumer, "test", file),
+    readFileSync(join("test", file), "utf8")
+      .replaceAll('"../dist/index.js"', '"@synvista-experiment/selection-optimization"')
+      .replaceAll(
+        'new URL("../dist/kernel.wasm", import.meta.url)',
+        'new URL(import.meta.resolve("@synvista-experiment/selection-optimization/kernel.wasm"))',
+      ),
+  );
+for (const file of ["compact-snapshot-types.ts", "snapshot-types.ts"])
+  writeFileSync(
+    join(consumer, file),
+    readFileSync(join("test", file), "utf8").replaceAll(
+      '"../dist/index.js"',
+      '"@synvista-experiment/selection-optimization"',
+    ),
+  );
+writeFileSync(
   join(consumer, "check.mjs"),
   `
 import assert from 'node:assert/strict';
@@ -57,7 +94,7 @@ import {completedFixture} from './test/completed-fixture.mjs';
 import {oracle} from './bench/oracle.mjs';
 import {expectedConsumers} from './bench/consumer-oracle.mjs';
 const module = new WebAssembly.Module(readFileSync(new URL(import.meta.resolve('@synvista-experiment/selection-optimization/kernel.wasm'))));
-const value = result => { if (!result.ok) throw new Error(JSON.stringify(result.diagnostics)); return result.value; };
+const value = result => { if (!result.ok) assert.fail(JSON.stringify(result.diagnostics)); return result.value; };
 for (const backend of ['typescript', module]) {
   const {data, request} = completedFixture();
   const prepared = value(api.prepareFixture(data, backend));
@@ -91,11 +128,44 @@ writeFileSync(
       skipLibCheck: false,
       noEmit: true,
     },
-    include: ["check.ts"],
+    include: ["check.ts", "compact-check.ts", "compact-snapshot-types.ts", "snapshot-types.ts"],
   }),
 );
 run(process.execPath, ["check.mjs"], consumer);
+run(
+  process.execPath,
+  [
+    "--test",
+    "test/compact.test.mjs",
+    "test/compact-parity.test.mjs",
+    "test/compact-snapshot.test.mjs",
+    "test/snapshot.test.mjs",
+  ],
+  consumer,
+);
 run("tsc", ["-p", "tsconfig.json"], consumer);
+const negativeConfig = JSON.parse(readFileSync(join(consumer, "tsconfig.json"), "utf8"));
+negativeConfig.include = ["negative.ts"];
+writeFileSync(join(consumer, "tsconfig.negative.json"), JSON.stringify(negativeConfig));
+const negative = spawnSync("tsc", ["-p", "tsconfig.negative.json"], {
+  cwd: consumer,
+  encoding: "utf8",
+});
+records.push({
+  command: ["tsc", "-p", "tsconfig.negative.json"],
+  cwd: consumer,
+  expectedFailure: true,
+  status: negative.status,
+  stdout: negative.stdout,
+  stderr: negative.stderr,
+});
+writeFileSync(join(out, "commands.json"), JSON.stringify(records, null, 2) + "\n");
+assert.notEqual(negative.status, 0, negative.stdout || negative.stderr);
+assert.match(negative.stdout, /Cannot assign to 'revision' because it is a read-only property/);
+assert.match(negative.stdout, /not assignable to parameter of type 'SelectionRole'/);
+assert.match(negative.stdout, /not assignable to parameter of type 'number'/);
+assert.match(negative.stdout, /'ordinals' does not exist/);
+assert.match(negative.stdout, /missing.*#private|#private.*missing/);
 writeFileSync(
   join(out, "accepted.json"),
   JSON.stringify(

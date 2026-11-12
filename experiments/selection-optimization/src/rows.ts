@@ -1,11 +1,8 @@
 import type { Feature, Fixture, Pair } from "./contract.js";
+import type { SelectionDescription } from "./compact.js";
 import type { Mode } from "./input.js";
 
-export interface Selection {
-  readonly datasetId: string;
-  readonly revision: string;
-  readonly queryMode: Mode;
-  readonly subjectMode: Mode;
+export interface Selection extends SelectionDescription {
   readonly queryFeatures: readonly Feature[];
   readonly subjectFeatures: readonly Feature[];
   readonly anchorPairs: readonly Pair[];
