@@ -1243,3 +1243,16 @@ above and independently check actual combined source/installed artifact, never c
 old smoke a measurement of new option plumbing. Parent owns final independent
 review/integration/closure/push/PR; latest accepted integration must be ancestor
 before handoff. Full DEVELOPMENT history and independent option axes must survive.
+
+### SO05 isolated test-quality follow-up
+
+After the first scoped commit, added whole-backing assertions for **actual replaced**
+late endpoint buffers (signed/floating/short/shared/resizable) and an overlapping
+mixed-output backing including exterior bytes. Earlier generic invalid-call tests
+held original buffers before replacement, proving earlier-output atomicity but not
+every replacement's bytes. This strengthens the same public seam, no implementation
+or measured byte change. Separate installed checks also verify shared backing cannot
+spoof fixed ArrayBuffer via prototype, inherited poisonous subclass getters, row
+comparator last-output preflight, zero-footprint workspace alias and closed private
+subpath exports: **21/21** external checks passed. Preserve earlier611/355 receipts
+as historical isolated counts; later validation records these extra cases separately.

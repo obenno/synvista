@@ -25,6 +25,63 @@ const batch = () => ({
 });
 
 for (const [name, backend, options] of backends) {
+  for (const [reason, make, code] of [
+    ["signed endpoint", () => new Int32Array(8).fill(83), "invalid-buffer"],
+    ["floating endpoint", () => new Float64Array(8).fill(89), "invalid-buffer"],
+    ["short endpoint", () => new Uint32Array(5).fill(97), "insufficient-capacity"],
+    [
+      "shared endpoint",
+      () => new Uint32Array(new SharedArrayBuffer(32)).fill(101),
+      "unsupported-storage",
+    ],
+    [
+      "resizable endpoint",
+      () => new Uint32Array(new ArrayBuffer(32, { maxByteLength: 64 })).fill(103),
+      "unsupported-storage",
+    ],
+  ]) {
+    test(`${name}: rejection preserves every actual replaced buffer byte for a late ${reason}`, (t) => {
+      const { data, request } = completedFixture();
+      const prepared = value(api.prepareFixture(data, backend, options));
+      t.after(() => prepared.dispose());
+      const selection = value(prepared.selectCompact(request));
+      t.after(() => selection.dispose());
+      const target = batch();
+      target.pairs.endpoints = make();
+      const storage = [
+        target.query.coordinates.buffer,
+        target.subject.coordinates.buffer,
+        target.pairs.endpoints.buffer,
+      ];
+      const before = storage.map((buffer) => new Uint8Array(buffer).slice());
+      assert.deepEqual(selection.extractCoordinates(target), failure(code, ["pairs", "endpoints"]));
+      storage.forEach((buffer, i) => assert.deepEqual(new Uint8Array(buffer), before[i]));
+      const recovery = batch();
+      value(selection.extractCoordinates(recovery));
+      assert.deepEqual(Array.from(recovery.pairs.endpoints), [0, 2, 0, 0, 2, 0, 79, 79]);
+    });
+  }
+
+  test(`${name}: a late cross-output conflict leaves the entire backing buffer unchanged`, (t) => {
+    const { data, request } = completedFixture();
+    const prepared = value(api.prepareFixture(data, backend, options));
+    t.after(() => prepared.dispose());
+    const selection = value(prepared.selectCompact(request));
+    t.after(() => selection.dispose());
+    const storage = new ArrayBuffer(256);
+    new Uint8Array(storage).fill(0x5d);
+    const before = new Uint8Array(storage).slice();
+    assert.deepEqual(
+      selection.extractCoordinates({
+        query: { start: 0, count: 3, coordinates: new Float64Array(storage, 16, 8) },
+        subject: { start: 0, count: 3, coordinates: new Float64Array(storage, 64, 8) },
+        pairs: { start: 0, count: 3, endpoints: new Uint32Array(storage, 104, 8) },
+      }),
+      failure("overlapping-output", ["pairs"]),
+    );
+    assert.deepEqual(new Uint8Array(storage), before);
+  });
+
   for (const [reason, make, path] of [
     ["null root", () => null, []],
     ["array root", () => [], []],
