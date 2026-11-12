@@ -1,6 +1,7 @@
 import { fixtureSchema } from "./contract.js";
 import type { FeatureRef, Fixture, SequenceRef } from "./contract.js";
 import { checkShape, detach, fail } from "./shape.js";
+import type { SnapshotArrayBuilder } from "./shape.js";
 
 export type Mode = "contained" | "overlap";
 export interface Region {
@@ -61,8 +62,8 @@ function interval(
   if (length !== null && end > length) fail("out-of-bounds", path);
 }
 /** Contract validation is shared intentionally: benchmark acceleration, not validator migration. */
-export function validate(input: unknown): Context {
-  const owned = detach(input);
+export function validate(input: unknown, arrayBuilder: SnapshotArrayBuilder = "control"): Context {
+  const owned = detach(input, arrayBuilder);
   if (
     owned &&
     typeof owned === "object" &&

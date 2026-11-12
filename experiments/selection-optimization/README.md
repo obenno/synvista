@@ -1,11 +1,12 @@
-# Selection optimization — completed row control (SO-01)
+# Selection optimization — row control and dense snapshots (SO-01/SO-03)
 
 Isolated experiment, **not a production package or benchmark winner**. Both
 indexed TypeScript and Rust/Wasm implement the same public seam:
-`prepareFixture(input, backend)` → `Prepared.selectRegions(request)` → completed
-consumer. The existing immutable `Selection` row interface remains unchanged.
-No compact selection, alternative array builder, direct count or retained numeric
-consumer columns are implemented here; subsequent tickets own those axes.
+`prepareFixture(input, backend, options?)` → `Prepared.selectRegions(request)` →
+completed consumer. The existing immutable `Selection` row interface remains
+unchanged. The snapshot-array candidate is independently selectable; no compact
+selection, alternative result-array builder, direct count or retained numeric
+consumer columns are implemented here; other tickets own those axes.
 
 ## Verified acquisition
 
@@ -172,3 +173,96 @@ not equal live allocations, GC reclamation, peak-memory or compact-retention
 measurements. No forced GC, browser matrix, 100k/1m final trials, amortization,
 speedup, representative biological-data or hardware acceptance is claimed by
 this smoke. Later tickets own comparison candidates and final measurement gates.
+
+## Independently selectable dense snapshot construction (SO-03)
+
+```ts
+const prepared = prepareFixture(input, backend, {
+  snapshotArrayBuilder: "dense", // "control" is the default, including omitted options.
+});
+```
+
+`PreparationOptions` is a separate preparation-axis object, not fixture metadata
+or a combined candidate enum. `Prepared.prepare` accepts the same third argument.
+Its own descriptors are detached/checked without invoking getters. Unsupported,
+null or explicitly undefined builder values fail with `invalid-shape` at
+`["snapshotArrayBuilder"]`; invalid option containers/unknown properties also fail
+structurally. Omitting the builder retains the control. Further independently
+owned result/selection/numeric axes belong alongside it, not instead of it.
+
+The dense candidate changes **only accepted-array population** in the shared
+descriptor traversal: append each inspected/detached child densely, then freeze
+the completed array. Control still defines immutable indexed own properties.
+Both inspect the same own keys/descriptors, in the same order, and keep the same
+object `defineProperty` handling, schema/version/biological checks, ancestor-cycle
+detection, visit/depth/array limits, string-versus-numeric diagnostic paths and
+first-error precedence. Own symbols reject before array size checks; holes/extra
+keys usually fail `resource-limit` at the array, while balanced hole/custom-key
+cases reach canonical-index validation. Hidden/accessor indices fail with the
+string index path without reading the property. Array prototype restrictions
+remain distinct from ordinary/null-prototype object checks. No JSON round-trip,
+metadata omission, signed-zero normalization or narrower coordinates are used.
+
+The structural schema/projection/generated types, object-key semantics, query
+validation, kernels, row builder and completed consumers are unchanged. No
+snapshot-inspection API/private-storage tests were added: public tests prove
+metadata acceptance/rejection, row/nested-record detachment, immutable returned
+records, independent handles, exact values/identity, literals and independent
+oracle outputs. Arbitrary options metadata is not returned by this public seam;
+its hidden post-copy identity/content cannot be observed here. Its unchanged
+object traversal and recursive ownership follow from the scoped source delta,
+not from a claim that unchanged query output proves inaccessible metadata values.
+The 40-million-visit and million-feature ceilings remain unchanged in source;
+smoke tests exercise depth/array guards, not exhaustive allocation at those limits.
+
+### Reproduce the isolated comparison
+
+```sh
+node scripts/snapshot-packed.mjs /absolute/new/evidence/packed
+flock -x /data/tmp/opencode/synvista-so/measurement.lock \
+  node scripts/snapshot-smoke.mjs --out /absolute/new/evidence/snapshot-smoke
+```
+
+`snapshot-packed` installs a real tarball offline and runs the public snapshot
+tests plus strict positive/negative declaration consumers against its installed
+exports, with both builders/backends. Browser qualification remains SO-08.
+`snapshot-smoke` freezes its source/artifact/fixture/workload/output hashes before
+any trial. It holds constant the **control row result builder**, original kernels,
+10k fixture seed `0x51ab29`, 8 sparse/medium/broad requests, 4 completed tasks,
+4 warm-ups/task, 8 individual samples/cell and 2 fixed batches (16 sparse/medium,
+4 broad). Sparse/medium coincide at 10k and are labeled. Three independent fresh
+processes per builder/backend run sequentially, alternating backend/candidate
+order. The outer shared lock prevents concurrent SO measurements. Primary timing
+includes fresh selection plus completed useful work; successful Result unwrapping
+does not serialize output, and independent parity runs outside timing. Preparation
+wall time and like-for-like validation/ownership, columns, backend, Wasm transfer,
+index and disposal phases remain separate; phase medians are not additive.
+
+Separate fresh `--expose-gc` processes measure identical input/prepared/zero, one,
+three frozen broad row-result liveness. Two explicit GC calls precede each point;
+the same roots are read after GC. Then release input, dispose prepared with rows
+retained, and drop all rows/handles. No independent oracle rows or coordinate
+buffers remain in memory trials. JS heap/RSS/external/ArrayBuffer observations are
+separate from TypeScript's kernel-byte estimate or Wasm's committed capacity.
+Dropping references does not guarantee GC or OS reclamation. These are **not**
+peak-memory, whole-snapshot-pinning or compact-selection measurements.
+
+### Retained smoke observations and limits
+
+`/data/tmp/opencode/synvista-so/evidence/so-03/smoke-final/` retains **12 timed and 12
+memory processes**; exact preflight outputs and every timed/diagnostic checksum
+matched independent oracles on both builders/backends. Manifest SHA-256
+`14f3a03538ce783049ffe8c4e126255eb3f3359e0bdffd80218d5dd9f313d824`.
+Preparation wall ranges: TypeScript control **86.114–124.183 ms**, dense
+**70.867–81.081 ms**; Rust/Wasm control **81.962–92.663 ms**, dense
+**71.499–77.409 ms**. Input-plus-prepared, zero-results heap observations were
+approximately **11.90 MB control vs 11.45 MB dense** (TypeScript), **11.82 MB vs
+11.36 MB** (Wasm), decimal MB. Kernel byte reports were identical within backend:
+478,500 TS estimate; 2,162,688 Wasm committed bytes. These small shared-host
+observations do not establish causality for GC/peak memory, a general speedup,
+amortization, browser/100k/1m/final-matrix acceptance or representative biology.
+Full per-cell raw samples/ranges and memory stages remain primary; no pooled
+confidence interval or backend/production winner is inferred.
+The earlier `smoke/` is preserved but superseded: self-review restored the exact
+control object-property expression (rather than sharing a temporary child value),
+then reran every timing/memory process under the shared lock with final source.
