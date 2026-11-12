@@ -5,11 +5,11 @@ import { TypeScriptKernel, WasmKernel } from "./kernel.js";
 import type { Kernel } from "./kernel.js";
 import { attempt, detach, fail } from "./shape.js";
 import type { Result, SnapshotArrayBuilder } from "./shape.js";
+import { materialize, profileMaterialize } from "./rows.js";
+import type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
+export type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
 import { compact } from "./compact.js";
 import type { CompactSelection } from "./compact.js";
-import { materialize } from "./rows.js";
-import type { Selection } from "./rows.js";
-export type { Selection } from "./rows.js";
 export type {
   CompactSelection,
   SelectionCounts,
@@ -46,6 +46,13 @@ export interface PreparationMetrics {
 }
 export interface PreparationOptions {
   readonly snapshotArrayBuilder?: SnapshotArrayBuilder;
+  readonly resultArrayBuilder?: ResultArrayBuilder;
+}
+export interface QueryProfile extends RowMaterializationProfile {
+  readonly requestMs: number;
+  readonly computeMs: number;
+  readonly copyMs: number;
+  readonly materializeMs: number;
 }
 export interface CompactQueryProfile {
   readonly value: CompactSelection;
@@ -54,21 +61,20 @@ export interface CompactQueryProfile {
   readonly copyMs: number;
   readonly compactMs: number;
 }
-function rows(c: Context, args: readonly number[], raw: Uint32Array): Selection {
-  return materialize(
-    c.snapshot,
-    args[3] ? "overlap" : "contained",
-    args[7] ? "overlap" : "contained",
-    raw,
-  );
-}
 export class Prepared {
   #context: Context | undefined;
   #kernel: Kernel | undefined;
+  #resultArrayBuilder: ResultArrayBuilder;
   readonly metrics: PreparationMetrics;
-  private constructor(context: Context, kernel: Kernel, metrics: PreparationMetrics) {
+  private constructor(
+    context: Context,
+    kernel: Kernel,
+    metrics: PreparationMetrics,
+    builder: ResultArrayBuilder,
+  ) {
     this.#context = context;
     this.#kernel = kernel;
+    this.#resultArrayBuilder = builder;
     this.metrics = Object.freeze(metrics);
   }
   static prepare(
@@ -82,7 +88,13 @@ export class Prepared {
       if (!ownedOptions || typeof ownedOptions !== "object" || Array.isArray(ownedOptions))
         fail("invalid-shape", []);
       for (const key of Object.keys(ownedOptions))
-        if (key !== "snapshotArrayBuilder") fail("invalid-shape", [key]);
+        if (key !== "resultArrayBuilder" && key !== "snapshotArrayBuilder")
+          fail("invalid-shape", [key]);
+      const builder = Object.hasOwn(ownedOptions, "resultArrayBuilder")
+        ? (ownedOptions as PreparationOptions).resultArrayBuilder
+        : "control";
+      if (builder !== "control" && builder !== "indexed-fill")
+        fail("invalid-shape", ["resultArrayBuilder"]);
       const arrayBuilder = Object.hasOwn(ownedOptions, "snapshotArrayBuilder")
         ? (ownedOptions as PreparationOptions).snapshotArrayBuilder
         : "control";
@@ -108,15 +120,20 @@ export class Prepared {
               c.groupCount,
             );
       const done = performance.now();
-      return new Prepared(c, k, {
-        validationMs: validated - start,
-        columnsMs: encoded - validated,
-        backendMs: done - encoded,
-        transferMs: k instanceof WasmKernel ? k.transferMs : 0,
-        indexMs: k instanceof WasmKernel ? k.buildMs : done - encoded,
-        totalMs: done - start,
-        kernelBytes: k.bytes(),
-      });
+      return new Prepared(
+        c,
+        k,
+        {
+          validationMs: validated - start,
+          columnsMs: encoded - validated,
+          backendMs: done - encoded,
+          transferMs: k instanceof WasmKernel ? k.transferMs : 0,
+          indexMs: k instanceof WasmKernel ? k.buildMs : done - encoded,
+          totalMs: done - start,
+          kernelBytes: k.bytes(),
+        },
+        builder,
+      );
     });
   }
   lookupFeature(ref: FeatureRef): Result<Feature> {
@@ -133,18 +150,24 @@ export class Prepared {
     return attempt(() => {
       const c = this.#live();
       const args = queryArgs(c, request);
-      return rows(c, args, this.#kernel!.query(args));
+      return materialize(
+        c.snapshot,
+        args[3] ? "overlap" : "contained",
+        args[7] ? "overlap" : "contained",
+        this.#kernel!.query(args),
+        this.#resultArrayBuilder,
+      );
     });
   }
   selectCompact(request: Request): Result<CompactSelection> {
     return attempt(() => {
       const c = this.#live();
       const args = queryArgs(c, request);
-      return compact(c.snapshot, args, this.#kernel!.query(args));
+      return compact(c.snapshot, args, this.#kernel!.query(args), this.#resultArrayBuilder);
     });
   }
   /** Separate diagnostic pass; instrumentation is excluded from primary latency samples. */
-  profileQuery(request: Request) {
+  profileQuery(request: Request): Result<QueryProfile> {
     return attempt(() => {
       const start = performance.now();
       const c = this.#live();
@@ -152,9 +175,15 @@ export class Prepared {
       const checked = performance.now();
       const timed = this.#kernel!.queryTimed(args);
       const copied = performance.now();
-      const value = rows(c, args, timed.raw);
+      const profiled = profileMaterialize(
+        c.snapshot,
+        args[3] ? "overlap" : "contained",
+        args[7] ? "overlap" : "contained",
+        timed.raw,
+        this.#resultArrayBuilder,
+      );
       return {
-        value,
+        ...profiled,
         requestMs: checked - start,
         computeMs: timed.computeMs,
         copyMs: timed.copyMs,
@@ -171,7 +200,7 @@ export class Prepared {
       const checked = performance.now();
       const timed = this.#kernel!.queryTimed(args);
       const copied = performance.now();
-      const value = compact(c.snapshot, args, timed.raw);
+      const value = compact(c.snapshot, args, timed.raw, this.#resultArrayBuilder);
       return {
         value,
         requestMs: checked - start,

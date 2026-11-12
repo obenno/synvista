@@ -3,7 +3,7 @@ import type { Mode } from "./input.js";
 import { attempt, fail } from "./shape.js";
 import type { Result } from "./shape.js";
 import { materialize } from "./rows.js";
-import type { Selection } from "./rows.js";
+import type { ResultArrayBuilder, Selection } from "./rows.js";
 
 export interface SelectionDescription {
   readonly datasetId: string;
@@ -30,14 +30,21 @@ interface State {
   /** Already owned: fresh TS output or the retained Wasm-to-JS copy. Never exposed. */
   readonly raw: Uint32Array;
   readonly description: SelectionDescription;
+  readonly resultArrayBuilder: ResultArrayBuilder;
 }
 
 class SelectionHandle {
   #state: State | undefined;
-  constructor(snapshot: Fixture, args: readonly number[], raw: Uint32Array) {
+  constructor(
+    snapshot: Fixture,
+    args: readonly number[],
+    raw: Uint32Array,
+    resultArrayBuilder: ResultArrayBuilder,
+  ) {
     this.#state = {
       snapshot,
       raw,
+      resultArrayBuilder,
       description: Object.freeze({
         datasetId: snapshot.datasetId,
         revision: snapshot.revision,
@@ -85,8 +92,14 @@ class SelectionHandle {
   /** Fresh immutable row arrays on every call; no materialization cache. */
   materialize(): Result<Selection> {
     return attempt(() => {
-      const { snapshot, description, raw } = this.#live();
-      return materialize(snapshot, description.queryMode, description.subjectMode, raw);
+      const { snapshot, description, raw, resultArrayBuilder } = this.#live();
+      return materialize(
+        snapshot,
+        description.queryMode,
+        description.subjectMode,
+        raw,
+        resultArrayBuilder,
+      );
     });
   }
   dispose(): void {
@@ -101,6 +114,7 @@ export function compact(
   snapshot: Fixture,
   args: readonly number[],
   raw: Uint32Array,
+  resultArrayBuilder: ResultArrayBuilder,
 ): CompactSelection {
-  return new SelectionHandle(snapshot, args, raw);
+  return new SelectionHandle(snapshot, args, raw, resultArrayBuilder);
 }

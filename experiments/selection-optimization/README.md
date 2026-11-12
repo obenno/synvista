@@ -1,13 +1,14 @@
-# Selection optimization — row control, dense snapshots and compact selections
+# Selection optimization — result arrays, dense snapshots and compact selections
 
 Isolated experiment, **not a production package or benchmark winner**. Both
 indexed TypeScript and Rust/Wasm implement the same public seam:
-`prepareFixture(input, backend, options?)` → `Prepared.selectRegions(request)` →
-completed consumer. The existing immutable `Selection` row interface remains
-unchanged. `Prepared.selectCompact(request)` adds opaque compact selection and
-explicit completed consumers independently of the `control | dense` snapshot-array
-option. No alternative result-array builder, bulk compact extraction, direct count
-or retained numeric consumer columns are implemented here; other tickets own them.
+`prepareFixture(input, backend, options?)` → `Prepared.selectRegions(request)` → completed
+consumer. The existing immutable `Selection` row interface remains unchanged.
+SO-02 result-array and SO-03 snapshot-array builders are independently selectable.
+`Prepared.selectCompact(request)` adds opaque compact selection and explicit
+completed consumers; full materialization honors the prepared result builder.
+No bulk compact extraction, direct count or retained numeric consumer columns are
+implemented here; other tickets own them.
 
 ## Verified acquisition
 
@@ -42,6 +43,47 @@ Null/unsupported modes retain `invalid-shape` at `[role, "mode"]`; undefined
 retains the descriptor traversal's `invalid-shape` at `["queryMode"]` or
 `["subjectMode"]`. No TypeScript type was widened. Valid requests retain exact
 literal/oracle parity. Proxy sandboxing remains out of scope.
+
+## Result-array candidates (SO-02 / #24)
+
+`PreparationOptions.resultArrayBuilder` independently chooses `"control"`
+(default, original `Array.from` over three ordinal subviews) or `"indexed-fill"`
+(three preallocated arrays populated by indexed ordinal reads). Both return the
+same fresh **frozen** role/pair arrays and frozen container, referencing original
+frozen snapshot records. Dataset/revision, modes, deterministic order, exact
+identifiers, unmatched features, alternatives and self-roles are unchanged.
+Records are not cloned. Input mutation, mutation attempts on results, later
+queries and prepared disposal cannot change an already returned row result.
+
+The same choice applies to explicit compact `.materialize()` and
+`consumeCompactFullRows`, including compact selections made by
+`profileCompactQuery`. It is captured in private selection state at creation,
+remains usable after prepared disposal and cannot be changed by mutating the
+supplied preparation options. `Selection` extends public `SelectionDescription`;
+there is one materializer and no ordinal/buffer exposure or alternate lifecycle.
+
+Options use descriptor-based inspection without invoking getters; unsupported,
+null, explicitly undefined builders or unknown keys fail structurally. Selection
+request checking, snapshot construction, kernels, numeric transport and the Wasm
+ordinal copy are identical between result-array candidates.
+
+`profileQuery` is a **separate instrumented pass**, adding `resultArrayBuilder`,
+`returnedReferences`, `gatherMs`, `freezeArraysMs` and `freezeContainerMs` to its
+existing request/compute/copy/materialization timing. It gathers all three arrays,
+times their three freezes separately, then allocates/freezes the wrapper.
+`freezeContainerMs` includes wrapper allocation, not just `Object.freeze`.
+Primary selection still gathers/freezes each collection in the original order.
+Instrumentation and this sequencing difference mean phases are diagnostic only;
+phase medians are not additive or a substitute for completed-consumer latency.
+
+Logical allocation accounting: **three returned row arrays, one result container,
+and N existing record references**, no cloned rows, in either candidate. Control
+also constructs three temporary ordinal subview objects sharing the ordinal
+backing buffer; indexed fill does not. This is source-level accounting, **not an
+allocation profiler**: callback/iterator internals, engine array backing-store
+capacity/element kinds, GC and pointer sizes are not measured. Kernel working
+storage, copied ordinal output, structured result and completed-receipt wrappers
+remain shared costs; do not claim they disappear.
 
 ## Frozen completed consumers: `completed-rows-v1`
 
@@ -117,6 +159,8 @@ npm test
 cargo test --offline
 node scripts/packed-consumer.mjs /absolute/new/evidence/packed
 flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/smoke.mjs --out /absolute/new/evidence/smoke
+node scripts/packed-result-arrays.mjs /absolute/new/evidence/packed-result-arrays
+flock -x /data/tmp/opencode/synvista-so/measurement.lock node scripts/smoke-result-arrays.mjs --out /absolute/new/evidence/result-arrays
 ```
 
 `build` regenerates the contract, compiles strict TypeScript/declaration tests,
@@ -175,6 +219,55 @@ measurements. No forced GC, browser matrix, 100k/1m final trials, amortization,
 speedup, representative biological-data or hardware acceptance is claimed by
 this smoke. Later tickets own comparison candidates and final measurement gates.
 
+### SO-02 result-array smoke
+
+`scripts/smoke-result-arrays.mjs` freezes named candidates `row-result-control-v1`
+and `row-result-indexed-fill-v1` with control snapshot preparation and the same
+`completed-rows-v1` full-row consumer. Three independent processes per
+backend/builder (12 total), balanced candidate/backend order, same 10k fixture,
+sparse/medium/broad windows (sparse and medium coincide), 4 warm-ups, 8 individual
+calls and 2 fixed batches (16 sparse/medium, 4 broad) per cell. A primary operation
+performs a fresh query **and reads every returned record/declared attribute**.
+Successful unwraps only branch on `!ok`; no eager successful JSON serialization
+or assertions run inside timed operations. Every exact preflight output and
+timed checksum must agree with the independent selection/consumer oracles.
+
+Retains raw individual/batch samples, separate gathering/freezing/consumer
+diagnostics and per-trial median/p95/ranges. Returned-reference totals, logical
+array/container/view accounting and point heap/RSS observations are labeled
+separately from real engine allocations, peaks or reclamation. Source/artifact,
+fixture/workload hashes and tool/hardware versions are frozen before trials and
+checked afterwards. Only execute under the shared `flock` above. Slower is a
+valid outcome; this smoke does **not** select a winner, attribute combined
+materialization cost to freezing, qualify browsers/100k/1m, or migrate production.
+
+SO-02 retained evidence: `/data/tmp/opencode/synvista-so/evidence/so-02/`.
+Initial locked smoke (**superseded for timing after candidate-order review**)
+completed all 12 processes/36 cells with 288 individual
+samples, 72 batches (864 operations) and 288 diagnostic samples; every checksum
+matched (trial sink `1756854248`). Broad selections returned 1,847–1,853 original
+row references. Completed individual trial-median ranges overlapped, including
+slower indexed-fill trials. **Keep control as default**; retain indexed fill for
+the final comparison, not as an accepted speedup. `measurement-notes.md` records
+separate gathering/freezing observations and limits; final-source acceptance and
+any superseded-run labels are in the handoff, not inferred from historical runs.
+
+Reviewed smoke is `evidence/so-02/smoke-reviewed/`, manifest
+`79b98b060f4d1cf3d905fdd68e93f8ca73e0c786f752757651d2cfb0baa89190`.
+It verifies within-backend alternating builder starts, all 60 measured hashes and
+the same 12-process sample/checksum counts above. Its broad completed trial-median
+ranges also overlap and include regressions; **no default change or speedup claim**.
+The initial run is preserved, not pooled into reviewed results.
+
+**Historical source only:** that SO02 timing manifest measures
+`873e8ccabaefdefb304660c77f9708cfe7bb0e8c`, before compact integration. The retained
+archive `/data/tmp/opencode/synvista-so/preserved/so-02-873e8ccabaef.tar.gz` has
+SHA-256 `96b60500f6371a6dc74d5cac3d9fdab69733a8e8e2fb4c93e75acfcfe22e95d0`.
+It does not measure this combined implementation. New
+`evidence/so-02-reconcile/` contains **untimed** combined behavior, strict installed
+consumer and 10k oracle replay checks only; SO08/SO09 own final combinations and
+measurements. No old timing or memory sample is silently relabeled or pooled.
+
 ## Compact selections (SO04)
 
 `Prepared.selectCompact(request): Result<CompactSelection>` uses the same checked
@@ -199,7 +292,9 @@ Data methods return `Result`, using the existing structured diagnostics:
 - `materialize()` returns a fresh frozen row container and three fresh frozen
   arrays every call, preserving control ordering and original frozen-record
   identity. No result cache or deep clone is introduced. The shared builder in
-  `src/rows.ts` retains the control's Array.from/subarray population behavior.
+  `src/rows.ts` honors `resultArrayBuilder` selected at preparation: default
+  control Array.from/subarray or indexed fill. Compact private state captures
+  that option independently of the prepared handle and never exposes ordinals.
 - `dispose()` drops the private snapshot/ordinal state; permanent and idempotent.
   All later data/consumer access returns `disposed-selection` at `[]`.
 
@@ -256,8 +351,8 @@ default. Both builders support the same compact methods, immutable record identi
 structured diagnostics and disposal rules; choosing compact is not a replacement
 for a preparation option. `test/compact*.test.mjs` and the independently installed
 packed consumer exercise both builders/backends, including oracle and lifecycle
-coverage. SO02 should extend shared `src/rows.ts` for its later independent result
-builder; no SO02 implementation is included by this reconciliation.
+coverage. The subsequent SO02 reconciliation adds its independently selected
+result builder to shared `src/rows.ts` without replacing those compact methods.
 
 Retained SO04 smoke/retention observations belong to isolated source
 `e6fb0dad67539438e8da570b95c5c533bc82ca21`, before SO03 preparation plumbing was
