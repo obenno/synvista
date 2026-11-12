@@ -683,6 +683,39 @@ check/build/pack. Failed streams remain retained. Strict packed reviewed consume
 passes both builders/backends, all snapshot/result combinations and all five
 intended negative type diagnostic categories without compiler waivers.
 
+### SO-02 reviewed measurements and final validation
+
+Accepted new `smoke-reviewed/` after fixing within-backend counterbalancing;
+manifest `79b98b060f4d1cf3d905fdd68e93f8ca73e0c786f752757651d2cfb0baa89190`.
+`locked-result-smoke-reviewed.json` records actual exclusive lock execution; no
+other SO-02 checks/builds ran concurrently. **12 independent processes**,36cells,
+144warmups,288individual samples,72batches/864completed operations,288diagnostics;
+all checksums exact, all12sinks `1756854248`. Readback verifies all60measured
+source/artifact hashes, cell counts/reference totals and candidate ordering.
+
+Broad completed individual ranges of three trial medians(ms): TS/control
+1.330195–1.719964,indexed1.272296–2.970082; Wasm/control1.254247–1.677476,
+indexed1.323375–1.978288. Retain regressions: no stable speedup or default change.
+Broad separate gathering medians(ms): TS/control0.071508–0.133046,
+indexed0.040779–0.111877; Wasm/control0.066748–0.133217,
+indexed0.040738–0.064068. Three-array freezes0.000150–0.000340ms across cells are
+near instrumentation scale, not a precise bottleneck claim. Raw p95/min/max and
+batch throughput are retained separately; no pooled CI/additive phase medians.
+`measurement-notes.md` records wrapper timings, preparation variability, logical
+allocation/reference counts and limits. Prior `smoke/` remains superseded.
+
+Reviewed experiment build/types/**141tests** (50existing with SO03 +91SO02),
+Rust2/native parity and root check/build/pack/diff checks passed. Actual offline
+packed Node consumer exercises both backends/result builders, independent
+snapshot/result combinations and strict declarations; removing the five negative
+directives yields TS2379/2322/2353/2542/2540 as expected. Final packed receipt is
+retained separately because README updates can change tarball identity without
+changing measured implementation. All256sealed original files and unchanged
+contract/generator/kernels/fixtures/oracles/baseline tests were reverified.
+Loaded `review-testing`, tests-first **self-review** in evidence; no independent
+review claimed. Latest integration merge before reviewed smoke was up to date;
+final exact ancestry/clean-head/hash handoff is recorded outside the repository.
+
 ## 2026-11-12 — SO-03 dense immutable snapshot arrays (#25)
 
 ### Scope and decisions

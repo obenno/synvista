@@ -243,6 +243,13 @@ the final comparison, not as an accepted speedup. `measurement-notes.md` records
 separate gathering/freezing observations and limits; final-source acceptance and
 any superseded-run labels are in the handoff, not inferred from historical runs.
 
+Reviewed smoke is `evidence/so-02/smoke-reviewed/`, manifest
+`79b98b060f4d1cf3d905fdd68e93f8ca73e0c786f752757651d2cfb0baa89190`.
+It verifies within-backend alternating builder starts, all 60 measured hashes and
+the same 12-process sample/checksum counts above. Its broad completed trial-median
+ranges also overlap and include regressions; **no default change or speedup claim**.
+The initial run is preserved, not pooled into reviewed results.
+
 ## Independently selectable dense snapshot construction (SO-03)
 
 ```ts
