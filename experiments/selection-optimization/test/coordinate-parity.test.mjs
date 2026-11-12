@@ -8,19 +8,21 @@ import { expectedConsumers } from "../bench/consumer-oracle.mjs";
 import { completedFixture } from "./completed-fixture.mjs";
 
 const wasm = new WebAssembly.Module(readFileSync(new URL("../dist/kernel.wasm", import.meta.url)));
-const backends = ["control", "dense"].flatMap((snapshotArrayBuilder) =>
-  ["control", "indexed-fill"].flatMap((resultArrayBuilder) => [
-    [
-      `typescript/${snapshotArrayBuilder}/${resultArrayBuilder}`,
-      "typescript",
-      { snapshotArrayBuilder, resultArrayBuilder },
-    ],
-    [
-      `rust-wasm/${snapshotArrayBuilder}/${resultArrayBuilder}`,
-      wasm,
-      { snapshotArrayBuilder, resultArrayBuilder },
-    ],
-  ]),
+const backends = ["rows", "columns"].flatMap((numericSource) =>
+  ["control", "dense"].flatMap((snapshotArrayBuilder) =>
+    ["control", "indexed-fill"].flatMap((resultArrayBuilder) => [
+      [
+        `typescript/${snapshotArrayBuilder}/${resultArrayBuilder}/${numericSource}`,
+        "typescript",
+        { snapshotArrayBuilder, resultArrayBuilder, numericSource },
+      ],
+      [
+        `rust-wasm/${snapshotArrayBuilder}/${resultArrayBuilder}/${numericSource}`,
+        wasm,
+        { snapshotArrayBuilder, resultArrayBuilder, numericSource },
+      ],
+    ]),
+  ),
 );
 const value = (result) => {
   if (!result.ok) assert.fail(JSON.stringify(result.diagnostics));
@@ -112,7 +114,8 @@ for (const [name, backend, options] of backends) {
       for (const kind of ["sparse", "medium", "broad"])
         for (const request of requests(data, kind, 12, seed + 91)) {
           const expectedRows = oracle(data, request);
-          const expected = expectedConsumers(expectedRows).coordinates;
+          const expectedTasks = expectedConsumers(expectedRows);
+          const expected = expectedTasks.coordinates;
           const selection = value(prepared.selectCompact(request));
           try {
             const raw = batches(
@@ -134,6 +137,12 @@ for (const [name, backend, options] of backends) {
             );
             assert.deepEqual(raw.pairs, Array.from(expected.pairEndpoints));
             assert.deepEqual(complete(selection, 7), expected);
+            assert.deepEqual(value(api.consumeCompactCount(selection)), expectedTasks.count);
+            assert.deepEqual(value(api.consumeCompactInspection(selection)), expectedTasks.inspect);
+            assert.deepEqual(
+              value(api.consumeCompactFullRows(selection)),
+              expectedTasks["full-rows"],
+            );
             assert.deepEqual(
               value(
                 api.consumeRowCoordinatesInto(

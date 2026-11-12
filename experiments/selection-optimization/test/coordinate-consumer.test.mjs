@@ -5,19 +5,21 @@ import * as api from "../dist/index.js";
 import { completedFixture } from "./completed-fixture.mjs";
 
 const wasm = new WebAssembly.Module(readFileSync(new URL("../dist/kernel.wasm", import.meta.url)));
-const backends = ["control", "dense"].flatMap((snapshotArrayBuilder) =>
-  ["control", "indexed-fill"].flatMap((resultArrayBuilder) => [
-    [
-      `typescript/${snapshotArrayBuilder}/${resultArrayBuilder}`,
-      "typescript",
-      { snapshotArrayBuilder, resultArrayBuilder },
-    ],
-    [
-      `rust-wasm/${snapshotArrayBuilder}/${resultArrayBuilder}`,
-      wasm,
-      { snapshotArrayBuilder, resultArrayBuilder },
-    ],
-  ]),
+const backends = ["rows", "columns"].flatMap((numericSource) =>
+  ["control", "dense"].flatMap((snapshotArrayBuilder) =>
+    ["control", "indexed-fill"].flatMap((resultArrayBuilder) => [
+      [
+        `typescript/${snapshotArrayBuilder}/${resultArrayBuilder}/${numericSource}`,
+        "typescript",
+        { snapshotArrayBuilder, resultArrayBuilder, numericSource },
+      ],
+      [
+        `rust-wasm/${snapshotArrayBuilder}/${resultArrayBuilder}/${numericSource}`,
+        wasm,
+        { snapshotArrayBuilder, resultArrayBuilder, numericSource },
+      ],
+    ]),
+  ),
 );
 const value = (result) => {
   if (!result.ok) assert.fail(JSON.stringify(result.diagnostics));

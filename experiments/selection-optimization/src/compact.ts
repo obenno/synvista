@@ -6,6 +6,7 @@ import { materialize } from "./rows.js";
 import type { ResultArrayBuilder, Selection } from "./rows.js";
 import { CoordinateAccess } from "./coordinate-batch.js";
 import type { CoordinateBatch, CoordinateBatchReceipt } from "./coordinate-batch.js";
+import type { NumericColumns } from "./numeric-columns.js";
 
 export interface SelectionDescription {
   readonly datasetId: string;
@@ -34,6 +35,7 @@ interface State {
   readonly description: SelectionDescription;
   coordinates?: CoordinateAccess;
   readonly resultArrayBuilder: ResultArrayBuilder;
+  readonly numericColumns: NumericColumns | undefined;
 }
 
 class SelectionHandle {
@@ -43,11 +45,13 @@ class SelectionHandle {
     args: readonly number[],
     raw: Uint32Array,
     resultArrayBuilder: ResultArrayBuilder,
+    numericColumns: NumericColumns | undefined,
   ) {
     this.#state = {
       snapshot,
       raw,
       resultArrayBuilder,
+      numericColumns,
       description: Object.freeze({
         datasetId: snapshot.datasetId,
         revision: snapshot.revision,
@@ -96,7 +100,7 @@ class SelectionHandle {
   extractCoordinates(batch: CoordinateBatch): Result<CoordinateBatchReceipt> {
     return attempt(() => {
       const state = this.#live();
-      state.coordinates ??= new CoordinateAccess(state.snapshot, state.raw);
+      state.coordinates ??= new CoordinateAccess(state.snapshot, state.raw, state.numericColumns);
       return state.coordinates.extract(batch);
     });
   }
@@ -126,6 +130,7 @@ export function compact(
   args: readonly number[],
   raw: Uint32Array,
   resultArrayBuilder: ResultArrayBuilder,
+  numericColumns: NumericColumns | undefined,
 ): CompactSelection {
-  return new SelectionHandle(snapshot, args, raw, resultArrayBuilder);
+  return new SelectionHandle(snapshot, args, raw, resultArrayBuilder, numericColumns);
 }

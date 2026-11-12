@@ -1,5 +1,6 @@
 import type { Fixture } from "./contract.js";
 import { fail } from "./shape.js";
+import type { NumericColumns } from "./numeric-columns.js";
 
 export interface FeatureCoordinateBatch {
   readonly start: number;
@@ -147,21 +148,29 @@ function output(input: unknown, role: string, total: number, endpoints = false):
 
 const key = (annotation: string, id: string): string => JSON.stringify([annotation, id]);
 
-/** Private row-backed access. Maps are selection-sized, lazy, and released with the handle. */
+/** Private numeric access. Maps are selection-sized, lazy, and released with the handle. */
 export class CoordinateAccess {
-  #positions: readonly [Map<string, number>, Map<string, number>] | undefined;
+  #positions: readonly [Map<string | number, number>, Map<string | number, number>] | undefined;
   constructor(
     private readonly snapshot: Fixture,
     private readonly raw: Uint32Array,
+    private readonly columns: NumericColumns | undefined,
   ) {}
-  #maps(): readonly [Map<string, number>, Map<string, number>] {
+  #maps(): readonly [Map<string | number, number>, Map<string | number, number>] {
     if (!this.#positions) {
-      const maps: [Map<string, number>, Map<string, number>] = [new Map(), new Map()];
+      const maps: [Map<string | number, number>, Map<string | number, number>] = [
+        new Map(),
+        new Map(),
+      ];
       for (let role = 0; role < 2; role++) {
         const offset = role === 0 ? 3 : 3 + this.raw[0]!;
         for (let i = 0; i < this.raw[role]!; i++) {
-          const row = this.snapshot.features[this.raw[offset + i]!]!;
-          maps[role]!.set(key(row.annotationSetId, row.id), i);
+          const ordinal = this.raw[offset + i]!;
+          if (this.columns) maps[role]!.set(ordinal, i);
+          else {
+            const row = this.snapshot.features[ordinal]!;
+            maps[role]!.set(key(row.annotationSetId, row.id), i);
+          }
         }
       }
       this.#positions = maps;
@@ -180,9 +189,18 @@ export class CoordinateAccess {
     const pairOffset = 3 + this.raw[0]! + this.raw[1]!;
     const maps = pairs.count ? this.#maps() : undefined;
     const endpoints = (i: number): readonly [number, number] => {
-      const row = this.snapshot.anchorPairs[this.raw[pairOffset + i]!]!;
-      const q = maps![0].get(key(row.query.annotationSetId, row.query.featureId));
-      const s = maps![1].get(key(row.subject.annotationSetId, row.subject.featureId));
+      const ordinal = this.raw[pairOffset + i]!;
+      const row = this.columns ? undefined : this.snapshot.anchorPairs[ordinal]!;
+      const q = maps![0].get(
+        this.columns
+          ? this.columns.query(ordinal)
+          : key(row!.query.annotationSetId, row!.query.featureId),
+      );
+      const s = maps![1].get(
+        this.columns
+          ? this.columns.subject(ordinal)
+          : key(row!.subject.annotationSetId, row!.subject.featureId),
+      );
       if (
         q === undefined ||
         s === undefined ||
@@ -206,9 +224,15 @@ export class CoordinateAccess {
       const target = outputs[role]!;
       const offset = role === 0 ? 3 : 3 + this.raw[0]!;
       for (let i = 0; i < target.count; i++) {
-        const row = this.snapshot.features[this.raw[offset + target.start + i]!]!;
-        target.view[i * 2] = row.start;
-        target.view[i * 2 + 1] = row.end;
+        const ordinal = this.raw[offset + target.start + i]!;
+        if (this.columns) {
+          target.view[i * 2] = this.columns.start(ordinal);
+          target.view[i * 2 + 1] = this.columns.end(ordinal);
+        } else {
+          const row = this.snapshot.features[ordinal]!;
+          target.view[i * 2] = row.start;
+          target.view[i * 2 + 1] = row.end;
+        }
       }
     }
     for (let i = 0; i < pairs.count; i++) {

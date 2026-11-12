@@ -1,4 +1,4 @@
-# Selection optimization — immutable builders, compact coordinates and direct counts
+# Selection optimization — immutable builders, numeric consumers and direct counts
 
 Isolated experiment, **not a production package or benchmark winner**. Both
 indexed TypeScript and Rust/Wasm implement the same public seam:
@@ -11,7 +11,8 @@ completed consumers; full materialization honors the prepared result builder.
 `Prepared.countRegions(request)` adds direct count-only traversal without selected
 ordinal or row output.
 SO05 adds atomic caller-owned compact coordinate batches and completed geometry.
-Retained numeric consumer columns are not implemented here; SO07 owns that work.
+SO07 adds independently selectable private numeric consumer columns; numeric-source
+selection does not replace any other axis or the SO06 direct-count operations.
 
 ## Verified acquisition
 
@@ -621,6 +622,166 @@ The earlier `smoke/` is preserved but superseded: self-review restored the exact
 control object-property expression (rather than sharing a temporary child value),
 then reran every timing/memory process under the shared lock with final source.
 
+## Private numeric consumer columns (SO07 / #29)
+
+```ts
+const prepared = prepareFixture(input, backend, {
+  numericSource: "columns", // "rows" remains the default
+  snapshotArrayBuilder: "control", // independently selectable: control | dense
+  resultArrayBuilder: "control", // independently selectable: control | indexed-fill
+});
+```
+
+Both prepare entry points use the same descriptor-based option checking. Invalid,
+null or explicitly undefined numeric sources reject at `["numericSource"]`; option
+accessors are never invoked. The structural schema/projection/generated contract,
+input validation, request checking, region/pair selection algorithms, result
+builder and original allocating row consumers stay unchanged. Compact regular and
+profiled handles capture their exact snapshot, result builder and consumer-column
+reference. Count, seeded inspection and full-row consumers still resolve the
+original canonical frozen records. All four tasks are completed on both sources;
+choosing columns is not choosing a different biological engine or a count strategy.
+
+### Exact storage and reads
+
+The original **kernels already use numeric typed storage**. Shared input encoding
+creates a temporary `Float64Array` with five fields per feature and two endpoint
+ordinals per pair (`40*N + 16*M` bytes). The TypeScript kernel owns Float64 starts,
+ends and interval-tree maxima; Uint32 ranks, offsets, adjacency, subjects and marks;
+and JS tree-ID arrays. Rust/Wasm owns its equivalent numeric vectors, transfer/input
+and working/output storage inside linear memory. Kernel implementation and safe
+Wasm-to-JS selected-ordinal `.slice()` copy are not changed by SO07.
+
+The column candidate adds **two private `Float64Array`s**, start/end by snapshot
+feature ordinal, and **two private `Uint32Array`s**, query/subject feature ordinal
+by canonical pair ordinal. Coordinates pass the existing shared safe-integer,
+positive-length, half-open validation first; Float64 stores preserve `-0` and
+`MAX_SAFE_INTEGER`. Endpoint ordinals are explicitly checked for integer,
+nonnegative, Uint32 and snapshot feature bounds **before** any narrowing. Existing
+resource ceilings (1m features/2m pairs) remain unchanged. No handwritten schema or
+additional validator is introduced.
+
+Columns are constructed exactly once per successful prepared immutable snapshot,
+not per query/extraction/consumer. All its compact handles share that private
+object; separately prepared inputs with identical dataset/revision labels have
+separate columns. No existing kernel buffers are reused: **reused bytes = 0**.
+This deliberately leaves kernels unchanged and gives both backends the same
+kernel-independent lifetime after prepared disposal. Reusing disposed Wasm memory
+would violate that lifetime; backend-specific TS aliasing would confound this first
+comparison. Payload added is **`16*N + 8*M` bytes**, excluding four typed-array
+wrappers, buffers and the private wrapper's engine overhead. Canonical frozen rows,
+exact UTF-16 identifiers, optional labels/metadata, prepared lookup context and
+kernel storage are **not eliminated**. Column construction transiently coexists
+with the existing input transport; retained payload is not peak memory.
+
+With `numericSource: "rows"`, extraction reads `row.start/end` and canonical pair
+endpoint references directly, retaining SO05 scoped-string → selected-position
+maps. With `"columns"`, **every extracted bound reads a private Float64 column**;
+pair endpoints read private checked Uint32 columns. Selection-sized lazy maps then
+map each role's snapshot ordinals to that role's complete selected-local indices.
+They use numeric keys, not scoped strings; this lookup/key-representation difference
+is part of this declared numeric-storage candidate, not an unchanged-map or pure
+coordinate-load-only claim. Both use the same canonical selected ordinal order,
+batch/output preflight, endpoint bound checks, caller stores and useful geometry.
+No full row materialization is hidden in column extraction. Empty/unmatched roles,
+alternatives and same-annotation self-comparisons retain separate role indexing.
+
+All internal buffers remain runtime-private; only scalar preparation metrics and
+caller-owned output receipts cross package exports. `NumericColumns`, raw arrays,
+buffers, live Wasm memory and implementation subpaths are not public exports. The
+SO05 attached/fixed/nonshared storage policy, real brands, all-slot preflight,
+written-byte alias checks, nonzero offsets, atomic rejection/recovery and ownership
+are identical for both numeric sources. Existing selections pin their **whole
+snapshot plus optional columns** after prepared disposal, even before their first
+extraction. Selection disposal permanently releases its own references/ordinals/maps;
+other selections remain usable. Neither disposal promises immediate GC/OS return.
+
+`PreparationMetrics.columnsMs` remains the original kernel transport construction.
+New `consumerColumnsMs` is the separate optional consumer construction interval
+(row source records its branch/timer overhead); `consumerColumnBytes` is the exact
+added payload; `consumerColumnReusedBytes` is zero. `kernelBytes` and
+`Prepared.memoryBytes()` **still describe only the kernel**, not total JS dataset
+memory. Total preparation includes validation/ownership, transport, optional columns
+and backend/index construction; phase medians are not additive.
+
+### Bounded installed Node evidence
+
+```sh
+node scripts/numeric-packed.mjs /absolute/new/evidence/packed
+flock -x /data/tmp/opencode/synvista-so/measurement.lock \
+  node scripts/numeric-smoke.mjs --out /absolute/new/evidence/smoke \
+  --packed /absolute/new/evidence/packed
+```
+
+The packer physically installs the actual `@synvista-experiment/selection-optimization`
+tarball offline (not a workspace link), verifies every packaged/installed member
+against rebuilt bytes, runs public literal/oracle/atomicity/lifetime suites across
+both sources/backends/builders, and performs strict `skipLibCheck:false` positive
+and exact unsuppressed negative declaration checks without compiler waivers.
+Closed private runtime exports are checked. No browser qualification is claimed.
+
+`so-07-numeric-smoke-v1` freezes source/dist/artifact/fixture/request/protocol hashes
+before any child trial, verifies them afterwards, and imports **the physically
+installed package** for every primary, memory and diagnostic process. Three
+independent Node processes per backend/source (12 total), 10k frozen fixture,
+sparse/medium/broad requests (sparse=medium at10k), four warmups, eight individual
+calls and two fixed batches (16/16/4) complete **count, inspect, coordinates and full
+rows**. Control snapshot/result builders, request/selection algorithms and reused
+caller buffers stay fixed between the matched numeric sources. Source starts
+alternate by trial+backend; backend order reverses on odd trials. Setup, total
+preparation, optional column construction, output allocation, query+completed task,
+separate diagnostic request/kernel/copy/handle/consumer and disposal are retained.
+Repeated existing selections after initial use are explicitly separate. All parity
+checks run outside primary timing; every completed checksum is checked. Successful
+unwraps do not serialize results. Fixed-batch handles/receipts stay alive to batch
+end; reused geometry buffers are overwritten sequentially. Batch-amortized p95 is
+not individual p95; this small shared-host smoke is not final performance evidence.
+
+Six secondary gather processes compare sequential/indexed **local numeric copies**
+derived from installed public rows. Each layout produces exactly the same ordered
+coordinate/endpoint values and consumed sum, verified outside timing. Diagnostic
+Float64/Uint32 columns, address arrays, output bytes and copy construction are
+accounted separately. It does **not** expose/time package-private columns, request
+validation, kernels, lazy maps or completed useful geometry, and cannot substitute
+for the primary selection-plus-consumer result. No gather-only speedup is promoted
+to a completed-consumer claim.
+
+Eight fresh `--expose-gc` processes compare identical 0/1/4-selection liveness and
+both disposal orders, with input dropped/no oracle retained, one reused output and
+workspace, and two GC requests per observation. Report optional columns **once per
+snapshot**, own ordinal payload `4*(3+q+s+p)` per selection, selection-sized maps
+(number vs scoped-string keys), raw writes `16*(q+s)+8*p`, geometry writes
+`32*(q+s+p)` and scratch capacity separately from heap/RSS/external/ArrayBuffer
+observations. TS kernel accounting is an estimate (JS tree-ID estimate included);
+Wasm is committed linear capacity, not equivalent live payload. **Not zero-copy**:
+raw batches and geometry outputs still copy values, canonical rows remain retained,
+and the safe Wasm ordinal copy remains. No exact JS retained-size/peak/GC/OS-return,
+browser/100k/1m/final matrix, stable winner/amortization, renderer/GPU/input-to-frame,
+representative biology or production-adoption claim. Slower or larger is valid;
+keep rows as default. Retained receipts/failed attempts and exact measured identities
+live under `evidence/so-07/` and its parent handoff, never under the sealed baseline.
+
+#### Retained isolated SO07 smoke observation
+
+Manifest `034effd91bf5c0a05ce9b8dba4a5880afc508766509595dde94245a24920222f`
+binds12primary,6secondary gather and8memory processes. All primary trial sinks
+**1378037776**, equal-value gather sums**168776663**; exact preflight and every
+checksum passed. Three broad coordinate trial-median ranges (ms): TypeScript
+rows**1.5501–1.9705**, columns**0.9355–0.9632**; Rust/Wasm rows**1.4842–1.8377**,
+columns**0.9545–1.2669**. Optional column construction**1.5365–3.6617ms** across
+backends/trials; total preparation varies/includes regressions. Added retained
+payload**198,496bytes** for10,000features/4,812pairs, reused0; canonical rows remain.
+Broad output625query/626subject/600pairs:7,416ordinal bytes/selection,1,251map entries,
+24,816raw writes,59,232geometry bytes,2,560scratch bytes. Other completed tasks vary;
+count/inspection/full rows still use canonical rows, so their timing differences
+are not evidence of faster column loads. **No winner/default change**.
+
+These samples belong only to the retained85-member measured source/dist/installed
+archive SHA256 `3b953bfbd8e70821757dff4bd3bdf04a0367d228909f26bc9e0cba3b3183f3b1`;
+not a later count integration, browser/final matrix or general speedup. Full raw
+samples, prep phases, output allocation, repeated-use, gather/local-copy limitations,
+GC policies, source readback and failed attempts remain under `evidence/so-07/`.
+
 ## Direct region counts (SO06 / #28)
 
 `Prepared.countRegions(request): Result<RegionCounts>` returns a fresh frozen,
@@ -738,3 +899,39 @@ not competing timings. Retained SO06 receipts live at
 the measured source identity rather than relabeling old timings. This bounded
 shared-host smoke is not browser/100k/1m/final-combination qualification, a general
 speedup/amortization/backend winner, representative biology or production change.
+
+## Combined accepted count + numeric boundary (SO07 reconciliation)
+
+The full SO06/SO07 sections above preserve their original implementation and smoke
+records. Current reconciled code includes explicitly accepted SO06
+`bd7dba7e6bf51e59d7d4477c62bc3336894f97ab` plus isolated SO07
+`9dda9a50ce960c8d04a345dab8ac6fe9d77fa472`. Both count routes, eager/compact/profiled
+selection, all four completed consumers, snapshot/result builders and
+`numericSource: "rows" | "columns"` coexist independently; **rows remains default**.
+Direct count still traverses indexed counters/marks, without output-sized ordinals.
+Columns remain additional snapshot-owned **16*N + 8*M bytes**, reused0, not a
+replacement for canonical rows or kernel columns. Retained selections share those
+columns and survive prepared disposal before their first extraction; returned
+buffers remain caller-owned. Compact materialization retains its captured builder.
+
+New public literal count/numeric tracer:48tests across16backend/source/snapshot/
+result cells, interleaved counts, error recovery, actual replaced-buffer atomicity,
+siblings, canonical identity and both disposal orders. Fresh physical/offline
+package replay covers all16cells/all four tasks, direct/profiled counts,28,528raw
+partial batches,384atomic rejections and384lazy first extractions after prepared
+disposal, using unchanged fixtures/oracles. Strict installed positives and every
+retained negative group, including count6/numeric8 and sole-private-brand TS2741
+with every public method supplied, are requalified without compiler waivers.
+Full combined suite:2,251tests, Rust debug/release4each, native count/ordinal30each.
+
+New receipts: `/data/tmp/opencode/synvista-so/evidence/so-07-reconcile/`;
+handoff: `/data/tmp/opencode/synvista-so/handoffs/so-07-reconcile.md`.
+Original `evidence/so-07/`, handoff and687-entry seal are immutable. Original SO07
+timings identify **uncommitted source atop6b0f532**, manifest
+`034effd91bf5c0a05ce9b8dba4a5880afc508766509595dde94245a24920222f`,85member archive;
+not final9dda9a5 and **not this new combination**. Original initial unlocked native
+durations remain excluded. New qualification is **untimed**; all full/native suites
+containing incidental native timed calls use the shared exclusive measurement lock.
+No dedicated new timing, combined performance claim, browser/final matrix, default
+change, production migration or SO08 work. Parent owns independent review and later
+integration/push/ticket closure.

@@ -10,6 +10,9 @@ import type { ResultArrayBuilder, RowMaterializationProfile, Selection } from ".
 export type { ResultArrayBuilder, RowMaterializationProfile, Selection } from "./rows.js";
 import { compact } from "./compact.js";
 import type { CompactSelection, SelectionCounts, SelectionDescription } from "./compact.js";
+import { NumericColumns } from "./numeric-columns.js";
+import type { NumericSource } from "./numeric-columns.js";
+export type { NumericSource } from "./numeric-columns.js";
 export type {
   CoordinateBatch,
   FeatureCoordinateBatch,
@@ -54,10 +57,16 @@ export interface PreparationMetrics {
   readonly indexMs: number;
   readonly totalMs: number;
   readonly kernelBytes: number;
+  readonly numericSource: NumericSource;
+  readonly consumerColumnsMs: number;
+  /** Added consumer payload only; canonical rows and kernel storage remain. */
+  readonly consumerColumnBytes: number;
+  readonly consumerColumnReusedBytes: number;
 }
 export interface PreparationOptions {
   readonly snapshotArrayBuilder?: SnapshotArrayBuilder;
   readonly resultArrayBuilder?: ResultArrayBuilder;
+  readonly numericSource?: NumericSource;
 }
 export interface QueryProfile extends RowMaterializationProfile {
   readonly requestMs: number;
@@ -99,16 +108,19 @@ export class Prepared {
   #context: Context | undefined;
   #kernel: Kernel | undefined;
   #resultArrayBuilder: ResultArrayBuilder;
+  #numericColumns: NumericColumns | undefined;
   readonly metrics: PreparationMetrics;
   private constructor(
     context: Context,
     kernel: Kernel,
     metrics: PreparationMetrics,
     builder: ResultArrayBuilder,
+    numericColumns: NumericColumns | undefined,
   ) {
     this.#context = context;
     this.#kernel = kernel;
     this.#resultArrayBuilder = builder;
+    this.#numericColumns = numericColumns;
     this.metrics = Object.freeze(metrics);
   }
   static prepare(
@@ -122,7 +134,11 @@ export class Prepared {
       if (!ownedOptions || typeof ownedOptions !== "object" || Array.isArray(ownedOptions))
         fail("invalid-shape", []);
       for (const key of Object.keys(ownedOptions))
-        if (key !== "resultArrayBuilder" && key !== "snapshotArrayBuilder")
+        if (
+          key !== "resultArrayBuilder" &&
+          key !== "snapshotArrayBuilder" &&
+          key !== "numericSource"
+        )
           fail("invalid-shape", [key]);
       const builder = Object.hasOwn(ownedOptions, "resultArrayBuilder")
         ? (ownedOptions as PreparationOptions).resultArrayBuilder
@@ -134,10 +150,17 @@ export class Prepared {
         : "control";
       if (arrayBuilder !== "control" && arrayBuilder !== "dense")
         fail("invalid-shape", ["snapshotArrayBuilder"]);
+      const numericSource = Object.hasOwn(ownedOptions, "numericSource")
+        ? (ownedOptions as PreparationOptions).numericSource
+        : "rows";
+      if (numericSource !== "rows" && numericSource !== "columns")
+        fail("invalid-shape", ["numericSource"]);
       const c = validate(input, arrayBuilder);
       const validated = performance.now();
       const data = columns(c);
       const encoded = performance.now();
+      const numericColumns = numericSource === "columns" ? new NumericColumns(c) : undefined;
+      const consumerEncoded = performance.now();
       const k =
         backend === "typescript"
           ? new TypeScriptKernel(
@@ -160,13 +183,18 @@ export class Prepared {
         {
           validationMs: validated - start,
           columnsMs: encoded - validated,
-          backendMs: done - encoded,
+          backendMs: done - consumerEncoded,
           transferMs: k instanceof WasmKernel ? k.transferMs : 0,
-          indexMs: k instanceof WasmKernel ? k.buildMs : done - encoded,
+          indexMs: k instanceof WasmKernel ? k.buildMs : done - consumerEncoded,
           totalMs: done - start,
           kernelBytes: k.bytes(),
+          numericSource,
+          consumerColumnsMs: consumerEncoded - encoded,
+          consumerColumnBytes: numericColumns?.bytes() ?? 0,
+          consumerColumnReusedBytes: 0,
         },
         builder,
+        numericColumns,
       );
     });
   }
@@ -197,7 +225,13 @@ export class Prepared {
     return attempt(() => {
       const c = this.#live();
       const args = queryArgs(c, request);
-      return compact(c.snapshot, args, this.#kernel!.query(args), this.#resultArrayBuilder);
+      return compact(
+        c.snapshot,
+        args,
+        this.#kernel!.query(args),
+        this.#resultArrayBuilder,
+        this.#numericColumns,
+      );
     });
   }
   /** Indexed count traversal; no row arrays or output-sized ordinal result. */
@@ -242,7 +276,13 @@ export class Prepared {
       const checked = performance.now();
       const timed = this.#kernel!.queryTimed(args);
       const copied = performance.now();
-      const value = compact(c.snapshot, args, timed.raw, this.#resultArrayBuilder);
+      const value = compact(
+        c.snapshot,
+        args,
+        timed.raw,
+        this.#resultArrayBuilder,
+        this.#numericColumns,
+      );
       return {
         value,
         requestMs: checked - start,
@@ -278,6 +318,7 @@ export class Prepared {
     this.#kernel?.dispose();
     this.#kernel = undefined;
     this.#context = undefined;
+    this.#numericColumns = undefined;
   }
 }
 export function prepareFixture(
