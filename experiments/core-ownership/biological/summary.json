@@ -1,0 +1,105 @@
+{
+  "date": "2026-11-13",
+  "scope": "CO-A #34 supporting biological acquisition/conversion; local study only",
+  "status": "conversion-complete; main CO-A full S1/core qualification pending",
+  "fullEvidenceDirectory": "/data/tmp/opencode/synvista-co/biological-evidence/conversion-03",
+  "repeatEvidenceDirectory": "/data/tmp/opencode/synvista-co/biological-evidence/conversion-02-repeat",
+  "referenceFilteredDirectory": "/data/tmp/opencode/synvista-co/biological-evidence/reference-filtered",
+  "priorEvidence": {
+    "directory": "/data/tmp/opencode/synvista-co/biological-evidence/conversion-01",
+    "status": "preserved superseded draft before stricter JSON ingress, complete metric source citations and converter snapshots"
+  },
+  "sourceRevision": "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b",
+  "originalManifestSha256": "a704ede75db74657251bc9d0e8001909bc159f0ce7540f3e9d1a3609f6aff5ee",
+  "converterBundleSha256": "cf0749f54269cfc5c49823c3bb8c70937fd36ce32a21cc8bdb9e56b97a32c6cb",
+  "outputManifestSha256": "76547443b6e6d0aec4444ea0e757c3dead259bdc5b6ad58cc53b4bb448d2f584",
+  "outputs": [
+    {
+      "path": "dataset.json",
+      "bytes": 68620821,
+      "sha256": "eba678ff692fec58daf8b4523b5f6e7409fb1ba3b782cfbd4f26c336be40f9b7"
+    },
+    {
+      "path": "report.json",
+      "bytes": 24230836,
+      "sha256": "cbafd4e330488efeb73b41b4528ec70289f45f7378ca12aca55f8a58a76c9079"
+    }
+  ],
+  "counts": {
+    "assemblies": 2,
+    "annotationSets": 2,
+    "sequences": 388,
+    "features": 58489,
+    "queryFeatures": 27416,
+    "subjectFeatures": 31073,
+    "anchorPairs": 37891,
+    "observations": 60564,
+    "seedRows": 22675,
+    "liftedRows": 37889,
+    "blocks": 140,
+    "memberships": 37891,
+    "sources": 4,
+    "sourceGroups": 280,
+    "sourceMappings": 280,
+    "scoreDefinitions": 0,
+    "sharedPairs": 22673,
+    "seedOnlyPairs": 2,
+    "differingRawScorePairs": 705,
+    "literalLiftedLSuffixes": 15216,
+    "outsideLiftedRows": 406,
+    "outsideGroups": 98,
+    "completeCoverageBlocks": 140,
+    "forwardBlocks": 84,
+    "reverseBlocks": 56,
+    "unassignedObservations": 0,
+    "conversionDiagnostics": 0
+  },
+  "referenceComparison": {
+    "capturedMacroRibbonsAtExplicit30Cutoff": 72,
+    "macroOrientationDifferences": 0,
+    "macroBoundsAndSpanCountsMatch": true,
+    "seedJoinedRowsChecked": 22675,
+    "liftedEndpointRowsChecked": 37889,
+    "uniquelySharedPairMappingsChecked": 140,
+    "block22RegionalPairsNotDeclaredMembers": 41,
+    "historicalCountWitnessesMatch": true,
+    "rRecapture": false
+  },
+  "referenceFilteredCounts": {
+    "blocks": 72,
+    "memberships": 36952,
+    "sourceMappings": 144,
+    "excludedBlocks": 68,
+    "featuresPairsObservationsUnchanged": true
+  },
+  "integrityReceipt": {
+    "path": "/data/tmp/opencode/synvista-co/biological-evidence/verification-02.json",
+    "sha256": "74bb508e5e504b79f903cb5c9a6c557ab510126dc7adbb0434cc94828425720a",
+    "passed": true
+  },
+  "repeatDatasetAndReportByteIdentical": true,
+  "finalIntegrityReceipt": {
+    "path": "/data/tmp/opencode/synvista-co/biological-evidence/verification-03.json",
+    "sha256": "547b85cdd972018f4079ab77245a337f465f75caf4b45a1a54e670eb2cdee44c",
+    "passed": true,
+    "changeFrom02": "Reject malformed public argument types before conversion; valid dataset/report bytes unchanged"
+  },
+  "verifiedCaptureArtifacts": 46,
+  "verifiedCheckoutSourceAndInputFiles": 13,
+  "checks": {
+    "publicBehavioralTests": 18,
+    "rootCheck": "passed; scaffold formatting and types",
+    "rootBuild": "passed; scaffold only",
+    "rootPackCheck": "passed; dry-run scaffold packages",
+    "gitDiffCheck": "passed",
+    "logsDirectory": "/data/tmp/opencode/synvista-co/biological-evidence/checks-02",
+    "integrationMerge": "already up to date at 371784afe07a6578a3f86e81fd3de38f3ada01d1"
+  },
+  "fullDataRedistributionLicense": null,
+  "limits": [
+    "No numeric score definitions were invented; all observation scores remain raw with null interpretation.",
+    "Canonical full S1 validation and core/layout qualification belong to the main CO-A implementation.",
+    "No benchmark timing or R recapture. No permission for public redistribution of full biological data.",
+    "Explicit external mapping overrides and supplied full sequence lengths are unsupported by this narrow fixture converter."
+  ]
+}
