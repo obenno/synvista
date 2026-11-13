@@ -547,3 +547,38 @@ separately when available. No raw biological data is committed or packed.
   and all original artifacts remain untouched; the current workflow is a separate
   execution input in the freeze. Historical SO raw-tree/protocol/tarball seals remain
   unverified, not reconstructed.
+
+### Source freeze and handoff
+
+- Implementation committed as `9a83da004a635e0bdd5f11e6a14370a14f6382f5`.
+  Exclusive `.local/freeze-01/manifest.json` pins 86 files and all 18 option hashes;
+  source identity `6751cfe365d8c1500b09c90c705f0cee5ad82482f245c5d28414b734bd2508b9`,
+  manifest SHA-256 `64fd1c3e8b479669df82c65099c239df0fc0ced016cf5df64406a853e667ea36`.
+  Later handoff/coverage/development records are intentionally outside that source
+  identity to avoid self-referential hashes.
+- Final installed05 was packed from the clean implementation commit and passed all
+  available lanes. Tarball SHA-256:
+  `1d8f19f41fde5508793fb54de9cbbdbf2ad2e079b65ba588aa2d11dcbf97b786`;
+  qualification receipt SHA-256:
+  `0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42`.
+  Final source bytes match the previously qualified core; added documentation
+  required a new tarball namespace. Reconciliation01 records 535 passing identity
+  checks across frozen/current/installed/capacity/dry/representative artifacts.
+- Replaced prerequisite-only `coverage.json` with evidence-backed scoped statuses;
+  `candidates.json` durably records all 18 exact option hashes; `HANDOFF.md` records
+  exact artifacts, option identities, receipts and remaining
+  limits. Qualified status is a finite host/input claim. Overall acceptance and
+  final comparison admission remain false; no performance winner is declared.
+- Merged the current parent `experiment/core-ownership` after implementation commit:
+  Git reported already up to date at `371784afe07a6578a3f86e81fd3de38f3ada01d1`.
+  Exact receipt is `.local/integration-merge-01/receipt.json`. Biological converter
+  integration remains the parent's pending action despite successful local-output
+  core qualification.
+- Open gates: native Safari; actual 1m capacity; calibrated application/browser
+  process-tree memory and startup-inclusive sessions; final campaign/resource/
+  effort/representative budgets; representative full host/factor matrix; biological
+  merge; amended current-workflow provenance distinction. No raw data, GitHub
+  writes, pushes, or acceptance-state changes were made.
+- Final report/preflight verification and root checks are retained under
+  `.local/preflight-final-01/`, `.local/root-checks-02/` and `.local/handoff-01/`.
+  Preflight is expected to stay nonqualifying with these explicit unresolved gates.

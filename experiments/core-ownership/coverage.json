@@ -1,118 +1,429 @@
 {
   "schemaVersion": 1,
-  "scope": "prerequisite-only",
+  "scope": "qualification-report",
+  "recordedDate": "2026-11-13",
+  "implementationCommit": "9a83da004a635e0bdd5f11e6a14370a14f6382f5",
+  "sourceIdentity": "6751cfe365d8c1500b09c90c705f0cee5ad82482f245c5d28414b734bd2508b9",
+  "statusMeaning": "qualified credits only the explicitly recorded host/input scope, not universal correctness or issue completion; hashes verify receipts, not reruns",
+  "acceptanceComplete": false,
+  "allHostQualified": false,
+  "finalComparisonAdmitted": false,
+  "finalMeasurement": false,
   "gates": [
     {
+      "id": "original-source-acquisition",
+      "status": "qualified",
+      "owner": "CO-A",
+      "spec": "#34 scope 1; #33 provenance",
+      "requirement": "Verify original artifact and T04/SO source identities without changing expected hashes",
+      "qualifiedScope": "Original acquired context copies and all pinned source objects; current workflow drift is recorded in a separate gate",
+      "evidence": [
+        {
+          "path": ".local/provenance-checks-02/receipt.json",
+          "sha256": "9014c27020cc00036eec72c224459002e564128e3b94c06cfab09c4879285abe"
+        }
+      ]
+    },
+    {
+      "id": "current-context-provenance",
+      "status": "partial",
+      "owner": "CO-A/parent",
+      "spec": "#34 scope 1–2",
+      "requirement": "Distinguish original acquisition identities from amended working execution context",
+      "remaining": "Default verification rejects amended workflow.md: original 0b1983cb5ba5ca215775bc3965bc08fd5faaeb1b770ee3eaf3273e66c6c144e8 versus current f24af79fcc513abe45d39454a521f39d564a1dbe936a8d27134ef3efa3bbe22b. Original copy verifies; current bytes are independently frozen. No historical reseal.",
+      "evidence": [
+        {
+          "path": ".local/provenance-checks-02/receipt.json",
+          "sha256": "9014c27020cc00036eec72c224459002e564128e3b94c06cfab09c4879285abe"
+        }
+      ]
+    },
+    {
       "id": "generated-authority",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#2 Host boundary; #33 §2.1; #34 acceptance 1",
-      "requirement": "Zod-authoritative generated types, JSON Schema, structural runtime, precise recursion/optional inference, drift/unsupported-source guards"
+      "requirement": "Zod-authoritative generated types, JSON Schema, structural runtime, precise recursion/optional inference, drift/unsupported-source guards",
+      "qualifiedScope": "43 authorities; generated bidirectional types, fail-closed source/keyword guards; complete ES2022 core source and declarations with types empty and skipLibCheck false",
+      "evidence": [
+        {
+          "path": ".local/implementation-checks-01/receipt.json",
+          "sha256": "1269001e5ac5bfa8bc845a49ff7a85172f79bfbc57c37d31e38794e1ab4d9372"
+        },
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        }
+      ]
     },
     {
       "id": "canonical-semantics",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#2 invariants 1–11; #34 acceptance 1–3",
-      "requirement": "All collections/fields/references, strict input descriptors, independent fixtures, deterministic diagnostics and fingerprint"
+      "requirement": "All collections/fields/references, strict input descriptors, independent fixtures, deterministic diagnostics and fingerprint",
+      "qualifiedScope": "Finite independent synthetic corpus, all 18 configurations in five available runtime lanes; Node-only authority/adversarial checks; not exhaustive invalid-input proof",
+      "evidence": [
+        {
+          "path": "CONTRACT.md",
+          "sha256": "95158f225f5b2c22fcff2cd1cf0805776297bb19aefe018ec63bd3a57e9fc01a"
+        },
+        {
+          "path": ".local/implementation-checks-01/receipt.json",
+          "sha256": "1269001e5ac5bfa8bc845a49ff7a85172f79bfbc57c37d31e38794e1ab4d9372"
+        },
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        }
+      ]
     },
     {
       "id": "row-comparator",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#2 operations; #34 acceptance 2–3",
-      "requirement": "Full immutable indexed row preparation, extents, lookup, block/region evidence"
+      "requirement": "Full immutable indexed row preparation, extents, lookup, block/region evidence",
+      "qualifiedScope": "Independent public-output corpus on Node/Bun/Chrome/Firefox; natural input qualification is separately scoped",
+      "evidence": [
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        }
+      ]
     },
     {
       "id": "parallel-layout",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#4 Geometry; #33 §2.2/§5",
-      "requirement": "Actual S3 shared-scale paths/tracks/bounds, unknown orientation, huge totals, suspension, frozen numeric tolerance"
+      "requirement": "Actual S3 shared-scale paths/tracks/bounds, unknown orientation, huge totals, suspension, frozen numeric tolerance",
+      "qualifiedScope": "Independent G1–G7 cases; exact semantics and frozen pixel/scale error bound; extreme finite viewports are not generally numerically qualified",
+      "evidence": [
+        {
+          "path": "CONTRACT.md",
+          "sha256": "95158f225f5b2c22fcff2cd1cf0805776297bb19aefe018ec63bd3a57e9fc01a"
+        },
+        {
+          "path": ".local/implementation-checks-01/receipt.json",
+          "sha256": "1269001e5ac5bfa8bc845a49ff7a85172f79bfbc57c37d31e38794e1ab4d9372"
+        },
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        }
+      ]
     },
     {
       "id": "ownership-lifetime",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#33 §3; #34 acceptance 4",
-      "requirement": "Mutation, isolation, retained selections, disposal orders, atomic writes, snapshot exports, host revision registry"
+      "requirement": "Mutation, isolation, retained selections, disposal orders, invalid-request atomicity, snapshot exports, host revision registry",
+      "qualifiedScope": "Public input/result/handle behavior in available-host corpus; process memory release is a separate unqualified gate",
+      "evidence": [
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        },
+        {
+          "path": ".local/implementation-checks-01/receipt.json",
+          "sha256": "1269001e5ac5bfa8bc845a49ff7a85172f79bfbc57c37d31e38794e1ab4d9372"
+        }
+      ]
+    },
+    {
+      "id": "caller-buffer-writes",
+      "status": "not-applicable",
+      "owner": "CO-A",
+      "spec": "#33 §3; #34 acceptance 4/6",
+      "requirement": "Caller-owned output buffer offset, overlap and atomic-write behavior",
+      "reason": "No public mutable numeric buffer/view API; internal arrays stay private. This is not a passed buffer-write test.",
+      "evidence": [
+        {
+          "path": "CONTRACT.md",
+          "sha256": "95158f225f5b2c22fcff2cd1cf0805776297bb19aefe018ec63bd3a57e9fc01a"
+        }
+      ]
     },
     {
       "id": "nine-factor-cells",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#33 §4; #34 acceptance 5",
-      "requirement": "Nine coordinate-source/key-policy cells using same complete detail table and untimed probes"
+      "requirement": "Nine coordinate-source/key-policy cells using same complete detail table and untimed probes",
+      "qualifiedScope": "Rows/ordinary/typed × serialized/cached/ordinal; 22 coordinate and six endpoint reads on the literal input; same output values and explicit added/reused-column inventory",
+      "evidence": [
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        },
+        {
+          "path": "STORES.md",
+          "sha256": "9587292e6eb14ca76168b3aaf2637580a6c28f9adc024d27825df502fb9af088"
+        }
+      ]
     },
     {
       "id": "core-typedarray",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#33 §4 numeric-store table; #34 acceptance 6",
-      "requirement": "Matched core coordinate/index/adjacency/selection stores, one-family and combined configurations, bounds/lifetime tests"
+      "requirement": "Matched core coordinate/index/adjacency/selection stores, one-family and combined configurations, bounds/lifetime tests",
+      "qualifiedScope": "All four numeric families through real P/S/Q/I/B/R/L consumers where applicable; safe coordinate and ordinal guards; no TypedArray benefit conclusion",
+      "evidence": [
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        },
+        {
+          "path": "STORES.md",
+          "sha256": "9587292e6eb14ca76168b3aaf2637580a6c28f9adc024d27825df502fb9af088"
+        }
+      ]
     },
     {
       "id": "authoritative-compact",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#33 §4; #34 acceptance 7",
-      "requirement": "Complete compact authoritative store without full-row mirror, or reproducible explicitly scoped infeasibility"
+      "requirement": "Complete compact authoritative store without full-row mirror, or reproducible explicitly scoped infeasibility",
+      "qualifiedScope": "Lossless token ownership, zero row cache, separate decoder activation, full immutable round-trip and retained materialization; no peak-memory or 1m capacity qualification",
+      "evidence": [
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        },
+        {
+          "path": "STORES.md",
+          "sha256": "9587292e6eb14ca76168b3aaf2637580a6c28f9adc024d27825df502fb9af088"
+        }
+      ]
     },
     {
       "id": "candidate-freeze",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#34 acceptance 8",
-      "requirement": "Hashed qualified candidates/options, algorithms, capacity/limits and allocation-owner/store-operation ledger"
+      "requirement": "Exact candidate/options/source identities, algorithms, declared limits and allocation-owner/store-operation ledger",
+      "qualifiedScope": "18 option hashes and 86 frozen source/generated/consumer/artifact files; qualification scoped by other gates; not CO-C Freeze A/B or final comparison admission",
+      "evidence": [
+        {
+          "path": ".local/freeze-01/manifest.json",
+          "sha256": "64fd1c3e8b479669df82c65099c239df0fc0ced016cf5df64406a853e667ea36"
+        },
+        {
+          "path": ".local/reconciliation-01/receipt.json",
+          "sha256": "038af24d97bf5c695960a0d81044786f4fe670d6b7417773b0223a5fe8d0fdd5"
+        }
+      ]
     },
     {
       "id": "generators-consumers",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#33 §5/§6; #34 scope 7–8",
-      "requirement": "Full-schema balanced/evidence-heavy generators, seeds/counts, all V/P/S/Q/I/B/R/L/lookup/detail consumers, sessions"
+      "requirement": "Full-schema balanced/evidence-heavy generators, seeds/counts, all V/P/S/Q/I/B/R/L/lookup/detail consumers, sessions",
+      "qualifiedScope": "Deterministic seeds, exact counts and 120 requests; synthetic installed corpus and separately scoped 100k capacity; no 1m execution claim",
+      "evidence": [
+        {
+          "path": ".local/implementation-checks-01/receipt.json",
+          "sha256": "1269001e5ac5bfa8bc845a49ff7a85172f79bfbc57c37d31e38794e1ab4d9372"
+        },
+        {
+          "path": ".local/dry-node-02/receipt.json",
+          "sha256": "00ab93e0f068899e99984b1dae6fa72307181c0cd3dfcc840dfd107a6b3ae205"
+        },
+        {
+          "path": ".local/dry-bun-02/receipt.json",
+          "sha256": "bec9ac6f6db49931e7c89ac2201d0cbf66d1e5eee590e656945c43ade38b7aec"
+        }
+      ]
     },
     {
       "id": "installed-bun-node",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#33 §7; #34 acceptance 9",
-      "requirement": "Independent packed ESM Bun/Node and direct-TS Bun complete parity/lifecycle, executable/artifact identities, strict declarations"
+      "requirement": "Independent packed ESM Bun/Node and direct-TS Bun complete parity/lifecycle, executable/artifact identities, strict declarations",
+      "qualifiedScope": "Node v24.19.0 and Bun 1.4.0; 18 synthetic configurations; unsuppressed negative compilation observes exactly three required errors; complete installed source checked",
+      "evidence": [
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        }
+      ]
     },
     {
       "id": "installed-linux-browsers",
-      "status": "pending",
+      "status": "qualified",
       "owner": "CO-A",
       "spec": "#33 §7; #34 acceptance 9",
-      "requirement": "Installed ESM Chrome/Firefox consumers with full semantic/lifetime qualification"
+      "requirement": "Installed ESM Chrome/Firefox consumers with full semantic/lifetime qualification",
+      "qualifiedScope": "Linux Chrome 156.0.8078.47 and native Firefox 158.0.1, headless fresh-profile core ESM corpus; no renderer/GPU, representative browser input or process-tree memory claim",
+      "evidence": [
+        {
+          "path": ".local/installed-05/qualification.json",
+          "sha256": "0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42"
+        }
+      ]
     },
     {
       "id": "native-safari",
       "status": "blocked",
       "owner": "CO-A/maintainer",
       "spec": "#33 §7; #34 acceptance 9",
-      "requirement": "Provision native macOS/Safari host and run independent qualification; Linux automation is insufficient"
+      "requirement": "Provision native macOS/Safari host and run independent qualification; Linux automation is insufficient",
+      "remaining": "Maintainer explicitly confirms no native Safari host. All-host acceptance remains unchecked."
     },
     {
       "id": "timing-memory-dry-run",
-      "status": "pending",
+      "status": "partial",
       "owner": "CO-A",
       "spec": "#34 acceptance 10",
-      "requirement": "Useful outputs, bounded sink, outside-timer verification, lifecycle receipts and independent Bun instrumentation qualification"
+      "requirement": "Useful outputs, bounded sink, outside-timer verification, lifecycle receipts and independent Bun instrumentation qualification",
+      "qualifiedScope": "30 sessions and 100 prepare/query/dispose cycles per Node/Bun; sink survives timer endpoint; outside-timer full replay; timer observations and touched-buffer probes",
+      "remaining": "startupIncluded=false; applicationPeakQualified=false; no controlled baseline, calibrated stage/process-tree peak or cross-runtime counter equivalence",
+      "evidence": [
+        {
+          "path": ".local/dry-node-02/receipt.json",
+          "sha256": "00ab93e0f068899e99984b1dae6fa72307181c0cd3dfcc840dfd107a6b3ae205"
+        },
+        {
+          "path": ".local/dry-bun-02/receipt.json",
+          "sha256": "bec9ac6f6db49931e7c89ac2201d0cbf66d1e5eee590e656945c43ade38b7aec"
+        }
+      ]
+    },
+    {
+      "id": "capacity-100k",
+      "status": "qualified",
+      "owner": "CO-A",
+      "spec": "#33 §5/§6; #34 acceptance 8",
+      "requirement": "Bounded full-schema capacity completion with exact input/artifact identities and fanout",
+      "qualifiedScope": "Balanced/evidence-heavy 100k, seed11, fresh Node/Bun workers, TS-reference/TS-row-optimized/TS-store-optimized, full snapshot, 120 counts, two independent region scans, layout and retained selection; uncontrolled host",
+      "evidence": [
+        {
+          "path": ".local/capacity-node-100k-02/receipt.json",
+          "sha256": "b2012cd50980cd7cd53e35b5057df76496cbdef28d40f68cd2878ef10c55733d"
+        },
+        {
+          "path": ".local/capacity-bun-100k-02/receipt.json",
+          "sha256": "9682eed13c19495c40edeffdf7be4475b748cb03ef462d4481d1f24caed2a6d3"
+        },
+        {
+          "path": ".local/capacity-node-heavy100k-02/receipt.json",
+          "sha256": "5e6493424b5064ea3313c4ce3ebc0b84849501cbec9581d02306d066cf62752a"
+        },
+        {
+          "path": ".local/capacity-bun-heavy100k-02/receipt.json",
+          "sha256": "55c1f56ca820844625f26cc983755a5b34c9d809c664ec689cb4117874ad290e"
+        }
+      ]
+    },
+    {
+      "id": "required-1m-capacity",
+      "status": "blocked",
+      "owner": "CO-A/maintainer",
+      "spec": "#33 §6/§7; #34 acceptance 8",
+      "requirement": "Actual required balanced/evidence-heavy1m capacity within the approved controlled resource envelope",
+      "remaining": "Arithmetic record limits admit the generators; actual 1m allocation/execution was not attempted or qualified. Host memory envelope remains unapproved."
     },
     {
       "id": "representative-input",
-      "status": "blocked",
-      "owner": "maintainer/CO-C",
+      "status": "qualified",
+      "owner": "maintainer/CO-A",
       "spec": "#33 §6.1",
-      "requirement": "Approve representative biological input, permitted use, relevance and conversion provenance"
+      "requirement": "Approve representative biological input, permitted use, relevance and conversion provenance",
+      "qualifiedScope": "ShinySyn/T03 approved for this local study; pinned converter adbbe59 and conversion03 manifest/dataset/report verified; public redistribution permission remains unknown",
+      "evidence": [
+        {
+          "path": "/data/tmp/opencode/synvista-co/context/maintainer-decisions-2026-11-13.md",
+          "sha256": "45b94a2be4d7a85ae26522e1d8b86f6b3b2f27896b31ae318f72b4d9a478bf7c"
+        },
+        {
+          "path": ".local/representative-node-01/receipt.json",
+          "sha256": "3ebab7987888aeb54f64c79f4a27c486035bd5f06b9303a78e398f58eca46d60"
+        }
+      ]
+    },
+    {
+      "id": "representative-core",
+      "status": "qualified",
+      "owner": "CO-A",
+      "spec": "#33 §6.1; #34 scope 8",
+      "requirement": "Qualify actual converted canonical input through the public core and geometry",
+      "qualifiedScope": "Installed03 Node/Bun ESM, three principal configurations, all 140 blocks/37891 relations, six report regional witnesses, 72 macro witnesses, four scan requests, summary/detail/lookup/geometry/full snapshot/retention; runtime bytes match final installed05",
+      "evidence": [
+        {
+          "path": ".local/representative-node-01/receipt.json",
+          "sha256": "3ebab7987888aeb54f64c79f4a27c486035bd5f06b9303a78e398f58eca46d60"
+        },
+        {
+          "path": ".local/representative-bun-01/receipt.json",
+          "sha256": "0f8511c5ced884e8e251b94e0e2508a97d071001e76884d12fdd16a673a28480"
+        },
+        {
+          "path": ".local/reconciliation-01/receipt.json",
+          "sha256": "038af24d97bf5c695960a0d81044786f4fe670d6b7417773b0223a5fe8d0fdd5"
+        }
+      ]
+    },
+    {
+      "id": "representative-full-matrix",
+      "status": "partial",
+      "owner": "CO-A/CO-C",
+      "spec": "#33 §6/§7",
+      "requirement": "Representative inputs on the final candidate and host matrix",
+      "remaining": "Only three principal configurations on Node/Bun packed ESM qualified; no representative browser/direct-TS/factor-matrix run or final representative budget."
+    },
+    {
+      "id": "biological-integration",
+      "status": "blocked",
+      "owner": "parent integrator",
+      "spec": "CO execution workflow",
+      "requirement": "Parent integrates biological converter before the final integrated handoff",
+      "remaining": "Biological adbbe5903cf93826e32f4952f631eeb1252f01aa exists and its local output passed core qualification; parent experiment/core-ownership remains 371784afe07a6578a3f86e81fd3de38f3ada01d1. Separate subtree and development append are untouched."
     },
     {
       "id": "measurement-freezes",
       "status": "blocked",
       "owner": "CO-C/maintainer",
       "spec": "#33 §4/§7/§9",
-      "requirement": "Approve budgets, resource envelope, workloads, controlled hosts, effort, Freeze A and Freeze B before final measurements"
+      "requirement": "Approve budgets, resource envelope, workloads, controlled hosts, effort, Freeze A and Freeze B before final measurements",
+      "remaining": "Baseline §6/§9 defaults and Interactive100 approved; exact campaign, resource/effort freeze, representative budgets, startup-inclusive measurement and comparator selection remain pending."
+    },
+    {
+      "id": "root-and-experiment-checks",
+      "status": "qualified",
+      "owner": "CO-A",
+      "spec": "#34 acceptance 11",
+      "requirement": "Record actual experiment behavior/type checks and root check/build/pack",
+      "qualifiedScope": "44 experiment tests plus generation/build/typechecks; root formatting/scaffold types/build/dry-pack and diff checks",
+      "evidence": [
+        {
+          "path": ".local/implementation-checks-01/receipt.json",
+          "sha256": "1269001e5ac5bfa8bc845a49ff7a85172f79bfbc57c37d31e38794e1ab4d9372"
+        },
+        {
+          "path": ".local/root-checks-01/receipt.json",
+          "sha256": "4405d9511806af787c3dcd3d07efd2eff5626d978b20237a8bfe4985977d5bb7"
+        }
+      ]
+    },
+    {
+      "id": "current-parent-merge",
+      "status": "qualified",
+      "owner": "CO-A",
+      "spec": "CO execution workflow",
+      "requirement": "Merge current experiment/core-ownership before handoff",
+      "qualifiedScope": "Merge at implementation commit 9a83da0 returned Already up to date for parent 371784a; biological integration remains separate",
+      "evidence": [
+        {
+          "path": ".local/integration-merge-01/receipt.json",
+          "sha256": "5758916582095108f81a7382c483f406db385bb0107532095c055e7f47b977fa"
+        }
+      ]
     }
   ]
 }
