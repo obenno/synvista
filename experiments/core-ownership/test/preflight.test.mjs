@@ -313,3 +313,43 @@ test("preflight reports pending authority and unimplemented gates even when acqu
   assert.equal(receipt.tooling.find(({ id }) => id === "node").qualification, "not-tested");
   assert.match(receipt.ledgerSha256, /^[a-f0-9]{64}$/);
 });
+
+test("qualification coverage only credits hash-verified receipts and preserves partial gates", async (t) => {
+  const { dir, manifestPath } = await fixture(t);
+  const ledgerPath = join(dir, "coverage.json");
+  const ledger = {
+    schemaVersion: 1,
+    scope: "qualification-report",
+    gates: [
+      {
+        id: "synthetic",
+        status: "qualified",
+        owner: "CO-A",
+        spec: "#34",
+        requirement: "Host-scoped corpus",
+        evidence: [
+          {
+            path: "literal.txt",
+            sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          },
+        ],
+      },
+      {
+        id: "capacity",
+        status: "partial",
+        owner: "CO-A",
+        spec: "#34",
+        requirement: "1m unqualified",
+      },
+    ],
+  };
+  await writeFile(ledgerPath, JSON.stringify(ledger));
+  let result = run("preflight", manifestPath, ["--ledger", ledgerPath]);
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.receipt.failedPrerequisites, ["capacity"]);
+  ledger.gates[0].evidence[0].sha256 = "0".repeat(64);
+  await writeFile(ledgerPath, JSON.stringify(ledger));
+  result = run("preflight", manifestPath, ["--ledger", ledgerPath]);
+  assert.deepEqual(result.receipt.failedPrerequisites, ["synthetic", "capacity"]);
+  assert.equal(result.receipt.comparatorQualified, false);
+});

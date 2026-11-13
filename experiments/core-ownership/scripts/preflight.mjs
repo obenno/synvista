@@ -201,30 +201,51 @@ async function readLedger(path) {
     const ids = new Set();
     if (
       ledger.schemaVersion !== 1 ||
-      ledger.scope !== "prerequisite-only" ||
+      !["prerequisite-only", "qualification-report"].includes(ledger.scope) ||
       !Array.isArray(ledger.gates) ||
       ledger.gates.length === 0
     )
-      throw new Error("Expected nonempty prerequisite-only ledger");
+      throw new Error("Expected nonempty prerequisite/qualification ledger");
     for (const gate of ledger.gates) {
       if (
         !nonempty(gate.id) ||
         ids.has(gate.id) ||
-        !["pending", "blocked"].includes(gate.status) ||
+        !["pending", "blocked", "partial", "qualified", "not-applicable"].includes(gate.status) ||
         ![gate.owner, gate.requirement, gate.spec].every(nonempty)
       )
         throw new Error(
-          "Every unimplemented gate needs a unique id, pending/blocked status, owner, requirement and spec",
+          "Every gate needs a unique id, declared status, owner, requirement and spec",
         );
       ids.add(gate.id);
     }
+    const checks = [];
+    for (const gate of ledger.gates) {
+      if (["qualified", "not-applicable"].includes(gate.status)) {
+        if (!Array.isArray(gate.evidence) || !gate.evidence.length)
+          throw new Error("Credited gates require exact evidence identities");
+        const evidenceChecks = [];
+        for (const evidence of gate.evidence) {
+          if (!nonempty(evidence.path) || !/^[a-f0-9]{64}$/.test(evidence.sha256))
+            throw new Error("Malformed evidence identity");
+          evidenceChecks.push(
+            await verifyArtifact(
+              { id: gate.id, ...evidence },
+              resolve(dirname(path), evidence.path),
+            ),
+          );
+        }
+        checks.push({
+          ...gate,
+          status: evidenceChecks.every((e) => e.status === "passed") ? "passed" : "failed",
+          kind: "qualification-gate",
+          code: "recorded-evidence-check",
+          evidenceChecks,
+        });
+      } else checks.push({ ...gate, kind: "qualification-gate", code: "unmet-gate" });
+    }
     return {
       ledgerSha256,
-      checks: ledger.gates.map((gate) => ({
-        ...gate,
-        kind: "qualification-gate",
-        code: "unmet-gate",
-      })),
+      checks,
     };
   } catch (error) {
     return {
