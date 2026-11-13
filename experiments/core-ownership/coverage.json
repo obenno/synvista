@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "scope": "prerequisite-only",
+  "gates": [
+    {
+      "id": "generated-authority",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#2 Host boundary; #33 §2.1; #34 acceptance 1",
+      "requirement": "Zod-authoritative generated types, JSON Schema, structural runtime, precise recursion/optional inference, drift/unsupported-source guards"
+    },
+    {
+      "id": "canonical-semantics",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#2 invariants 1–11; #34 acceptance 1–3",
+      "requirement": "All collections/fields/references, strict input descriptors, independent fixtures, deterministic diagnostics and fingerprint"
+    },
+    {
+      "id": "row-comparator",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#2 operations; #34 acceptance 2–3",
+      "requirement": "Full immutable indexed row preparation, extents, lookup, block/region evidence"
+    },
+    {
+      "id": "parallel-layout",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#4 Geometry; #33 §2.2/§5",
+      "requirement": "Actual S3 shared-scale paths/tracks/bounds, unknown orientation, huge totals, suspension, frozen numeric tolerance"
+    },
+    {
+      "id": "ownership-lifetime",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#33 §3; #34 acceptance 4",
+      "requirement": "Mutation, isolation, retained selections, disposal orders, atomic writes, snapshot exports, host revision registry"
+    },
+    {
+      "id": "nine-factor-cells",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#33 §4; #34 acceptance 5",
+      "requirement": "Nine coordinate-source/key-policy cells using same complete detail table and untimed probes"
+    },
+    {
+      "id": "core-typedarray",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#33 §4 numeric-store table; #34 acceptance 6",
+      "requirement": "Matched core coordinate/index/adjacency/selection stores, one-family and combined configurations, bounds/lifetime tests"
+    },
+    {
+      "id": "authoritative-compact",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#33 §4; #34 acceptance 7",
+      "requirement": "Complete compact authoritative store without full-row mirror, or reproducible explicitly scoped infeasibility"
+    },
+    {
+      "id": "candidate-freeze",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#34 acceptance 8",
+      "requirement": "Hashed qualified candidates/options, algorithms, capacity/limits and allocation-owner/store-operation ledger"
+    },
+    {
+      "id": "generators-consumers",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#33 §5/§6; #34 scope 7–8",
+      "requirement": "Full-schema balanced/evidence-heavy generators, seeds/counts, all V/P/S/Q/I/B/R/L/lookup/detail consumers, sessions"
+    },
+    {
+      "id": "installed-bun-node",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#33 §7; #34 acceptance 9",
+      "requirement": "Independent packed ESM Bun/Node and direct-TS Bun complete parity/lifecycle, executable/artifact identities, strict declarations"
+    },
+    {
+      "id": "installed-linux-browsers",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#33 §7; #34 acceptance 9",
+      "requirement": "Installed ESM Chrome/Firefox consumers with full semantic/lifetime qualification"
+    },
+    {
+      "id": "native-safari",
+      "status": "blocked",
+      "owner": "CO-A/maintainer",
+      "spec": "#33 §7; #34 acceptance 9",
+      "requirement": "Provision native macOS/Safari host and run independent qualification; Linux automation is insufficient"
+    },
+    {
+      "id": "timing-memory-dry-run",
+      "status": "pending",
+      "owner": "CO-A",
+      "spec": "#34 acceptance 10",
+      "requirement": "Useful outputs, bounded sink, outside-timer verification, lifecycle receipts and independent Bun instrumentation qualification"
+    },
+    {
+      "id": "representative-input",
+      "status": "blocked",
+      "owner": "maintainer/CO-C",
+      "spec": "#33 §6.1",
+      "requirement": "Approve representative biological input, permitted use, relevance and conversion provenance"
+    },
+    {
+      "id": "measurement-freezes",
+      "status": "blocked",
+      "owner": "CO-C/maintainer",
+      "spec": "#33 §4/§7/§9",
+      "requirement": "Approve budgets, resource envelope, workloads, controlled hosts, effort, Freeze A and Freeze B before final measurements"
+    }
+  ]
+}

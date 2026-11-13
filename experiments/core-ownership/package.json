@@ -1,0 +1,16 @@
+{
+  "name": "@synvista-experiment/core-ownership-preflight",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CO-A source acquisition and prerequisite verification only",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "verify": "node scripts/preflight.mjs verify",
+    "acquire": "node scripts/preflight.mjs acquire",
+    "preflight": "node scripts/preflight.mjs preflight"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

@@ -371,3 +371,56 @@ Only the planning index and this development record change. Frozen objective/spe
 - `npm run check`: passed Prettier and both workspace TypeScript checks from the isolated worktree using the main repository's existing executables via `PATH`; no dependency installation was needed.
 - `git diff --check`: passed. Byte comparison against `cff4e6a` confirmed all 19 frozen objective/specification/ticket bodies and the manifest are unchanged.
 - Documentation-only validation; no product tests were invented or product acceptance claimed. No pushes or GitHub writes were performed for this correction.
+
+## 2026-11-13 — CO-A verified acquisition / prerequisite checkpoint
+
+### Scope and decisions
+
+- Worktree `experiment/co-a-typescript` began at exact integration/dev/origin-dev
+  `371784afe07a6578a3f86e81fd3de38f3ada01d1`. The current instruction authorizes
+  implementation; final measurements, budgets and production migration remain separate.
+- Added isolated `experiments/core-ownership/` provenance manifest, reconciliation
+  notes, coverage/handoff ledger and dependency-free Node CLI. Product workspace
+  packages remain scaffolds. CLI host I/O is experimental tooling, not core code.
+- Acquisition reads original artifacts and exact Git objects, verifies independently
+  recorded SHA-256/commit/tree pins, and creates exclusive, read-only copies plus
+  receipts. It cannot update expected identities or reconstruct old SO seals.
+- Reverified all 11 published historical artifact hashes, four live-spec snapshots,
+  supporting acquisition/approval evidence and three exact derivative source pins.
+  T04 pins share core subtree `62c5bb7a187bc605ebae7c9bc169e9bdb22d9e34`.
+  Selected-path tar hashes are new CO acquisition identities, not historical seals.
+  Old raw evidence/protocol/tarball identities remain explicitly unverified here.
+- Parent exploration resolved the authority design boundary: approved Zod remains
+  build-time authority; generated precise vendor-free types/runtime must qualify
+  separately. No TypeBox successor, vendor shim or public Zod builder requirement
+  is adopted. Comparator work continues; this checkpoint does not satisfy #34.
+
+### Validation performed
+
+- TDD: nine CLI-boundary tests introduced red-first, then green. Cover literal
+  SHA-256, missing/changed artifacts, malformed manifests, moved roots, exact Git
+  pins/path availability, exclusive acquisition and machine-readable pending gates.
+  Tests use independent literal digests / Git-and-sha256sum fixture evidence, no
+  internal mocks. Grouped failure cases are intentional CLI acceptance cases.
+- `npm ci --ignore-scripts --offline`: succeeded from existing cache.
+- `npm test --prefix experiments/core-ownership`: 9/9 passed.
+- `node experiments/core-ownership/scripts/preflight.mjs verify`: exit 0,
+  20 artifact and 3 source checks passed.
+- `node experiments/core-ownership/scripts/preflight.mjs acquire --destination
+experiments/core-ownership/.local/acquisition-01`: exit 0, 46 checks; preserved
+  receipt in that directory and `.local/acquisition-01.stdout.json`.
+- `node experiments/core-ownership/scripts/preflight.mjs preflight`: expected exit 1;
+  `.local/preflight-01.json` reports acquisition passed, 16 unmet qualification or
+  measurement gates, and `comparatorQualified: false`. Local tool presence is not
+  installed-package or instrumentation qualification; native Safari is unavailable.
+- Root `npm run check`, `npm run build`, `npm run pack:check`, and
+  `git diff --check`: passed. Root packing checks only the existing scaffolds.
+
+### Files / limitations
+
+`experiments/core-ownership/{provenance.json,coverage.json,README.md,package.json,
+scripts/preflight.mjs,test/preflight.test.mjs}` own this checkpoint. `.local/` is
+ignored by Git and root formatting to preserve copied evidence byte-for-byte.
+Local acquisition paths require access or explicit root overrides; this is not
+an off-machine archive. Full authority, semantics, stores, layout, consumers and
+host qualification remain pending and are the next implementation slices.
