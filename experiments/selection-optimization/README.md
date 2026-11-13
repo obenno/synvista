@@ -16,6 +16,34 @@ selection does not replace any other axis or the SO06 direct-count operations.
 
 ## Verified acquisition
 
+### SO09 report boundary
+
+`report/` contains the separate report-only Python CLI, public synthetic integrity
+tests and interpretation methodology. These files are outside the complete frozen
+measured roots and are never imported by a measured runtime. Test fixtures are not
+performance evidence. `report/README.md` documents actual-result readback commands;
+`report/methodology.md` records completed-work, uncertainty, attribution and memory
+rules. `report/decision-report.md` contains the completed frozen-matrix findings.
+Continue using the exact retained qualified tarball below; never repack this later
+README and assign it the historical qualification.
+
+Actual SO09 coverage: **648 independent runtimes** (486 primary, 108 retention,
+54 secondary gather), **5,346 task-trial cells**, 42,768 individual completed calls,
+10,692 fixed batches / 49,896 completed operations and 864 retention points. No
+partial/resumed matrix. Raw, every-trial statistics, all 216 workload recommendations,
+matched rows/columns, backend comparisons and checks remain at
+`/data/tmp/opencode/synvista-so/evidence/so-09/`. External final handoff:
+`/data/tmp/opencode/synvista-so/handoffs/so-09.md`.
+
+Decision: keep compatible row/default behavior. Broad count/inspection and matched
+numeric-column geometry have workload-specific follow-up signals; full-row
+consumption has no resolved >=20% expansion signal versus eager rows. Columns add
+storage, preserve canonical rows and can pin a whole snapshot. No universal Wasm,
+language or production approval; no controlled-host, representative-biology, Safari
+or rendering claim. Shared-host load reached 633.39; see report limits before using
+any timing or prep amortization. Fresh retained-artifact qualification passed
+2,206 tests in each required engine, without repacking the updated README.
+
 ### SO08 installed qualification and SO09 reproduction
 
 `scripts/qualify-installed.mjs --out NEW_DIRECTORY` packs this experimental package,

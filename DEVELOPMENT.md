@@ -3038,3 +3038,293 @@ matrix or authorization, winner/default/backend, Safari/full-Chromium/controlled
 hardware/representative biology/rendering/GPU/input-to-frame/exact-memory/GC/OS-
 return/off-machine durability claim. Parent owns merger acceptance and any later
 SO09/ticket actions separately.
+
+## SO09 — frozen full-matrix execution and report-only analysis (#31)
+
+### Scope and source-of-truth decisions
+
+The distinct parent execution gate authorizes the full unchanged revision3 matrix
+in isolated `/data/tmp/opencode/synvista-so/so-09`, branch
+`experiment/so-09-report`, from accepted integration
+`689bc7dc6dfdb51a62f959b28a49c07817d7b9f7`. Initial branch clean/integration ancestry
+verified before edits. Existing frozen code, full measured file set, qualified
+installation and tarball remain authoritative; all new report code/tests live only
+in `experiments/selection-optimization/report/`. No measured runtime imports them.
+
+- Protocol SHA256 `632366385a3838075b8e3e947545eea0777488200c3b522b004d8e3aba5812f9`;
+  retained tarball SHA256
+  `9a8f4a8df4891f81d6b0bb46c835fa189c1f40022244793a3000fc99f1b2618c` at the original
+  protocol-bound revision3 installed location. No README repack, source repair,
+  sample reduction, original evidence rewrite or historical timing substitution.
+- Restored ignored release/dist/native artifacts using pinned tools; independently
+  verified the entire **101-file measured set** and executables, then frozen public
+  `--verify`. Preflight shared-host capacity observation at
+  **2026-11-12T15:36:11Z**: disk free37,744,144,384bytes,
+  MemAvailable10,385,985,536bytes, swap effectively full. Not controlled hardware.
+- Launched actual full matrix early with exclusive shared `flock` and retained
+  separate streams in new `evidence/so-09/commands/04-full-frozen-matrix.*`;
+  destination `evidence/so-09/final/`. Required **648 runtimes** remain
+  486primary+108memory+54secondarygather, **5,346 task-trial cells**,1,782applicable
+  cells×3independent replicas. No background progress polling, competing full/native/
+  timing workload or active-result inspection. Completion/actual result acceptance
+  remains pending at this report-methodology checkpoint, not claimed by tooling.
+
+### Report interface and interpretation
+
+`report/analyze.py` uses Python standard library and explicit JSON CLI inputs/new
+exclusive outputs. `stats`, `compare`, `matrix` and `tables` keep raw per-trial
+individual min/arithmetic median/nearest-rank p95/max separate from fixed-batch
+amortized throughput. Three runtimes remain three independent trials; no pooled
+confidence interval. Preparation wall is primary; import/compile/startup,
+diagnostic phases, output allocations, repeated-existing-selection consumption and
+disposal remain separate. Phases are nonadditive; eight-sample p95 is the maximum.
+
+Matched unrounded completed-task screen is >=20% savings AND <=1,000 incremental-
+preparation queries in all three replicas. Conservative **report** guards (not a
+new measurement protocol) keep zero observations or <=1e-9ms differences timer
+unresolved; mixed signs/overlapping trial medians variation unresolved; overlapping
+within-trial individual ranges sample-variation unresolved. Such comparisons have
+no resolved finite break-even/pass. Disjoint observations still do not imply
+significance, future stability or automatic production/backend/language acceptance.
+Derived1,000-query startup+prep+median estimates are not timed sessions.
+
+Tables retain each isolated/combined comparison and corresponding optimizedTS-
+versus-Wasm candidate, matched compact rows/columns for all four tasks, preparation,
+memory and every workload recommendation. Numeric columns add16N+8Mbytes, reuse0,
+retain canonical rows and change endpoint-map key representation; original kernels
+already typed. Retention is frozen at10k only; both disposal orders/0/1/4selections,
+snapshot pinning, output/scratch/ordinal/map/column accounting, GC and unavailable
+Firefox metrics remain explicit. Wasm committed capacity is not live JS heap.
+Secondary local-copy gathers do not substitute for completed consumer work.
+
+### Lightweight public tests and review checkpoint
+
+Loaded `tdd`/`review-testing`; public subprocess CLI seam and literal/synthetic
+fixtures only. No frozen imports or parent-auditor-derived expected values. Tiny
+synthetic receipt trees are integrity fixtures, never benchmark/runtime evidence.
+Retained initial red/green cycles and all failed command streams under new
+`evidence/so-09/`; tests retain explicitly owned input/output trees.
+
+Current **25/25** report tests pass in command37. Beyond arithmetic thresholds,
+coverage/hash/request/checksum/identity/statistics/memory/gather/namespace/exclusive
+output tests, self-review found and fixed report-only gaps with genuine red first:
+dedicated startup/preparation/output tables23/24; liveness readback/nonnegative
+kernel capacity25/26; Python boolean-vs-integer replica confusion27/28; readable
+every-workload table29/30; readable matched row/columns31/32; unresolved comparisons
+cannot expose a heuristic pass34/35; readable full memory-stage table36/37.
+`evidence/so-09/report-review.md` records bounded self-
+review, not the separate parent's auditor or final Standards/Spec acceptance.
+
+Affected tracked files at this checkpoint: this append, experiment report CLI/
+synthetic fixtures/tests/README/methodology. Frozen101files, protocol, package,
+source/contract/Rust/bench/scripts/dist unchanged. Full final checks, actual result
+readback/decision report, archive/pre-review inventory/clean commit/handoff follow
+only after notified matrix completion. No nested agents, pushes, GitHub/PR/closure,
+integration edits, OS/dependency/host-policy or production changes authorized here.
+
+### Independent continuation work while matrix is active
+
+Parent reconfirmed continuation through final clean committed handoff, not a stage-
+update acceptance. Original full-matrix job and queued lock-serialized readback/
+checks remain intact; no polling, sleeping, duplicate run or competing timings.
+Queued external driver requires final acceptance/no destination lock after lock
+transfer, preserves each stream and stops on any failure without resume/repair.
+
+Separate report presentation CLI `report/decision.py` reads only completed summary/
+tables. It renders every matched absolute/relative saving, unresolved classification,
+corresponding optimizedTS/Wasm comparisons and startup/preparation ranges; table
+paths carry per-trial detail. Literal synthetic public CLI red/green47–52 and54/55
+cover presentation, no finite unresolved break-even and secondary local-copy versus
+primary timing. Exclusive output preservation additionally tested; all **30/30**
+pass in command56 (five presentation plus25analysis tests); no actual-result
+or performance conclusions from these fixtures. Prepared external archive/hash/
+installed/type/HTTP/closed-command readback tools write only owned SO09 evidence.
+They are validation/preservation tools, not frozen runtime changes or parent audit.
+
+### Actual full-matrix completion and decisions
+
+Both original background jobs completed successfully and notified: matrix
+`sh_1d067681a001FkRsFNMqrXh0AS`, exit0/no timeout, November12,2026
+15:36:40.248581–18:05:38.370070UTC,8,938.121511seconds; queued post-matrix
+`sh_1d09464a3001URoKORsJm9lX1o`, exit0/no timeout, end18:06:22.704640UTC.
+Closed04/40–46 receipts/streams rehashed59/60. Neither job was polled, duplicated,
+resumed or replaced; the queued pipeline acquired the same exclusive flock after
+matrix release. Earlier recovery document remains immutable historical unknown-
+state evidence, superseded by these closed receipts, not relabeled acceptance.
+
+Actual raw readback43/44: **648runtimes** =486primary+108retention+54gather,
+648distinct process identities/432browser pages; **5,346task-trial cells**,
+1,782applicable cells×3replicas;42,768individuals,10,692batches/49,896operations,
+10,692diagnostics,20,736existing-selection reads,864memory points;
+secondary1,728individuals/432batches/3,456operations. **No partial attempts or matrix
+resumes.** Protocol-derived expected counts match actual. Warmups remain executed
+by unchanged runner, not timed samples:10,692primary/432secondary.
+
+Separate readback61 recomputed all5,346raw primary statistic sets and3,429matched
+attribution/backend classifications with exact stored-float Decimal threshold
+checks. Host/order readback62 verified every frozen spec/order/nonoverlap and
+1,296snapshots. `analysis/summary.json` SHA256
+`f2a547ccec12205bb6646a678b407533176c4ec2ec08d8057d9b9d5255d12682`;
+per-trial/tables/index readable appendices retained externally. No parent auditor
+code/expected extraction used. Generated decision tables67 and descriptive findings68
+read completed inputs only. `report/decision-report.md` records full provenance,
+coverage, every-workload recommendation table, isolated/combined results, matched
+numeric sources, preparation/startup, memory and optimizedTS/Wasm limits.
+
+Decision: retain compatible row/default/production behavior. Signals are workload-
+specific, not significance or winners. Matched compact columns improve completed
+geometry in21/54workloads, all six1m/broad engine/backend cases; they add16N+8Mbytes,
+reuse0, retain canonical rows and change endpoint-map key representation. Compact
+rows alone show24/54geometry regressions against eager rows and33/54against matched
+reusable rows. Counts/inspection can avoid eager work; direct count has21/54signals
+against eager, none against compact. No full-row candidate has a guarded20%signal
+against eager. Dense snapshot preparation lower in several large cases, not
+universally or purely causal. Optimized corresponding backend comparisons:
+64/891signals,44regressions,775unresolved; none for geometry/full rows. No backend/
+language/default adoption. 146/216workload rows have no resolved eager-control signal.
+
+Shared host remained a serious constraint: Linux7.0.0-38-generic, RyzenAI MAX+395,
+32logical CPUs; MemAvailable5,402,492,928–15,617,454,080bytes,
+SwapFree0–21,819,392bytes,1minute load2.51–633.39 across raw snapshots. No policy/
+OS/dependency/affinity/load changes. Retention is observed10k only, both orders/
+0/1/4results, compact whole-snapshot pinning, approximate/null browser metrics,
+TS estimate/Wasm committed capacity, not peaks/exact objects/OS reclamation.
+Representative licensed biology, Safari/controlled hardware, renderer/GPU/input-
+to-frame, Arrow/Parquet/SQL and production integration need separate scopes.
+
+### Actual validation and preservation boundary
+
+Post-matrix45: rootcheck/build/pack dry-run, derivativebuild/types,
+**2,282/2,282behavior tests**, offlineRustdebug/release**4/4each**, fmt,
+nativecount/ordinal30requests each, reportanalysis25/25, publicfrozenverify and
+whitespace passed. Native command dumps/timed checksums separately re-read against
+unchanged independent oracle69; no new native timing. Fresh retained-tarball46:
+Node/Chromium/Firefox**2,206tests each**, strictpositiveexit0,
+18unsuppressednegative diagnostics/oneprivatebrand,45package/25harnessmembers,
+15host-only adaptations,116HTTPresponses/browser. Exact old protocol-bound install
+unchanged; only workspaceREADME differs from retained package.
+
+External installed readback63 failed solely because it expected TAP`#` summaries
+instead of observed Node spec-reporter`ℹ`. Qualification itself passed; saved
+original tool/failed stream and parser-correction record. Readback64 passed with
+both exact accepted prefixes. No measured/install/qualification repair or rerun.
+All earlier red/green failures and synthetic error trees remain preserved.
+
+Read-only protected65: originalseal/all256files,threecleanheads/threearchives
+unchanged. Historical66: pinned20inventories/15,418entries/22archives,
+136exact original-path+digest fallbacks; no old seal rewrite. Final after-doc checks
+cover all`test_*.py` (30report tests), rootcheck, whitespace, frozenwholeidentity and
+latest local accepted integration ancestry. Scoped source commit/archive/root+
+experimentdist/native member readback and noncircular **pre-review** inventory are
+recorded in external final handoff; no self-referential inventory hash in tracked
+source. Parent owns independent exact-head review, merge/push/closures/PRreadiness,
+post-reviewseal and registered cleanup. No such action or nested delegation here.
+
+Files to maintain: reportCLIs/tests/syntheticfixtures, reportREADME/methodology/
+decision-report; experimentREADME and these append-only notes. Frozencomplete-set
+or protocol changes require explicit new identity/requalification/measurement,
+never a report-only repair. Rerun reportpublictests after any parser/guard change;
+preserve originalraw/failed receipts and use new output namespaces.
+
+## SO09 integration checkpoint — November 13, 2026
+
+### Scope, decision and preserved identities
+
+Merged accepted report head `4d603288a19e89b081db70512d79cef9d05eb79e` into
+`experiment/selection-optimization` from exact target
+`689bc7dc6dfdb51a62f959b28a49c07817d7b9f7`, with
+`git merge --no-ff --no-commit` and no conflicts. Incoming has the target as its
+sole parent. Preserve the full 227,977-byte target and 240,484-byte incoming
+DEVELOPMENT prefixes; this checkpoint is the only change relative to incoming.
+The ten incoming files are this log, the experiment README and eight report files.
+No measured implementation, contract, dependency or existing test was edited.
+
+- Loaded `review-testing`; read changed tests before report implementation.
+  Literal arithmetic, threshold/zero/variation, corrupt raw/namespace, exclusive
+  output, memory, matched-column and presentation cases provide useful public-CLI
+  regression protection. No new Blocking/Required defect in this bounded delta;
+  `evidence/so-09-merge/review-testing.md` is merger review, not final independent
+  whole-branch Standards/Spec approval.
+- Read the parent's actual incoming acceptance and linked raw/math/crosslink/
+  archive/inventory reports, not handoff totals alone. Parent independently audited
+  648 runtimes/648 PIDs/432 pages, 1,782 applicable cells/5,346 task-trials,
+  864 memory points, 36 decoded requests and 4,123 input hashes. Separate report
+  readback covers 3,429 comparisons, all216 workload actions and162 column rows.
+  The parent-only Python file-URL serializer correction (`%40` versus Node `@`)
+  remains external to the repository; 118 retained guards pass. All failed prior
+  verifiers and old copies remain unchanged. Merger did not rerun that matrix.
+- Complete frozen measured set remains exactly101 files, including the full
+  `src/contract/rust/bench/scripts/dist` path sets, executable hashes, package and
+  original installation bytes. Protocol revision3 SHA256 remains
+  `632366385a3838075b8e3e947545eea0777488200c3b522b004d8e3aba5812f9`;
+  physical original tarball remains
+  `9a8f4a8df4891f81d6b0bb46c835fa189c1f40022244793a3000fc99f1b2618c`.
+  Original protocol-bound `evidence/so-08-revision3/installed/` and its qualification
+  are still authoritative. Report-only changes require no refreeze or final
+  performance/memory/pilot rerun; rebuilt dist/native bytes match frozen values.
+- Keep the report's compatible row/default recommendation and its explicit limits:
+  severe shared-host load up633.39, synthetic rather than licensed representative
+  biology, eight-call p95=max,10k-only retention, whole-snapshot pinning, additional
+  column storage16N+8M/reused0 and endpoint-map key confound. Approximate/null memory
+  and Wasm capacity do not establish peaks, reclamation or application heap savings.
+  No production, backend, language, Safari, renderer/GPU/input-to-frame or controlled-
+  hardware approval follows. Arrow/Parquet/SQL require separate scope.
+
+### Actual combined validation and retained receipts
+
+All new evidence: `/data/tmp/opencode/synvista-so/evidence/so-09-merge/`.
+Full receipts/streams in `commands/`, nested checks in `checks/`, installed records
+in `installed/`; new distinct behavior/report fixture directories. Existing pinned
+tool bins/Playwright only; `PYTHONDONTWRITEBYTECODE=1`. Substantial suites,
+qualification and native/oracle readback use one outer exclusive
+`flock -x /data/tmp/opencode/synvista-so/measurement.lock`, never nested locks.
+
+- `03`, actual13 checks: root `npm run check`, `npm run build`,
+  `npm run pack:check`; derivative build/typecheck, **2,282/2,282 tests**, zero
+  failures/skips/cancelled/todo; offline Rust debug/release **4/4 each**, Rust fmt;
+  native **30 ordinal +30 direct-count requests**; all **30/30 report tests**;
+  public frozen `--verify` and whitespace. `12` rehashes full streams/counts.
+  Native readback `10` independently reuses the unchanged JS oracle; exact dump/
+  checksum parity and binary
+  `8ceb36fe7e4eecdd847d95d54ca094cd869015316729c46aeee31283a133c28b`.
+  Native durations are diagnostic correctness evidence, not completed-task timings.
+- Qualification CLI is actually `scripts/qualify-installed.mjs` (`06 --help`), not
+  an assumed `scripts/qualify.mjs`. Fresh `07` uses `--tarball`/`--sha256` against
+  the exact original physical tarball, offline/scripts-disabled install, no repack.
+  Node24.19.0, Chromium headless-shell158.0.8127.18 and Firefox159.0 each pass
+  **2,206** installed semantic tests. Strict positive exit0; exactly18 intended
+  unsuppressed negatives exit1 with expected positions/codes and one private-brand
+  rejection. All15 host-only adaptations exact;45 package/25 harness members and
+  **116 actual HTTP responses per browser** read back in `09`, zero browser errors.
+  Current README differs intentionally from the historical packed README; all
+  executable/declaration/Wasm/contract/package bytes equal. Fresh merger install
+  does not replace the original protocol-bound installation or measured identity.
+- Preflight `01` and post-build `13` reread all41,268 pinned incoming inventory
+  hashes and23 late-completion hashes, plus complete frozen/root/install identities.
+  Protected `04`: original256 files,three clean protected heads/three archives.
+  Historical `05`:20 pinned inventories/15,418 entries/22 archives;138 exact
+  original-path+digest fallbacks now include integration DEVELOPMENT/README paths
+  changed by this report merge. This is expected archive use, not seal modification.
+- One external staged-state invocation (`11`) failed because the merger checkpoint
+  had not yet been appended: it expected exactly DEVELOPMENT versus incoming, but
+  then there was no delta at all. Failed receipt/streams retained, no code or
+  assertion weakened. Frozen/boundary mode `13` passed; final staged/committed scope
+  checks run after this append. No behavior/qualification/matrix failure.
+
+### Completion boundary and follow-up discipline
+
+Final root check, whitespace, public frozen verification, protected/history and
+complete staged/committed scope readbacks follow this appended record. The external
+`handoffs/so-09-merge.md` records the exact no-ff merge head/ordered parents/clean
+latest branch, actual checks, new committed source/root+experiment dist/native
+archive and every-member/current/Git/frozen readback, and a separate noncircular
+full merger inventory. Inventory wrappers/open streams, self-digest/readbacks and
+late handoff are explicitly excluded then closed in a separate completion sidecar.
+Local preservation is not off-machine durability or reproducible-build proof.
+
+No original source/evidence/protocol/qualification overwrite, nested delegation,
+OS/dependency edits, GitHub writes/push/closures/PR state, release promotion,
+production/backend/language decision or cleanup. Parent owns independent merger
+acceptance, push/issue31 closure, final exact-head independent Standards/Spec review,
+any authorized fixes/requalification, parent22 closure/PR32 readiness, registered
+cleanup and final post-review seal. None is preclaimed by this merge checkpoint.
