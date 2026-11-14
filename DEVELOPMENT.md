@@ -582,3 +582,155 @@ separately when available. No raw biological data is committed or packed.
 - Final report/preflight verification and root checks are retained under
   `.local/preflight-final-01/`, `.local/root-checks-02/` and `.local/handoff-01/`.
   Preflight is expected to stay nonqualifying with these explicit unresolved gates.
+
+## 2026-11-13 — CO-A #34 supporting biological acquisition/conversion
+
+### Scope and decisions
+
+Implemented the isolated biological slice under `experiments/core-ownership/biological/`
+on `experiment/co-a-biological`, based on integration `experiment/core-ownership`
+at `371784afe07a6578a3f86e81fd3de38f3ada01d1`. This supports the active CO-A #34
+work; it is not a separate dependency-frontier task or production importer.
+
+- **Authority:** S1 row fields and S2's explicit fixture conversion govern the
+  converter. Read the architecture, glossary, relevant ADRs and supplied issue
+  snapshots. The implementation uses Python standard library only and exposes
+  a pure text converter plus a file/acquisition CLI. It adds no package or schema
+  authority; main CO-A owns structural/semantic and core/layout qualification.
+- **Acquisition/use:** the maintainer approved this ShinySyn/T03 sample as
+  representative and permitted for the local study on November 13. Full data and
+  captures remain external under `/data/tmp/opencode/synvista-co/biological-evidence/`;
+  public redistribution permission remains unknown. Preserve the source-code MIT
+  notice separately from data licensing. Verify the pinned manifest, approval,
+  checkout revision, all 46 historical artifacts and 13 source/input checkout files.
+- **Semantics:** preserve every feature, distinct ordered scoped pair, and physical
+  seed/lifted observation, including raw scores and literal `L` tags. Parse BED
+  half-open coordinates directly; unknown accessions/versions/lengths and numeric
+  score interpretations are null. BED physical rows/raw auxiliary values remain
+  in the external report. Hash identities use versioned JSON tuples with collision
+  guards. No best-hit reduction or default 30-feature cutoff.
+- **Derivation:** partition seed groups by qualified sequence pair; retain min/max
+  bounds and compute orientation from exact integer centered rank covariance over
+  distinct seed pairs. Rank ties by start/end/UTF-16 ID. Zero covariance or
+  insufficient evidence stays unknown. Derived metrics cite seed and BED sources.
+  Lifted groups map only with exclusive shared-pair evidence, never ordinal equality.
+  Ambiguous/unassignable evidence stays unassigned and marks compatible blocks
+  partial. Missing designated sources honor explicit scopes. Outside supporting
+  members remain; half-open touching is outside. Filtering removes only the
+  excluded blocks and their membership/mapping targets, preserving a full report.
+- **Evidence boundary:** compare recorded R columns with exact source records,
+  verified mappings, bounds, span metrics and captured orientations. Record explicit
+  half-open, raw-score, all-match, membership and cutoff corrections. No R recapture
+  or benchmark timing. Conversion file hashes/revisions are distinct from S1's
+  content fingerprint. Full outputs require main CO-A's actual S1 validator.
+
+### Full-input results and artifacts
+
+The final run is `biological-evidence/conversion-03/`; `conversion-02/` and
+`conversion-02-repeat/` have byte-identical dataset/report outputs. The final
+source adds malformed-public-argument rejection; `verification-03.json` binds its
+converter snapshot and unchanged valid outputs to the prior audit.
+`reference-filtered/` contains the
+explicit cutoff-30 comparison. The initial `conversion-01/` draft is preserved
+separately, superseded after JSON-ingress and provenance/completion improvements.
+
+Natural full counts: 58,489 features (27,416 query, 31,073 subject), 388 sequences,
+37,891 pairs, 60,564 observations (22,675 seed, 37,889 lifted), 140 blocks,
+37,891 memberships, 280 groups and 280 mappings. All blocks have complete declared
+evidence coverage; 84 forward, 56 reverse. No conversion diagnostics/unassigned
+observations. Historical witnesses matched, including 705 differing raw-score
+pairs, two seed-only pairs and 406 lifted rows outside seed bounds across 98 groups.
+All 72 captured macro blocks match bounds/counts/orientations under explicit cutoff 30. The block-22 regional comparison retains 41 pairs outside its declared membership.
+
+The canonical file is 68,620,821 encoded bytes, SHA-256
+`eba678ff692fec58daf8b4523b5f6e7409fb1ba3b782cfbd4f26c336be40f9b7`.
+`summary.json` records aggregate counts, source/converter/output identities and
+external evidence paths; the external manifest also records every collection's
+encoded bytes/hash, exact options, environments and acquired artifact paths.
+`verification-02.json` records the separate successful integrity/reference audit,
+including no dropped observations and filtered reference integrity.
+
+### Validation and limitations
+
+- TDD red/green cycles exercised the approved public pure-converter and CLI seams.
+  Eighteen self-authored behavioral tests pass, covering invalid spans/references,
+  ambiguous/shifted/split groups, repeated rows, scoped missing evidence, all raw
+  scores, sequence compatibility, touching/overlap, maximum-safe coordinates,
+  UTF-16 tie ranks, self-comparison, stable filtered IDs, JSON ingress, source/output
+  hashes, recorded-column mismatch failure and no overwrite. Test review added
+  boundary/ingress coverage; no internal hash-collision mocks were introduced.
+- Repeated full conversion and explicit cutoff-30 output pass exact byte/hash and
+  evidence-preservation checks. Historical and checkout bytes remain unchanged.
+- `npm run check`, `npm run build`, `npm run pack:check`, and `git diff --check`
+  passed using the existing main repository executables on `PATH`. Root checks
+  cover scaffold formatting/types/build and dry-run packaging only. Actual logs,
+  exit codes and hashes are retained in `biological-evidence/checks-02/` alongside
+  the public-seam test log. No dependencies were installed or root scripts edited.
+- Merged current `experiment/core-ownership` before committing; it remained at
+  `371784a`, so Git reported already up to date. The merge receipt is retained in
+  `biological-evidence/checks-01/` (and repeated in final checks).
+- This is fixture-specific conversion: explicit external mapping overrides,
+  supplied full lengths and independently supplied block-only records are not
+  import features. Main CO-A must run its actual frozen validator and operation
+  consumers on these outputs. Shared-scale geometry remains downstream S3 work.
+
+### Files to check
+
+`experiments/core-ownership/biological/{converter.py,cli.py,reference.py}` own
+conversion/acquisition/comparison. `t03-lock.json` freezes options and input identity;
+`test_converter.py` and `test_cli.py` are self-authored public-seam fixtures;
+`README.md`, `summary.json` and `SHINYSYN-LICENSE.txt` record reproduction,
+evidence boundaries and attribution.
+
+## 2026-11-14 — CO-A partial integration / merge-01 verification
+
+### Integrated scope and decisions
+
+- Integrated the requested branches into `experiment/core-ownership`, starting at
+  `371784afe07a6578a3f86e81fd3de38f3ada01d1`, using ordered `--no-ff` merges:
+  TypeScript tip `4fddf8b385cc2900b66eca2948e9f2aa4bc7cf6c` (including acquisition
+  `7e3298486a1f3f415bc77f63ddd5619e767803e2` and implementation
+  `9a83da004a635e0bdd5f11e6a14370a14f6382f5`), then biological tip
+  `adbbe5903cf93826e32f4952f631eeb1252f01aa`.
+- The TypeScript merge is `9a90a275acbe1c6810d89b144ddd1bcabb556198`. Its merge was
+  clean. The biological merge had one append/append conflict in `DEVELOPMENT.md`;
+  retained both complete append records in merge order, preserving their historical
+  pending-state statements. Byte comparisons verified every other integrated file
+  against its source branch. No source-code conflict or behavioral correction arose.
+- Integration brings the isolated TypeScript experiment and biological converter
+  together. Product workspaces retain scaffold scope. The November 13 approval
+  record in external `context/maintainer-decisions-2026-11-13.md` governs execution;
+  invalidated `context/web-tool-check.md` was excluded from evidence.
+
+### Validation performed
+
+- Node v24.19.0, npm 11.17.0, Python 3.14.4; checks ran in this integration worktree.
+- Root `npm run check`, `npm run build`, and `npm run pack:check`: passed. Packing
+  is the existing two-workspace scaffold dry-run, not experiment host qualification.
+- Package-local `npm ci --ignore-scripts --offline --workspaces=false`: passed using
+  the pinned lockfile. Package `npm run build` (including the 43-shape authority
+  check), `npm run typecheck` (core and authoring graphs), and `npm test`: passed;
+  **44 tests, zero failures or skipped tests**.
+- `python3 -m unittest discover -s experiments/core-ownership/biological -v`:
+  **18 tests passed**. `git diff --check` and staged whitespace/conflict checks
+  passed after the integration append.
+- Exclusive command logs, exit codes and log SHA-256 receipts are retained under
+  `/data/tmp/opencode/synvista-co/integration-evidence/merge-01/`. The final external
+  handoff is `/data/tmp/opencode/synvista-co/context/merge-01.md`; it records both
+  exact merge commits and the verification index.
+
+### Limits and follow-up
+
+- This closes the source-merge action only. #34 and related tickets remain open;
+  final comparator approval, source-code review and overall acceptance are pending.
+- Native Safari, actual 1m capacity, calibrated application/browser process-tree
+  memory, startup-inclusive campaign/resource/effort/representative budgets, the
+  full representative host/factor matrix, and the historical/current workflow hash
+  distinction retain the limits recorded in the source handoffs.
+- Historical `.local/` receipts remain in the TypeScript source worktree
+  `/data/tmp/opencode/synvista-co/co-a/experiments/core-ownership/`; biological
+  evidence remains external. New checks neither overwrite old evidence nor
+  invalidate historical failures. No measurement campaign, R recapture, biological
+  reacquisition, final comparison, push, or issue-state write was performed.
+- Affected paths: the merged `experiments/core-ownership/` tree, the TypeScript
+  branch's `.prettierignore` addition, and this append-only integration record.

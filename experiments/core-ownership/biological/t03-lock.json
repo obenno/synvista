@@ -1,0 +1,62 @@
+{
+  "lockVersion": 1,
+  "manifestSha256": "a704ede75db74657251bc9d0e8001909bc159f0ce7540f3e9d1a3609f6aff5ee",
+  "sourceRevision": "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b",
+  "approvalSha256": "45b94a2be4d7a85ae26522e1d8b86f6b3b2f27896b31ae318f72b4d9a478bf7c",
+  "permittedUse": "Maintainer approved ShinySyn/T03 as representative and permitted for the LOCAL study on 2026-11-13. Public redistribution permission is not established.",
+  "datasetRedistributionLicense": null,
+  "sourceCodeLicense": "MIT; copyright (c) 2021 obenno; see SHINYSYN-LICENSE.txt",
+  "inputs": [
+    { "id": "input-Athaliana167.bed", "kind": "bed", "role": "query", "file": "Athaliana167.bed" },
+    { "id": "input-Alyrata384.bed", "kind": "bed", "role": "subject", "file": "Alyrata384.bed" },
+    {
+      "id": "input-Athaliana167.Alyrata384.anchors",
+      "kind": "seed",
+      "role": null,
+      "file": "Athaliana167.Alyrata384.anchors"
+    },
+    {
+      "id": "input-Athaliana167.Alyrata384.lifted.anchors",
+      "kind": "lifted",
+      "role": null,
+      "file": "Athaliana167.Alyrata384.lifted.anchors"
+    }
+  ],
+  "options": {
+    "datasetId": "co-a-shinysyn-t03-full-local",
+    "roles": {
+      "query": {
+        "assemblyId": "sample-Athaliana167",
+        "annotationSetId": "sample-Athaliana167-annotation",
+        "featureKind": "unknown",
+        "sequenceIds": null
+      },
+      "subject": {
+        "assemblyId": "sample-Alyrata384",
+        "annotationSetId": "sample-Alyrata384-annotation",
+        "featureKind": "unknown",
+        "sequenceIds": null
+      }
+    },
+    "minimumContainedFeaturesPerSide": 0,
+    "scoreInterpretation": "raw-only",
+    "evidenceAccount": {
+      "available": [
+        { "sourceId": "input-Athaliana167.Alyrata384.anchors", "blockIds": "all" },
+        { "sourceId": "input-Athaliana167.Alyrata384.lifted.anchors", "blockIds": "all" }
+      ],
+      "missing": []
+    }
+  },
+  "referenceComparisonMinimumContainedFeaturesPerSide": 30,
+  "contracts": {
+    "S2": {
+      "path": "docs/planning/alpha/spec-reference.md",
+      "sha256": "043d7d3da8f0e608eb5acaf3a87bc65b328832669c3ed7879302c797fe30b9d5"
+    },
+    "S1IssueSnapshotSha256": "ee5de73107b19ca813a651f9fc066ee65e0e1b858858c8b1106e853e9f7d2713",
+    "S3IssueSnapshotSha256": "d6e48071aab2bdcf8a6481253d8e4b4317e8f0d45df673627d22a4aadd5d7e24",
+    "COIssueSnapshotSha256": "76e5c28b6438d918b9e36725fc5ee1b95745535257c93f386900c536d50bd4aa",
+    "COAIssueSnapshotSha256": "c768ed2c3c65ec2ee91e7f74e47ffc43f731c420ab567814c5bcd7a82c6cdc09"
+  }
+}
