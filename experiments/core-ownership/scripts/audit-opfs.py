@@ -3,6 +3,10 @@ import json
 import hashlib
 import sys
 from pathlib import Path
+import importlib.util
+
+spec=importlib.util.spec_from_file_location("capacity_audit",Path(__file__).with_name("audit-gap-campaign.py"))
+a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
 
 def audit(folder):
     root=Path(folder)
@@ -23,10 +27,21 @@ def audit(folder):
     for path,digest in identities.items():
         if path in ["runner","extension","tarball"]:continue
         assert hashlib.sha256((root/path).read_bytes()).hexdigest()==digest,path
+    assert identities["extension"]=="22765c8f7dc741cda2b571a66ac7bb355295d7d69a6c37e5315b265672984f55"
+    tarballs=list(root.glob("*.tgz"));assert len(tarballs)==1 and a.sha(tarballs[0])==identities["tarball"]
     rows=[]
     for spec,r in zip(expected,results["results"],strict=True):
         assert spec==r["spec"]
         result=r.get("result",{})
+        if not r.get("skipped"):
+            obs=r["resourceObservation"];samples=obs["samples"]
+            assert len(samples)==obs["sampleCount"] and samples
+            assert not obs["exactPeakQualified"] and not obs["retainedMemoryQualified"]
+            assert max(sum(p["rssBytes"] for p in s["processes"]) for s in samples)==obs["sampledTreePeakBytes"]
+            if len(samples)>1:a.near(obs["maxGapSeconds"],max(b["startedSeconds"]-c["startedSeconds"] for c,b in zip(samples,samples[1:])))
+            assert a.sha(Path(r["command"][0]))==r["executableSha256"]
+            if spec["host"]=="firefox":assert "Firefox" in r["version"]
+            else:assert "Chrome" in r["version"]
         if result.get("ok"):
             assert result["cleanup"] and result["spec"]==spec
             for receipt in result["receipts"]:

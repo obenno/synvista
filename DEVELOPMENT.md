@@ -80,6 +80,9 @@ Evidence sealing has a separate standard-library verifier: exact path inventory,
 file sizes/hashes, symbolic-link targets and manifest/SHA256SUMS agreement, with
 missing/extra entries rejected. Verification output must be kept outside the
 sealed tree to avoid changing the inventory it checks.
+Ancillary auditors additionally recompute raw resource arithmetic and verify
+installed browser tarball/executable/extension identities; these checks are
+independent of the JavaScript summaries, while retaining sampled-scope limits.
 
 ## 2026-11-14 — Parent verification and integration of the full disk campaign
 

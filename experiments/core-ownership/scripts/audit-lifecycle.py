@@ -8,6 +8,27 @@ module = importlib.util.spec_from_file_location("capacity_audit", Path(__file__)
 a = importlib.util.module_from_spec(module)
 module.loader.exec_module(a)
 
+def resources(r):
+    obs=r["resourceObservation"];samples=obs["samples"]
+    assert len(samples)==obs["sampleCount"]
+    assert not obs["exactPeakQualified"] and not obs["retainedMemoryQualified"]
+    assert obs["admission"]["requiredBytes"]==9*1024**3
+    assert max([0]+[sum(p["rssBytes"] for p in s["processes"]) for s in samples])==obs["sampledTreePeakBytes"]
+    counters={}
+    for s in samples:
+        assert 0<=s["startedSeconds"]<=s["completedSeconds"]<=r["processWallSeconds"]+.02
+        for p in s["processes"]:
+            key=p["pid"],p["startTicks"]
+            if key not in counters or p["userSeconds"]+p["systemSeconds"]>=counters[key]["userSeconds"]+counters[key]["systemSeconds"]:counters[key]=p
+    for k in ["userSeconds","systemSeconds"]:a.near(obs["failureCpuLowerBound"][k],sum(p[k] for p in counters.values()))
+    if r["outcome"]=="skip":return
+    t=r["phaseTiming"]
+    for k in ["processing","oracle","overhead"]:a.near(t["completedCategoryWallSeconds"][k],sum(p["wallSeconds"] for p in t["completedPhases"] if p["category"]==k))
+    if r["outcome"]=="pass":
+        assert t["completedPhases"]==r["output"]["timing"]["phases"] and not t["errors"] and t["complete"]
+        assert r["observedPeakBytes"]<=6*1024**3
+    else:assert t["totalProcessingSeconds"] is None and t["workerBodyWallSeconds"] is None
+
 def audit(root):
     root=Path(root)
     expected=[]
@@ -24,6 +45,7 @@ def audit(root):
     for spec, item in zip(expected,results["results"],strict=True):
         assert item["spec"]==spec
         r=json.loads((sessions/item["path"]).read_text());assert r["spec"]==spec and r["outcome"]==item["outcome"]
+        resources(r)
         if r["outcome"]=="pass":
             o=r["output"];run=o["run"];replay=o["replay"]
             actions={"Short":0,"Interactive100":100,"Reuse1000":1000,"Revisions10":200,"Revisions10-retained":200}[spec["name"]]
@@ -42,6 +64,7 @@ def audit(root):
             for candidate in a.IDS:
                 path=probes/f"{runtime}-{n}-{candidate}"/"receipt.json"
                 r=json.loads(path.read_text());assert (r["runtime"],r["features"],r["candidate"])==(runtime,n,candidate)
+                resources(r)
                 if r["outcome"]=="pass":
                     o=r["output"];assert o["cycles"]==(100 if n==200 else 1) and o["independentEquality"]
                     assert len(o["checkpoints"])==13 and o["checkpoints"][-1]["stage"]=="all-roots-released-no-forced-gc"
