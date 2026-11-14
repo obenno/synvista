@@ -1,4 +1,4 @@
-// Independent safe-sum S3 oracle for the small dry-run scenes. Never used by core.
+// Independent safe-sum S3 oracle for sessions and capacity scenes. Never used by core.
 // Full huge-domain/numerical qualification remains in the existing literal corpus.
 import { oracleSummary } from "./oracle.mjs";
 export function oracleSessionLayout(data, viewport, visibleBlockIds) {
@@ -38,7 +38,10 @@ export function oracleSessionLayout(data, viewport, visibleBlockIds) {
     if (!visibleBlockIds.includes(b.id)) return [];
     const x = (side, edge) => {
       const track = tracks.find(
-        (t) => t.side === side && t.sequence.sequenceId === b[side].sequence.sequenceId,
+        (t) =>
+          t.side === side &&
+          t.sequence.assemblyId === b[side].sequence.assemblyId &&
+          t.sequence.sequenceId === b[side].sequence.sequenceId,
       );
       return track.x + (b[side][edge] - track.domain.start) * scale;
     };

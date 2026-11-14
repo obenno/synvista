@@ -170,7 +170,11 @@ function prepare(
   const validated = validateDataset(input, construction);
   if (!validated.ok) return validated;
   const stored = createStore?.(validated.value) ?? null;
-  const data = stored?.data ?? validated.value;
+  // Construction already owns the fully validated canonical snapshot. Build
+  // indexes/fingerprint from it once; decoding the stored view repeatedly during
+  // sorting/adjacency construction creates avoidable transient rows. Only the
+  // store view survives publication below; bounds still come from the store.
+  const data = validated.value;
   const bounds = stored?.bounds ?? {
     featureStart: numeric(
       data.features.map((f) => f.start),

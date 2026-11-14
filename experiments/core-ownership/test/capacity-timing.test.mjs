@@ -244,3 +244,12 @@ test("failed process spawn still reports parent lifecycle wall", async () => {
   assert.match(spawnFailure.error.message, /ENOENT/);
   assert.ok(spawnFailure.processWallSeconds > 0);
 });
+
+test("outer campaign watchdog cancels its owned worker and retains partial evidence", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const r = await runBounded([fixture, "timeout"], { policy, signal: controller.signal });
+  assert.equal(r.error.message, "campaign watchdog or external interruption");
+  assert.equal(r.signal, "SIGKILL");
+  assert.equal(r.phaseTiming.totalProcessingSeconds, null);
+});

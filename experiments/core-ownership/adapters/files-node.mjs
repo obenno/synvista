@@ -15,6 +15,7 @@ import {
   fsyncSync,
 } from "node:fs";
 import { open } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, resolve, isAbsolute } from "node:path";
 import { createHash } from "node:crypto";
 import { admitArtifacts, artifactByteCap } from "../consumers/benchmark-input.mjs";
@@ -27,7 +28,7 @@ export function directory(root, destination) {
     return resolve(destination);
   }
   return mkdtempSync(
-    join(root ?? process.env.CO_STORAGE_TEMP_ROOT ?? "/data/tmp/opencode", "synvista-storage-"),
+    join(root ?? process.env.CO_STORAGE_TEMP_ROOT ?? tmpdir(), "synvista-storage-"),
   );
 }
 export const remove = (path) => rmSync(path, { recursive: true, force: true });

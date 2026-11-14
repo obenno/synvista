@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { testDirectory } from "./temp.mjs";
 import { join } from "node:path";
 import { Footer } from "apache-arrow-ipc/ipc/metadata/file";
 import { Message } from "apache-arrow-ipc/ipc/metadata/message";
@@ -13,7 +14,7 @@ for (const variant of ["valid", "too-small-positive", "zero", "too-large"]) {
     `Arrow persisted LZ4 prefix ${variant} preserves source files and cleans owned copies`,
     { timeout: 30000 },
     async () => {
-      const root = await mkdtemp("/data/tmp/opencode/co-file-prefix-");
+      const root = await testDirectory("co-file-prefix-");
       const source = join(root, "source"),
         api = createArrowFileCandidate({ tempRoot: root });
       let prepared;

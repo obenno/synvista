@@ -186,18 +186,20 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 try {
-  for (const [id, exe, args] of [
-    [
-      "chrome",
-      "google-chrome",
-      ["--headless", "--no-sandbox", `--user-data-dir=${join(destination, "chrome-profile")}`],
-    ],
-    [
-      "firefox",
-      process.env.CO_FIREFOX ?? "/snap/firefox/current/usr/lib/firefox/firefox",
-      ["--headless", "--no-remote", "--profile", join(destination, "firefox-profile")],
-    ],
-  ]) {
+  for (const [id, exe, args] of process.argv.includes("--server-only")
+    ? []
+    : [
+        [
+          "chrome",
+          "google-chrome",
+          ["--headless", "--no-sandbox", `--user-data-dir=${join(destination, "chrome-profile")}`],
+        ],
+        [
+          "firefox",
+          process.env.CO_FIREFOX ?? "/snap/firefox/current/usr/lib/firefox/firefox",
+          ["--headless", "--no-remote", "--profile", join(destination, "firefox-profile")],
+        ],
+      ]) {
     await mkdir(join(destination, `${id}-profile`));
     const url = `http://127.0.0.1:${server.address().port}/browser.html?host=${id}`;
     const r = await new Promise((resolve) => {
@@ -311,9 +313,9 @@ const report = {
     reason: "Linux execution host; native macOS host not provided",
   },
   browserDisk: {
-    status: "unimplemented",
+    status: "separately-qualified",
     reason:
-      "Browser runs retain legacy Arrow17 / memory-file-buffer Parquet paths; not disk/compression qualification",
+      "This runner covers installed Node/Bun/source/declarations and optional legacy browser compatibility. Actual compressed OPFS qualification uses qualify-opfs.mjs with separate receipts.",
   },
   fullMatrixQualified: false,
   finalMeasurement: false,

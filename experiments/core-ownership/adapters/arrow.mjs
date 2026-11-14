@@ -171,11 +171,20 @@ export function assertTableMapping(name, expected, actual, normalizeZero = false
 export function arrowStore(tables, version = "17.0.0") {
   tables = new Map([...tables].filter(([, entry]) => !entry.auxiliary));
   const data = {};
-  const rows = (name, i) => deepFreeze(decode(tables.get(name).table.getChild("payload").get(i)));
+  // getChild builds a Vector across every record batch. Cache only these column
+  // wrappers, never decoded rows: per-row reconstruction must not be O(batches).
+  const payloads = new Map(
+    [...tables].map(([name, { table }]) => [name, table.getChild("payload")]),
+  );
+  const rows = (name, i) => deepFreeze(decode(payloads.get(name).get(i)));
   for (const [name, { table, collection }] of tables) {
+    // One sparse proxy per collection. Recreating new Array(numRows) on every
+    // d.features[i] / d.observations[i] access makes materialization quadratic
+    // in allocated slots even though no decoded row cache is retained.
+    const view = collection ? arrayView(table.numRows, (i) => rows(name, i)) : null;
     Object.defineProperty(data, name, {
       enumerable: true,
-      get: () => (collection ? arrayView(table.numRows, (i) => rows(name, i)) : rows(name, 0)),
+      get: () => (collection ? view : rows(name, 0)),
     });
   }
   const numeric = (name, field) => {

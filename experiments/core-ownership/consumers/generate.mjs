@@ -1,7 +1,8 @@
-import { planDataset } from "./benchmark-input.mjs";
+import { planDataset, assertSeed } from "./benchmark-input.mjs";
 // Full-schema deterministic synthetic input. Never a substitute for approved biological data.
 export function generateDataset({ features = 10000, profile = "balanced", seed = 11 } = {}) {
   planDataset(features, profile); // Before any dataset allocation.
+  assertSeed(seed);
   if (
     !Number.isSafeInteger(features) ||
     features < 200 ||

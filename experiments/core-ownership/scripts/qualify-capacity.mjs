@@ -8,7 +8,13 @@ import { candidates } from "../consumers/corpus.mjs";
 import { generateDataset, generateRequests, inventory } from "../consumers/generate.mjs";
 import { oracleRegions } from "../test/oracle.mjs";
 import { equal, unwrap } from "../consumers/assert.mjs";
-import { planDataset, requiredSizes } from "../consumers/benchmark-input.mjs";
+import { planCapacity } from "../consumers/benchmark-input.mjs";
+import {
+  verifyRetained,
+  verifyCapacityGeometry,
+  verifyCapacitySummaryCounts,
+} from "../consumers/capacity-oracle.mjs";
+import { jsonIdentity, independentFingerprint } from "./json-identity.mjs";
 import { createArrowFileCandidate, createParquetFileCandidate } from "../adapters/storage-node.mjs";
 import { runBounded, resourcePolicy } from "./capacity-process.mjs";
 import { createPhaseTimer, timingScope } from "./capacity-timing.mjs";
@@ -26,7 +32,10 @@ if (process.argv[2] === "--worker") {
   const timing = createPhaseTimer((event) => {
     if (process.env.CO_CAPACITY_PROGRESS_FD === "3") writeSync(3, JSON.stringify(event) + "\n");
   });
-  const [features, profile, candidateId] = process.argv.slice(3);
+  const [features, profile, candidateId, rawSeed = "11"] = process.argv.slice(3);
+  const seed = Number(rawSeed);
+  planCapacity(Number(features), profile, seed);
+  if (!configs.includes(candidateId)) throw new Error("Unknown capacity candidate");
   const candidate = candidates.find((c) => c.id === candidateId) ?? { options: {} };
   const api =
     candidateId === "TS-arrow"
@@ -35,22 +44,24 @@ if (process.argv[2] === "--worker") {
         ? createParquetFileCandidate({ onStage: (e) => timing.detail(e) })
         : core;
   const input = await timing.phase("input-generation", "overhead", () =>
-    generateDataset({ features: Number(features), profile, seed: 11 }),
+    generateDataset({ features: Number(features), profile, seed }),
   );
   const requests = await timing.phase("request-generation", "overhead", () =>
     generateRequests(input),
   );
-  const inputBytes = await timing.phase("input-serialization", "overhead", () =>
-    JSON.stringify(input),
+  const serializedIdentity = await timing.phase("input-serialization", "overhead", () =>
+    jsonIdentity(input),
   );
   const inputIdentity = await timing.phase("input-identity", "overhead", () => ({
-    sha256: hash(inputBytes),
-    bytes: Buffer.byteLength(inputBytes),
+    ...serializedIdentity,
     counts: inventory(input),
     requestsSha256: hash(JSON.stringify(requests)),
   }));
   const p = await timing.phase("prepare", "processing", async () =>
     unwrap(await api.prepareDataset(input, candidate.options)),
+  );
+  await timing.phase("independent-fingerprint", "oracle", () =>
+    equal(p.fingerprint, independentFingerprint(input), "independent fingerprint"),
   );
   const summary = await timing.phase("summarize", "processing", async () =>
     unwrap(await api.summarizeDataset(p)),
@@ -59,6 +70,9 @@ if (process.argv[2] === "--worker") {
   await timing.phase("count-query-batch-120", "processing", async () => {
     for (const r of requests) counts.push(unwrap(await api.countRegions(p, r)));
   });
+  const summaryCountsVerification = await timing.phase("independent-summary-counts", "oracle", () =>
+    verifyCapacitySummaryCounts(summary, counts, input, requests),
+  );
   // Bounded independent scans; never use the candidate to produce expectations.
   for (const i of [0, 1]) {
     const selected = await timing.phase(`full-selection-${i}`, "processing", async () =>
@@ -68,27 +82,33 @@ if (process.argv[2] === "--worker") {
       equal(selected, oracleRegions(input, requests[i]), `capacity request ${i}`),
     );
   }
+  const viewport = { width: 1024, height: 400 };
+  const visibleBlockIds = input.blocks.slice(0, 1000).map((b) => b.id);
   const layout = await timing.phase("layout", "processing", async () =>
     unwrap(
       await api.layoutParallel(p, {
-        width: 1024,
-        height: 400,
-        visibleBlockIds: input.blocks.slice(0, 1000).map((b) => b.id),
+        ...viewport,
+        visibleBlockIds,
       }),
     ),
   );
-  const snapshot = await timing.phase("snapshot-export", "processing", async () =>
+  const geometryVerification = await timing.phase("independent-geometry", "oracle", () =>
+    verifyCapacityGeometry(layout, input, viewport, visibleBlockIds),
+  );
+  let snapshot = await timing.phase("snapshot-export", "processing", async () =>
     unwrap(await api.exportSnapshot(p)),
   );
   const snapshotSha256 = await timing.phase(
     "snapshot-serialization-hash-validation",
     "overhead",
     () => {
-      const digest = hash(JSON.stringify(snapshot));
+      equal(snapshot, input, "full snapshot");
+      const digest = jsonIdentity(snapshot).sha256;
       if (digest !== inputIdentity.sha256) throw new Error("Full snapshot identity mismatch");
       return digest;
     },
   );
+  snapshot = null; // Full output demanded/verified; no harness mirror retained into later API work.
   const storeInventory = await timing.phase("allocation-inventory", "processing", async () =>
     unwrap(await api.allocationInventory(p)),
   );
@@ -111,11 +131,31 @@ if (process.argv[2] === "--worker") {
   const s = await timing.phase("pinned-selection", "processing", async () =>
     unwrap(await api.selectRegionHandle(p, requests[3])),
   );
-  await timing.phase("dispose-prepared", "processing", () => api.disposePrepared(p));
-  await timing.phase("pinned-materialization", "processing", async () =>
+  await timing.phase("dispose-prepared", "processing", async () =>
+    unwrap(await api.disposePrepared(p)),
+  );
+  const retained = await timing.phase("pinned-materialization", "processing", async () =>
     unwrap(await api.materializeSelection(s)),
   );
-  await timing.phase("dispose-selection", "processing", () => api.disposeSelection(s));
+  const retainedVerification = await timing.phase(
+    "independent-retained-before-release",
+    "oracle",
+    () => verifyRetained(retained, input, requests[3]),
+  );
+  await timing.phase("dispose-selection", "processing", async () =>
+    unwrap(await api.disposeSelection(s)),
+  );
+  const releasedVerification = await timing.phase(
+    "independent-retained-after-release",
+    "oracle",
+    () => verifyRetained(retained, input, requests[3]),
+  );
+  const verificationIdentities = await timing.phase("verification-identities", "overhead", () => ({
+    retainedSha256: jsonIdentity(retained).sha256,
+    geometrySha256: jsonIdentity(layout).sha256,
+    originalInputSha256: inputIdentity.sha256,
+    requestSha256: jsonIdentity(requests[3]).sha256,
+  }));
   const fanout = await timing.phase("harness-fanout-quantiles", "overhead", () => ({
     observationsPerPair: quantiles(pairFanout.values()),
     membershipsPerBlock: quantiles(blockFanout.values()),
@@ -126,6 +166,7 @@ if (process.argv[2] === "--worker") {
       ok: true,
       candidate: candidateId,
       profile,
+      seed,
       features: Number(features),
       ...inputIdentity,
       snapshotSha256,
@@ -133,6 +174,13 @@ if (process.argv[2] === "--worker") {
       summary,
       selectivity: counts,
       layoutBlocks: layout.ribbons.length,
+      verification: {
+        summaryCountsVerification,
+        geometryVerification,
+        retainedVerification,
+        releasedVerification,
+        ...verificationIdentities,
+      },
       storeInventory,
       fanout,
       timing: completedTiming,
@@ -144,9 +192,9 @@ if (process.argv[2] === "--worker") {
 } else {
   const destination = resolve(process.argv[2]);
   const features = Number(process.argv[3] ?? 10000),
-    profile = process.argv[4] ?? "balanced";
-  planDataset(features, profile);
-  if (!requiredSizes.includes(features)) throw new Error("Use a required 10k/100k/200k scale");
+    profile = process.argv[4] ?? "balanced",
+    seed = Number(process.argv[5] ?? 11);
+  planCapacity(features, profile, seed);
   await mkdir(destination);
   const results = [];
   const artifactHashes = {};
@@ -157,16 +205,20 @@ if (process.argv[2] === "--worker") {
   for (const name of [
     "scripts/qualify-capacity.mjs",
     "scripts/capacity-process.mjs",
+    "scripts/resource-observer.mjs",
     "scripts/capacity-timing.mjs",
+    "scripts/json-identity.mjs",
     "scripts/storage-identities.mjs",
     "consumers/generate.mjs",
     "consumers/benchmark-input.mjs",
     "consumers/corpus.mjs",
     "consumers/assert.mjs",
+    "consumers/capacity-oracle.mjs",
     "consumers/literals.mjs",
     "consumers/revisions.mjs",
     "test/fixtures.mjs",
     "test/oracle.mjs",
+    "test/session-oracle.mjs",
     "package-lock.json",
     "package.json",
   ])
@@ -174,7 +226,11 @@ if (process.argv[2] === "--worker") {
   for (const candidate of configs) {
     const tempRoot = join(destination, `${candidate}-files`);
     await mkdir(tempRoot);
-    const environment = { CO_CAPACITY_PROGRESS_FD: "3", CO_STORAGE_TEMP_ROOT: tempRoot };
+    const environment = {
+      CO_CAPACITY_PROGRESS_FD: "3",
+      CO_STORAGE_TEMP_ROOT: tempRoot,
+      TMPDIR: tempRoot,
+    };
     const args = [
       ...(process.versions.bun ? [] : [`--max-old-space-size=${resourcePolicy.nodeOldSpaceMiB}`]),
       fileURLToPath(import.meta.url),
@@ -182,6 +238,7 @@ if (process.argv[2] === "--worker") {
       String(features),
       profile,
       candidate,
+      String(seed),
     ];
     const run = await runBounded(args, { cwd: root, environment });
     const result = {
@@ -197,6 +254,7 @@ if (process.argv[2] === "--worker") {
       processWallSeconds: run.processWallSeconds,
       processWallScope: run.processWallScope,
       phaseTiming: run.phaseTiming,
+      resourceObservation: run.resourceObservation,
       nodeOldSpaceMiB: process.versions.bun ? null : resourcePolicy.nodeOldSpaceMiB,
     };
     if (run.status === 0) result.output = JSON.parse(run.stdout);
@@ -211,6 +269,9 @@ if (process.argv[2] === "--worker") {
     scope: "correctness/capacity only; uncontrolled host, no latency/memory benefit conclusion",
     features,
     profile,
+    seed,
+    caseId: `${process.versions.bun ? "bun" : "node"}-${features}-${profile}-seed${seed}`,
+    recordedUTC: new Date().toISOString(),
     runtime: process.versions,
     artifactHashes,
     runtimeHashes: await storageRuntimeHashes(root),
@@ -237,6 +298,7 @@ if (process.argv[2] === "--worker") {
       ok: receipt.ok,
       features,
       profile,
+      seed,
     }),
   );
   if (!receipt.ok) process.exitCode = 1;

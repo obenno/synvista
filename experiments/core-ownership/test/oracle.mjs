@@ -21,15 +21,24 @@ export function oracleRegions(data, request) {
       );
   const queryFeatures = collect("query"),
     subjectFeatures = collect("subject");
+  // Input-only membership sets keep this full scan practical at capacity. Arrays
+  // below borrow original rows; no candidate indexes or cloned canonical mirror.
+  const endpoints = (rows) => {
+    const sets = new Map();
+    for (const f of rows) {
+      if (!sets.has(f.annotationSetId)) sets.set(f.annotationSetId, new Set());
+      sets.get(f.annotationSetId).add(f.id);
+    }
+    return sets;
+  };
+  const q = endpoints(queryFeatures),
+    s = endpoints(subjectFeatures);
   const pairs = data.anchorPairs.filter(
     (p) =>
-      queryFeatures.some(
-        (f) => f.annotationSetId === p.query.annotationSetId && f.id === p.query.featureId,
-      ) &&
-      subjectFeatures.some(
-        (f) => f.annotationSetId === p.subject.annotationSetId && f.id === p.subject.featureId,
-      ),
+      q.get(p.query.annotationSetId)?.has(p.query.featureId) &&
+      s.get(p.subject.annotationSetId)?.has(p.subject.featureId),
   );
+  const pairIds = new Set(pairs.map((p) => p.id));
   return {
     datasetId: data.datasetId,
     revision: data.revision,
@@ -38,7 +47,7 @@ export function oracleRegions(data, request) {
     queryFeatures,
     subjectFeatures,
     pairs,
-    observations: data.observations.filter((o) => pairs.some((p) => p.id === o.pairId)),
+    observations: data.observations.filter((o) => pairIds.has(o.pairId)),
   };
 }
 

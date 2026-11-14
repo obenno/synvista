@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtemp, readdir, rm, stat, readFile, writeFile, truncate } from "node:fs/promises";
+import { readdir, rm, stat, readFile, writeFile, truncate } from "node:fs/promises";
+import { testDirectory } from "./temp.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -21,7 +22,7 @@ async function refresh(manifest, file) {
 for (const kind of ["Arrow", "Parquet"]) {
   test(`${kind} file preparation reads compressed OS files and retains the original revision until final disposal`, async () => {
     const factories = await import("../adapters/storage-node.mjs");
-    const root = await mkdtemp("/data/tmp/opencode/co-file-test-");
+    const root = await testDirectory("co-file-test-");
     const api = factories[`create${kind}FileCandidate`]({ tempRoot: root });
     const input = tiny();
     input.features[1].start = -0;
@@ -68,7 +69,7 @@ for (const kind of ["Arrow", "Parquet"]) {
 
 for (const kind of ["Arrow", "Parquet"]) {
   test(`${kind} fresh process reads writer-released files; borrowed bytes and metadata stay caller-owned`, async () => {
-    const root = await mkdtemp("/data/tmp/opencode/co-fresh-test-");
+    const root = await testDirectory("co-fresh-test-");
     const source = join(root, "source"),
       tempRoot = join(root, "owned");
     await (await import("node:fs/promises")).mkdir(tempRoot);
@@ -105,7 +106,7 @@ for (const kind of ["Arrow", "Parquet"]) {
 
   for (const damage of ["truncation", "corruption"])
     test(`${kind} rejects ${damage} with failure cleanup and no source deletion`, async () => {
-      const root = await mkdtemp("/data/tmp/opencode/co-corrupt-test-");
+      const root = await testDirectory("co-corrupt-test-");
       const api = factory[kind]({ tempRoot: root });
       try {
         const m = structuredClone(unwrap(await api.persistFiles(tiny(), join(root, "source"))));
@@ -120,7 +121,7 @@ for (const kind of ["Arrow", "Parquet"]) {
       }
     });
   test(`${kind} file admission rejects oversized declared revisions before opening paths`, async () => {
-    const root = await mkdtemp("/data/tmp/opencode/co-file-cap-");
+    const root = await testDirectory("co-file-cap-");
     try {
       const api = factory[kind]({ tempRoot: root });
       const m = structuredClone(unwrap(await api.persistFiles(tiny(), join(root, "source"))));
@@ -133,7 +134,7 @@ for (const kind of ["Arrow", "Parquet"]) {
     }
   });
   test(`${kind} never overwrites or removes an existing persistence destination`, async () => {
-    const root = await mkdtemp("/data/tmp/opencode/co-file-existing-");
+    const root = await testDirectory("co-file-existing-");
     try {
       const marker = join(root, "caller.txt");
       await writeFile(marker, "keep");
@@ -149,7 +150,7 @@ test("Arrow file metadata advertises LZ4 frames with actual uncompressed lengths
   const { Footer } = await import("apache-arrow-ipc/ipc/metadata/file");
   const { Message } = await import("apache-arrow-ipc/ipc/metadata/message");
   const { default: lz4 } = await import("lz4js");
-  const root = await mkdtemp("/data/tmp/opencode/co-codec-test-");
+  const root = await testDirectory("co-codec-test-");
   try {
     const input = tiny();
     input.features[0].label = "compressible evidence ".repeat(1000);
@@ -185,7 +186,7 @@ test("Arrow file metadata advertises LZ4 frames with actual uncompressed lengths
 });
 
 test("Parquet footer independently reports ZSTD and rejects altered cited-observation projection", async () => {
-  const root = await mkdtemp("/data/tmp/opencode/co-projection-test-");
+  const root = await testDirectory("co-projection-test-");
   const api = createParquetFileCandidate({ tempRoot: root });
   try {
     const m = structuredClone(unwrap(await api.persistFiles(tiny(), join(root, "source"))));
@@ -214,7 +215,7 @@ test("Parquet footer independently reports ZSTD and rejects altered cited-observ
 });
 
 test("Arrow rejects a valid compressed file whose projected bounds contradict its canonical payload", async () => {
-  const root = await mkdtemp("/data/tmp/opencode/co-arrow-projection-");
+  const root = await testDirectory("co-arrow-projection-");
   try {
     const api = createArrowFileCandidate({ tempRoot: root });
     const m = structuredClone(unwrap(await api.persistFiles(tiny(), join(root, "source"))));
@@ -239,7 +240,7 @@ test("Arrow rejects a valid compressed file whose projected bounds contradict it
 });
 
 test("Parquet rejects extra citation rows beyond the canonical ordinal range", async () => {
-  const root = await mkdtemp("/data/tmp/opencode/co-extra-citation-");
+  const root = await testDirectory("co-extra-citation-");
   const api = createParquetFileCandidate({ tempRoot: root });
   try {
     const m = structuredClone(unwrap(await api.persistFiles(tiny(), join(root, "source"))));

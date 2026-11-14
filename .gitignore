@@ -16,3 +16,5 @@ fixtures/**/.external/
 .pixi/
 .reference/
 __pycache__/
+# Short browser socket directories and local qualification artifacts.
+.local/

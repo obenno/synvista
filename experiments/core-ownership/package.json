@@ -37,6 +37,10 @@
     "./storage-node": {
       "types": "./adapters/storage-node.d.mts",
       "import": "./adapters/storage-node.mjs"
+    },
+    "./storage-browser": {
+      "types": "./adapters/storage-browser.d.mts",
+      "import": "./adapters/storage-browser.mjs"
     }
   },
   "scripts": {
@@ -44,7 +48,7 @@
     "schema:generate": "node scripts/generate.mjs --write",
     "schema:check": "node scripts/generate.mjs --check",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.authoring.json --noEmit",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "verify": "node scripts/preflight.mjs verify",
     "acquire": "node scripts/preflight.mjs acquire",
     "preflight": "node scripts/preflight.mjs preflight"

@@ -19,3 +19,4 @@ fixtures/reference/*/source/**
 experiments/core-ownership/consumers/literals-async.mjs
 # Local experiment receipts preserve original bytes.
 experiments/**/.local/**
+.local/**

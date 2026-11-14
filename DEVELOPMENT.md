@@ -1,5 +1,82 @@
 # Development records
 
+## 2026-11-15 — Isolated CO-A gap-closure implementation
+
+Scope: detached checkout from `bb13baaa8be0e026e46d87697c325bafca8f0d98`;
+new evidence only here and
+`/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01`. Original worktrees and
+historical hashes remain read-only. No release promotion or public biological data.
+
+Decisions and implementation:
+
+- Capacity now demands original-input independent fingerprint, full summary/all
+  120 counts, complete geometry DTO with contract tolerances, retained full
+  equality/deep freezing before and after final selection release. Oracle phases
+  are separately timed. Snapshot is fully demanded/equal/hashed then released;
+  identity streams top-level rows. Seeds 11/23/37/51/71 propagate end-to-end and
+  unsupported input rejects before generation. Seed-11 content is preserved.
+- Arrow caches payload Vector wrappers and one sparse collection view, never
+  decoded rows. Recreating full-length sparse arrays on indexed reads caused
+  quadratic allocation. Persisted validation/mapping moves inside the existing
+  validated store-factory seam, eliminating a redundant validation clone while
+  retaining ingress/semantic/projection checks. `arrow-ipc.mjs` is unchanged.
+  Parquet snapshot SQL batches 2048 rows and still returns the entire snapshot.
+  Index/fingerprint construction now reads the already validated construction
+  snapshot; publication retains the store view. Red/green regression: 434 premature
+  stored-view reads become zero, while public selection still reads real backing.
+- Worker-only `storage-browser` uses OPFS synchronous handles, IPC LZ4 and Parquet
+  ZSTD3, close/reopen and hash-verified borrowed copies. Browser/database watchdogs
+  remain bounded. Public ESM/readonly declarations are packed and installed
+  independently. Browser claims require actual engine receipts.
+  One 64KiB write buffer coalesces IPC metadata/padding; exclusive read handles
+  cache one 64KiB page and size. Exact-byte boundary tests preserve EOF/bounds.
+  DuckDB file statistics remain distinct from adapter hash/copy counters.
+- Raw procfs samples record descendants, worker-thread counts, PID/start identity,
+  faults/swap, cumulative CPU, duration and cadence. Threads are not summed as
+  processes. Failure CPU is a sampled lower bound; cgroup and touched allocation
+  controls are separate. Shutdown awaits the real sampling promise and owns the
+  child process group. Counters never establish exact retained/exclusive peaks.
+  An actual cancellation regression caught an exit-signal parameter shadowing
+  AbortSignal; killed attempts now settle and remove their abort listener.
+- Campaign freezes 60 cases/300 cells, fixed candidate order, one attempt each,
+  clean committed source, fresh build, tracked/build/dependency/executable seals
+  and post-run equality. Policy stays 6 GiB RSS, 3 GiB reserve, ≥9 GiB admission,
+  100 ms, 300 s/candidate, Node old-space 5120 MiB, DuckDB 512MB/one thread/no spill/
+  30 s commands. Overall watchdog covers `60*(5*300000+120000)+build+overhead`.
+- Separate tools run unshortened named sessions plus independent replay at
+  10k/100k/200k, root-release lifecycle and 100-cycle probes. Python independently
+  audits matrix, identities, raw-fd3 phase reconstruction, categories, chronological
+  nonoverlap, timing/resource arithmetic and cleanup. Historical
+  reacquisition accepts original hashes only; missing IDs/hashes/paths stay open.
+
+Validation so far: independent setup installs/build; first focused 67-test pass;
+red/green vector/sparse-view regressions; resource/oracle/plan tests and five Python
+audit negative controls. Diagnostic Parquet 200k-heavy passed at 179.115 s /
+4.163 GiB sampled RSS; Arrow 100k-heavy after view fix at 82.343 s / 5.121 GiB.
+Arrow 200k-heavy still exceeded 6 GiB after construction-view removal: preparation
+completed, but full snapshot export reached 6,454,427,648 bytes at 107.199 s.
+This remains a capacity failure. Dirty-source
+diagnostics are not campaign cells. First browser run found Chrome socket-path
+length failure and Firefox timeouts; failed evidence preserved. Final validation
+and matrices will be recorded separately.
+
+Test review: `experiments/core-ownership/GAP-TEST-REVIEW.md`. Primary changes:
+`adapters/{arrow,parquet,storage-node,storage-browser,files-browser,duckdb-browser}`,
+`consumers/{benchmark-input,generate,capacity-oracle,completed-replay,opfs-worker}`,
+capacity/resource/campaign/browser/lifecycle/acquisition/seal scripts and tests.
+Private tests run serially for bounded Wasm pressure; TMPDIR-aware fixtures and
+short ignored local browser socket directories keep artifacts within approved roots.
+
+Precommit validation update: root `check`, `build`, `pack:check`, `fixtures:check`,
+and `test` passed again (external `logs/root-*-02.log`; subsequent `root-check-03`
+also passed). Private build/typecheck passed; Node 147/147 tests, Bun 146 passed /
+one explicit V8-only skip / zero failures. Nine independent Python audit controls
+pass; a real 10k Node reference capacity receipt passes the independent raw-event
+auditor. New source-only ancillary tools pass syntax checks. Installed-server and
+updated browser fixtures are being recorded separately. Historical acquisition
+verified 97/121 targets: 24 original artifacts still missing, with exact identity
+handoff at `historical/missing-handoff.json`. No source hash was substituted.
+
 ## 2026-11-14 — Parent verification and integration of the full disk campaign
 
 Independently accepted the established seven-case/35-attempt campaign, then

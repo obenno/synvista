@@ -136,22 +136,7 @@ export function createArrowFileCandidate(options = {}) {
           }
         }
       });
-      const store = arrowStore(tables, "21.2.0"),
-        data = store.snapshot();
-      const valid = checked(data);
-      if (!valid.ok)
-        throw new Error(
-          `Invalid persisted canonical payload: ${JSON.stringify(valid.diagnostics)}`,
-        );
-      for (const b of canonicalTableBatches(valid.value, arrow)) {
-        if (b.rows !== tables.get(b.name).table.numRows)
-          throw new Error(`Persisted mapping mismatch: ${b.name} row count`);
-        assertTableMapping(
-          b.name,
-          b.table,
-          tables.get(b.name).table.slice(b.offset, b.offset + b.table.numRows),
-        );
-      }
+      const store = arrowStore(tables, "21.2.0");
       const storage = storageInventory("arrow", owned.files, {
         codec: ipcCodec,
         writer: "apache-arrow 21.2.0 + pinned uncompressed-length correction",
@@ -161,8 +146,27 @@ export function createArrowFileCandidate(options = {}) {
         decodedWorkingSet:
           "all Arrow vectors and shared JS indexes; zero canonical rows/cache after preparation",
       });
-      const p = prepareStoredDataset(valid.value, () => store);
-      if (!p.ok) throw new Error("Failed Arrow store preparation");
+      // The stored-dataset seam validates/detaches the complete snapshot before
+      // invoking this factory. Validate projections there, avoiding a redundant
+      // validated canonical clone alongside the original and decoded snapshot.
+      const p = prepareStoredDataset(
+        store.snapshot(),
+        (data) => {
+          for (const b of canonicalTableBatches(data, arrow)) {
+            if (b.rows !== tables.get(b.name).table.numRows)
+              throw new Error(`Persisted mapping mismatch: ${b.name} row count`);
+            assertTableMapping(
+              b.name,
+              b.table,
+              tables.get(b.name).table.slice(b.offset, b.offset + b.table.numRows),
+            );
+          }
+          return store;
+        },
+        { construction: "dense" },
+      );
+      if (!p.ok)
+        throw new Error(`Invalid persisted canonical payload: ${JSON.stringify(p.diagnostics)}`);
       const state = { pins: 1, dir: owned.dir, storage };
       prepared.set(p.value, state);
       known.add(p.value);

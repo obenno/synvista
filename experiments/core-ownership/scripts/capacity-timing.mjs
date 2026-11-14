@@ -1,6 +1,35 @@
 import { performance } from "node:perf_hooks";
 
 const categories = ["processing", "oracle", "overhead"];
+export const capacityPhases = [
+  ["input-generation", "overhead"],
+  ["request-generation", "overhead"],
+  ["input-serialization", "overhead"],
+  ["input-identity", "overhead"],
+  ["prepare", "processing"],
+  ["independent-fingerprint", "oracle"],
+  ["summarize", "processing"],
+  ["count-query-batch-120", "processing"],
+  ["independent-summary-counts", "oracle"],
+  ["full-selection-0", "processing"],
+  ["independent-oracle-0", "oracle"],
+  ["full-selection-1", "processing"],
+  ["independent-oracle-1", "oracle"],
+  ["layout", "processing"],
+  ["independent-geometry", "oracle"],
+  ["snapshot-export", "processing"],
+  ["snapshot-serialization-hash-validation", "overhead"],
+  ["allocation-inventory", "processing"],
+  ["harness-fanout-build", "overhead"],
+  ["pinned-selection", "processing"],
+  ["dispose-prepared", "processing"],
+  ["pinned-materialization", "processing"],
+  ["independent-retained-before-release", "oracle"],
+  ["dispose-selection", "processing"],
+  ["independent-retained-after-release", "oracle"],
+  ["verification-identities", "overhead"],
+  ["harness-fanout-quantiles", "overhead"],
+];
 
 // One sequential phase at a time. Start/end writes are tiny, synchronous records;
 // no per-query telemetry, retained operation results, or candidate-specific logic.
@@ -49,7 +78,15 @@ export function createPhaseTimer(emit = () => {}) {
       }
       const endSeconds = seconds();
       phases.push({ ...begin, endSeconds, wallSeconds: endSeconds - begin.startSeconds });
-      emit({ type: "phase-complete", name, atSeconds: endSeconds });
+      emit({
+        type: "phase-complete",
+        name,
+        atSeconds: endSeconds,
+        memory: process.memoryUsage(),
+        cpu: process.cpuUsage(),
+        resourceScope:
+          "lifecycle checkpoint, not retained live allocation; RSS includes threads; overlapping counters never summed",
+      });
       active = false;
       return value;
     },
@@ -201,6 +238,9 @@ export function createProgressCollector() {
 }
 
 export const timingScope = {
+  phaseContract: capacityPhases,
+  harnessLifetimes:
+    "Full input retained for independent original-revision oracles. JSON identity streamed one top-level row at a time; snapshot fully demanded/verified then released before inventory/retention. Retained full result stays live through both handle disposals and second independent comparison. No forced GC in capacity.",
   fileDetails:
     "file-encode-compress-write and file-reopen-read-decode include writer shutdown / reader startup, format inspection and bounded hash I/O; file-cleanup nested in disposal. Nonexclusive details within API phases; never added to totals. Canonical validation/mapping/index preparation outside named file stages remains within prepare.",
   processWall:

@@ -36,7 +36,13 @@ export function createParquetCandidate(openDatabase, fileStorage) {
     const out = {};
     for (const item of s.manifest)
       if (!item.auxiliary) {
-        const rows = await records(s, item.name);
+        const rows = [];
+        // Full snapshot remains required, but never simultaneously retain a
+        // whole-table IPC response and its decoded canonical record collection.
+        for (let offset = 0; offset < item.rows; offset += 2048)
+          rows.push(
+            ...(await records(s, item.name, `ordinal >= ${offset} AND ordinal < ${offset + 2048}`)),
+          );
         Object.defineProperty(out, item.name, {
           enumerable: true,
           value: item.collection ? rows : rows[0],
@@ -93,8 +99,9 @@ export function createParquetCandidate(openDatabase, fileStorage) {
     const meta = { comparison: data.comparison, sequences: data.sequences };
     const s = {
       db,
-      manifest: artifacts.map(({ name, collection, auxiliary, bytes, byteLength }) => ({
+      manifest: artifacts.map(({ name, rows, collection, auxiliary, bytes, byteLength }) => ({
         name,
+        rows,
         collection,
         auxiliary,
         bytes: byteLength ?? bytes.byteLength,

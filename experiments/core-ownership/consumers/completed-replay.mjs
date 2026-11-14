@@ -3,6 +3,7 @@ import { oracleRegions, oracleBlock, oracleSummary } from "../test/oracle.mjs";
 import { oracleSessionLayout } from "../test/session-oracle.mjs";
 import { equal, pixel, scale, unwrap } from "./assert.mjs";
 import { viewports } from "./sessions.mjs";
+import { verifyRetained } from "./capacity-oracle.mjs";
 
 function geometry(actual, expected, path = "geometry") {
   if (typeof expected === "number") {
@@ -36,16 +37,19 @@ export async function verifyCompletedSession(candidate, data, requests, name, op
         return;
       }
       if (event.type === "selection") {
-        expectedSelections.set(
-          event.selection,
-          oracleRegions(inputs.get(event.prepared), event.request),
-        );
+        expectedSelections.set(event.selection, {
+          input: inputs.get(event.prepared),
+          request: event.request,
+        });
         return;
       }
       if (event.type === "retained") {
-        const expected = expectedSelections.get(event.selection);
+        const { input, request } = expectedSelections.get(event.selection);
+        const expected = oracleRegions(input, request);
         equal(event.value, expected, "retained pinned revision");
         equal(event.materialized, expected, "retained full revision");
+        verifyRetained(event.value, input, request);
+        verifyRetained(event.materialized, input, request);
         retained++;
         return;
       }

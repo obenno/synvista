@@ -7,6 +7,13 @@ with independent installed-host qualification.
 Product workspace packages remain scaffolds. This package is private experimental
 source, not a production migration or performance/adoption verdict.
 
+**November 15 gap-closure implementation:** capacity independently checks complete
+retained outputs before/after release, all counts/summary, fingerprints and full
+geometry; five seeds are admitted explicitly. `storage-browser` adds worker-only
+compressed OPFS with installed-engine qualification. `GAP-TEST-REVIEW.md` records
+regression/audit coverage. Final campaign results require their separately sealed
+receipts; implementation alone is not a passing capacity or host claim.
+
 **November 14 amendment:** `AMENDMENT-2026-11-14.md` and
 `qualification-amended.json` describe the current Arrow/Parquet candidates,
 200,000-feature ceiling, initial amendment evidence and qualification gaps.
@@ -25,7 +32,8 @@ peak-memory instrumentation remain open. CO-D #38 owns storage selection.
 Arrow IPC LZ4_FRAME and Parquet ZSTD level 3 on OS files. See
 `DISK-STORAGE-2026-11-14.md` for pinned codecs, the narrow Arrow writer correction,
 working sets, ownership and timing. Legacy byte/browser paths and their previous
-receipts remain earlier baselines; browser disk support is unimplemented.
+receipts remain earlier baselines; new OPFS receipts qualify the separate
+`storage-browser` deployment only.
 
 `CAPACITY-DISK-2026-11-14.md` records the corrected-loader clean-worktree campaign
 at `8e6f346`: **32/35 passed, three failed, zero skipped**, seed 11, seven established
@@ -110,7 +118,21 @@ bun run scripts/dry-run.mjs .local/dry-bun-next
 node scripts/qualify-representative.mjs .local/representative-node-next
 bun run scripts/qualify-representative.mjs .local/representative-bun-next
 node scripts/freeze.mjs .local/freeze-next
+node scripts/qualify-opfs.mjs .local/opfs-next
+node scripts/qualify-storage-hosts.mjs .local/installed-server-next --server-only
+node scripts/calibrate-resources.mjs .local/resource-calibration-next
+node scripts/lifecycle-probe.mjs .local/lifecycle-probes-next
+node scripts/qualify-lifecycle.mjs .local/lifecycle-sessions-next
+node scripts/gap-campaign.mjs .local/campaign-next FULL_COMMITTED_HEAD
+python3 scripts/audit-gap-campaign.py .local/campaign-next .local/campaign-next/audit.json
 ```
+
+The gap campaign refuses dirty source/existing destinations and freezes 60 cases /
+300 fresh sequential processes, one attempt/cell. Do not run competing heavy jobs.
+Its overall watchdog covers all per-candidate budgets plus per-case/build overhead.
+Named sessions remain unshortened; timeout is failure. Raw samples disclose cadence,
+process/thread scopes, lower-bound failure CPU and uncontrolled host/cache/swap.
+No sampled high-water observation establishes exact retained/process-tree peaks.
 
 Preflight always returns a nonqualifying report; a passed evidence hash verifies
 the recorded receipt, not a rerun. `verify/acquire` use read-only original evidence

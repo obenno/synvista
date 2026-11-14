@@ -1,6 +1,17 @@
 // Campaign admission policy, not a restriction on the production biological schema.
 export const featureCap = 200_000;
 export const requiredSizes = Object.freeze([10_000, 100_000, 200_000]);
+export const fixedSeeds = Object.freeze([11, 23, 37, 51, 71]);
+export function assertSeed(seed) {
+  if (!fixedSeeds.includes(seed)) throw new RangeError("Use a fixed seed: 11, 23, 37, 51, 71");
+  return seed;
+}
+export function planCapacity(features, profile, seed = 11) {
+  const plan = planDataset(features, profile);
+  assertSeed(seed);
+  if (!requiredSizes.includes(features)) throw new RangeError("Use a required 10k/100k/200k scale");
+  return { ...plan, features, profile, seed };
+}
 export function assertFeatureCount(features) {
   if (!Number.isSafeInteger(features) || features < 0 || features > featureCap)
     throw new RangeError(`Dataset/revision requires 0..${featureCap} total canonical features`);
