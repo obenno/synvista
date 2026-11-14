@@ -285,6 +285,48 @@ original root-level verifier was found and copied, with the lookup failure recor
   locked canonical acquisition/approval and biological representative gates remain
   open. No new biological qualification or production adoption is claimed.
 
+## Parent verification and integration
+
+Parent independently verified and fast-forwarded documentation handoff
+`1fd912a1873ef5a794b9f839f90fe9f065f7c447` into `feat/internal-alpha-integration`.
+Measured HEAD remains `8e6f346`; the **32/3/0** result and all reported values stand.
+
+The separate audit verified **1,012 sealed artifacts**, **1,013 checksum entries**,
+**310 measured Git objects**, **7,092 isolated installed entries**, **399 receipt
+source/build comparisons** and **33,264 dependency/extension comparisons**. It
+reconstructed all 35 outcomes, fd3 phases and procfs CPU/RSS/chronology; checked all
+nine report tables (68 rows), 35 phase-breakdown cells, 14 host snapshots and 11
+preflight records/logs. Integrated parent files match all **57 source/build**,
+**4,752 runtime/extension** and **7,092 installed file/link** entries.
+
+All 32 successful candidate roots are empty. Parent rehashed and separately
+reexecuted the reviewed raw-file helper on the **57 retained failure files**;
+native IPC/LZ4 decoding and Parquet/ZSTD footer results exactly match the original
+audit. The helper uses the matching parent installed graph and writes only parent
+evidence; this is not a second independent parser. Successful file identities are
+verified from receipts because disposal removed their files. No cell was rerun.
+
+The initial parent helper's exact floating-point sum comparison differed by less
+than 4e-15 seconds; applying its existing 1e-8-second arithmetic tolerance resolved
+the audit-only failure. Original and corrected helpers/logs are preserved. The
+capacity-scale retained-equality/geometry gaps and qualification limits above remain.
+
+Integrated parent `npm run check` (format and typechecks), `git diff --check`,
+campaign/report audits and raw-file recheck passed. Final documentation formatting
+is checked separately; parent integration introduces no runtime changes.
+
+Parent evidence:
+`/data/tmp/opencode/synvista-co-a-disk-campaign-parent-review-2026-11-14-01`.
+Primary records: `parent-verification.json`, `report-verification.json`,
+`raw-file-recheck.json`, `integrated-identities.json` and `integration.json`.
+
+Campaign final seal hashes, independently confirmed:
+
+- `artifact-sha256.json`:
+  `b77f9145241b3d109df5984cabe02eea8fdb6c201c1bab2918ef171e543aa52e`
+- `SHA256SUMS`:
+  `f1ffe4c573434b6004338578c5f24390b1a0522581a20209215748018adcd552`
+
 ## Evidence pins
 
 Paths are relative to the external evidence root above. `summary.json` contains

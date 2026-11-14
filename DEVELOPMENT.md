@@ -1,5 +1,68 @@
 # Development records
 
+## 2026-11-14 — Parent verification and integration of the full disk campaign
+
+Independently accepted the established seven-case/35-attempt campaign, then
+fast-forwarded documentation-only handoff `1fd912a1873ef5a794b9f839f90fe9f065f7c447`
+into `feat/internal-alpha-integration`. Measured implementation remains
+`8e6f3465783b133bf36bc0102cfd82f4aac82eb1`; the report commits are not new measurements.
+Outcome: **32 passed, three failed, zero skipped**, seed 11, sequential fresh
+processes, no retries. Arrow / Node 200k balanced is the only fail-to-pass change
+from the previous buffer campaign; no prior pass regressed. Its 257.560-second
+lifecycle used the new 300-second limit, versus the historical 120-second limit.
+
+### Verification and integration decisions
+
+- Verified the 1,012-artifact campaign manifest and all 1,013 `SHA256SUMS` entries,
+  310 measured Git objects, 7,092 isolated installed file/link entries, 399 receipt
+  source/build comparisons and 33,264 dependency/extension comparisons.
+- Independently reconstructed all 35 cells from receipts and raw fd3/procfs records:
+  phase order, category/CPU/RSS arithmetic, interruption bounds, commands/policies,
+  PID chronology, canonical identities and the exact seven-case/35-process order.
+  Rechecked all nine report tables (68 data rows), all 35 phase-breakdown cells,
+  14 host snapshots and 11 successful preflight records with their logs/hashes.
+- Confirmed 209 recorded files across 11 successful stores and 32 empty successful
+  candidate roots. Rehashed all 57 retained failure files (158,884,731 bytes).
+  Reexecuted the reviewed raw-format helper against the matching parent dependency
+  graph: native IPC/LZ4 decoding and Parquet/ZSTD footer results match all 57 original
+  results. This is a separate execution, not another independent parser or capacity
+  attempt. Successful files had already been disposed; their recorded identities
+  match across Node/Bun 10k and the original disk smoke.
+- After integration, confirmed all 57 source/build files, 4,752 runtime/extension
+  files and 7,092 installed file/link entries match the measured graph. Only the
+  four handoff Markdown files changed; this parent record additionally updates
+  `DEVELOPMENT.md` and `experiments/core-ownership/CAPACITY-DISK-2026-11-14.md`.
+- The first parent verifier used exact equality for floating-point category sums;
+  differences below 4e-15 seconds required the existing 1e-8-second arithmetic
+  tolerance. The original helper/failure and corrected successful run are preserved.
+  No campaign receipt or reported measurement required correction.
+
+Recomputed case wall **1,233.280 s**, candidate lifecycle sum **1,218.549 s** and
+outside-candidate runner time **14.732 s**. Accounted CPU is **1,490.468 s**, including
+**642.890 s of failed-process procfs lower bounds**. Worst sampled RSS is
+**6.270 GiB**; the external observer's maximum gap is **8.570 s**. Nested file stages
+remain nonexclusive within API totals. Existing retained-result equality/full-layout
+assertion gaps at capacity scale remain explicit; focused fixtures cannot establish
+those missing assertions retroactively. Five-seed/all-host, browser disk/native
+Safari, controlled memory and historical biological/acquisition gates remain open;
+CO-D #38 retains storage selection.
+
+Parent integrated validation passed `npm run check` (format, workspace types and
+test types), `git diff --check`, independent campaign/report audits and the raw-file
+recheck. Final documentation formatting is checked separately. The isolated
+campaign's 43 Node / 42 Bun passes plus one V8-only skip remain attributed to its
+preflight; this parent integration adds documentation only.
+
+Parent evidence:
+`/data/tmp/opencode/synvista-co-a-disk-campaign-parent-review-2026-11-14-01`.
+Campaign manifest SHA-256:
+`b77f9145241b3d109df5984cabe02eea8fdb6c201c1bab2918ef171e543aa52e`;
+campaign `SHA256SUMS`:
+`f1ffe4c573434b6004338578c5f24390b1a0522581a20209215748018adcd552`.
+The campaign report contains the full resource/failure/file-stage tables and
+receipt pins; the parent directory preserves independent helpers, integration
+identities, raw-file recheck and validation logs. No capacity retry, push or PR.
+
 ## 2026-11-14 — Isolated corrected compressed-file capacity campaign
 
 Measured exact clean detached `8e6f3465783b133bf36bc0102cfd82f4aac82eb1`, including
