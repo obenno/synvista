@@ -1,5 +1,85 @@
 # Development records
 
+## 2026-11-14 — Isolated corrected compressed-file capacity campaign
+
+Measured exact clean detached `8e6f3465783b133bf36bc0102cfd82f4aac82eb1`, including
+the reviewed loader correction `2467b53`. Worktree:
+`/data/tmp/opencode/synvista-co-a-disk-campaign-clean-2026-11-14-01`; new evidence:
+`/data/tmp/opencode/synvista-co-a-disk-campaign-rerun-2026-11-14-01`.
+This result commit changes documentation only. Main checkout remained reserved
+for parent; no runtime changes, nested agents, pushes or PRs.
+
+Independent locked offline root/private installs, verified extension copy and fresh
+build; all installed links resolve within this checkout. Frozen policy: 6 GiB RSS,
+3 GiB reserve/admission ≥9 GiB, 100 ms target, 300 seconds/candidate, Node 5120 MiB
+old-space, Bun no V8 flag; DuckDB 512MB/one thread/no spill/30-second command watchdog.
+External case watchdog is `5 * 300000 + 120000 = 1620000 ms`; total 4h, with a
+separate 180-second build limit. Only owned process groups eligible for termination;
+no supervisor timeouts occurred. Fresh processes do not establish cold I/O or host
+exclusivity. Btrfs native filesystem compression and nearly exhausted swap disclosed.
+
+Executed exactly the established Node 10k/100k/200k balanced/evidence-heavy cases,
+then Bun 10k balanced: seed 11, five sequential candidates, one attempt/cell, no
+retries. **32 passed, 3 failed, 0 skipped** versus 31/35 buffer results. Arrow 200k
+balanced changes timeout→pass; no prior pass regresses. Remaining failures:
+Arrow 100k heavy timeout in pinned materialization; Arrow 200k heavy RSS during
+preparation; Parquet 200k heavy RSS during snapshot export (previously preparation).
+Both nested file-write/read stages completed before all failures. Completed totals
+stay null on failure; partial phases and conservative elapsed bounds survive on fd3.
+
+Case wall **1233.280 s**, candidate lifecycle sum **1218.549 s**, runner overhead
+**14.732 s**. Accounted CPU **1490.468 s = 1057.048 user + 433.421 system**:
+**847.578 s** successful process CPU plus **642.890 s** failed procfs lower bound.
+Worst sampled RSS **6.270 GiB**; observer maximum gap **8.570 s**. Counters overlap
+and are never summed; nested file stages are not added to API totals.
+
+Successful file stores: **209 files across 11 inventories**, native IPC LZ4_FRAME
+and Parquet ZSTD level 3. Node/Bun 10k identities match each other and original
+disk10k files: 19 files, **1,502,198 Arrow / 464,261 Parquet bytes** per store.
+All 32 successful candidate roots empty after disposal. Retained failed files:
+**57 / 158,884,731 bytes**; all independently parse/decompress in post-run raw audit,
+but remain partial process evidence, not successful stores. Actual OS paths,
+device/inode/hash inventory and Parquet NODE_FS positional I/O/READ_PARQUET plans
+support file-backed execution. Arrow remains eager decoded vectors plus JS indexes.
+
+Validation here: root check, experiment build/typecheck, **43 Node passes**;
+**42 Bun passes + 1 existing V8-only skip**. Fixture integrity: 3 manifests,
+0 errors, 18 unavailable external artifacts. Parent's prior 108 Node / 61 root
+tests were not redundantly rerun. Unchanged focused tests create/clean hardcoded
+`/data/tmp/opencode/co-*` paths outside the two requested roots; this narrow
+preflight isolation deviation is disclosed. Campaign files use receipt roots.
+Final documentation root check and diff check passed.
+
+Independent raw-derived verification: **310 tracked files**, **7092 installed
+file/link entries**, **399 receipt source/build comparisons**, **33264 dependency/
+extension comparisons**, executables, policies, phase/category/CPU arithmetic,
+PID sequentiality, success canonical identities and cleanup. Initial reporting
+mistook Node/Bun hash-map insertion order for byte drift; all 4752 key/value pairs
+were equal. Preserved initial failure/report/helper; a separate report-only helper
+corrects that comparison. No measured source, receipt or capacity attempt changed.
+
+Report `experiments/core-ownership/CAPACITY-DISK-2026-11-14.md` contains full tables,
+failure attribution, verification counts and receipt pins. Summary SHA-256:
+`78ac3eb74978be73f13652a7cdcf88420dd0d43177c0c01867b8f08f33856243`.
+Measured-source seal:
+`35346967ba4d49c58ceb4bf430b6c3d333da4b4b60ec44dc27bac67cab4bd34f`.
+Evidence manifest includes raw receipts, scripts/logs and failed private files;
+its final hash is returned after commit to avoid circular pins.
+
+Open requirements: unchanged runner checks two full independent selections, but
+retained request-3 materialization is only awaited/unwrapped and layout output is
+only ribbon count. Focused fixtures check full retained results/geometry; those
+capacity-scale assertions cannot be inferred from receipts. Five-seed/all-Bun/
+full-host/lifecycle, browser disk/native Safari, controlled retained/process-tree
+peak-memory and historical canonical/biological acquisition remain open. Main
+raw/capture availability is distinct from this isolated fixture record. Format,
+compression, timeout and source differences prevent controlled speed ranking.
+No storage winner or production adoption; CO-D #38 retains the decision.
+
+Affected files: this record, new `CAPACITY-DISK-2026-11-14.md`, experiment README
+and disk note. Historical reports/receipts remain unmodified; parent independently
+verifies and integrates the documentation-only handoff.
+
 ## 2026-11-14 — Parent verification and integration of compressed file storage
 
 Fast-forwarded the isolated implementation commits through `3be2a39`, followed by

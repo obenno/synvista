@@ -27,6 +27,13 @@ Arrow IPC LZ4_FRAME and Parquet ZSTD level 3 on OS files. See
 working sets, ownership and timing. Legacy byte/browser paths and their previous
 receipts remain earlier baselines; browser disk support is unimplemented.
 
+`CAPACITY-DISK-2026-11-14.md` records the corrected-loader clean-worktree campaign
+at `8e6f346`: **32/35 passed, three failed, zero skipped**, seed 11, seven established
+cases, no retries. Arrow 200k balanced now passes; full phases, CPU/RSS, compressed
+file inventories and failure artifacts are pinned. This is not full five-seed/all-host
+qualification; retained-output equality and full geometry are fixture-tested but
+not asserted at capacity scale by the unchanged runner.
+
 ## Build and test
 
 From this directory (package-local pinned lockfile):
@@ -170,6 +177,8 @@ parent's integration merge. Browser representative qualification remains open.
   matrix, measurement limits and pinned external evidence.
 - `CAPACITY-RSS6G-2026-11-14.md`: isolated 6 GiB capacity outcomes, per-candidate
   lifecycle/API phase timings, RSS, failure attribution and pinned evidence.
+- `CAPACITY-DISK-2026-11-14.md`: corrected compressed OS-file 35-attempt campaign,
+  CPU/RSS/file-stage tables, preserved failures, source/receipt pins and open gates.
 - Root `DEVELOPMENT.md`: implementation intent, red/green corrections, checks and
   remaining acceptance limits.
 

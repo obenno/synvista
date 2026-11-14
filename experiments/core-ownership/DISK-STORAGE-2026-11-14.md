@@ -4,6 +4,12 @@ The original validation/smoke sections describe measured source `7cb2f7d`.
 Parent review subsequently found an IPC length-admission defect; the correction
 and its separate validation evidence are recorded at the end of this document.
 
+Subsequent corrected-source capacity: `CAPACITY-DISK-2026-11-14.md` measures clean
+`8e6f346` in the established seven-case/35-attempt campaign: **32 passed, three
+failed, zero skipped**. Its source, timeout, full resource/file-stage tables and
+failure artifacts are separate from the original smoke below; historical claims
+and receipt pins retain their original scope.
+
 ## Scope and decisions
 
 Private Node/Bun adapter `storage-node` is the default for the capacity runner's
