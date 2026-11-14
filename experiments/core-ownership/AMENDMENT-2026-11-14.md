@@ -6,7 +6,9 @@ This is implementation/qualification work for #34 under amended #33. No storage
 winner is selected. CO-D #38 remains the decision gate; CO-B does not start from
 this artifact alone. `qualification-amended.json` records initial amendment
 evidence and remaining gates; `CAPACITY-RSS4G-2026-11-14.md` adds the subsequent
-4 GiB capacity rerun. Historical ledgers retain their original claims.
+4 GiB capacity rerun. `CAPACITY-RSS6G-2026-11-14.md` records the later isolated
+6 GiB rerun and per-implementation processing times. Historical ledgers retain
+their original claims.
 
 Live S1 #2 and S3 #4 were reread November 14. Their last updates remain November 10;
 the full canonical authority, deterministic diagnostics and G1–G7 geometry ledger
@@ -90,6 +92,12 @@ sampling, database configuration and feature sizes are unchanged. The receipts i
 they do not qualify capacity under the revised guard. The subsequent seed-11
 rerun is recorded in `CAPACITY-RSS4G-2026-11-14.md`: 29/35 passes, six failures,
 zero skips; six prior failures now pass, with no prior pass regressing.
+
+The clean-worktree 6 GiB rerun passed 31/35 attempts, with four failures and zero
+skips. Compared with 4 GiB, Parquet 100k evidence-heavy and typed compact 200k
+evidence-heavy now pass; no prior pass regressed. Exact RSS, lifecycle and API-phase
+timings are recorded in `CAPACITY-RSS6G-2026-11-14.md` and its pinned external
+`phase-breakdown.json`. Both budget settings and instrumentation changed.
 
 ### Capacity timing instrumentation
 
@@ -235,3 +243,10 @@ guard. Node 200k balanced passed all except Arrow (timeout). Node 200k
 evidence-heavy passed reference/combined typed rows; compact/Parquet reported
 V8 heap OOM and Arrow hit the RSS guard. The resource report preserves exact
 receipt identities, sampled peaks, CPU/wall totals and instrumentation limits.
+
+Under 6 GiB, Arrow 100k evidence-heavy timed out during pinned materialization;
+Arrow 200k balanced timed out during preparation; Arrow and Parquet 200k
+evidence-heavy hit the RSS guard during preparation. All other attempts passed.
+Phase attribution preserves partial completed work and interrupted elapsed lower
+bounds. Shared-host, single-seed measurements leave the wider qualification gates
+open.

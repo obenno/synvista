@@ -1,5 +1,40 @@
 # Development records
 
+## 2026-11-14 — Verified isolated 6 GiB capacity and per-implementation timings
+
+Integrated the clean subagent commit
+`e5111b5d6bb3112efe5d72660feb3b5651ccfdc3` unchanged. Seven cases/five candidates
+ran sequentially, seed 11, no retries, with isolated worktree/dependencies/build
+and fresh processes. The host remained shared. Historical 4 GiB documentation was
+first committed as `3d3b4af` to provide the clean baseline.
+
+**31 passed, 4 failed, 0 skipped**, versus 29/6 under 4 GiB. New passes: Parquet
+100k evidence-heavy and typed compact 200k evidence-heavy. No prior pass regressed.
+Arrow 100k-heavy timed out in pinned materialization; Arrow 200k-balanced timed
+out in preparation; Arrow/Parquet 200k-heavy hit the RSS guard in preparation.
+All attempts record monotonic process elapsed time, and successful attempts have
+21 named phases; failed completed totals remain null with partial progress kept.
+
+Case wall **729.461 s**, candidate lifecycle sum **728.088 s**, accounted CPU
+**850.442 s** (615.221 user/235.221 system; failed CPU sampled lower bound).
+Maximum sampled RSS **6.013 GiB**. The RSS guard and Node old-space both changed;
+one-seed shared-host timings are diagnostic, not controlled old/new comparisons.
+
+Parent verification: **293 artifact checksums**, **357 receipt source/build hash
+comparisons**, **299 tracked files**, **5,731 installed entries**, seven new/prior
+receipt pairs, progress/phase/category/elapsed arithmetic and procfs CPU. Integrated
+build/source hashes match the measured worktree. Test review found no blocking
+issues in scope; parent experiment build/typecheck and **30 targeted tests** passed.
+Root `npm run check` and `git diff --check` passed for the integrated result record.
+
+`experiments/core-ownership/CAPACITY-RSS6G-2026-11-14.md` records RSS, lifecycle and
+completed-processing matrices, failure attribution, evidence pins and limits.
+External `summary.json`, `summary.md`, `phase-breakdown.json`, raw receipts and
+observations are under `/data/tmp/opencode/synvista-co-a-rss6g-rerun-2026-11-14-01`.
+The clean detached measurement worktree remains available separately. README and
+amendment point to the new report; historical ledgers and unresolved qualification
+gates retain their claims. CO-D #38 keeps the storage decision.
+
 ## 2026-11-14 — CO-A 6 GiB guard and failure-preserving processing timings
 
 Requested implementation in detached worktree based on `3d3b4af`, isolated from

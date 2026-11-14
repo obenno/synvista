@@ -13,6 +13,9 @@ source, not a production migration or performance/adoption verdict.
 `CAPACITY-RSS4G-2026-11-14.md` records the subsequent 4 GiB capacity rerun:
 29/35 passed, six failed, zero skipped, with per-candidate resource observations
 and independently verified receipt identities.
+`CAPACITY-RSS6G-2026-11-14.md` records the later isolated-worktree 6 GiB rerun:
+31/35 passed, four failed, zero skipped, including per-implementation lifecycle
+and processing times with failure-stage attribution.
 `HANDOFF.md`, `coverage.json`, `candidates.json`, and `provenance.json` retain their
 November 13 historical identities; they do not qualify this changed source.
 Native Safari, complete acquisition, representative requalification and controlled
@@ -157,6 +160,8 @@ parent's integration merge. Browser representative qualification remains open.
   historical 2 GiB capacity receipts and explicit unresolved gates.
 - `CAPACITY-RSS4G-2026-11-14.md`: subsequent 4 GiB capacity outcomes, resource
   matrix, measurement limits and pinned external evidence.
+- `CAPACITY-RSS6G-2026-11-14.md`: isolated 6 GiB capacity outcomes, per-candidate
+  lifecycle/API phase timings, RSS, failure attribution and pinned evidence.
 - Root `DEVELOPMENT.md`: implementation intent, red/green corrections, checks and
   remaining acceptance limits.
 
