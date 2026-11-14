@@ -14,7 +14,7 @@ export const resourcePolicy = {
 
 export async function runBounded(
   args,
-  { cwd, executable = process.execPath, policy = resourcePolicy } = {},
+  { cwd, executable = process.execPath, policy = resourcePolicy, environment = {} } = {},
 ) {
   const available = async () =>
     Number((await readFile("/proc/meminfo", "utf8")).match(/^MemAvailable:\s+(\d+)/m)[1]) * 1024;
@@ -35,7 +35,7 @@ export async function runBounded(
     const start = performance.now();
     const child = spawn(executable, args, {
       cwd,
-      env: { ...process.env, CO_CAPACITY_PROGRESS_FD: "3" },
+      env: { ...process.env, ...environment, CO_CAPACITY_PROGRESS_FD: "3" },
       stdio: ["ignore", "pipe", "pipe", "pipe"],
     });
     const seconds = () => (performance.now() - start) / 1000;
@@ -53,15 +53,15 @@ export async function runBounded(
         child.kill("SIGKILL");
       }
     };
-    child.stdout.on("data", (b) => {
+    child.stdout?.on("data", (b) => {
       stdout += b;
       if (stdout.length > 4 * 1024 ** 2) stop("stdout ceiling");
     });
-    child.stderr.on("data", (b) => {
+    child.stderr?.on("data", (b) => {
       stderr += b;
       if (stderr.length > 4 * 1024 ** 2) stop("stderr ceiling");
     });
-    child.stdio[3].on("data", (b) => {
+    child.stdio[3]?.on("data", (b) => {
       progressBytes += b.length;
       if (progressBytes > 1024 ** 2) stop("progress ceiling");
       else progress.push(b.toString("utf8"), seconds());

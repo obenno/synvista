@@ -1,5 +1,9 @@
 # Store, consumer and lifetime inventory
 
+Current compressed Node/Bun Arrow/Parquet ownership, transient/retained working
+sets, codecs and file lifetimes: `DISK-STORAGE-2026-11-14.md`. The inventory below
+describes the original 18 host-neutral row/compact configurations.
+
 All candidates use one validation/fingerprint/index/query/geometry algorithm.
 `consumers/corpus.mjs:candidates` is the executable option manifest; exact source
 and per-option hashes are emitted by `scripts/freeze.mjs` into an exclusive local

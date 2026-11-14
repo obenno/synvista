@@ -14,7 +14,7 @@ const run = (id, command, args, cwd = destination) => {
   const r = spawnSync(command, args, {
     cwd,
     encoding: "utf8",
-    timeout: 240000,
+    timeout: 3 * 300000 + 60000, // three candidates plus pack/calibration overhead
     maxBuffer: 8 * 1024 * 1024,
     env: { ...process.env, CO_PARQUET_EXTENSION: join(root, ".local/extensions/wasm_eh.wasm") },
   });
@@ -54,7 +54,7 @@ import {qualify} from './consumers/corpus.mjs';
 import {calibrateStorage} from './consumers/storage-calibration.mjs';`;
 await writeFile(
   join(destination, "run.mjs"),
-  `${imports}\nimport {openDatabase} from '@synvista-experiment/core-ownership/duckdb-node';const arrow=createArrowCandidate(),parquet=createParquetCandidate(openDatabase);const corpus={rows:qualify(core),arrow:await qualifyStorage(arrow),parquet:await qualifyStorage(parquet)};const calibration={};for(const[id,candidate]of Object.entries({rows:core,arrow,parquet}))calibration[id]=await calibrateStorage(candidate,()=>({process:process.memoryUsage(),resourceUsage:process.resourceUsage(),scope:'main-process counters; worker RSS overlaps; no summation'}));console.log(JSON.stringify({runtime:process.versions,corpus,calibration}));`,
+  `${imports}\nimport {createArrowFileCandidate,createParquetFileCandidate} from '@synvista-experiment/core-ownership/storage-node';const arrow=createArrowFileCandidate(),parquet=createParquetFileCandidate();const corpus={rows:qualify(core),arrow:await qualifyStorage(arrow),parquet:await qualifyStorage(parquet)};const calibration={};for(const[id,candidate]of Object.entries({rows:core,arrow,parquet}))calibration[id]=await calibrateStorage(candidate,()=>({process:process.memoryUsage(),resourceUsage:process.resourceUsage(),scope:'main-process counters; worker RSS overlaps; no summation'}));console.log(JSON.stringify({runtime:process.versions,storage:'Node/Bun compressed OS file preparation; legacy byte compatibility calibration explicitly separate',corpus,calibration}));`,
 );
 await writeFile(
   join(destination, "run.ts"),
@@ -69,7 +69,7 @@ for (const [id, cmd, file] of [
   ["bun-direct-ts", "bun", "run.ts"],
 ])
   run(id, cmd, [file]);
-const positive = `import {createArrowCandidate} from '@synvista-experiment/core-ownership/arrow';import {createParquetCandidate} from '@synvista-experiment/core-ownership/parquet';import {openDatabase} from '@synvista-experiment/core-ownership/duckdb-node';const a=createArrowCandidate();const p=createParquetCandidate(openDatabase);const r=await p.prepareDataset({});if(r.ok){const s=await p.exportSnapshot(r.value);if(s.ok){const n:number=s.value.features[0]!.start;}}const ar=a.prepareDataset({});`;
+const positive = `import {createArrowFileCandidate,createParquetFileCandidate} from '@synvista-experiment/core-ownership/storage-node';const a=createArrowFileCandidate();const p=createParquetFileCandidate();const r=await p.prepareDataset({});if(r.ok){const s=await p.exportSnapshot(r.value);if(s.ok){const n:number=s.value.features[0]!.start;}}const ar=await a.prepareDataset({});const persisted=await a.persistFiles({},'/new-directory');if(persisted.ok){await a.loadFiles(persisted.value);}`;
 await writeFile(join(destination, "positive.ts"), positive);
 await writeFile(
   join(destination, "negative.ts"),
@@ -239,6 +239,15 @@ for (const part of ["src", "dist", "adapters"])
   );
 for (const part of ["consumers", "test"]) await inventory(join(destination, part), part);
 await inventory(join(destination, "node_modules/@duckdb/duckdb-wasm/dist"), "duckdb-dist");
+for (const dependency of [
+  "apache-arrow",
+  "apache-arrow-ipc",
+  "lz4js",
+  "json-with-bigint",
+  "flatbuffers",
+  "tslib",
+])
+  await inventory(join(destination, "node_modules", dependency), `dependencies/${dependency}`);
 for (const file of [
   "package-lock.json",
   "run.mjs",
@@ -300,6 +309,11 @@ const report = {
   nativeSafari: {
     status: "unavailable",
     reason: "Linux execution host; native macOS host not provided",
+  },
+  browserDisk: {
+    status: "unimplemented",
+    reason:
+      "Browser runs retain legacy Arrow17 / memory-file-buffer Parquet paths; not disk/compression qualification",
   },
   fullMatrixQualified: false,
   finalMeasurement: false,

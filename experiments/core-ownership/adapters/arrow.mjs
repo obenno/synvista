@@ -13,103 +13,141 @@ import { deepFreeze, failure } from "../dist/ownership.js";
 import { admitDataset, assertFeatureCount, admitArtifacts } from "../consumers/benchmark-input.mjs";
 import { encode, decode, orderKey, sequenceKey, arrayView } from "./encoding.mjs";
 
-export function canonicalTables(data) {
-  const tables = new Map();
+export function* canonicalTableBatches(
+  data,
+  arrow = { Table, vectorFromArray, Utf8, Float64, Uint32 },
+  batchRows = 2048,
+) {
+  const { Table, vectorFromArray, Utf8, Float64, Uint32 } = arrow;
   const features = new Map(data.features.map((f, i) => [encode([f.annotationSetId, f.id]), i]));
   const pairs = new Map(data.anchorPairs.map((p, i) => [p.id, i]));
   const blocks = new Map(data.blocks.map((b, i) => [b.id, i]));
   for (const [name, value] of Object.entries(data)) {
-    const rows = Array.isArray(value) ? value : [value];
-    const columns = {
-      ordinal: vectorFromArray(
-        rows.map((_, i) => i),
-        new Uint32(),
-      ),
-      payload: vectorFromArray(rows.map(encode), new Utf8()),
-    };
-    if (name === "features") {
-      for (const field of ["start", "end"])
-        columns[field] = vectorFromArray(
-          rows.map((r) => r[field]),
-          new Float64(),
-        );
-      for (const field of ["start", "end"])
-        columns[field + "neg"] = vectorFromArray(
-          rows.map((r) => (Object.is(r[field], -0) ? 1 : 0)),
+    const all = Array.isArray(value) ? value : [value];
+    for (let offset = 0; offset < Math.max(1, all.length); offset += batchRows) {
+      const rows = all.slice(offset, offset + batchRows);
+      const columns = {
+        ordinal: vectorFromArray(
+          rows.map((_, i) => offset + i),
           new Uint32(),
-        );
-      for (const field of ["id", "annotationSetId"])
-        columns[field] = vectorFromArray(
-          rows.map((r) => orderKey(r[field])),
-          new Utf8(),
-        );
-      columns.sequence = vectorFromArray(
-        rows.map((r) => sequenceKey(r.sequence)),
-        new Utf8(),
-      );
-    }
-    if (name === "blocks") {
-      for (const side of ["query", "subject"])
-        for (const field of ["start", "end"]) {
-          columns[side + field] = vectorFromArray(
-            rows.map((r) => r[side][field]),
+        ),
+        payload: vectorFromArray(rows.map(encode), new Utf8()),
+      };
+      if (name === "features") {
+        for (const field of ["start", "end"])
+          columns[field] = vectorFromArray(
+            rows.map((r) => r[field]),
             new Float64(),
           );
-          columns[side + field + "neg"] = vectorFromArray(
-            rows.map((r) => (Object.is(r[side][field], -0) ? 1 : 0)),
+        for (const field of ["start", "end"])
+          columns[field + "neg"] = vectorFromArray(
+            rows.map((r) => (Object.is(r[field], -0) ? 1 : 0)),
             new Uint32(),
           );
-        }
-      for (const side of ["query", "subject"])
-        columns[side + "sequence"] = vectorFromArray(
-          rows.map((r) => sequenceKey(r[side].sequence)),
+        for (const field of ["id", "annotationSetId"])
+          columns[field] = vectorFromArray(
+            rows.map((r) => orderKey(r[field])),
+            new Utf8(),
+          );
+        columns.sequence = vectorFromArray(
+          rows.map((r) => sequenceKey(r.sequence)),
           new Utf8(),
         );
-      for (const field of ["id", "orientation", "membershipCoverage"])
-        columns[field] = vectorFromArray(
-          rows.map((r) => orderKey(r[field])),
-          new Utf8(),
-        );
-    }
-    if (name === "anchorPairs")
-      for (const side of ["query", "subject"])
-        columns[side + "Ordinal"] = vectorFromArray(
-          rows.map((r) => features.get(encode([r[side].annotationSetId, r[side].featureId]))),
+      }
+      if (name === "blocks") {
+        for (const side of ["query", "subject"])
+          for (const field of ["start", "end"]) {
+            columns[side + field] = vectorFromArray(
+              rows.map((r) => r[side][field]),
+              new Float64(),
+            );
+            columns[side + field + "neg"] = vectorFromArray(
+              rows.map((r) => (Object.is(r[side][field], -0) ? 1 : 0)),
+              new Uint32(),
+            );
+          }
+        for (const side of ["query", "subject"])
+          columns[side + "sequence"] = vectorFromArray(
+            rows.map((r) => sequenceKey(r[side].sequence)),
+            new Utf8(),
+          );
+        for (const field of ["id", "orientation", "membershipCoverage"])
+          columns[field] = vectorFromArray(
+            rows.map((r) => orderKey(r[field])),
+            new Utf8(),
+          );
+      }
+      if (name === "anchorPairs")
+        for (const side of ["query", "subject"])
+          columns[side + "Ordinal"] = vectorFromArray(
+            rows.map((r) => features.get(encode([r[side].annotationSetId, r[side].featureId]))),
+            new Uint32(),
+          );
+      if (name === "observations" || name === "memberships")
+        columns.pairOrdinal = vectorFromArray(
+          rows.map((r) => pairs.get(r.pairId)),
           new Uint32(),
         );
-    if (name === "observations" || name === "memberships")
-      columns.pairOrdinal = vectorFromArray(
-        rows.map((r) => pairs.get(r.pairId)),
-        new Uint32(),
-      );
-    if (name === "memberships")
-      columns.blockOrdinal = vectorFromArray(
-        rows.map((r) => blocks.get(r.blockId)),
-        new Uint32(),
-      );
-    tables.set(name, { table: new Table(columns), collection: Array.isArray(value) });
+      if (name === "memberships")
+        columns.blockOrdinal = vectorFromArray(
+          rows.map((r) => blocks.get(r.blockId)),
+          new Uint32(),
+        );
+      yield {
+        name,
+        offset,
+        rows: all.length,
+        table: new Table(columns),
+        collection: Array.isArray(value),
+        auxiliary: false,
+      };
+    }
   }
   const observations = new Map(data.observations.map((o, i) => [o.id, i]));
-  const membershipOrdinals = [],
-    observationOrdinals = [];
-  data.memberships.forEach((m, i) =>
-    m.observationIds.forEach((id) => {
-      membershipOrdinals.push(i);
-      observationOrdinals.push(observations.get(id));
-    }),
-  );
-  tables.set("citations", {
+  let ordinal = 0,
+    chunk = [];
+  const count = data.memberships.reduce((n, m) => n + m.observationIds.length, 0);
+  const table = (rows) => ({
+    name: "citations",
+    offset: ordinal - rows.length,
+    rows: count,
     collection: true,
     auxiliary: true,
     table: new Table({
       ordinal: vectorFromArray(
-        membershipOrdinals.map((_, i) => i),
+        rows.map((_, i) => ordinal - rows.length + i),
         new Uint32(),
       ),
-      membershipOrdinal: vectorFromArray(membershipOrdinals, new Uint32()),
-      observationOrdinal: vectorFromArray(observationOrdinals, new Uint32()),
+      membershipOrdinal: vectorFromArray(
+        rows.map((r) => r[0]),
+        new Uint32(),
+      ),
+      observationOrdinal: vectorFromArray(
+        rows.map((r) => r[1]),
+        new Uint32(),
+      ),
     }),
   });
+  for (let i = 0; i < data.memberships.length; i++) {
+    for (const id of data.memberships[i].observationIds) {
+      chunk.push([i, observations.get(id)]);
+      ordinal++;
+      if (chunk.length === batchRows) {
+        yield table(chunk);
+        chunk = [];
+      }
+    }
+  }
+  if (chunk.length || !count) yield table(chunk);
+}
+export function canonicalTables(data) {
+  const tables = new Map();
+  for (const { name, table, collection, auxiliary } of canonicalTableBatches(
+    data,
+    undefined,
+    Infinity,
+  ))
+    tables.set(name, { table, collection, auxiliary });
   return tables;
 }
 // Persisted projections are untrusted. Validate every query column (including
@@ -130,7 +168,7 @@ export function assertTableMapping(name, expected, actual, normalizeZero = false
     }
   }
 }
-export function arrowStore(tables) {
+export function arrowStore(tables, version = "17.0.0") {
   tables = new Map([...tables].filter(([, entry]) => !entry.auxiliary));
   const data = {};
   const rows = (name, i) => deepFreeze(decode(tables.get(name).table.getChild("payload").get(i)));
@@ -172,7 +210,7 @@ export function arrowStore(tables) {
     },
     inventory: {
       kind: "apache-arrow",
-      version: "17.0.0",
+      version,
       tables: tables.size,
       uniqueBufferBytes: [...buffers].reduce((n, b) => n + b.byteLength, 0),
       rowCacheEntries: 0,

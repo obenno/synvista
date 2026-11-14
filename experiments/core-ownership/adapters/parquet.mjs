@@ -18,7 +18,7 @@ const ids = (values) => (values.length ? values.join(",") : "NULL");
 
 // Async experiment adapter. Engine queries own selection/count/evidence work;
 // shared JS owns ingress validation, fingerprints, immutable reconstruction and geometry.
-export function createParquetCandidate(openDatabase) {
+export function createParquetCandidate(openDatabase, fileStorage) {
   const prepared = new WeakMap(),
     selections = new WeakMap();
   const known = new WeakSet(),
@@ -84,7 +84,7 @@ export function createParquetCandidate(openDatabase) {
       )
         throw new Error("Persisted row count mismatch");
   }
-  async function finish(db, artifacts, data) {
+  async function finish(db, artifacts, data, storage, cleanup) {
     const handle = Object.freeze({
       datasetId: data.datasetId,
       revision: data.revision,
@@ -93,15 +93,17 @@ export function createParquetCandidate(openDatabase) {
     const meta = { comparison: data.comparison, sequences: data.sequences };
     const s = {
       db,
-      manifest: artifacts.map(({ name, collection, auxiliary, bytes }) => ({
+      manifest: artifacts.map(({ name, collection, auxiliary, bytes, byteLength }) => ({
         name,
         collection,
         auxiliary,
-        bytes: bytes.byteLength,
+        bytes: byteLength ?? bytes.byteLength,
       })),
       meta,
       sequences: new Map(data.sequences.map((r, i) => [tupleKey(r.assemblyId, r.id), i])),
       pins: 1,
+      storage,
+      cleanup,
       handle,
     };
     prepared.set(handle, s);
@@ -109,7 +111,13 @@ export function createParquetCandidate(openDatabase) {
     return success(handle);
   }
   async function release(s) {
-    if (--s.pins === 0) await s.db.close();
+    if (--s.pins === 0) {
+      try {
+        await s.db.close();
+      } finally {
+        await s.cleanup?.();
+      }
+    }
   }
   const api = {
     validateDataset: async (input, construction) => core.validateDataset(input, construction),
@@ -124,6 +132,25 @@ export function createParquetCandidate(openDatabase) {
         );
       const validated = core.validateDataset(input, "dense");
       if (!validated.ok) return validated;
+      if (fileStorage) {
+        const loaded = await fileStorage.prepare(validated.value);
+        try {
+          return await finish(
+            loaded.db,
+            loaded.artifacts,
+            loaded.data,
+            loaded.storage,
+            loaded.cleanup,
+          );
+        } catch (e) {
+          try {
+            await loaded.db.close();
+          } finally {
+            await loaded.cleanup();
+          }
+          throw e;
+        }
+      }
       const db = await openDatabase();
       try {
         const artifacts = await persist(db, canonicalTables(validated.value));
@@ -169,6 +196,32 @@ export function createParquetCandidate(openDatabase) {
       } catch (error) {
         await db.close();
         throw error;
+      }
+    },
+    async persistFiles(input, directory) {
+      admitDataset(input);
+      const validated = core.validateDataset(input, "dense");
+      return validated.ok
+        ? success(await fileStorage.persist(validated.value, directory))
+        : validated;
+    },
+    async loadFiles(manifest) {
+      const loaded = await fileStorage.load(manifest);
+      try {
+        return await finish(
+          loaded.db,
+          loaded.artifacts,
+          loaded.data,
+          loaded.storage,
+          loaded.cleanup,
+        );
+      } catch (e) {
+        try {
+          await loaded.db.close();
+        } finally {
+          await loaded.cleanup();
+        }
+        throw e;
       }
     },
     async exportSnapshot(handle) {
@@ -498,13 +551,14 @@ export function createParquetCandidate(openDatabase) {
         canonicalOwner: "parquet-duckdb-wasm",
         engine: s.db.version,
         canonicalRowMirror: false,
+        storage: s.storage ?? { type: "legacy-memory-file-buffers" },
         tables: s.manifest,
         plan: Array.from(plan, (r) => r.toJSON()),
         threads: 1,
         workers: 1,
         cache: "engine-managed; no JS row cache",
         rowGroupSize: 2048,
-        codec: "UNCOMPRESSED",
+        codec: s.storage?.codec ?? "UNCOMPRESSED",
         indexes: "Parquet scans, ordinal joins; no persisted secondary indexes",
         spill: "disabled",
         pinCount: s.pins,

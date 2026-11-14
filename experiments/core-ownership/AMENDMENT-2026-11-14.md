@@ -20,8 +20,10 @@ changes experimental candidate/input/host scope, not canonical biology.
 
 Maintainer requirement recorded November 14, after the 6 GiB campaign: **both
 Arrow and Parquet must use actual on-disk files with compression enabled**.
-This revision is pending. Existing adapters and 2/4/6 GiB receipts describe the
-in-memory file-buffer implementations; Parquet currently uses `UNCOMPRESSED`.
+Node/Bun implementation is now in `storage-node`; see `DISK-STORAGE-2026-11-14.md`
+for codecs, actual file operations, ownership and validation limits. Browser disk
+implementation remains pending. Legacy adapters and 2/4/6 GiB receipts describe the
+in-memory file-buffer implementations; legacy Parquet uses `UNCOMPRESSED`.
 Those measurements do not qualify the required compressed disk-backed candidates.
 
 - Write and reopen actual Arrow IPC and Parquet files through host-owned file I/O.
@@ -32,7 +34,7 @@ Those measurements do not qualify the required compressed disk-backed candidates
 - Enable format-supported compression for both candidates. Verify codec support
   in the pinned writer/reader deployment, select explicit codecs/settings, and
   record the effective configuration and compressed file sizes in receipts.
-  Codec/level selection remains open; an unsupported path remains a qualification
+  Node/Bun selects IPC LZ4_FRAME and Parquet ZSTD level 3; an unsupported path remains a qualification
   gap rather than silently falling back to uncompressed storage.
 - Validate close/reopen round trips from files in fresh readers with independent
   canonical expectations, including evidence/order/fingerprints and retained
@@ -64,6 +66,11 @@ Those measurements do not qualify the required compressed disk-backed candidates
   `packages/browser` receive no imported experimental API.
 
 ## Candidate delta and actual operation ownership
+
+The Arrow17/UNCOMPRESSED descriptions below preserve the earlier buffer candidate
+definitions. The capacity runner now selects compressed OS-file Node/Bun variants
+documented in `DISK-STORAGE-2026-11-14.md`; browser and legacy byte compatibility
+still use these earlier definitions. Historical results are not relabeled.
 
 The 18 row/compact/factor configurations in `consumers/corpus.mjs` remain available:
 reference, dense construction, four one-family typed variants, combined typed rows,

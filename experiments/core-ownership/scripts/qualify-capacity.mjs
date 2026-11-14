@@ -9,11 +9,10 @@ import { generateDataset, generateRequests, inventory } from "../consumers/gener
 import { oracleRegions } from "../test/oracle.mjs";
 import { equal, unwrap } from "../consumers/assert.mjs";
 import { planDataset, requiredSizes } from "../consumers/benchmark-input.mjs";
-import { createArrowCandidate } from "../adapters/arrow.mjs";
-import { createParquetCandidate } from "../adapters/parquet.mjs";
-import { openDatabase } from "../adapters/duckdb-node.mjs";
+import { createArrowFileCandidate, createParquetFileCandidate } from "../adapters/storage-node.mjs";
 import { runBounded, resourcePolicy } from "./capacity-process.mjs";
 import { createPhaseTimer, timingScope } from "./capacity-timing.mjs";
+import { storageRuntimeHashes } from "./storage-identities.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const configs = [
@@ -31,9 +30,9 @@ if (process.argv[2] === "--worker") {
   const candidate = candidates.find((c) => c.id === candidateId) ?? { options: {} };
   const api =
     candidateId === "TS-arrow"
-      ? createArrowCandidate()
+      ? createArrowFileCandidate({ onStage: (e) => timing.detail(e) })
       : candidateId === "TS-parquet-db"
-        ? createParquetCandidate(openDatabase)
+        ? createParquetFileCandidate({ onStage: (e) => timing.detail(e) })
         : core;
   const input = await timing.phase("input-generation", "overhead", () =>
     generateDataset({ features: Number(features), profile, seed: 11 }),
@@ -159,6 +158,7 @@ if (process.argv[2] === "--worker") {
     "scripts/qualify-capacity.mjs",
     "scripts/capacity-process.mjs",
     "scripts/capacity-timing.mjs",
+    "scripts/storage-identities.mjs",
     "consumers/generate.mjs",
     "consumers/benchmark-input.mjs",
     "consumers/corpus.mjs",
@@ -168,9 +168,13 @@ if (process.argv[2] === "--worker") {
     "test/fixtures.mjs",
     "test/oracle.mjs",
     "package-lock.json",
+    "package.json",
   ])
     artifactHashes[name] = hash(await readFile(join(root, name)));
   for (const candidate of configs) {
+    const tempRoot = join(destination, `${candidate}-files`);
+    await mkdir(tempRoot);
+    const environment = { CO_CAPACITY_PROGRESS_FD: "3", CO_STORAGE_TEMP_ROOT: tempRoot };
     const args = [
       ...(process.versions.bun ? [] : [`--max-old-space-size=${resourcePolicy.nodeOldSpaceMiB}`]),
       fileURLToPath(import.meta.url),
@@ -179,11 +183,11 @@ if (process.argv[2] === "--worker") {
       profile,
       candidate,
     ];
-    const run = await runBounded(args, { cwd: root });
+    const run = await runBounded(args, { cwd: root, environment });
     const result = {
       candidate,
       command: [process.execPath, ...args],
-      environmentOverrides: { CO_CAPACITY_PROGRESS_FD: "3" },
+      environmentOverrides: environment,
       status: run.status,
       signal: run.signal,
       error: run.error?.message ?? null,
@@ -209,6 +213,7 @@ if (process.argv[2] === "--worker") {
     profile,
     runtime: process.versions,
     artifactHashes,
+    runtimeHashes: await storageRuntimeHashes(root),
     executable: process.execPath,
     executableSha256: hash(await readFile(process.execPath)),
     hostMeminfo: await readFile("/proc/meminfo", "utf8"),

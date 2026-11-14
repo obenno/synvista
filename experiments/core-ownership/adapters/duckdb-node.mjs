@@ -42,7 +42,10 @@ export async function openDatabase() {
     return {
       version,
       query: async (sql) => tableFromIPC(await call("query", [sql])),
-      insert: (table, name) => call("insert", [tableToIPC(table, "stream"), name]),
+      insert: (table, name, create = true) =>
+        call("insert", [tableToIPC(table, "stream"), name, create]),
+      registerPath: (name, path) => call("registerPath", [name, path]),
+      flush: () => call("flush"),
       file: (name) => call("file", [name]),
       register: (name, bytes) => call("register", [name, bytes]),
       drop: (name) => call("drop", [name]),

@@ -21,11 +21,11 @@ November 13 historical identities; they do not qualify this changed source.
 Native Safari, complete acquisition, representative requalification and controlled
 peak-memory instrumentation remain open. CO-D #38 owns storage selection.
 
-**Required next revision (pending):** Arrow and Parquet must use compressed,
-on-disk files with file-backed write/reopen/read paths. The existing buffer-backed
-implementations and their benchmark receipts are earlier baselines. The amendment's
-"Required next storage revision" section records compression verification,
-independent file round trips and separate file-I/O/processing timing requirements.
+**Compressed disk revision:** Node/Bun capacity now defaults to `storage-node`:
+Arrow IPC LZ4_FRAME and Parquet ZSTD level 3 on OS files. See
+`DISK-STORAGE-2026-11-14.md` for pinned codecs, the narrow Arrow writer correction,
+working sets, ownership and timing. Legacy byte/browser paths and their previous
+receipts remain earlier baselines; browser disk support is unimplemented.
 
 ## Build and test
 
@@ -80,8 +80,8 @@ if (selected.ok) {
 }
 ```
 
-Core operations are synchronous and host-neutral. Arrow exposes that synchronous
-API; the separate Parquet adapter awaits a host-owned DuckDB worker. The experimental
+Core operations are synchronous and host-neutral. Legacy Arrow exposes that API;
+Node/Bun file preparation is awaited, and Parquet awaits a host-owned DuckDB worker. The experimental
 completed-session consumer awaits every candidate. Selection handles pin the entire
 prepared canonical/index store; returned full values survive handle disposal.
 Explicit `exportSnapshot` reconstructs compact content in full. Result types are

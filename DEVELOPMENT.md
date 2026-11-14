@@ -1,5 +1,69 @@
 # Development records
 
+## 2026-11-14 — Private compressed OS-file Arrow/Parquet adapters
+
+Implemented in the requested detached worktree based on `2803cf8`; main checkout
+reserved for parent review/integration. Core stays host-neutral and production
+packages remain scaffolds. `experiments/core-ownership/DISK-STORAGE-2026-11-14.md`
+records official sources, codec rationale, memory contracts and timing boundaries.
+
+Decisions and consequences:
+
+- Keep DuckDB-Wasm 1.32.0 / engine v1.4.3 EH and its verified 3,045,039-byte Parquet
+  extension. Real OS-file probe proves NODE_FS positional I/O and native ZSTD
+  level 3; separate writer/reader workers, one compute thread, 512MB/no spill,
+  existing 30-second command watchdog. Per-file actual runtime I/O counters.
+- Add private exact npm alias Arrow 21.2.0 plus lz4js 0.2.0 for LZ4_FRAME IPC;
+  preserve Arrow17 required by DuckDB/legacy browser. A raw probe found Arrow21's
+  writer advertises compressed rather than uncompressed lengths (2383 vs 600000).
+  Narrow pinned subclass correction; independent raw-format regression prevents
+  same-library round-trip false confidence. No external gzip envelope.
+- Batch Arrow mapping/writing, fresh FileHandle positional reader, decoded vector
+  working set/index inventory; no full serialized file, canonical-row mirror or
+  reconstruction cache retained. Parquet queries read disk views, with transient
+  single-table DB encoding staging and bounded IPC batches. Load validates full
+  canonical payload and every projection before publishing immutable handles.
+- Host adapter owns temp files; borrowed sources copied OS-to-OS before async work.
+  Selection/operation leases retain original revisions; disposal blocks new work
+  and final release cleans private files. Capacity killed-process artifacts remain
+  in explicit candidate diagnostic directories. File identities include sizes,
+  SHA-256, device/inode/filesystem type; OS caches/Btrfs compression disclosed.
+- Capacity defaults to new Node/Bun file candidates. Preserve 300s, 6GiB sampled
+  RSS, 5120MiB Node old-space, 3GiB reserve, 100ms sampling and full 200k cap.
+  fd3 nested file write/read/cleanup details are nonexclusive within API phases;
+  never double-count in totals. Hash full installed dependencies plus new helpers.
+- Browser installed checks remain explicitly legacy buffer paths; no browser disk
+  or Safari qualification, storage winner or full campaign claim.
+
+Validation: red file-preparation and nested-timing fixtures preceded changes.
+Fresh-process writer/reader, OS files, compression metadata, cross-batch ordinals,
+corruption/truncation, projection mismatch, borrowed ownership, cleanup, full
+literal/scan/geometry and retained revision tests pass on Node; targeted Bun
+file/adapter/session/timing tests pass. An initial Bun run exposed a Node-only V8
+abort fixture and missing-pipe spawn-error handling; fixture explicitly skipped
+on JavaScriptCore and pipe handling corrected. Failed receipts preserved.
+Root build/pack dry-runs, 61 tests, fixture integrity and check passed. Exact final
+suite/installed-host and post-commit capacity evidence is recorded below when run.
+
+Pre-commit final experiment suite: **102 Node tests passed**, build/typecheck
+passed; **50 Bun tests passed, 1 explicit V8-only skip**. Root check passed again.
+Locked offline reinstall with the new private lock succeeded. A final borrowed
+manifest aliasing check passed after capturing only scalar manifest fields.
+First independently installed host receipt `hosts-01`: Node packed, positive/
+negative/source declarations, Chrome and Firefox passed; Bun packed/direct TS
+hit the old 240-second aggregate host timeout. Preserve those failures and use
+`3 * 300000 + 60000` for the three-candidate aggregate supervision going forward.
+
+Test review (`review-testing`, self-review, no nested agents): retained independent
+oracles and real format/I/O checks; split corruption from truncation, added
+multi-batch and file admission/existing-destination regressions. Integration
+workflows intentionally test ownership across operation/disposal boundaries.
+
+Affected files: private `adapters/{arrow,arrow-ipc,files-node,storage-node,parquet,duckdb-node,duckdb-worker}`,
+`scripts/{capacity-process,capacity-timing,qualify-capacity,qualify-storage-hosts,storage-identities}`,
+private manifests/declarations, file/timing tests, README/amendment/STORES and new
+disk implementation note. Historical source-sealed result ledgers unchanged.
+
 ## 2026-11-14 — Raise capacity timeout to 300 seconds for disk-backed work
 
 At the maintainer's request, set the private runner's per-candidate

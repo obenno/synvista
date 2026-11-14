@@ -9,9 +9,24 @@ export function createPhaseTimer(emit = () => {}) {
   const seconds = () => (performance.now() - start) / 1000;
   const phases = [];
   let active = false;
+  let parentPhase = null;
+  const fileDetails = [];
   let finished = false;
   emit({ type: "worker-start", atSeconds: 0 });
   return {
+    detail(event) {
+      if (!active || !["start", "complete", "error"].includes(event.type))
+        throw new Error("File detail outside API phase");
+      const detail = {
+        ...event,
+        type: `file-${event.type}`,
+        parentPhase,
+        atSeconds: seconds(),
+        scope: "nested nonexclusive detail; never summed with API phases",
+      };
+      fileDetails.push(detail);
+      emit(detail);
+    },
     async phase(name, category, operation) {
       if (
         active ||
@@ -21,6 +36,7 @@ export function createPhaseTimer(emit = () => {}) {
       )
         throw new Error("Invalid or overlapping capacity phase");
       active = true;
+      parentPhase = name;
       const begin = { name, category, startSeconds: seconds() };
       emit({ type: "phase-start", ...begin, atSeconds: begin.startSeconds });
       let value;
@@ -42,7 +58,7 @@ export function createPhaseTimer(emit = () => {}) {
       finished = true;
       const workerBodyWallSeconds = seconds();
       emit({ type: "worker-complete", atSeconds: workerBodyWallSeconds });
-      return completedTotals(phases, workerBodyWallSeconds);
+      return { ...completedTotals(phases, workerBodyWallSeconds), fileDetails };
     },
   };
 }
@@ -90,12 +106,20 @@ export function createProgressCollector() {
       let workerStarted = false;
       let workerEnd = null;
       let previous = -1;
+      const fileDetails = [];
       for (const { event: e, receivedProcessSeconds } of records) {
         if (!Number.isFinite(e?.atSeconds) || e.atSeconds < previous || workerEnd !== null) {
           errors.push("Invalid progress clock or event after worker completion");
           continue;
         }
         previous = e.atSeconds;
+        if (
+          ["file-start", "file-complete", "file-error"].includes(e.type) &&
+          active?.name === e.parentPhase
+        ) {
+          fileDetails.push({ ...e, receivedProcessSeconds });
+          continue;
+        }
         if (e.type === "worker-start" && !workerStarted && e.atSeconds === 0) {
           workerStarted = true;
         } else if (
@@ -145,6 +169,7 @@ export function createProgressCollector() {
         complete,
         records,
         errors,
+        fileDetails,
         completedPhases: phases,
         completedCategoryWallSeconds: totals.categoryWallSeconds,
         totalProcessingSeconds: complete ? totals.totalProcessingSeconds : null,
@@ -176,6 +201,8 @@ export function createProgressCollector() {
 }
 
 export const timingScope = {
+  fileDetails:
+    "file-encode-compress-write and file-reopen-read-decode include writer shutdown / reader startup, format inspection and bounded hash I/O; file-cleanup nested in disposal. Nonexclusive details within API phases; never added to totals. Canonical validation/mapping/index preparation outside named file stages remains within prepare.",
   processWall:
     "parent performance.now immediately before spawn through close; includes startup/static imports, worker, final output/exit and pipe closure; preflight skip null",
   workerBody:

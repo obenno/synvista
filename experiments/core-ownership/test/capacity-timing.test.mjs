@@ -44,6 +44,45 @@ test("rejected async phases cannot produce completed totals", async () => {
   assert.throws(() => failed.finish(), /unfinished/);
 });
 
+test("file subphases survive fd3 without double counting enclosing preparation", async () => {
+  const events = [],
+    timer = createPhaseTimer((e) => events.push(e));
+  await timer.phase("prepare", "processing", async () => {
+    timer.detail({ type: "start", name: "file-encode-compress-write" });
+    await Promise.resolve();
+    timer.detail({ type: "complete", name: "file-encode-compress-write", wallSeconds: 0.001 });
+  });
+  const totals = timer.finish(),
+    collector = createProgressCollector();
+  collector.push(events.map((e) => JSON.stringify(e)).join("\n") + "\n", 1);
+  const result = collector.finish({ successful: true });
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.totalProcessingSeconds, totals.phases[0].wallSeconds);
+  assert.equal(result.fileDetails[1].parentPhase, "prepare");
+  assert.equal(result.fileDetails[1].name, "file-encode-compress-write");
+});
+
+test("interrupted file read retains its stage and partial API totals remain null", () => {
+  const c = createProgressCollector();
+  c.push(
+    partialProgress() +
+      JSON.stringify({
+        type: "file-start",
+        name: "file-reopen-read-decode",
+        parentPhase: "prepare",
+        atSeconds: 5,
+      }) +
+      "\n",
+    11,
+  );
+  const result = c.finish({ successful: false, lastObservedAliveProcessSeconds: 14 });
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.fileDetails[0].name, "file-reopen-read-decode");
+  assert.equal(result.interruptedPhase.name, "prepare");
+  assert.equal(result.totalProcessingSeconds, null);
+  assert.equal(result.workerBodyWallSeconds, null);
+});
+
 function partialProgress() {
   return (
     [
@@ -173,16 +212,20 @@ test("RSS kill retains process wall and partial progress", async () => {
   assert.equal(run.phaseTiming.workerBodyWallSeconds, null);
 });
 
-test("actual V8 heap abort retains process wall and partial progress", async () => {
-  const run = await runBounded(["--max-old-space-size=16", fixture, "heap-abort"], { policy });
-  assert.equal(run.signal, "SIGABRT");
-  assert.match(run.stderr, /heap out of memory/);
-  assert.ok(run.processWallSeconds > 0);
-  assert.deepEqual(run.phaseTiming.errors, []);
-  assert.equal(run.phaseTiming.completedPhases[0].name, "completed");
-  assert.equal(run.phaseTiming.interruptedPhase.name, "operation");
-  assert.equal(run.phaseTiming.totalProcessingSeconds, null);
-});
+test(
+  "actual V8 heap abort retains process wall and partial progress",
+  { skip: process.versions.bun ? "V8-only fixture; Bun uses JavaScriptCore" : false },
+  async () => {
+    const run = await runBounded(["--max-old-space-size=16", fixture, "heap-abort"], { policy });
+    assert.equal(run.signal, "SIGABRT");
+    assert.match(run.stderr, /heap out of memory/);
+    assert.ok(run.processWallSeconds > 0);
+    assert.deepEqual(run.phaseTiming.errors, []);
+    assert.equal(run.phaseTiming.completedPhases[0].name, "completed");
+    assert.equal(run.phaseTiming.interruptedPhase.name, "operation");
+    assert.equal(run.phaseTiming.totalProcessingSeconds, null);
+  },
+);
 
 test("preflight skip reports null lifecycle and phase timings", async () => {
   const skipped = await runBounded([fixture, "success"], {

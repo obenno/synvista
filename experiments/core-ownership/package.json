@@ -33,6 +33,10 @@
     "./duckdb-browser": {
       "types": "./adapters/duckdb-browser.d.mts",
       "import": "./adapters/duckdb-browser.mjs"
+    },
+    "./storage-node": {
+      "types": "./adapters/storage-node.d.mts",
+      "import": "./adapters/storage-node.mjs"
     }
   },
   "scripts": {
@@ -51,7 +55,9 @@
   "dependencies": {
     "@duckdb/duckdb-wasm": "1.32.0",
     "@noble/hashes": "2.4.0",
-    "apache-arrow": "17.0.0"
+    "apache-arrow": "17.0.0",
+    "apache-arrow-ipc": "npm:apache-arrow@21.2.0",
+    "lz4js": "0.2.0"
   },
   "devDependencies": {
     "acorn": "8.15.0",
