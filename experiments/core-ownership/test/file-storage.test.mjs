@@ -238,6 +238,34 @@ test("Arrow rejects a valid compressed file whose projected bounds contradict it
   }
 });
 
+test("Parquet rejects extra citation rows beyond the canonical ordinal range", async () => {
+  const root = await mkdtemp("/data/tmp/opencode/co-extra-citation-");
+  const api = createParquetFileCandidate({ tempRoot: root });
+  try {
+    const m = structuredClone(unwrap(await api.persistFiles(tiny(), join(root, "source"))));
+    const f = m.files.find((f) => f.name === "citations"),
+      path = join(root, "extra.parquet");
+    const db = await openDatabase();
+    try {
+      await db.query(
+        `COPY (SELECT * FROM read_parquet('${f.path}') UNION ALL SELECT 999::UINTEGER, 0::UINTEGER, 0::UINTEGER) TO '${path}' (FORMAT PARQUET, COMPRESSION ZSTD, COMPRESSION_LEVEL 3, USE_TMP_FILE false)`,
+      );
+    } finally {
+      await db.close();
+    }
+    f.path = path;
+    f.rows++;
+    await refresh(m, f);
+    await assert.rejects(async () => {
+      const p = await api.loadFiles(m);
+      if (p.ok) await api.disposePrepared(p.value);
+    }, /mapping/);
+    assert.deepEqual((await readdir(root)).sort(), ["extra.parquet", "source"]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 for (const kind of ["Arrow", "Parquet"]) {
   test(
     `${kind} multi-batch files preserve cross-batch feature, pair and citation ordinals`,

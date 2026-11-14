@@ -143,12 +143,15 @@ export function createArrowFileCandidate(options = {}) {
         throw new Error(
           `Invalid persisted canonical payload: ${JSON.stringify(valid.diagnostics)}`,
         );
-      for (const b of canonicalTableBatches(valid.value, arrow))
+      for (const b of canonicalTableBatches(valid.value, arrow)) {
+        if (b.rows !== tables.get(b.name).table.numRows)
+          throw new Error(`Persisted mapping mismatch: ${b.name} row count`);
         assertTableMapping(
           b.name,
           b.table,
           tables.get(b.name).table.slice(b.offset, b.offset + b.table.numRows),
         );
+      }
       const storage = storageInventory("arrow", owned.files, {
         codec: ipcCodec,
         writer: "apache-arrow 21.2.0 + pinned uncompressed-length correction",
@@ -352,6 +355,8 @@ export function createParquetFileCandidate(options = {}) {
           `Invalid persisted canonical payload: ${JSON.stringify(valid.diagnostics)}`,
         );
       for (const b of canonicalTableBatches(valid.value)) {
+        if (b.rows !== owned.files.find((f) => f.name === b.name).rows)
+          throw new Error(`Persisted mapping mismatch: ${b.name} row count`);
         const actual = await db.query(
           `SELECT * FROM "${b.name}" WHERE ordinal >= ${b.offset} AND ordinal < ${b.offset + b.table.numRows} ORDER BY ordinal`,
         );

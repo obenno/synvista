@@ -55,6 +55,10 @@ hit the old 240-second aggregate host timeout. Preserve those failures and use
 `3 * 300000 + 60000` for the three-candidate aggregate supervision going forward.
 The future source-freeze generator also distinguishes current compressed Node/Bun
 configurations from legacy browser/byte variants; historical manifests are unchanged.
+Final mapping review found batch-local comparison could overlook extra citation
+rows outside canonical ordinal ranges. A real compressed-file red/green regression
+now checks total canonical table cardinality before comparing each batch (both
+formats). This preserves the previous whole-table mismatch check under batching.
 
 Test review (`review-testing`, self-review, no nested agents): retained independent
 oracles and real format/I/O checks; split corruption from truncation, added
