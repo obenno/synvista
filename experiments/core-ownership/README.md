@@ -118,6 +118,22 @@ Capacity runner admits only 10k/100k/200k correctness checks per fresh process. 
 not a controlled final benchmark. Session dry runs separately disclose startup
 exclusion, timer observations and unqualified peak-memory instrumentation.
 
+Current capacity policy: 6 GiB sampled process RSS guard, 3 GiB host reserve
+(admission ≥9 GiB), 100 ms sampling, 120 seconds/candidate; Node workers explicitly
+use 5120 MiB old-space. Old-space is separate from total RSS; the nominal 1 GiB
+headroom is not a guarantee. Bun has no V8 old-space override. Database limits
+remain 512MB/one thread/no spill/30-second command watchdog. Historical 2 GiB and
+4 GiB receipts retain their original identities and settings.
+
+Every attempt records parent-monotonic spawn-to-close `processWallSeconds` (null
+for preflight skips). Awaited worker API phase timings separate processing from
+independent oracle checks and harness generation/serialization/hash/fanout overhead.
+Successful worker-body totals exclude static imports and final stdout/exit; gaps
+are reported explicitly. Synchronous fd 3 progress preserves completed phases and
+interrupted-phase lower bounds on failures, without inventing completed totals.
+Stdout remains one JSON result. See the amendment's timing scopes and failure rules.
+Budget/instrumentation changes preclude controlled old/new timing comparisons.
+
 Representative qualification verifies the converter commit `adbbe59`, its pinned
 external manifest/dataset/report and converter snapshot, then exercises three
 configurations from the independently installed `installed-03` ESM package on

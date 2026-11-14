@@ -1,5 +1,48 @@
 # Development records
 
+## 2026-11-14 — CO-A 6 GiB guard and failure-preserving processing timings
+
+Requested implementation in detached worktree based on `3d3b4af`, isolated from
+the parent's checkout. Private experiment only; canonical semantics, independent
+oracles, feature cap, operation ordering and live outputs are preserved.
+
+- Raise sampled RSS guard to 6 GiB and Node old-space to explicit 5120 MiB. Keep
+  reserve 3 GiB/admission ≥9 GiB, sampling 100 ms, timeout 120 seconds, DB limits
+  512MB/one thread/no spill/30-second watchdog. Old-space and RSS are distinct;
+  nominal 1 GiB headroom is not guaranteed.
+- Extract the bounded subprocess helper; monotonic spawn-to-close wall time on
+  every attempted process, null for preflight skips. Dedicated fd 3 synchronous
+  phase events preserve progress independently of stdout and failed worker exit.
+- Sequential awaited API phases separate processing from independent oracle and
+  harness overhead. Complete totals only on success; failed partial phases and
+  interrupted elapsed lower bounds retain explicit provenance. Worker-body scope
+  excludes static imports/final output; process lifecycle includes them. Tiny
+  telemetry costs and unattributed gaps are disclosed, not subtracted silently.
+- Receipt hashes cover both new helpers. CPU rules remain successful cumulative
+  resourceUsage versus sampled failure lower bounds. No memory-counter addition,
+  candidate cache, per-query telemetry, timing ranking or storage selection.
+- Dependency setup uses root and package-local offline locked `npm ci`, separate
+  install/build directories, plus the verified local Parquet extension copy.
+
+Validation before the implementation commit: **30 targeted tests passed**,
+including 14 focused deferred-async/progress and short real subprocess
+success/rejection/RSS/timeout/heap-abort/preflight/spawn-error cases, existing
+admission tests and Arrow/Parquet/completed-session behavior. Bun fd 3 fixture
+smoke passed. Experiment build/typecheck, root `npm run check` and diff checks
+passed. Self-review using `review-testing` split mixed-scenario tests; no remaining
+blocking findings. Both offline installs succeeded; all 5,731 installed-file/link
+entries match the baseline, excluding seven baseline-only Vitest/Vite cache files.
+The seven-case/35-attempt
+seed-11 campaign is run only after commit with clean status and a fresh logged
+build. External evidence under
+`/data/tmp/opencode/synvista-co-a-rss6g-rerun-2026-11-14-01` records actual outcomes;
+the parent integrates result documentation separately. Historical 2 GiB/4 GiB
+evidence is untouched. Changed budget/instrumentation and shared host prevent
+controlled timing comparison. Full seed/host/acquisition qualification stays open.
+
+Files: `experiments/core-ownership/scripts/{qualify-capacity,capacity-process,capacity-timing}.mjs`,
+`test/{capacity-timing.test,capacity-worker-fixture}.mjs`, experiment README/amendment.
+
 ## 2026-11-14 — CO-A 4 GiB capacity rerun resources
 
 At the maintainer's request, a subagent reran the seven previous cases against

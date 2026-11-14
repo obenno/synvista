@@ -73,17 +73,62 @@ One compute thread, sequential primary consumer, 512 MB database buffer-manager
 limit, no spill. Parquet buffers, engine-managed caches, workers, IPC temporaries,
 Arrow staging tables and reconstructed results all contribute to memory; file size
 is not RAM. A 30-second Node/Bun per-command watchdog is part of this deployment;
-capacity attempts also have a 120-second process ceiling, 4 GiB sampled RSS
+capacity attempts also have a 120-second process ceiling, 6 GiB sampled RSS
 ceiling and 3 GiB host-available-memory reserve (100 ms sampling). Such failures describe
 these configurations, not a universal database infeasibility result.
 
 The maintainer raised the RSS guard from 2 GiB to 4 GiB after the initial
-qualification on November 14. Admission now requires at least 7 GiB available host
-memory (4 GiB ceiling plus 3 GiB reserve). The receipts in
+qualification on November 14, then requested 6 GiB for a fresh isolated-worktree
+rerun. Current admission requires at least 9 GiB available host memory (6 GiB
+ceiling plus 3 GiB reserve). Node worker commands now explicitly use
+`--max-old-space-size=5120` (5 GiB), recorded in resource policy and each result;
+Bun receives no V8 old-space flag and records null for its applied setting.
+The nominal 1 GiB difference is headroom, not a guaranteed RSS budget: other
+heaps, threads, native allocations and Wasm contribute to process RSS. Timeout,
+sampling, database configuration and feature sizes are unchanged. The receipts in
 `qualification-amended.json` retain their original 2 GiB policy and runner hashes;
 they do not qualify capacity under the revised guard. The subsequent seed-11
 rerun is recorded in `CAPACITY-RSS4G-2026-11-14.md`: 29/35 passes, six failures,
 zero skips; six prior failures now pass, with no prior pass regressing.
+
+### Capacity timing instrumentation
+
+`scripts/capacity-process.mjs` records parent monotonic wall seconds immediately
+before spawn through child `close` for every attempted process, including heap
+aborts, RSS kills and timeouts. Preflight skips record null. This process-lifecycle
+scope includes static imports, worker processing, final output, exit and pipe
+closure; it is distinct from sampled first/last-observation intervals.
+
+`scripts/capacity-timing.mjs` records sequential, nonoverlapping worker phases,
+awaiting real API completion: prepare, summarize, the 120-query count batch, each
+full selection, layout, snapshot export, allocation inventory, pinned selection,
+prepared disposal, pinned materialization and selection disposal. Independent
+oracle checks are separate phases. Input/request generation, input serialization
+and identity, snapshot serialization/hash/validation, and fanout build/quantiles
+are harness overhead. The original operation order and output lifetimes remain;
+there is no additional result cache or per-query progress stream.
+
+Successful `totalProcessingSeconds` sums only API phases. `workerBodyWallSeconds`
+starts after static imports and ends before final resource measurement/stdout;
+it includes processing, oracle, overhead and explicitly reported unattributed
+setup/telemetry gaps. Phase starts include the small telemetry-write cost. No
+overlapping phase or memory counters are summed. Worker-body completion is not
+the process-lifecycle endpoint or a cold-start measure.
+
+Phase start/completion/error records use synchronous newline JSON writes to a
+dedicated fd 3 pipe, leaving stdout JSON intact. Parent receipts preserve raw
+records and reception offsets even on failure. Completed phase sums on failure
+are partial only; completed processing/worker totals remain null. For an
+interrupted phase the elapsed lower bound runs from parent start-record reception
+to the last positive-RSS live sample, conservatively excluding delivery delay
+and the unsampled tail (zero if unavailable). A rejected phase instead reports
+worker-monotonic elapsed time through rejection, never completed time. Successful
+CPU remains end `resourceUsage`; failed CPU remains external procfs sampled lower
+bounds. New helpers are covered by receipt artifact hashes.
+
+These timing changes and larger budgets prevent controlled timing comparison to
+the historical 2 GiB/4 GiB campaigns. Fresh worktree/dependency/build/process
+isolation does not make the host exclusive or establish a speed/storage winner.
 
 The Parquet extension is 3,045,039 bytes, SHA-256
 `22765c8f7dc741cda2b571a66ac7bb355295d7d69a6c37e5315b265672984f55`.

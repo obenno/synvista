@@ -1,0 +1,189 @@
+import { performance } from "node:perf_hooks";
+
+const categories = ["processing", "oracle", "overhead"];
+
+// One sequential phase at a time. Start/end writes are tiny, synchronous records;
+// no per-query telemetry, retained operation results, or candidate-specific logic.
+export function createPhaseTimer(emit = () => {}) {
+  const start = performance.now();
+  const seconds = () => (performance.now() - start) / 1000;
+  const phases = [];
+  let active = false;
+  let finished = false;
+  emit({ type: "worker-start", atSeconds: 0 });
+  return {
+    async phase(name, category, operation) {
+      if (
+        active ||
+        finished ||
+        !categories.includes(category) ||
+        phases.some((p) => p.name === name)
+      )
+        throw new Error("Invalid or overlapping capacity phase");
+      active = true;
+      const begin = { name, category, startSeconds: seconds() };
+      emit({ type: "phase-start", ...begin, atSeconds: begin.startSeconds });
+      let value;
+      try {
+        value = await operation();
+      } catch (error) {
+        emit({ type: "phase-error", name, atSeconds: seconds() });
+        // A rejected operation is not a completed phase or completed worker total.
+        throw error;
+      }
+      const endSeconds = seconds();
+      phases.push({ ...begin, endSeconds, wallSeconds: endSeconds - begin.startSeconds });
+      emit({ type: "phase-complete", name, atSeconds: endSeconds });
+      active = false;
+      return value;
+    },
+    finish() {
+      if (active || finished) throw new Error("Capacity worker has unfinished phases");
+      finished = true;
+      const workerBodyWallSeconds = seconds();
+      emit({ type: "worker-complete", atSeconds: workerBodyWallSeconds });
+      return completedTotals(phases, workerBodyWallSeconds);
+    },
+  };
+}
+
+function completedTotals(phases, workerBodyWallSeconds) {
+  const categoryWallSeconds = Object.fromEntries(
+    categories.map((category) => [
+      category,
+      phases.filter((p) => p.category === category).reduce((sum, p) => sum + p.wallSeconds, 0),
+    ]),
+  );
+  return {
+    phases,
+    categoryWallSeconds,
+    totalProcessingSeconds: categoryWallSeconds.processing,
+    workerBodyWallSeconds,
+    unattributedWorkerSeconds:
+      workerBodyWallSeconds - Object.values(categoryWallSeconds).reduce((sum, s) => sum + s, 0),
+  };
+}
+
+// Parent receives fd 3 independently of stdout. Keep the raw records and reception
+// offsets so interrupted lower bounds can be checked without aligning process clocks.
+export function createProgressCollector() {
+  let pending = "";
+  const records = [];
+  const errors = [];
+  return {
+    push(chunk, receivedProcessSeconds) {
+      pending += chunk;
+      const lines = pending.split("\n");
+      pending = lines.pop();
+      for (const line of lines) {
+        try {
+          records.push({ event: JSON.parse(line), receivedProcessSeconds });
+        } catch {
+          errors.push("Invalid progress JSON");
+        }
+      }
+    },
+    finish({ successful, lastObservedAliveProcessSeconds = null }) {
+      if (pending) errors.push("Truncated progress record");
+      const phases = [];
+      let active = null;
+      let workerStarted = false;
+      let workerEnd = null;
+      let previous = -1;
+      for (const { event: e, receivedProcessSeconds } of records) {
+        if (!Number.isFinite(e?.atSeconds) || e.atSeconds < previous || workerEnd !== null) {
+          errors.push("Invalid progress clock or event after worker completion");
+          continue;
+        }
+        previous = e.atSeconds;
+        if (e.type === "worker-start" && !workerStarted && e.atSeconds === 0) {
+          workerStarted = true;
+        } else if (
+          e.type === "phase-start" &&
+          workerStarted &&
+          !active &&
+          typeof e.name === "string" &&
+          categories.includes(e.category) &&
+          e.startSeconds === e.atSeconds &&
+          !phases.some((p) => p.name === e.name)
+        ) {
+          active = {
+            name: e.name,
+            category: e.category,
+            startSeconds: e.atSeconds,
+            receivedProcessSeconds,
+            errorAtSeconds: null,
+          };
+        } else if (
+          e.type === "phase-complete" &&
+          active?.name === e.name &&
+          active.errorAtSeconds === null
+        ) {
+          phases.push({
+            name: active.name,
+            category: active.category,
+            startSeconds: active.startSeconds,
+            endSeconds: e.atSeconds,
+            wallSeconds: e.atSeconds - active.startSeconds,
+          });
+          active = null;
+        } else if (
+          e.type === "phase-error" &&
+          active?.name === e.name &&
+          active.errorAtSeconds === null
+        ) {
+          active.errorAtSeconds = e.atSeconds;
+        } else if (e.type === "worker-complete" && workerStarted && !active) {
+          workerEnd = e.atSeconds;
+        } else {
+          errors.push("Invalid progress event ordering");
+        }
+      }
+      const complete = successful && workerEnd !== null && errors.length === 0;
+      const totals = completedTotals(phases, workerEnd ?? 0);
+      return {
+        complete,
+        records,
+        errors,
+        completedPhases: phases,
+        completedCategoryWallSeconds: totals.categoryWallSeconds,
+        totalProcessingSeconds: complete ? totals.totalProcessingSeconds : null,
+        workerBodyWallSeconds: complete ? workerEnd : null,
+        unattributedWorkerSeconds: complete ? totals.unattributedWorkerSeconds : null,
+        interruptedPhase:
+          active && errors.length === 0
+            ? {
+                ...active,
+                state: active.errorAtSeconds === null ? "interrupted" : "rejected",
+                elapsedSecondsLowerBound:
+                  active.errorAtSeconds !== null
+                    ? active.errorAtSeconds - active.startSeconds
+                    : Math.max(
+                        0,
+                        (lastObservedAliveProcessSeconds ?? active.receivedProcessSeconds) -
+                          active.receivedProcessSeconds,
+                      ),
+                basis:
+                  active.errorAtSeconds !== null
+                    ? "worker monotonic phase start through observed rejection (not completion)"
+                    : "parent phase-start reception through last positive-RSS live sample; excludes delivery delay and unsampled tail",
+              }
+            : null,
+        lastObservedAliveProcessSeconds,
+      };
+    },
+  };
+}
+
+export const timingScope = {
+  processWall:
+    "parent performance.now immediately before spawn through close; includes startup/static imports, worker, final output/exit and pipe closure; preflight skip null",
+  workerBody:
+    "worker performance.now after static imports through completion before final resource measurement/stdout; includes disjoint phases and unattributed setup/telemetry gaps",
+  processing:
+    "sum of completed awaited API phases only (including unwrap); no generation, oracle checking, serialization/hash or fanout; tiny phase-start telemetry write included",
+  overhead:
+    "input/request generation, input serialization/identity, snapshot serialization/hash/validation, harness fanout; oracle checks separate",
+  failure:
+    "completed phase sums are partial only; no completed totalProcessingSeconds or workerBodyWallSeconds on failure; interrupted lower bound from fd3 progress and last live sample/rejection",
+};

@@ -1,5 +1,5 @@
-import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { writeSync } from "node:fs";
 import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ import { planDataset, requiredSizes } from "../consumers/benchmark-input.mjs";
 import { createArrowCandidate } from "../adapters/arrow.mjs";
 import { createParquetCandidate } from "../adapters/parquet.mjs";
 import { openDatabase } from "../adapters/duckdb-node.mjs";
+import { runBounded, resourcePolicy } from "./capacity-process.mjs";
+import { createPhaseTimer, timingScope } from "./capacity-timing.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const configs = [
@@ -21,74 +23,10 @@ const configs = [
   "TS-arrow",
   "TS-parquet-db",
 ];
-// Qualification guard, not an adoption budget or qualified peak instrument.
-const resourcePolicy = {
-  rssCeilingBytes: 4 * 1024 ** 3,
-  hostReserveBytes: 3 * 1024 ** 3,
-  sampleMs: 100,
-  timeoutMs: 120000,
-};
-async function runBounded(args) {
-  const available = async () =>
-    Number((await readFile("/proc/meminfo", "utf8")).match(/^MemAvailable:\s+(\d+)/m)[1]) * 1024;
-  if ((await available()) < resourcePolicy.hostReserveBytes + resourcePolicy.rssCeilingBytes)
-    return {
-      status: null,
-      signal: null,
-      error: { message: "host-memory-preflight" },
-      stdout: "",
-      stderr: "",
-      observedPeakBytes: 0,
-    };
-  return await new Promise((resolve) => {
-    const child = spawn(process.execPath, args, { cwd: root });
-    let stdout = "",
-      stderr = "",
-      error = null,
-      observedPeakBytes = 0,
-      sampling = false;
-    const stop = (reason) => {
-      if (!error) {
-        error = { message: reason };
-        child.kill("SIGKILL");
-      }
-    };
-    child.stdout.on("data", (b) => {
-      stdout += b;
-      if (stdout.length > 4 * 1024 ** 2) stop("stdout ceiling");
-    });
-    child.stderr.on("data", (b) => {
-      stderr += b;
-      if (stderr.length > 4 * 1024 ** 2) stop("stderr ceiling");
-    });
-    child.on("error", (e) => {
-      error = { message: String(e) };
-    });
-    const timer = setTimeout(() => stop("capacity timeout"), resourcePolicy.timeoutMs);
-    const sampler = setInterval(async () => {
-      if (sampling) return;
-      sampling = true;
-      try {
-        const status = await readFile(`/proc/${child.pid}/status`, "utf8");
-        const rss = Number(status.match(/^VmRSS:\s+(\d+)/m)?.[1] ?? 0) * 1024;
-        observedPeakBytes = Math.max(observedPeakBytes, rss);
-        if (rss > resourcePolicy.rssCeilingBytes) stop("RSS qualification ceiling");
-        else if ((await available()) < resourcePolicy.hostReserveBytes) stop("host memory reserve");
-      } catch {
-        /* Process may have exited. */
-      } finally {
-        sampling = false;
-      }
-    }, resourcePolicy.sampleMs);
-    child.on("close", (status, signal) => {
-      clearTimeout(timer);
-      clearInterval(sampler);
-      resolve({ status, signal, error, stdout, stderr, observedPeakBytes });
-    });
-  });
-}
-
 if (process.argv[2] === "--worker") {
+  const timing = createPhaseTimer((event) => {
+    if (process.env.CO_CAPACITY_PROGRESS_FD === "3") writeSync(3, JSON.stringify(event) + "\n");
+  });
   const [features, profile, candidateId] = process.argv.slice(3);
   const candidate = candidates.find((c) => c.id === candidateId) ?? { options: {} };
   const api =
@@ -97,41 +35,71 @@ if (process.argv[2] === "--worker") {
       : candidateId === "TS-parquet-db"
         ? createParquetCandidate(openDatabase)
         : core;
-  const input = generateDataset({ features: Number(features), profile, seed: 11 });
-  const requests = generateRequests(input);
-  const inputBytes = JSON.stringify(input);
-  const inputIdentity = {
+  const input = await timing.phase("input-generation", "overhead", () =>
+    generateDataset({ features: Number(features), profile, seed: 11 }),
+  );
+  const requests = await timing.phase("request-generation", "overhead", () =>
+    generateRequests(input),
+  );
+  const inputBytes = await timing.phase("input-serialization", "overhead", () =>
+    JSON.stringify(input),
+  );
+  const inputIdentity = await timing.phase("input-identity", "overhead", () => ({
     sha256: hash(inputBytes),
     bytes: Buffer.byteLength(inputBytes),
     counts: inventory(input),
     requestsSha256: hash(JSON.stringify(requests)),
-  };
-  const p = unwrap(await api.prepareDataset(input, candidate.options));
-  const summary = unwrap(await api.summarizeDataset(p));
-  const counts = [];
-  for (const r of requests) counts.push(unwrap(await api.countRegions(p, r)));
-  // Bounded independent scans; never use the candidate to produce expectations.
-  for (const i of [0, 1])
-    equal(
-      unwrap(await api.selectRegions(p, requests[i])),
-      oracleRegions(input, requests[i]),
-      `capacity request ${i}`,
-    );
-  const layout = unwrap(
-    await api.layoutParallel(p, {
-      width: 1024,
-      height: 400,
-      visibleBlockIds: input.blocks.slice(0, 1000).map((b) => b.id),
-    }),
+  }));
+  const p = await timing.phase("prepare", "processing", async () =>
+    unwrap(await api.prepareDataset(input, candidate.options)),
   );
-  const snapshot = unwrap(await api.exportSnapshot(p));
-  const snapshotSha256 = hash(JSON.stringify(snapshot));
-  if (snapshotSha256 !== inputIdentity.sha256) throw new Error("Full snapshot identity mismatch");
-  const storeInventory = unwrap(await api.allocationInventory(p));
-  const pairFanout = new Map(input.anchorPairs.map((p) => [p.id, 0]));
-  const blockFanout = new Map(input.blocks.map((b) => [b.id, 0]));
-  for (const o of input.observations) pairFanout.set(o.pairId, pairFanout.get(o.pairId) + 1);
-  for (const m of input.memberships) blockFanout.set(m.blockId, blockFanout.get(m.blockId) + 1);
+  const summary = await timing.phase("summarize", "processing", async () =>
+    unwrap(await api.summarizeDataset(p)),
+  );
+  const counts = [];
+  await timing.phase("count-query-batch-120", "processing", async () => {
+    for (const r of requests) counts.push(unwrap(await api.countRegions(p, r)));
+  });
+  // Bounded independent scans; never use the candidate to produce expectations.
+  for (const i of [0, 1]) {
+    const selected = await timing.phase(`full-selection-${i}`, "processing", async () =>
+      unwrap(await api.selectRegions(p, requests[i])),
+    );
+    await timing.phase(`independent-oracle-${i}`, "oracle", () =>
+      equal(selected, oracleRegions(input, requests[i]), `capacity request ${i}`),
+    );
+  }
+  const layout = await timing.phase("layout", "processing", async () =>
+    unwrap(
+      await api.layoutParallel(p, {
+        width: 1024,
+        height: 400,
+        visibleBlockIds: input.blocks.slice(0, 1000).map((b) => b.id),
+      }),
+    ),
+  );
+  const snapshot = await timing.phase("snapshot-export", "processing", async () =>
+    unwrap(await api.exportSnapshot(p)),
+  );
+  const snapshotSha256 = await timing.phase(
+    "snapshot-serialization-hash-validation",
+    "overhead",
+    () => {
+      const digest = hash(JSON.stringify(snapshot));
+      if (digest !== inputIdentity.sha256) throw new Error("Full snapshot identity mismatch");
+      return digest;
+    },
+  );
+  const storeInventory = await timing.phase("allocation-inventory", "processing", async () =>
+    unwrap(await api.allocationInventory(p)),
+  );
+  const [pairFanout, blockFanout] = await timing.phase("harness-fanout-build", "overhead", () => {
+    const pairs = new Map(input.anchorPairs.map((p) => [p.id, 0]));
+    const blocks = new Map(input.blocks.map((b) => [b.id, 0]));
+    for (const o of input.observations) pairs.set(o.pairId, pairs.get(o.pairId) + 1);
+    for (const m of input.memberships) blocks.set(m.blockId, blocks.get(m.blockId) + 1);
+    return [pairs, blocks];
+  });
   const quantiles = (values) => {
     const sorted = [...values].sort((a, b) => a - b);
     return {
@@ -141,10 +109,19 @@ if (process.argv[2] === "--worker") {
       max: sorted.at(-1),
     };
   };
-  const s = unwrap(await api.selectRegionHandle(p, requests[3]));
-  await api.disposePrepared(p);
-  unwrap(await api.materializeSelection(s));
-  await api.disposeSelection(s);
+  const s = await timing.phase("pinned-selection", "processing", async () =>
+    unwrap(await api.selectRegionHandle(p, requests[3])),
+  );
+  await timing.phase("dispose-prepared", "processing", () => api.disposePrepared(p));
+  await timing.phase("pinned-materialization", "processing", async () =>
+    unwrap(await api.materializeSelection(s)),
+  );
+  await timing.phase("dispose-selection", "processing", () => api.disposeSelection(s));
+  const fanout = await timing.phase("harness-fanout-quantiles", "overhead", () => ({
+    observationsPerPair: quantiles(pairFanout.values()),
+    membershipsPerBlock: quantiles(blockFanout.values()),
+  }));
+  const completedTiming = timing.finish();
   console.log(
     JSON.stringify({
       ok: true,
@@ -158,10 +135,8 @@ if (process.argv[2] === "--worker") {
       selectivity: counts,
       layoutBlocks: layout.ribbons.length,
       storeInventory,
-      fanout: {
-        observationsPerPair: quantiles(pairFanout.values()),
-        membershipsPerBlock: quantiles(blockFanout.values()),
-      },
+      fanout,
+      timing: completedTiming,
       processMemory: process.memoryUsage(),
       resourceUsage: process.resourceUsage(),
       finalMeasurement: false,
@@ -182,6 +157,8 @@ if (process.argv[2] === "--worker") {
     artifactHashes[`adapters/${entry}`] = hash(await readFile(join(root, "adapters", entry)));
   for (const name of [
     "scripts/qualify-capacity.mjs",
+    "scripts/capacity-process.mjs",
+    "scripts/capacity-timing.mjs",
     "consumers/generate.mjs",
     "consumers/benchmark-input.mjs",
     "consumers/corpus.mjs",
@@ -195,23 +172,28 @@ if (process.argv[2] === "--worker") {
     artifactHashes[name] = hash(await readFile(join(root, name)));
   for (const candidate of configs) {
     const args = [
-      ...(process.versions.bun ? [] : ["--max-old-space-size=3072"]),
+      ...(process.versions.bun ? [] : [`--max-old-space-size=${resourcePolicy.nodeOldSpaceMiB}`]),
       fileURLToPath(import.meta.url),
       "--worker",
       String(features),
       profile,
       candidate,
     ];
-    const run = await runBounded(args);
+    const run = await runBounded(args, { cwd: root });
     const result = {
       candidate,
       command: [process.execPath, ...args],
+      environmentOverrides: { CO_CAPACITY_PROGRESS_FD: "3" },
       status: run.status,
       signal: run.signal,
       error: run.error?.message ?? null,
       stdout: run.stdout,
       stderr: run.stderr,
       observedPeakBytes: run.observedPeakBytes,
+      processWallSeconds: run.processWallSeconds,
+      processWallScope: run.processWallScope,
+      phaseTiming: run.phaseTiming,
+      nodeOldSpaceMiB: process.versions.bun ? null : resourcePolicy.nodeOldSpaceMiB,
     };
     if (run.status === 0) result.output = JSON.parse(run.stdout);
     results.push(result);
@@ -234,6 +216,9 @@ if (process.argv[2] === "--worker") {
     ok: results.every((r) => r.status === 0),
     featureCap: 200000,
     resourcePolicy,
+    timingScope,
+    progressTransport:
+      "dedicated fd 3; synchronous newline JSON worker writes; parent drains through close",
     peakScope:
       "100ms sampled same-process RSS including threads; lower bound, not total application peak qualification",
     finalMeasurement: false,
