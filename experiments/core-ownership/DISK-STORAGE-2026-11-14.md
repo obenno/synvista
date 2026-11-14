@@ -131,7 +131,156 @@ availability or requalification.
 
 Test and host receipts are recorded externally under
 `/data/tmp/opencode/synvista-co-a-disk-storage-implementation-2026-11-14-01`.
-The root development record and later result section carry exact final outcomes.
-Historical 2/4/6GiB ledgers remain unchanged. Only the requested sequential 10k
-balanced Node/Bun smoke is scheduled after a clean implementation commit; no full
-35-attempt campaign, broader capacity qualification or storage selection is implied.
+Historical 2/4/6GiB ledgers remain unchanged. The following results cover only the
+requested sequential 10k balanced Node/Bun smoke and implementation checks.
+
+## Final validation and installed consumers
+
+Measured implementation: **`7cb2f7d40a0974c770046d00464fb1a429ae75d4`**, clean detached
+worktree based on `2803cf8`. Implementation commits, in order: `10b7774` (file
+adapters), `bb77c29` (future freeze variants), `29b1deb` (full table cardinality),
+`b778e81` (fixture availability record), `7cb2f7d` (decoded buffer ownership).
+This result record is a subsequent documentation-only change.
+
+- Final full experiment Node suite: **104 passed**, zero failures/skips
+  (`experiment-full-node-sealed.log`); experiment build/typecheck passed.
+- Final targeted Bun: **52 passed, 1 explicit V8-only skip**, zero failures across
+  seven files (`bun-targeted-sealed.log`). The skip is the V8 old-space-abort
+  fixture, not a storage behavior test.
+- Final independently packed/installed file, decoded-ownership and timing
+  regressions: **37 Node passed; 36 Bun passed, 1 V8-only skip**
+  (`packed-sealed/receipt.json`). All **115** recorded adapter/build/source/
+  consumer/test/script hashes match the measured worktree. Runtime adapters and
+  build came from the tarball; tests/consumers/scripts were copied into the
+  independent installation. The pinned extension remained an explicit external
+  deployment input.
+- `hosts-02/qualification.json`: Node packed, Bun packed/direct TS, positive and
+  source declarations, expected negative-declaration rejection, Chrome and Firefox
+  passed. **73** recorded code hashes match; `adapters/arrow-ipc.mjs` and
+  `adapters/storage-node.mjs` predate the final cardinality/decoded-buffer fixes.
+  Final installed regressions above cover those fixes; the full host/calibration
+  matrix was not rerun. Chrome **156.0.8078.47** and Firefox **158.0.1** exercise
+  explicitly legacy buffer-backed paths.
+- Root build, package dry-runs and **61 tests** passed during implementation;
+  final root `npm run check` and `git diff --check` passed. Fixture availability
+  remains the separate 18-artifact limitation above.
+
+Failed development evidence remains intact: initial Bun heap/spawn fixtures,
+red file/timing/cardinality/buffer-retention regressions, and `hosts-01` Bun
+packed/direct-TS aggregate timeouts at the former 240-second host limit. The
+corrected aggregate host budget is `3 * 300000 + 60000`; per-candidate capacity
+policy and the database watchdog are unchanged. No capacity cell was retried.
+
+## Post-commit 10k balanced smoke
+
+Node **24.19.0**, then Bun **1.4.0**; seed **11**, five fresh candidate processes
+per runtime, strictly sequential. **10 passed, 0 failed, 0 skipped**. Both case
+supervisors exited 0 with no signal/error. Node case wall **10.613 s**; Bun
+**11.540 s**, including receipt hashing and harness overhead. Candidate lifecycle
+sums are **9.925 s / 11.116 s**; completed API processing sums **8.973 s / 10.361 s**;
+reported process user+system CPU sums **13.968 s / 18.726 s**.
+
+All 10 cells match complete input/snapshot identity, fingerprint, summary, 120
+count results, layout block count and fanout. Each also passed its two independent
+full-selection oracle comparisons and retained selection materialization after
+prepared disposal. Input: **10,000 features, 5,000 pairs, 10,000 observations,
+100 blocks, 6,000 memberships**, 4,694,162 serialized JSON bytes. Every cell
+reports 21 completed, nonoverlapping phases with matching fd3/stdout totals.
+
+| Runtime | Candidate          | Lifecycle s | API processing s | Prepare s | Sampled RSS GiB | Logical file bytes |
+| ------- | ------------------ | ----------: | ---------------: | --------: | --------------: | -----------------: |
+| Node    | TS-reference       |       0.623 |            0.438 |     0.430 |           0.186 |                  — |
+| Node    | TS-row-optimized   |       0.608 |            0.421 |     0.409 |           0.174 |                  — |
+| Node    | TS-store-optimized |       0.697 |            0.515 |     0.446 |           0.177 |                  — |
+| Node    | TS-arrow           |       2.629 |            2.436 |     2.226 |           0.390 |          1,502,198 |
+| Node    | TS-parquet-db      |       5.368 |            5.164 |     2.920 |           0.757 |            464,261 |
+| Bun     | TS-reference       |       0.598 |            0.469 |     0.456 |           0.219 |                  — |
+| Bun     | TS-row-optimized   |       0.621 |            0.486 |     0.473 |           0.241 |                  — |
+| Bun     | TS-store-optimized |       0.804 |            0.643 |     0.577 |           0.271 |                  — |
+| Bun     | TS-arrow           |       2.623 |            2.458 |     2.213 |           0.417 |          1,502,198 |
+| Bun     | TS-parquet-db      |       6.470 |            6.305 |     3.600 |           0.798 |            464,261 |
+
+RSS is the 100ms same-process/thread sample, includes input/snapshot/oracle/harness
+resources, and can miss peaks. Raw `resourceUsage.maxRSS` is retained separately;
+it is not added to or substituted for this sampled counter. File bytes are logical
+lengths, not Btrfs allocated blocks or resident memory. These shared-host,
+single-seed observations do not establish a performance or storage winner.
+
+### Nested file-stage detail
+
+Seconds below are already inside API processing: write/read within `prepare`,
+cleanup within `dispose-selection`. **Do not add them to processing totals.**
+Other preparation includes validation, full projection comparison and indexing.
+
+| Runtime | Format  | Encode/compress/write s | Reopen/read/decode s | Cleanup s |
+| ------- | ------- | ----------------------: | -------------------: | --------: |
+| Node    | Arrow   |                0.511244 |             0.082608 |  0.000745 |
+| Node    | Parquet |                1.005643 |             1.119099 |  0.000715 |
+| Bun     | Arrow   |                0.236688 |             0.104537 |  0.000628 |
+| Bun     | Parquet |                1.430179 |             1.234401 |  0.000492 |
+
+For each format, all **19 per-file sizes and SHA-256 values match across Node and
+Bun**; paths/inodes differ on the same recorded device. Both formats report zero retained
+serialized-file bytes and no canonical-row mirror. All ten candidate temp roots
+are empty after completion; final selection release removed each private store.
+
+- Arrow: **36 record batches, 86 compressed buffers, 107 permitted `-1` fallback
+  buffers**, maximum serialized batch body **114,424 bytes**. The 18 retained
+  canonical-vector tables occupy **7,765,503 unique buffer bytes**, excluding separately inventoried
+  JS indexes and transient reconstructions. Eager decoded vectors remain the query
+  working set; file-backed provenance does not imply out-of-core Arrow queries.
+- Parquet: every footer reports **ZSTD**, requested level **3**, engine producer
+  `DuckDB version v1.4.3 (build d1dc88f950)`. Actual `NODE_FS` writer totals:
+  **100 calls / 464,261 bytes**, maximum request **22,785 bytes**. Reader totals at
+  load completion: **423 calls / 773,250 bytes**; at allocation inventory:
+  **131,566 calls / 16,332,690 bytes**, maximum request **26,071 bytes**. The latter
+  precedes pinned materialization and is not a final-lifetime I/O total. Both
+  runtimes report **29,097,984 committed Wasm bytes** at inventory; this is not
+  native live allocation or whole-process RSS. Logical OS reads may hit page cache.
+
+### Evidence verification and pins
+
+`smoke-audit.json` verifies all **337** sealed tracked/build files, **4,752** installed
+dependency/extension hashes and both executable hashes; each receipt's **57**
+source/build hashes and runtime hashes match. It also verifies phase/category
+arithmetic, fd3 event identity, nesting, policy, all-cell output identity,
+cross-runtime file identity, codec inventory and final directory cleanup.
+`smoke-summary.json`, `smoke-verification.json` and `installed-hash-comparison.json`
+provide narrower reproducible summaries. Audit scripts and preserved failures are
+included in the external `artifact-sha256.json` evidence manifest; dependencies and
+browser profiles are excluded there, with dependency identities in the receipts.
+
+All paths below are relative to the external evidence directory named above:
+
+| Artifact                         | SHA-256                                                            |
+| -------------------------------- | ------------------------------------------------------------------ |
+| `capacity-node-10k/receipt.json` | `f69f3f079ff5397b81b943a8e64bcf9a48e298cf94c766137e0e5425600c15f2` |
+| `capacity-bun-10k/receipt.json`  | `d34b8487e586e6de9f833c07340eafde963617162854eebb7f64d6e27a086d5d` |
+| `pre-capacity-seal-final.json`   | `18d79e71e0d1a0fdc271f21bce8eadf136cf39f460c7e63d7ce6ac4fce48012c` |
+| `packed-sealed/receipt.json`     | `e92badc9bd4dcd5cf7346e84d7611cc524b314bda78f2807a67e0e9d9b9fe976` |
+| Final installed tarball          | `be60f72bdcb737b06624c8b72e792a1275942a80f3a6a76e4b120b813b8721ee` |
+| `hosts-02/qualification.json`    | `3274db3560812f7b000bc8d6b495c680579841c9d5b21b39b5aac9718cd940c5` |
+| `smoke-audit.json`               | `d4f43bcbf8af5da2ba72e1e480e32a084b4d2b1fe8aa180a8276cd35bf2643ae` |
+| `research-receipt.json`          | `8aaaf3736e16044639c1554ef2373b20dbaa8db2e39dded775c6f639095778fb` |
+
+Input/snapshot SHA-256:
+`9c20cc9a35dfcd918535a31c76fba2bb391ab477d44013b430de6bd057de1434`.
+Request SHA-256:
+`f68fa5b5db98152fc037386d9adbd35cb692c50b60b213190e56853ce873972a`.
+Canonical fingerprint:
+`07e810a3040ecab986a5a89954c6ee9315d06d3b4e77f94c6a548bf53d14335d`.
+
+### Remaining qualification boundaries
+
+The full 35-attempt campaign, 100k/200k and five-seed capacity/lifecycle coverage
+are deferred. Browser disk support, native Safari, controlled retained/process-tree
+peak memory, and missing acquisition/biological evidence remain open. Compression
+interoperability checks use raw IPC metadata/frame verification plus fresh pinned
+readers, not another language implementation. The prior `verified-*` roundtrip
+artifacts predate the final decoded-buffer fix; the sealed tests above supersede
+their implementation coverage.
+
+Host page caches and load were uncontrolled; only **84/96 KiB swap free** was
+recorded before the Node/Bun cases. Native format compression is additional to the
+Btrfs `compress=zstd:3` mount. Results support parent review of this private
+implementation, not production adoption or a CO-D storage decision.

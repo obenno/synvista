@@ -45,7 +45,7 @@ on JavaScriptCore and pipe handling corrected. Failed receipts preserved.
 Root build/pack dry-runs, 61 tests and check passed. Fixture integrity exited 0
 with 0 errors and 18 unavailable external artifacts in this isolated worktree;
 this is not biological data availability/qualification. Exact final
-suite/installed-host and post-commit capacity evidence is recorded below when run.
+suite/installed-host and post-commit capacity evidence is recorded below.
 
 Pre-commit final experiment suite: **102 Node tests passed**, build/typecheck
 passed; **50 Bun tests passed, 1 explicit V8-only skip**. Root check passed again.
@@ -66,6 +66,34 @@ keeps views into serialized batch bodies, retaining their compressed siblings.
 A failing buffer-owner regression precedes detaching decoded vector buffers at
 the file-reader boundary. This makes the zero-retained-serialized-bytes inventory
 literal rather than hiding serialized body retention inside decoded vectors.
+
+Final evidence (measured clean commit `7cb2f7d40a0974c770046d00464fb1a429ae75d4`):
+
+- Full experiment **104 Node tests passed**, build/typecheck passed; final targeted
+  Bun **52 passed / 1 V8-only skip**. Final independent installed file/ownership/
+  timing suite **37 Node passed / 36 Bun passed / 1 V8-only skip**; all 115 recorded
+  graph hashes match. Root check and diff checks passed for this result record.
+- `hosts-02` passed Node packed, Bun packed/direct TS, positive/negative/source
+  declaration expectations, Chrome and Firefox. Its 73 unchanged code hashes match;
+  the two storage modules predate final cardinality/decoded-ownership strengthening.
+  Final packed regressions cover those changes; browser tests remain legacy paths.
+- Only requested sequential **Node/Bun 10k balanced, seed 11: 10 passed, 0 failed,
+  0 skipped**, no capacity retries. Node/Bun case wall **10.613/11.540 s**; Arrow
+  lifecycle **2.629/2.623 s**, sampled RSS **0.390/0.417 GiB**; Parquet lifecycle
+  **5.368/6.470 s**, sampled RSS **0.757/0.798 GiB**. Detailed disjoint API and nested
+  file timings are in `DISK-STORAGE-2026-11-14.md`; nested values are never added.
+- Both hosts wrote identical per-format file hashes/sizes: **19 Arrow files,
+  1,502,198 bytes (LZ4_FRAME)**; **19 Parquet files, 464,261 bytes (ZSTD level 3)**.
+  Zero retained serialized-file bytes, explicitly inventoried decoded working sets,
+  matching full snapshot/output identities, and empty owned roots after disposal.
+- External `smoke-audit.json` verifies **337** sealed source/build files, **4,752**
+  installed dependency/extension entries, executable hashes, **57** source/build
+  hashes per receipt, all-cell identities, phase arithmetic, codec/I/O evidence and
+  cleanup. External `artifact-sha256.json` pins preserved probes/failures/logs/receipts.
+  Exact receipt/tarball pins and host-version boundaries are in the disk note.
+- Shared host/Btrfs compression/uncontrolled cache and nearly exhausted swap prevent
+  ranking. Full 35-attempt/100k/200k/five-seed coverage, browser disk/native Safari,
+  controlled memory and biological/acquisition gates remain open for parent review.
 
 Test review (`review-testing`, self-review, no nested agents): retained independent
 oracles and real format/I/O checks; split corruption from truncation, added
