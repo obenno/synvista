@@ -23,7 +23,7 @@ const configs = [
 ];
 // Qualification guard, not an adoption budget or qualified peak instrument.
 const resourcePolicy = {
-  rssCeilingBytes: 2 * 1024 ** 3,
+  rssCeilingBytes: 4 * 1024 ** 3,
   hostReserveBytes: 3 * 1024 ** 3,
   sampleMs: 100,
   timeoutMs: 120000,

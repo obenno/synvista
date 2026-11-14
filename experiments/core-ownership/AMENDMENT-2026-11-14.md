@@ -72,9 +72,15 @@ One compute thread, sequential primary consumer, 512 MB database buffer-manager
 limit, no spill. Parquet buffers, engine-managed caches, workers, IPC temporaries,
 Arrow staging tables and reconstructed results all contribute to memory; file size
 is not RAM. A 30-second Node/Bun per-command watchdog is part of this deployment;
-capacity attempts also have a 120-second process ceiling, 2 GiB sampled RSS
+capacity attempts also have a 120-second process ceiling, 4 GiB sampled RSS
 ceiling and 3 GiB host-available-memory reserve (100 ms sampling). Such failures describe
 these configurations, not a universal database infeasibility result.
+
+The maintainer raised the RSS guard from 2 GiB to 4 GiB after the initial
+qualification on November 14. Admission now requires at least 7 GiB available host
+memory (4 GiB ceiling plus 3 GiB reserve). The receipts in
+`qualification-amended.json` retain their original 2 GiB policy and runner hashes;
+they do not qualify capacity under the revised guard.
 
 The Parquet extension is 3,045,039 bytes, SHA-256
 `22765c8f7dc741cda2b571a66ac7bb355295d7d69a6c37e5315b265672984f55`.
@@ -157,7 +163,8 @@ The current machine is nonexclusive with nearly exhausted swap. Capacity runs ar
 correctness-only bounded attempts; timings and RSS are neither adoption results nor
 controlled comparative measurements. Failed attempts remain in receipts.
 
-Reviewed-source capacity attempts (seed 11, sequential candidate processes):
+Historical capacity attempts under the original 2 GiB guard (seed 11, sequential
+candidate processes):
 
 | Runtime/input                        | Result                                                                        |
 | ------------------------------------ | ----------------------------------------------------------------------------- |

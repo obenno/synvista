@@ -1,5 +1,20 @@
 # Development records
 
+## 2026-11-14 — Raise CO-A capacity RSS guard to 4 GiB
+
+At the maintainer's request, increase `rssCeilingBytes` from 2 GiB to 4 GiB in
+`experiments/core-ownership/scripts/qualify-capacity.mjs` so future capacity
+attempts can use the larger process-memory allowance. With the 3 GiB host reserve,
+preflight now requires at least 7 GiB available host memory. Sampling remains
+100 ms, timeout 120 seconds, and the dataset cap 200,000 features per revision.
+
+Updated `experiments/core-ownership/AMENDMENT-2026-11-14.md` to distinguish the
+current guard from historical 2 GiB attempts. Existing receipts and their runner
+hashes remain historical; fresh capacity receipts are required for 4 GiB results.
+
+Validation: root `npm run check`, runner syntax check, both amendment-cap tests,
+and `git diff --check` passed. Capacity workloads have not been rerun at 4 GiB.
+
 ## 2026-11-14 — CO-A amended storage qualification (#34)
 
 ### Scope and decisions
@@ -59,7 +74,7 @@ are recorded separately from the installed tarball's original README bytes.
 After review fixes, the experiment's complete Node suite passed **67 tests**, and
 Bun passed **16 targeted adapter/session/admission tests**. Both independent review
 axes reported no remaining blockers in their findings; `REVIEW-AMENDED.md` records
-the scope and corrections. Capacity attempts use a 2 GiB sampled RSS ceiling,
+the scope and corrections. These capacity attempts used a 2 GiB sampled RSS ceiling,
 3 GiB host-memory reserve and 120-second process timeout; exhaustion/timeouts are
 preserved as failed attempts, never silently removed or treated as universal
 candidate infeasibility.
