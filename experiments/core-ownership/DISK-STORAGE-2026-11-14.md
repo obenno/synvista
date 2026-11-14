@@ -1,5 +1,9 @@
 # Compressed OS-file implementation
 
+The original validation/smoke sections describe measured source `7cb2f7d`.
+Parent review subsequently found an IPC length-admission defect; the correction
+and its separate validation evidence are recorded at the end of this document.
+
 ## Scope and decisions
 
 Private Node/Bun adapter `storage-node` is the default for the capacity runner's
@@ -284,3 +288,97 @@ Host page caches and load were uncontrolled; only **84/96 KiB swap free** was
 recorded before the Node/Bun cases. Native format compression is additional to the
 Btrfs `compress=zstd:3` mount. Results support parent review of this private
 implementation, not production adoption or a CO-D storage decision.
+
+## Parent-review correction — decoded-length validation
+
+Starting from handoff `3be2a39`, parent independent review reproduced a malformed
+IPC file being accepted: persist a valid tiny dataset with a long compressible
+label, replace one compressed buffer's uncompressed-length prefix **27989 → 1**,
+and refresh the manifest SHA-256. `loadFiles` succeeded and exact canonical
+snapshot equality still held. The writer's length-prefix correction was correct;
+the loader's independent length check was insufficient.
+
+### Cause, correction and source confirmation
+
+`inspectIPC` used `lz4.decompress(frame, length)` and checked the returned array's
+length. In pinned **lz4js 0.2.0**, that helper allocates the claimed size and slices
+the result using the decoder's byte count. An overshooting end index is clipped
+to the allocation size, hiding actual output larger than the claim. Arrow's own
+reader did not reject the malformed prefix, so canonical round trips could not
+compensate for the faulty admission check.
+
+The narrow correction uses
+`lz4.decompressFrame(frame, new Uint8Array(length))` and compares its **logical
+decoded-byte count** to the claimed length. The decoder increments that count even
+when writes exceed the typed-array destination. Allocation still uses the admitted
+claim, limited to **1GiB per buffer**; no unbounded decompression-size inference or
+whole-file buffer is introduced. Valid `-1` fallback, framing, writer, ownership,
+canonical validation and timing boundaries retain their existing behavior.
+
+Primary confirmation used the published npm release
+`https://registry.npmjs.org/lz4js/0.2.0` and its integrity-verified tarball. Published
+`lz4.js` is byte-identical to the installed source (SHA-256
+`16a1df1eb50e74c1cbb0c4f4e947385b4918910a8081cd4bac90318b1052f2bb`).
+`decompressBlock` returns its incrementing destination index; `decompressFrame`
+returns that index; the high-level helper slices it (`lz4.js` lines 203–261,
+380–457, 522–539). A saved probe decodes 27,000 actual bytes into destinations
+of 0, 1, 27,000 and 27,001 bytes: the frame decoder reports 27,000 every time,
+whereas the high-level helper returns lengths 0, 1, 27,000 and 27,000.
+
+### Regression and evidence boundaries
+
+New `test/arrow-file-prefix.test.mjs` reaches public `persistFiles`/`loadFiles`
+through real OS files. It parses raw metadata independently of `inspectIPC`,
+proves the fixture has LZ4 frames and `-1` fallback buffers, and modifies only
+eight prefix bytes. Cases: **too-small positive 1, zero, actual length + 1, valid**.
+Each malformed case refreshes delivery SHA and requires the specific length
+mismatch error, owned-copy cleanup and byte/hash preservation of every source
+file. The valid control checks the complete canonical snapshot and disposal.
+
+Parent probe: red accepted **27989 → 1**, green rejects with
+`Arrow uncompressed length mismatch`. New Node and Bun regressions were red on
+positive-too-small and zero, with valid/too-large controls passing, then all four
+passed after correction. An initial Bun red run also exceeded its default 5s
+timeout in the valid control; it remains preserved. A 30s test-local timeout
+removed that harness failure before correction and did not change runtime policy.
+
+All correction receipts, copied parent reproduction, source confirmation and
+test self-review are under the **new** directory:
+`/data/tmp/opencode/synvista-co-a-disk-prefix-correction-2026-11-14-01`.
+Original evidence under `synvista-co-a-disk-storage-implementation-2026-11-14-01`
+and every original receipt pin above remain intact. **Original smoke measured
+`7cb2f7d`; corrected `adapters/arrow-ipc.mjs` is newer and was not remeasured by
+capacity or a whole host matrix.** Corrected-loader tests establish admission
+behavior, not new performance or capacity results. Browser/Safari, acquisition,
+controlled-memory and full-capacity qualification gaps remain open.
+
+### Correction validation and pins
+
+- Relevant file, prefix, decoded-ownership and timing suites: **41 Node passed**;
+  **40 Bun passed, 1 existing V8-only skip**, zero failures. This includes full file
+  literal/scan/geometry/retained-revision and multi-batch behavior, not the entire
+  104-test experiment suite.
+- Experiment `npm run build` and `npm run typecheck`, root `npm run check`, and
+  `git diff --check` passed.
+- Separate offline packed installation: **5 Node / 5 Bun focused prefix and
+  decoded-ownership tests passed**. **62** adapter/build/source/test/manifest hashes
+  match the worktree; **3,302** installed dependency hashes recorded. Tests and the
+  fixture helper were copied to the installation; runtime modules came from its
+  tarball. No whole host matrix was rerun.
+- `test-review.md` records direct self-review using `review-testing`; no nested
+  agents. Initial failures remain preserved in this new evidence directory.
+
+Paths below are relative to the correction evidence directory, except the two
+explicit source/test paths. Pins identify the corrected module and its tests;
+they do not replace any original smoke receipt pin.
+
+| Artifact                                                     | SHA-256                                                            |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `experiments/core-ownership/adapters/arrow-ipc.mjs`          | `b45f0de80b218c1d5e438059eff656d87230db4422b38bc9645ec783d2e6a110` |
+| `experiments/core-ownership/test/arrow-file-prefix.test.mjs` | `9526d2abdadd194939c0737b461bd59bec317fb1eb750ae3a0706899a1789161` |
+| `parent-probe-green.log`                                     | `32692d36a7791710c65db03c3887d0b6e367a1794ea74a4a3018352362f50b96` |
+| `targeted-node.json`                                         | `1d74a3ccbe6ff52ce3ea179ec1fb4ea7e0eca71a7c13d5d5599077ce371b6fb3` |
+| `targeted-bun.json`                                          | `1f64f05a0ee12072da74f8e30a6994137b6ba23a1279c1642d5dd11226bc17bb` |
+| `packed/receipt.json`                                        | `64d581eca1d858509ce12e874d90d177f8922fafd5f53cdf17fdc09239716cb8` |
+| Corrected installed tarball                                  | `5051d23c1d87a8e88fc1f0a99bb54ee54160dd0475eacdf40e1b590ac15f0a15` |
+| `lz4-source-semantics.json`                                  | `42559473204588260ac01dbea63eb35b5d871dd7e2661f2240eecd98f9ef4969` |

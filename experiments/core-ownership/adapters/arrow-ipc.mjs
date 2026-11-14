@@ -118,8 +118,11 @@ export function inspectIPC(readAt, size) {
       } else {
         if (!Number.isSafeInteger(length) || length < 0 || length > 1073741824)
           throw new Error("Invalid Arrow decompression length");
-        const decoded = lz4.decompress(b.subarray(8), length);
-        if (decoded.length !== length) throw new Error("Arrow uncompressed length mismatch");
+        // lz4js 0.2.0 decompress() clips its returned array to this allocation on
+        // overflow. The frame decoder returns the logical byte count even when
+        // writes exceed the bounded destination; compare that count, not its size.
+        const decodedLength = lz4.decompressFrame(b.subarray(8), new Uint8Array(length));
+        if (decodedLength !== length) throw new Error("Arrow uncompressed length mismatch");
         compressedBuffers++;
         decodedBytes += length;
       }

@@ -1,5 +1,52 @@
 # Development records
 
+## 2026-11-14 — Correct Arrow IPC decoded-length admission after parent review
+
+Scope: isolated disk-storage worktree, starting at `3be2a39`. Parent's raw-file
+probe changed a legitimate compressed buffer's decoded-length prefix from 27989
+to 1 and refreshed the delivery hash. `loadFiles` accepted the malformed file and
+returned the exact canonical snapshot, so valid-data round trips did not detect
+the format-validation gap.
+
+Cause and decision: pinned lz4js 0.2.0 `decompress(frame, length)` allocates the
+claimed length, then clips its returned array when the decoder writes past that
+allocation. Comparing the returned array's length to the claim cannot detect an
+undersized prefix, including zero. Use `decompressFrame`'s logical output-byte
+count instead, with the same bounded `Uint8Array(length)` and existing 1GiB
+per-buffer admission limit. The writer correction, LZ4 framing, valid `-1`
+fallbacks and canonical semantics retain their existing contracts. Published npm
+tarball integrity and byte-identical installed source were verified; a separate
+codec probe confirms count behavior with undersized/exact/oversized destinations.
+
+New public file regressions alter only the raw eight-byte prefix, refresh SHA-256,
+and cover positive-too-small, zero, too-large, and valid mixed compressed/`-1`
+files. They check exact valid snapshot, specific rejection, owned-copy cleanup and
+all borrowed-file identities. Parent reproduction and both runtimes demonstrate
+red then green. Initial Bun red control exceeded its default 5s test timeout;
+preserved evidence, explicit 30s test-local timeout, then the expected two
+behavioral failures before correction. Runtime resource policy is unchanged.
+
+Correction evidence is separate:
+`/data/tmp/opencode/synvista-co-a-disk-prefix-correction-2026-11-14-01`.
+The original `7cb2f7d` capacity smoke and receipt pins remain measurements of the
+original loader. This corrected loader is newer and **not capacity-remeasured**;
+no capacity or whole-host matrix was run for this correction. Original sealed
+evidence was not modified. The disk report's correction section records final
+targeted/installed checks and hashes. Self-review used `review-testing` directly,
+without nested agents; parent independent review remains the integration boundary.
+
+Validation: requested file/prefix/decoded-ownership/timing suites **41 Node passed;
+40 Bun passed, 1 existing V8-only skip**. Experiment build/typecheck, root check and
+diff checks passed. Independently packed/installed focused corrected-loader and
+decoded-ownership suites **5 Node / 5 Bun passed**; **62** installed source/build/
+test hashes match, **3,302** installed dependency hashes recorded. New evidence
+includes the parent red/green probe, raw-prefix red/green receipts, source-semantic
+probe and self-review. No full 104-test suite was needed for this local validator
+change; existing complete file behavior remains covered by the targeted suites.
+
+Affected files: `experiments/core-ownership/adapters/arrow-ipc.mjs`, new
+`test/arrow-file-prefix.test.mjs`, `DISK-STORAGE-2026-11-14.md`, and this record.
+
 ## 2026-11-14 — Private compressed OS-file Arrow/Parquet adapters
 
 Implemented in the requested detached worktree based on `2803cf8`; main checkout
