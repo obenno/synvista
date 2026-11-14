@@ -4,8 +4,9 @@
 
 This is implementation/qualification work for #34 under amended #33. No storage
 winner is selected. CO-D #38 remains the decision gate; CO-B does not start from
-this artifact alone. `qualification-amended.json` records current evidence and
-remaining gates. Historical ledgers are retained without upgrading their claims.
+this artifact alone. `qualification-amended.json` records initial amendment
+evidence and remaining gates; `CAPACITY-RSS4G-2026-11-14.md` adds the subsequent
+4 GiB capacity rerun. Historical ledgers retain their original claims.
 
 Live S1 #2 and S3 #4 were reread November 14. Their last updates remain November 10;
 the full canonical authority, deterministic diagnostics and G1–G7 geometry ledger
@@ -80,7 +81,9 @@ The maintainer raised the RSS guard from 2 GiB to 4 GiB after the initial
 qualification on November 14. Admission now requires at least 7 GiB available host
 memory (4 GiB ceiling plus 3 GiB reserve). The receipts in
 `qualification-amended.json` retain their original 2 GiB policy and runner hashes;
-they do not qualify capacity under the revised guard.
+they do not qualify capacity under the revised guard. The subsequent seed-11
+rerun is recorded in `CAPACITY-RSS4G-2026-11-14.md`: 29/35 passes, six failures,
+zero skips; six prior failures now pass, with no prior pass regressing.
 
 The Parquet extension is 3,045,039 bytes, SHA-256
 `22765c8f7dc741cda2b571a66ac7bb355295d7d69a6c37e5315b265672984f55`.
@@ -179,3 +182,11 @@ These include the harness's retained input/snapshot/oracle resources. They do no
 isolate candidate retained memory, change the feature ceiling, or establish an
 intrinsic implementation limit. Mandatory-control failures keep the capacity gate
 open. Full five-seed and browser/native-Safari capacity remain unqualified.
+
+The 4 GiB rerun passed all five candidates at Node 10k balanced/evidence-heavy,
+Node 100k balanced and Bun 10k balanced. Node 100k evidence-heavy passed
+reference/combined typed rows/compact; Arrow timed out and Parquet hit the RSS
+guard. Node 200k balanced passed all except Arrow (timeout). Node 200k
+evidence-heavy passed reference/combined typed rows; compact/Parquet reported
+V8 heap OOM and Arrow hit the RSS guard. The resource report preserves exact
+receipt identities, sampled peaks, CPU/wall totals and instrumentation limits.

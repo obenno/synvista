@@ -1,5 +1,40 @@
 # Development records
 
+## 2026-11-14 — CO-A 4 GiB capacity rerun resources
+
+At the maintainer's request, a subagent reran the seven previous cases against
+`6aa7f4251a187d1ed1dcc1921d0521bde43a8543`: Node 10k/100k/200k balanced and
+evidence-heavy, plus Bun 10k balanced. One experiment build; five candidates per
+case, seed 11, sequential, no retries. The 4 GiB RSS guard, 3 GiB host reserve,
+100 ms sampling, 120-second timeout and Node 3072 MiB old-space setting were held
+fixed; measured code and database settings were unchanged.
+
+**29 passed, 6 failed, 0 skipped**, versus 23/12 under 2 GiB. Six prior RSS failures
+now pass, with no prior pass regressing. Remaining failures: two timeouts, two RSS
+guard exits and two explicit V8 heap OOMs. Total case wall was **672.791 seconds**;
+accounted CPU **784.154 seconds** (559.838 user, 224.316 system), with failed-cell
+CPU a sampled lower bound. Maximum sampled RSS was **4.229 GiB**; successful
+200k-heavy row controls reached **3.988/3.935 GiB** kernel high-water.
+
+`experiments/core-ownership/CAPACITY-RSS4G-2026-11-14.md` records the resource
+matrix, exact evidence paths/hashes, comparison and limits. The amendment/README
+point to it; `qualification-amended.json` preserves historical 2 GiB receipts.
+External evidence is under
+`/data/tmp/opencode/synvista-co-a-rss4g-rerun-2026-11-14-01`.
+
+Validation: parent independently verified 271 artifact-manifest checksums, 343
+receipt source-hash comparisons, all seven new/prior receipt pairs, 106 tracked
+experiment files and executable/dependency/extension hashes. Commands, policies,
+success identities and resource arithmetic match raw receipts/procfs observations.
+Root `npm run check` (formatting, workspace and test typechecks) and
+`git diff --check` passed.
+
+Full-process RSS includes harness/input/snapshot/oracle resources. Nonexclusive
+host, one seed, nearly full swap and sampled counters limit interpretation; the
+external observer had a 2.979-second maximum gap. Full seed/host capacity,
+controlled retained/peak instrumentation and acquisition gates remain open. CO-D
+#38 retains the storage decision.
+
 ## 2026-11-14 — Raise CO-A capacity RSS guard to 4 GiB
 
 At the maintainer's request, increase `rssCeilingBytes` from 2 GiB to 4 GiB in
@@ -13,7 +48,8 @@ current guard from historical 2 GiB attempts. Existing receipts and their runner
 hashes remain historical; fresh capacity receipts are required for 4 GiB results.
 
 Validation: root `npm run check`, runner syntax check, both amendment-cap tests,
-and `git diff --check` passed. Capacity workloads have not been rerun at 4 GiB.
+and `git diff --check` passed. Capacity workloads had not yet been rerun at that
+point; the subsequent 4 GiB rerun is recorded above.
 
 ## 2026-11-14 — CO-A amended storage qualification (#34)
 

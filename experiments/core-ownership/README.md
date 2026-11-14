@@ -9,7 +9,10 @@ source, not a production migration or performance/adoption verdict.
 
 **November 14 amendment:** `AMENDMENT-2026-11-14.md` and
 `qualification-amended.json` describe the current Arrow/Parquet candidates,
-200,000-feature ceiling, evidence identities and qualification gaps.
+200,000-feature ceiling, initial amendment evidence and qualification gaps.
+`CAPACITY-RSS4G-2026-11-14.md` records the subsequent 4 GiB capacity rerun:
+29/35 passed, six failed, zero skipped, with per-candidate resource observations
+and independently verified receipt identities.
 `HANDOFF.md`, `coverage.json`, `candidates.json`, and `provenance.json` retain their
 November 13 historical identities; they do not qualify this changed source.
 Native Safari, complete acquisition, representative requalification and controlled
@@ -134,8 +137,10 @@ parent's integration merge. Browser representative qualification remains open.
 - `.local/freeze-*/manifest.json`: exact current source/generated/consumer hashes,
   configuration hashes and separate execution-decision provenance.
 - `coverage.json`: historical qualified/partial/blocked gates and receipt paths.
-- `qualification-amended.json`: current candidate inventory, source/host/capacity
-  receipts and explicit unresolved gates.
+- `qualification-amended.json`: amendment candidate inventory, source/host receipts,
+  historical 2 GiB capacity receipts and explicit unresolved gates.
+- `CAPACITY-RSS4G-2026-11-14.md`: subsequent 4 GiB capacity outcomes, resource
+  matrix, measurement limits and pinned external evidence.
 - Root `DEVELOPMENT.md`: implementation intent, red/green corrections, checks and
   remaining acceptance limits.
 
