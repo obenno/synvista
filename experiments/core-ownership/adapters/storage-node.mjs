@@ -11,7 +11,7 @@ import {
 } from "./arrow.mjs";
 import { createParquetCandidate } from "./parquet.mjs";
 import { openDatabase } from "./duckdb-node.mjs";
-import { arrow, ipcWriter, ipcCodec, inspectIPC } from "./arrow-ipc.mjs";
+import { arrow, ipcWriter, ipcCodec, inspectIPC, ownDecodedBatch } from "./arrow-ipc.mjs";
 import {
   directory,
   remove,
@@ -126,7 +126,7 @@ export function createArrowFileCandidate(options = {}) {
             reader = await arrow.RecordBatchReader.from(h);
             await reader.open({ autoDestroy: false });
             for (let i = 0; i < reader.numRecordBatches; i++)
-              batches.push(await reader.readRecordBatch(i));
+              batches.push(ownDecodedBatch(await reader.readRecordBatch(i)));
             const table = new arrow.Table(reader.schema, batches);
             if (table.numRows !== f.rows) throw new Error("Persisted row count mismatch");
             tables.set(f.name, { ...f, table });

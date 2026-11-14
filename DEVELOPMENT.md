@@ -61,6 +61,11 @@ Final mapping review found batch-local comparison could overlook extra citation
 rows outside canonical ordinal ranges. A real compressed-file red/green regression
 now checks total canonical table cardinality before comparing each batch (both
 formats). This preserves the previous whole-table mismatch check under batching.
+Decoded ownership review found Arrow's native `-1` uncompressed-buffer fallback
+keeps views into serialized batch bodies, retaining their compressed siblings.
+A failing buffer-owner regression precedes detaching decoded vector buffers at
+the file-reader boundary. This makes the zero-retained-serialized-bytes inventory
+literal rather than hiding serialized body retention inside decoded vectors.
 
 Test review (`review-testing`, self-review, no nested agents): retained independent
 oracles and real format/I/O checks; split corruption from truncation, added

@@ -75,6 +75,10 @@ No whole serialized file, canonical-row mirror or reconstruction cache survives
 preparation. Queries read Arrow vectors; the files are immutable provenance/backing
 artifacts, not an out-of-core query cache. This is explicitly an eager vector
 working set loaded from genuine compressed files.
+Decoded vector buffers are detached from IPC record-batch bodies: Arrow's `-1`
+fallback otherwise retains a view into the serialized body (including compressed
+sibling buffers). Temporary decoded copies overlap one batch during loading and
+are charged to read/decode; the published store owns decoded buffers only.
 
 Parquet inserts one bounded Arrow batch at a time into one temporary database
 table, COPYs that table to disk, drops it, then terminates the writer worker before

@@ -13,6 +13,21 @@ arrow.compressionRegistry.set(arrow.CompressionType.LZ4_FRAME, {
   decode: lz4.decompress,
 });
 export { arrow };
+// Arrow's -1 fallback vectors otherwise retain views into the serialized batch
+// body, pinning compressed siblings too. Detach only decoded buffers before
+// publishing the vector store; no canonical row/string reconstruction cache.
+export function ownDecodedBatch(batch) {
+  const own = (data) =>
+    data.clone(
+      data.type,
+      data.offset,
+      data.length,
+      data.nullCount,
+      data.buffers.map((buffer) => (buffer ? new buffer.constructor(buffer) : buffer)),
+      data.children.map(own),
+    );
+  return new arrow.RecordBatch(batch.schema, own(batch.data));
+}
 export const ipcCodec = Object.freeze({
   name: "LZ4_FRAME",
   level: null,
