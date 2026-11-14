@@ -76,6 +76,10 @@ auditor. New source-only ancillary tools pass syntax checks. Installed-server an
 updated browser fixtures are being recorded separately. Historical acquisition
 verified 97/121 targets: 24 original artifacts still missing, with exact identity
 handoff at `historical/missing-handoff.json`. No source hash was substituted.
+Evidence sealing has a separate standard-library verifier: exact path inventory,
+file sizes/hashes, symbolic-link targets and manifest/SHA256SUMS agreement, with
+missing/extra entries rejected. Verification output must be kept outside the
+sealed tree to avoid changing the inventory it checks.
 
 ## 2026-11-14 — Parent verification and integration of the full disk campaign
 
