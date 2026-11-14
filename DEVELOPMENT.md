@@ -371,3 +371,214 @@ Only the planning index and this development record change. Frozen objective/spe
 - `npm run check`: passed Prettier and both workspace TypeScript checks from the isolated worktree using the main repository's existing executables via `PATH`; no dependency installation was needed.
 - `git diff --check`: passed. Byte comparison against `cff4e6a` confirmed all 19 frozen objective/specification/ticket bodies and the manifest are unchanged.
 - Documentation-only validation; no product tests were invented or product acceptance claimed. No pushes or GitHub writes were performed for this correction.
+
+## 2026-11-13 — CO-A verified acquisition / prerequisite checkpoint
+
+### Scope and decisions
+
+- Worktree `experiment/co-a-typescript` began at exact integration/dev/origin-dev
+  `371784afe07a6578a3f86e81fd3de38f3ada01d1`. The current instruction authorizes
+  implementation; final measurements, budgets and production migration remain separate.
+- Added isolated `experiments/core-ownership/` provenance manifest, reconciliation
+  notes, coverage/handoff ledger and dependency-free Node CLI. Product workspace
+  packages remain scaffolds. CLI host I/O is experimental tooling, not core code.
+- Acquisition reads original artifacts and exact Git objects, verifies independently
+  recorded SHA-256/commit/tree pins, and creates exclusive, read-only copies plus
+  receipts. It cannot update expected identities or reconstruct old SO seals.
+- Reverified all 11 published historical artifact hashes, four live-spec snapshots,
+  supporting acquisition/approval evidence and three exact derivative source pins.
+  T04 pins share core subtree `62c5bb7a187bc605ebae7c9bc169e9bdb22d9e34`.
+  Selected-path tar hashes are new CO acquisition identities, not historical seals.
+  Old raw evidence/protocol/tarball identities remain explicitly unverified here.
+- Parent exploration resolved the authority design boundary: approved Zod remains
+  build-time authority; generated precise vendor-free types/runtime must qualify
+  separately. No TypeBox successor, vendor shim or public Zod builder requirement
+  is adopted. Comparator work continues; this checkpoint does not satisfy #34.
+
+### Validation performed
+
+- TDD: nine CLI-boundary tests introduced red-first, then green. Cover literal
+  SHA-256, missing/changed artifacts, malformed manifests, moved roots, exact Git
+  pins/path availability, exclusive acquisition and machine-readable pending gates.
+  Tests use independent literal digests / Git-and-sha256sum fixture evidence, no
+  internal mocks. Grouped failure cases are intentional CLI acceptance cases.
+- `npm ci --ignore-scripts --offline`: succeeded from existing cache.
+- `npm test --prefix experiments/core-ownership`: 9/9 passed.
+- `node experiments/core-ownership/scripts/preflight.mjs verify`: exit 0,
+  20 artifact and 3 source checks passed.
+- `node experiments/core-ownership/scripts/preflight.mjs acquire --destination
+experiments/core-ownership/.local/acquisition-01`: exit 0, 46 checks; preserved
+  receipt in that directory and `.local/acquisition-01.stdout.json`.
+- `node experiments/core-ownership/scripts/preflight.mjs preflight`: expected exit 1;
+  `.local/preflight-01.json` reports acquisition passed, 16 unmet qualification or
+  measurement gates, and `comparatorQualified: false`. Local tool presence is not
+  installed-package or instrumentation qualification; native Safari is unavailable.
+- Root `npm run check`, `npm run build`, `npm run pack:check`, and
+  `git diff --check`: passed. Root packing checks only the existing scaffolds.
+
+### Files / limitations
+
+`experiments/core-ownership/{provenance.json,coverage.json,README.md,package.json,
+scripts/preflight.mjs,test/preflight.test.mjs}` own this checkpoint. `.local/` is
+ignored by Git and root formatting to preserve copied evidence byte-for-byte.
+Local acquisition paths require access or explicit root overrides; this is not
+an off-machine archive. Full authority, semantics, stores, layout, consumers and
+host qualification remain pending and are the next implementation slices.
+
+## 2026-11-13 — CO-A full-contract implementation and available-host qualification
+
+### Scope / authority decisions
+
+- Continued beyond prerequisite commit `7e3298486a1f3f415bc77f63ddd5619e767803e2`
+  on `experiment/co-a-typescript`. Experiment stays under
+  `experiments/core-ownership/`; product workspace packages remain scaffolds.
+- Approved Zod 4.6.7 remains the single build-time authority. Forty-three precise
+  canonical/operation types and JSON Schemas are mechanically generated; the
+  host-neutral runtime interprets only generated supported keywords. Generated
+  bidirectional checks preserve recursive JSON and optional-undefined inference.
+  Authoring may use DOM declarations for Zod; the **complete core source and public
+  declarations** compile ES2022/types-empty/skipLibCheck false. No public schema
+  builder or vendor ambient shim is introduced. `@noble/hashes` 2.4.0 remains the
+  pinned portable fingerprint dependency.
+- Retained T04 MIT copyright 2026 obenno. `provenance.json` continues to preserve
+  original acquisition pins. New execution decision hashes are separate in the
+  freeze manifest: local ShinySyn/T03 use and baseline §6/§9 criteria approved;
+  exact campaign, representative budgets/effort and native Safari remain separate.
+  No historical SO evidence or expected seal was regenerated.
+
+### Implementation and behavior
+
+- Full descriptor-safe detachment, structural/eleven-group semantic validation,
+  canonical streaming SHA-256, scoped lookup, interval-prefix queries, CSR evidence
+  indexes, summaries, declared block and region evidence, direct counts, bounded
+  inspection, detail-table consumer and S3 shared-scale geometry.
+- Four matched ordinary/typed numeric families; nine row-retaining detail
+  coordinate/key cells with actual-read probes; descriptor/dense construction;
+  authoritative lossless preorder token store with zero row cache. Compact decoder
+  closures are constructed separately from builder scope, preventing retention of
+  ingestion rows/builder arrays. Explicit snapshot/row reconstruction stays charged.
+- Counts allocate feature ordinals/subject set, but no pair/observation result arrays
+  or temporary selection. Membership citations and observation→pair links are
+  indexed once. Summary extrema scan numeric inputs and blocks without per-feature
+  extent copies. Full selections own ordinals and pin the complete prepared store.
+- Disposal is idempotent/permanent; first reconstruction after prepared disposal
+  works. Returned deep-immutable values survive all releases. No caller numeric
+  output-buffer API exists; buffer-write cases are explicitly N/A.
+- Frozen diagnostics: phase/order rules in `CONTRACT.md`; cap ≤1000 preserves all,
+  overflow returns first999 plus resource-limit. Geometry exact topology plus
+  scale-specific/pixel tolerances use independent G1–G7 cases. Finite scale underflow
+  is resource-limit rather than silently returning zero-scale ready geometry.
+- `STORES.md` records actual owners, capacities, temporary copies, algorithm costs,
+  demand behavior and sessions. “Optimized” candidate names do not imply winners.
+
+### Tests / corrections
+
+- Red→green public-operation/CLI slices recorded during execution. Independent
+  literals caught premature gap clamping, unfrozen layout-error envelopes, diagnostic
+  overflow ambiguity and sink release before the timing endpoint; corrected before
+  final qualification. Strict negative declaration fixtures are unsuppressed.
+- Added independent full block/summary/detail scan oracles, F cross-block evidence,
+  exact self/swapped pairs, all uniqueness namespaces, reference arrays, 999/1000/1001
+  diagnostic boundaries, paging restrictions, signed-zero/UTF-16 metadata, literal
+  handwritten canonical-byte SHA-256, source-generation drift/refinement guards,
+  independent-instance and both disposal-order coverage.
+- Test review removed self-generated block/summary expectations from the portable
+  corpus. Differential geometry is supplemented by independent full literal paths,
+  rational >safe totals and local-origin precision. Portable cases run for all
+  18 candidates. Grouped host-corpus cases intentionally share one public runner;
+  test assertions never import private implementation helpers.
+- Node and Bun correctness/capacity runs completed balanced100k and evidence-heavy100k
+  for TS-reference, TS-row-optimized and TS-store-optimized, including all snapshot
+  bytes, 120 request counts and useful layout. These are uncontrolled correctness
+  receipts, not final comparative measurements. Required 1m remains unqualified;
+  memory headroom/controlled envelope and process-wide peak capture remain gates.
+
+### Evidence / remaining limits
+
+Final artifact/check identities and actual installed/dry-run receipts are appended
+after the source freeze below. Prior `.local/installed-01` preserves the Firefox
+launcher failure; `.local/installed-02` and early dry-run receipts are stale after
+later source corrections. Exact local paths/hashes are listed in `coverage.json`.
+All evidence namespaces are exclusive; no failed/stale receipt is overwritten.
+
+No native Safari host is available. Browser process-tree peak-memory qualification,
+1m capacity, final startup-inclusive campaign and representative budgets remain
+open. The biological converter subtree and its development entry are exclusively
+owned by the separate implementer; integration/output qualification is recorded
+separately when available. No raw biological data is committed or packed.
+
+### Final qualification work
+
+- Refreshed the four balanced/evidence-heavy100k Node/Bun capacity receipts in
+  `capacity-*-02`: exact compiled/consumer/oracle/script/lock hashes and explicit
+  observation-per-pair/membership-per-block quantiles now accompany each run.
+  Earlier `capacity-*-01` receipts remain intact; none is retrospectively sealed.
+- Biological implementation became available as `adbbe5903cf93826e32f4952f631eeb1252f01aa`.
+  Added a public-operation representative consumer and pinned runner outside the
+  separately owned subtree. The runner verifies converter Git objects against the
+  external conversion snapshot and verifies dataset/report/manifest bytes before
+  importing the already qualified installed tarball. It emits only aggregate counts,
+  hashes and pass/fail receipts; full biological rows remain external.
+- Representative tests use self-authored literal relations and prove rejection of
+  contradictory recorded evidence. Runtime consumers check every block/citation/
+  relation, report regional witnesses, independent scan summaries/regions/detail,
+  shared-scale contours, full snapshot and retained reconstruction. Natural-input
+  checks supplement the synthetic corpus; they do not establish browser-input or
+  all-configuration representative qualification. Parent integration remains a
+  separately recorded handoff gate.
+- `.local/representative-{node,bun}-01/` passed all three principal configurations:
+  58,489 features, 37,891 pairs/memberships, 60,564 observations, 140 blocks;
+  37,891 recorded relations, six regional and 72 macro witnesses, four independent
+  regional scans, 388 tracks/140 ribbons. Every run reports S1 fingerprint
+  `1b64332da95a732292eff9e2d3c79553210c6aad537c9fa7243abffa3c25a7f2`
+  and complete-output digest
+  `cf8c7fddb4f76754f34e145d8693e01c671a2dd2c2596353b9dfec0ff3454e2a`.
+- Experiment `build`, complete-source/authoring `typecheck`, and **44 behavioral
+  tests** pass; logs are in `.local/implementation-checks-01/`. Root `check`, `build`,
+  `pack:check` and `git diff --check` pass in `.local/root-checks-01/`.
+- Installed Node/Bun ESM, Bun direct TS, Chrome, Firefox and strict installed
+  declarations pass again in `.local/installed-04/`. Its source/dist bytes match
+  installed03 exactly; documentation changed the tarball hash. Biological receipts
+  remain explicitly tied to installed03, with identical runtime bytes.
+- Default provenance verification now detects only the parent's changed working
+  `context/workflow.md` (historical `0b1983cb…144e8`, current `f24af79f…be22b`).
+  `.local/provenance-checks-02/` verifies exact preserved acquisition copies with a
+  context-root override and records the default mismatch. Original expected hashes
+  and all original artifacts remain untouched; the current workflow is a separate
+  execution input in the freeze. Historical SO raw-tree/protocol/tarball seals remain
+  unverified, not reconstructed.
+
+### Source freeze and handoff
+
+- Implementation committed as `9a83da004a635e0bdd5f11e6a14370a14f6382f5`.
+  Exclusive `.local/freeze-01/manifest.json` pins 86 files and all 18 option hashes;
+  source identity `6751cfe365d8c1500b09c90c705f0cee5ad82482f245c5d28414b734bd2508b9`,
+  manifest SHA-256 `64fd1c3e8b479669df82c65099c239df0fc0ced016cf5df64406a853e667ea36`.
+  Later handoff/coverage/development records are intentionally outside that source
+  identity to avoid self-referential hashes.
+- Final installed05 was packed from the clean implementation commit and passed all
+  available lanes. Tarball SHA-256:
+  `1d8f19f41fde5508793fb54de9cbbdbf2ad2e079b65ba588aa2d11dcbf97b786`;
+  qualification receipt SHA-256:
+  `0ae531eea1124d33d3f7c3a114c16725e11d49bb55d5e743441c53c3e6a6ac42`.
+  Final source bytes match the previously qualified core; added documentation
+  required a new tarball namespace. Reconciliation01 records 535 passing identity
+  checks across frozen/current/installed/capacity/dry/representative artifacts.
+- Replaced prerequisite-only `coverage.json` with evidence-backed scoped statuses;
+  `candidates.json` durably records all 18 exact option hashes; `HANDOFF.md` records
+  exact artifacts, option identities, receipts and remaining
+  limits. Qualified status is a finite host/input claim. Overall acceptance and
+  final comparison admission remain false; no performance winner is declared.
+- Merged the current parent `experiment/core-ownership` after implementation commit:
+  Git reported already up to date at `371784afe07a6578a3f86e81fd3de38f3ada01d1`.
+  Exact receipt is `.local/integration-merge-01/receipt.json`. Biological converter
+  integration remains the parent's pending action despite successful local-output
+  core qualification.
+- Open gates: native Safari; actual 1m capacity; calibrated application/browser
+  process-tree memory and startup-inclusive sessions; final campaign/resource/
+  effort/representative budgets; representative full host/factor matrix; biological
+  merge; amended current-workflow provenance distinction. No raw data, GitHub
+  writes, pushes, or acceptance-state changes were made.
+- Final report/preflight verification and root checks are retained under
+  `.local/preflight-final-01/`, `.local/root-checks-02/` and `.local/handoff-01/`.
+  Preflight is expected to stay nonqualifying with these explicit unresolved gates.

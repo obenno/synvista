@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "baseline": "371784afe07a6578a3f86e81fd3de38f3ada01d1",
+  "recordedDate": "2026-11-13",
+  "authority": "Live #2/#4/#33/#34 supplied by parent as snapshots; no new GitHub status check. Implementation authorized in current instruction; final measurement freezes remain pending.",
+  "roots": {
+    "repository": "../..",
+    "context": "/data/tmp/opencode/synvista-co/context",
+    "published": "/data/tmp/opencode/synvista-alpha/core-ownership-evaluation/docs/planning/core-ownership",
+    "soReview": "/data/tmp/opencode/synvista-so/review-2026-11-13",
+    "so": "/data/tmp/opencode/synvista-so/integration/experiments/selection-optimization",
+    "rustBenchmark": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/docs/research",
+    "rustCharter": "/data/tmp/opencode/synvista-alpha/host-neutral-rust-feasibility/docs/research"
+  },
+  "historicalUnverified": {
+    "measuredSource": "689bc7dc6dfdb51a62f959b28a49c07817d7b9f7",
+    "protocolSha256": "632366385a3838075b8e3e947545eea0777488200c3b522b004d8e3aba5812f9",
+    "tarballSha256": "9a8f4a8df4891f81d6b0bb46c835fa189c1f40022244793a3000fc99f1b2618c",
+    "rawEvidenceRoot": "/data/tmp/opencode/synvista-so/evidence/so-09/",
+    "qualification": "Historical reported identities only. This acquisition does not verify the raw tree or old protocol/tarball. No archived seal is reconstructed."
+  },
+  "artifacts": [
+    {
+      "id": "live-s1",
+      "root": "context",
+      "path": "issue-2.md",
+      "sha256": "ee5de73107b19ca813a651f9fc066ee65e0e1b858858c8b1106e853e9f7d2713"
+    },
+    {
+      "id": "live-s3",
+      "root": "context",
+      "path": "issue-4.md",
+      "sha256": "d6e48071aab2bdcf8a6481253d8e4b4317e8f0d45df673627d22a4aadd5d7e24"
+    },
+    {
+      "id": "live-co",
+      "root": "context",
+      "path": "issue-33.md",
+      "sha256": "76e5c28b6438d918b9e36725fc5ee1b95745535257c93f386900c536d50bd4aa"
+    },
+    {
+      "id": "live-co-a",
+      "root": "context",
+      "path": "issue-34.md",
+      "sha256": "c768ed2c3c65ec2ee91e7f74e47ffc43f731c420ab567814c5bcd7a82c6cdc09"
+    },
+    {
+      "id": "parent-acquisition",
+      "root": "context",
+      "path": "acquisition-check.json",
+      "sha256": "33abed56e6fd536b4a636d5153bf65efe6f7ab27235074af47bab78fc04ae225"
+    },
+    {
+      "id": "published-manifest",
+      "root": "published",
+      "path": "manifest.json",
+      "sha256": "44b9591af1ece19b4de651ab347c0162c69ebeee8493f17498287aba70127f2f"
+    },
+    {
+      "id": "authority-exploration",
+      "root": "context",
+      "path": "authority-exploration.md",
+      "sha256": "5d9e19134a2bdd2cc598e66cb47256beee46349fa10514f94cc54b2c7b006025"
+    },
+    {
+      "id": "live-body-identities",
+      "root": "context",
+      "path": "issue-identity-check.json",
+      "sha256": "79391ebd08212b157fc1808d25d1c4684e26d9d7699def8f9a7c3c6a7292ffe7"
+    },
+    {
+      "id": "execution-workflow",
+      "root": "context",
+      "path": "workflow.md",
+      "sha256": "0b1983cb5ba5ca215775bc3965bc08fd5faaeb1b770ee3eaf3273e66c6c144e8"
+    },
+    {
+      "id": "objective-review",
+      "root": "soReview",
+      "path": "OBJECTIVE-REVIEW.md",
+      "sha256": "55732eeb08666f8370aadfbd2386713c693d40c60c1f105736037551ad98767e"
+    },
+    {
+      "id": "order-balance-probe",
+      "root": "soReview",
+      "path": "order-balance-probe.json",
+      "sha256": "d015750bb3439c510fb5cfa19a574284ea0f89220922fe72bf9c2a894a535438"
+    },
+    {
+      "id": "endpoint-key-probe",
+      "root": "soReview",
+      "path": "map-key-probe.json",
+      "sha256": "79e535ebcdb75948089675662b21952228e209561db2dd9907f628cd8429262e"
+    },
+    {
+      "id": "independent-raw-audit",
+      "root": "soReview",
+      "path": "independent-audit.json",
+      "sha256": "3857ede4de0234f842a6af41c5d513aa38f68945539feaa2037081956cc083ad"
+    },
+    {
+      "id": "so-specification-checkpoint",
+      "root": "soReview",
+      "path": "issue-22.md",
+      "sha256": "0845730d5c08cb534ae10a3389d63c4d86a4d32982d413fb2d403d3aaa83666a"
+    },
+    {
+      "id": "so09-specification-checkpoint",
+      "root": "soReview",
+      "path": "issue-31.md",
+      "sha256": "6270559bf1d20ed66718eb7e692a6c72d2e62732fee2e76baa495beb9ecc5b0d"
+    },
+    {
+      "id": "so-decision-report",
+      "root": "so",
+      "path": "report/decision-report.md",
+      "sha256": "a3758101ded10fd11fa4934b7503506e0de97ebcd7ed77c44a0631caf951338e"
+    },
+    {
+      "id": "so-methodology",
+      "root": "so",
+      "path": "report/methodology.md",
+      "sha256": "6a32c9e39c6483ac1c7a8e8d3a89b50aab4efa8c1e531a79820847fdacd6761b"
+    },
+    {
+      "id": "so-schema-projection",
+      "root": "so",
+      "path": "contract/projection.json",
+      "sha256": "641e058bd3337ce91bc96fb5e0b55c836cae374554c9a9ab99d413f8847d170c"
+    },
+    {
+      "id": "predecessor-narrowed-benchmark",
+      "root": "rustBenchmark",
+      "path": "rust-wasm-benchmark-2026-11-12.md",
+      "sha256": "72fb82ba92d23dbb4f867ae921a078705997287d6aaa020eb5f97e8604f1f1f9"
+    },
+    {
+      "id": "earlier-rust-ownership-charter",
+      "root": "rustCharter",
+      "path": "host-neutral-rust-feasibility-2026-11-11.md",
+      "sha256": "4011763e537ad885a02e83049622c22cfc31916551d1de4abf4830206dc388da"
+    }
+  ],
+  "sources": [
+    {
+      "id": "t04-reviewed",
+      "root": "repository",
+      "commit": "bdb61c70099b9d059ab26fe479ed56d9e294d56c",
+      "tree": "2c3fb22a46cad349ed59050d9cccc06e8faf612c",
+      "paths": [
+        "LICENSE",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.base.json",
+        "scripts/schema.mjs",
+        "packages/core"
+      ],
+      "archiveSha256": "72cf170996699723133368c4ad1be6b853cdf627d650e430cbc7295740f76495",
+      "purpose": "Reviewed Zod authority, semantic/fingerprint/ownership/ingress code, generator guards and tests; derivative input only"
+    },
+    {
+      "id": "t04-portability",
+      "root": "repository",
+      "commit": "d1544fda69543491f917f37ff5f432331247cfee",
+      "tree": "7ba67eff3cc4502a0e90a223081890dfc41098c7",
+      "paths": [
+        "LICENSE",
+        "DEVELOPMENT.md",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.base.json",
+        "packages/core"
+      ],
+      "archiveSha256": "0f194db5601a9a0ac4bc574c205b3fb0841affc3ee2bc767076ac56d6b866324",
+      "purpose": "Declaration blocker history; same packages/core subtree 62c5bb7a187bc605ebae7c9bc169e9bdb22d9e34 as reviewed pin"
+    },
+    {
+      "id": "so-reviewed",
+      "root": "repository",
+      "commit": "9a23b101d0ed0ac32309aa46024c0ae897790b8d",
+      "tree": "fb600979df1930dd1180a215e10cc66f1a6b5f13",
+      "paths": ["LICENSE", "experiments/selection-optimization"],
+      "archiveSha256": "ca40ab568a58f04f88f059ef661f9183262f079661e939176cb041e9fc880efb",
+      "purpose": "Algorithm/hypothesis input, not authority, production dependency, or current performance control"
+    }
+  ]
+}
