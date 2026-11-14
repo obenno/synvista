@@ -1,5 +1,43 @@
 # Development records
 
+## 2026-11-14 — Raise capacity timeout to 300 seconds for disk-backed work
+
+At the maintainer's request, set the private runner's per-candidate
+`resourcePolicy.timeoutMs` to 300000 before starting compressed Arrow/Parquet
+implementation in a fresh isolated subagent/worktree. This is the whole candidate
+process limit. The separate database command watchdog remains 30 seconds. RSS
+6 GiB, Node old-space 5120 MiB, host reserve 3 GiB, 100 ms sampling and the
+200,000-feature cap retain their current values.
+
+Update the README and amendment's current-policy descriptions. Historical
+2/4/6 GiB receipts and result reports retain the 120-second limit they measured.
+Affected runtime file: `experiments/core-ownership/scripts/capacity-process.mjs`.
+Validation: root `npm run check`, 16 timing/admission tests and `git diff --check`
+passed. Existing timeout behavior is exercised with a short fixture-specific
+deadline; the campaign default is now 300 seconds.
+
+## 2026-11-14 — Require compressed on-disk Arrow and Parquet
+
+Maintainer clarified the next implementation target after the 6 GiB rerun: both
+storage candidates must use real on-disk files with compression enabled. Record
+this as a pending requirement in the experiment amendment and README. Existing
+buffer-backed measurements remain historical evidence for their measured source;
+they do not qualify the requested file-backed configurations.
+
+Implementation consequences: host adapters own file write/reopen/read/cleanup;
+retaining or reloading an entire file as the primary in-memory file buffer does
+not satisfy the target. Bounded working buffers are measured explicitly. Select
+and verify supported codecs/settings before implementation; none is selected by
+this note. Preserve canonical semantics and independent fresh-reader round trips.
+Extend per-implementation timing to include compression/write and reopen/read/decode
+alongside API operations; record disk sizes, RSS and storage/cache conditions.
+Browser support requires its own explicitly qualified file-backed path.
+
+Affected records: `experiments/core-ownership/AMENDMENT-2026-11-14.md`, its README,
+and this development record. Runtime implementation and benchmark rerun are pending.
+Validation: root `npm run check` and `git diff --check` passed for this documentation
+change.
+
 ## 2026-11-14 — Verified isolated 6 GiB capacity and per-implementation timings
 
 Integrated the clean subagent commit

@@ -21,6 +21,12 @@ November 13 historical identities; they do not qualify this changed source.
 Native Safari, complete acquisition, representative requalification and controlled
 peak-memory instrumentation remain open. CO-D #38 owns storage selection.
 
+**Required next revision (pending):** Arrow and Parquet must use compressed,
+on-disk files with file-backed write/reopen/read paths. The existing buffer-backed
+implementations and their benchmark receipts are earlier baselines. The amendment's
+"Required next storage revision" section records compression verification,
+independent file round trips and separate file-I/O/processing timing requirements.
+
 ## Build and test
 
 From this directory (package-local pinned lockfile):
@@ -122,11 +128,13 @@ not a controlled final benchmark. Session dry runs separately disclose startup
 exclusion, timer observations and unqualified peak-memory instrumentation.
 
 Current capacity policy: 6 GiB sampled process RSS guard, 3 GiB host reserve
-(admission ≥9 GiB), 100 ms sampling, 120 seconds/candidate; Node workers explicitly
+(admission ≥9 GiB), 100 ms sampling, 300 seconds/candidate; Node workers explicitly
 use 5120 MiB old-space. Old-space is separate from total RSS; the nominal 1 GiB
 headroom is not a guarantee. Bun has no V8 old-space override. Database limits
 remain 512MB/one thread/no spill/30-second command watchdog. Historical 2 GiB and
-4 GiB receipts retain their original identities and settings.
+4 GiB receipts retain their original identities and settings. The recorded 6 GiB
+buffer-backed campaign also used the earlier 120-second limit; the 300-second
+limit applies to subsequent attempts.
 
 Every attempt records parent-monotonic spawn-to-close `processWallSeconds` (null
 for preflight skips). Awaited worker API phase timings separate processing from

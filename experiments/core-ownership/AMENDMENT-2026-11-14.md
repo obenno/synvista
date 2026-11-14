@@ -16,6 +16,35 @@ in `CONTRACT.md` still apply. Core uses the reviewed T04-derived Zod authority,
 generated structural schemas/types and explicit semantic validation. The amendment
 changes experimental candidate/input/host scope, not canonical biology.
 
+## Required next storage revision: compressed on-disk files
+
+Maintainer requirement recorded November 14, after the 6 GiB campaign: **both
+Arrow and Parquet must use actual on-disk files with compression enabled**.
+This revision is pending. Existing adapters and 2/4/6 GiB receipts describe the
+in-memory file-buffer implementations; Parquet currently uses `UNCOMPRESSED`.
+Those measurements do not qualify the required compressed disk-backed candidates.
+
+- Write and reopen actual Arrow IPC and Parquet files through host-owned file I/O.
+  The measured read/query path must consume persisted files, rather than treating
+  a retained whole-file byte array or a memory-only filesystem entry as disk-backed
+  storage. Bounded I/O/decompression buffers and decoded working data are allowed;
+  record their ownership, lifetimes and memory costs.
+- Enable format-supported compression for both candidates. Verify codec support
+  in the pinned writer/reader deployment, select explicit codecs/settings, and
+  record the effective configuration and compressed file sizes in receipts.
+  Codec/level selection remains open; an unsupported path remains a qualification
+  gap rather than silently falling back to uncompressed storage.
+- Validate close/reopen round trips from files in fresh readers with independent
+  canonical expectations, including evidence/order/fingerprints and retained
+  revisions. Preserve the full contract and 200,000-feature-per-revision cap.
+- Record per-implementation encode/compress/write, reopen/read/decode, preparation,
+  query/materialization and cleanup times, plus end-to-end wall/CPU, disk bytes and
+  peak RSS. Disclose filesystem/storage and cache state; a fresh process alone
+  does not establish cold disk I/O. Compressed file size remains distinct from RAM.
+- Keep filesystem ownership in host adapters. Browser file-backed deployments need
+  explicit implementation and host qualification; existing in-memory browser
+  paths do not establish this requirement.
+
 ## Source reuse and boundaries
 
 - Imported `experiments/core-ownership` from
@@ -75,7 +104,7 @@ One compute thread, sequential primary consumer, 512 MB database buffer-manager
 limit, no spill. Parquet buffers, engine-managed caches, workers, IPC temporaries,
 Arrow staging tables and reconstructed results all contribute to memory; file size
 is not RAM. A 30-second Node/Bun per-command watchdog is part of this deployment;
-capacity attempts also have a 120-second process ceiling, 6 GiB sampled RSS
+capacity attempts now have a 300-second process ceiling, 6 GiB sampled RSS
 ceiling and 3 GiB host-available-memory reserve (100 ms sampling). Such failures describe
 these configurations, not a universal database infeasibility result.
 
@@ -86,8 +115,11 @@ ceiling plus 3 GiB reserve). Node worker commands now explicitly use
 `--max-old-space-size=5120` (5 GiB), recorded in resource policy and each result;
 Bun receives no V8 old-space flag and records null for its applied setting.
 The nominal 1 GiB difference is headroom, not a guaranteed RSS budget: other
-heaps, threads, native allocations and Wasm contribute to process RSS. Timeout,
-sampling, database configuration and feature sizes are unchanged. The receipts in
+heaps, threads, native allocations and Wasm contribute to process RSS. Sampling,
+database configuration and feature sizes retain their prior settings. After the
+6 GiB buffer-backed campaign, the maintainer raised the per-candidate process
+timeout from 120 to 300 seconds for subsequent disk-backed implementation work.
+The earlier 2/4/6 GiB measurements retain their 120-second limits. The receipts in
 `qualification-amended.json` retain their original 2 GiB policy and runner hashes;
 they do not qualify capacity under the revised guard. The subsequent seed-11
 rerun is recorded in `CAPACITY-RSS4G-2026-11-14.md`: 29/35 passes, six failures,

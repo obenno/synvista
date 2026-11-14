@@ -8,7 +8,7 @@ export const resourcePolicy = {
   rssCeilingBytes: 6 * 1024 ** 3,
   hostReserveBytes: 3 * 1024 ** 3,
   sampleMs: 100,
-  timeoutMs: 120000,
+  timeoutMs: 300000,
   nodeOldSpaceMiB: 5120,
 };
 
