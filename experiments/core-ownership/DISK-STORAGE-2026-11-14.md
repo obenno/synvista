@@ -382,3 +382,79 @@ they do not replace any original smoke receipt pin.
 | `packed/receipt.json`                                        | `64d581eca1d858509ce12e874d90d177f8922fafd5f53cdf17fdc09239716cb8` |
 | Corrected installed tarball                                  | `5051d23c1d87a8e88fc1f0a99bb54ee54160dd0475eacdf40e1b590ac15f0a15` |
 | `lz4-source-semantics.json`                                  | `42559473204588260ac01dbea63eb35b5d871dd7e2661f2240eecd98f9ef4969` |
+
+## Parent verification and integration
+
+Fast-forwarded the isolated commit sequence through `3be2a39`, then the reviewed
+loader correction `2467b533a365bc0d1e779cfde969055949ba5163`, into
+`feat/internal-alpha-integration`. Parent review covered native compression,
+positional filesystem I/O, decoded-buffer ownership, full projection/cardinality
+checks, borrowed files, accepted-operation lifetimes and nested timing.
+
+Independent parent verification checked **213 original artifact files**, **337
+sealed source/build files** (309 Git objects at the measured commit plus 28 build
+files), **4,752 dependency/extension hashes**, **115 final installed graph hashes**
+and **2,637 installed host hashes**. All ten smoke receipts agree on complete
+canonical identity, 120 counts, phase arithmetic, file identities and cleanup.
+The documented two-module difference in the earlier host receipt was confirmed.
+
+The parent reproduced malformed-prefix acceptance, reviewed the isolated fix and
+independently confirmed rejection after correction. All **47 correction artifacts**,
+**62 installed source/build/test hashes** and **3,302 installed dependency hashes**
+were verified. An independent locked offline install and build in the integration
+checkout matched the measured runtime graph before correction. After correction,
+**56/57 original smoke source/build hashes match**; only `adapters/arrow-ipc.mjs`
+differs. All 62 corrected installed graph hashes match the integrated files.
+The original smoke is **not** a measurement of the corrected loader.
+
+Final checks on the integrated checkout:
+
+- Full experiment `npm test`: **108 Node passed**, zero failures/skips.
+- File/prefix/decoded-ownership/timing tests: **40 Bun passed**, one existing
+  V8-only skip, zero failures. Node and Bun runs were sequential.
+- Private locked offline installation, build and typecheck passed; root
+  build/check/package dry-runs and **61 tests** passed; diff checks passed.
+- These functional checks cover corrected integrated source. No capacity or
+  whole-host matrix rerun is implied.
+
+### Independently recomputed CPU totals
+
+These rows retain the original `7cb2f7d` 10k-balanced, seed-11 measurement scope.
+CPU is process-reported user plus system time, including worker/oracle/harness
+work; it is not CPU attributed solely to API processing. File-stage timings above
+remain nested within API processing and must never be added to these totals.
+
+| Runtime | Candidate          | Lifecycle s | API processing s |  CPU s | Sampled RSS GiB |
+| ------- | ------------------ | ----------: | ---------------: | -----: | --------------: |
+| Node    | TS-reference       |       0.623 |            0.438 |  0.782 |           0.186 |
+| Node    | TS-row-optimized   |       0.608 |            0.421 |  0.764 |           0.174 |
+| Node    | TS-store-optimized |       0.697 |            0.515 |  0.903 |           0.177 |
+| Node    | TS-arrow           |       2.629 |            2.436 |  3.151 |           0.390 |
+| Node    | TS-parquet-db      |       5.368 |            5.164 |  8.368 |           0.757 |
+| Bun     | TS-reference       |       0.598 |            0.469 |  0.852 |           0.219 |
+| Bun     | TS-row-optimized   |       0.621 |            0.486 |  0.896 |           0.241 |
+| Bun     | TS-store-optimized |       0.804 |            0.643 |  1.110 |           0.271 |
+| Bun     | TS-arrow           |       2.623 |            2.458 |  3.609 |           0.417 |
+| Bun     | TS-parquet-db      |       6.470 |            6.305 | 12.259 |           0.798 |
+
+### Parent evidence and qualification boundary
+
+Parent evidence is separate from both sealed subagent directories:
+`/data/tmp/opencode/synvista-co-a-disk-parent-review-2026-11-14-01`.
+Its manifest covers **30 files**, SHA-256
+`5175afd6a7bdfc2d91956b53fbd95516c3625a6764b1f65e405772b23e2a6a5f`.
+
+| Parent artifact                         | SHA-256                                                            |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `original-evidence-verification.json`   | `456aab6d0920e04a449ac49c18cf146a536575c8b0ede5af06620420a3d102ce` |
+| `correction-evidence-verification.json` | `7e257f78759609c4fc94ccd535e3cfe92fffe3b249f455532b6cd4ee0c32972c` |
+| `integrated-corrected-identities.json`  | `d0dd54ea509d287fb7c6b922f400e4c214d7b987f5e4f3c70a11f2c268c8be2f` |
+| `integration-tests.json`                | `586bdc177674d211a8afc1fbf9b1ef73dbf439fbb206ad9d91176d563797aaaf` |
+
+Main-checkout fixture integrity passed: **3 manifests, 0 errors, 0 unavailable
+external artifacts**. Those raw/capture artifacts are present in the main
+checkout, whereas the isolated implementation checkout correctly reported 18
+unavailable artifacts. This does not close missing historical acquisition,
+approval or locked canonical biological evidence gates. The full disk-backed
+campaign, browser disk/native Safari and controlled-memory qualification remain
+open; no storage winner is selected.

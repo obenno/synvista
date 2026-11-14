@@ -1,5 +1,55 @@
 # Development records
 
+## 2026-11-14 — Parent verification and integration of compressed file storage
+
+Fast-forwarded the isolated implementation commits through `3be2a39`, followed by
+the reviewed Arrow loader correction `2467b53`, into `feat/internal-alpha-integration`.
+Parent review covered the native codec configuration and pinned writer workaround,
+actual filesystem paths, decoded working-set ownership, canonical cardinality and
+projection checks, borrowed-file cleanup, retained revisions/operation leases,
+declarations, runtime identities and non-double-counted processing/file telemetry.
+
+Independently verified 213 original evidence artifacts, 337 sealed source/build
+files, 4,752 dependency/extension hashes, 115 final installed graph hashes and
+2,637 installed host hashes. Recomputed all ten 10k-balanced smoke cells' identity,
+phase/category/CPU arithmetic, codec/file inventories and empty disposal directories.
+Documented host-receipt source differences were confirmed. The disk report now
+includes per-candidate process CPU alongside lifecycle/API timing and sampled RSS.
+
+Review reproduced one loader defect: a compressed IPC length prefix changed from
+27989 to 1 still loaded successfully. Sent the narrow fix back to the same isolated
+subagent; reviewed its logical decoded-byte count check and raw-file regressions.
+The independent parent probe now rejects it. Verified 47 correction artifacts,
+62 corrected installed graph hashes and 3,302 installed dependency hashes; original
+sealed evidence remains intact. This fixes persisted-format admission without
+changing canonical semantics, compression settings or ownership contracts.
+
+Installed private dependencies independently with the locked offline command and
+rebuilt. All 4,752 dependencies and 57 original smoke source/build hashes matched
+before correction. After correction all 62 corrected installed graph hashes match;
+56/57 original smoke hashes match, with only `adapters/arrow-ipc.mjs` changed.
+The original `7cb2f7d` smoke remains attributed to that source. No corrected-loader
+capacity rerun or full 35-attempt campaign is claimed.
+
+Parent evidence: `/data/tmp/opencode/synvista-co-a-disk-parent-review-2026-11-14-01`;
+source/evidence pins and detailed review boundaries are recorded in
+`experiments/core-ownership/DISK-STORAGE-2026-11-14.md`. Root build/check/package
+dry-runs and 61 tests passed; private build/typecheck passed. Main-checkout fixture
+integrity passed with 3 manifests, 0 errors and 0 unavailable artifacts. The
+isolated checkout's 18-unavailable record remains accurate for its location;
+available raw/capture hashes do not close historical canonical acquisition gates.
+Final integrated experiment suite: **108 Node passed, zero failures/skips**;
+targeted file/prefix/decoded-ownership/timing suite: **40 Bun passed, one existing
+V8-only skip**, zero failures. Runs were sequential; `integration-tests.json`
+records commands, exit status, elapsed time and log hashes. Final root check and
+diff checks passed. These are functional integration checks, not capacity reruns.
+
+Remaining limits: eager decoded Arrow vectors, browser disk implementation, native
+Safari, 100k/200k/five-seed capacity/lifecycle and controlled retained/process-tree
+memory qualification. Shared-host smoke establishes no storage/performance winner;
+CO-D #38 retains the decision. Parent integration changes only this record and the
+disk report; substantive code/test changes remain the isolated commits.
+
 ## 2026-11-14 — Correct Arrow IPC decoded-length admission after parent review
 
 Scope: isolated disk-storage worktree, starting at `3be2a39`. Parent's raw-file
