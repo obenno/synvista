@@ -121,6 +121,10 @@ shared machine does not support a speed/storage winner conclusion.
 
 ## Validation status
 
+Root fixture integrity reports **0 errors and 18 unavailable external artifacts**
+in this isolated checkout (exit 0); this does not establish biological fixture
+availability or requalification.
+
 Test and host receipts are recorded externally under
 `/data/tmp/opencode/synvista-co-a-disk-storage-implementation-2026-11-14-01`.
 The root development record and later result section carry exact final outcomes.

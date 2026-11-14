@@ -42,7 +42,9 @@ literal/scan/geometry and retained revision tests pass on Node; targeted Bun
 file/adapter/session/timing tests pass. An initial Bun run exposed a Node-only V8
 abort fixture and missing-pipe spawn-error handling; fixture explicitly skipped
 on JavaScriptCore and pipe handling corrected. Failed receipts preserved.
-Root build/pack dry-runs, 61 tests, fixture integrity and check passed. Exact final
+Root build/pack dry-runs, 61 tests and check passed. Fixture integrity exited 0
+with 0 errors and 18 unavailable external artifacts in this isolated worktree;
+this is not biological data availability/qualification. Exact final
 suite/installed-host and post-commit capacity evidence is recorded below when run.
 
 Pre-commit final experiment suite: **102 Node tests passed**, build/typecheck
