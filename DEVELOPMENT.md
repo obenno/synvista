@@ -53,6 +53,8 @@ First independently installed host receipt `hosts-01`: Node packed, positive/
 negative/source declarations, Chrome and Firefox passed; Bun packed/direct TS
 hit the old 240-second aggregate host timeout. Preserve those failures and use
 `3 * 300000 + 60000` for the three-candidate aggregate supervision going forward.
+The future source-freeze generator also distinguishes current compressed Node/Bun
+configurations from legacy browser/byte variants; historical manifests are unchanged.
 
 Test review (`review-testing`, self-review, no nested agents): retained independent
 oracles and real format/I/O checks; split corruption from truncation, added

@@ -114,19 +114,28 @@ const manifest = {
   },
   candidates: [
     ...candidates,
-    { id: "TS-arrow", options: {}, engine: "apache-arrow@17.0.0; shared JS indexes" },
+    {
+      id: "TS-arrow",
+      options: {},
+      engine:
+        "Node/Bun: apache-arrow@21.2.0 IPC file + lz4js@0.2.0 LZ4_FRAME; pinned length-prefix correction; shared JS indexes",
+      variants: ["node-bun-compressed-os-file", "legacy-arrow17-browser-and-byte-buffer"],
+    },
     {
       id: "TS-parquet-db",
       options: {},
       engine: "@duckdb/duckdb-wasm@1.32.0; DuckDB v1.4.3; EH; threads=1",
-      variants: ["node-bun-worker-local-extension", "browser-worker-local-http-extension"],
+      variants: [
+        "node-bun-worker-os-files-zstd-level3",
+        "legacy-browser-worker-local-http-memory-file",
+      ],
     },
   ].map((candidate) => ({
     ...candidate,
     configurationSha256: hash(JSON.stringify(candidate)),
     sourceIdentity,
     qualification:
-      "consult qualification-amended.json; historical coverage.json does not qualify changed source",
+      "consult DISK-STORAGE-2026-11-14.md and external current receipts; historical ledgers do not qualify changed source",
     performanceWinner: false,
   })),
   biologicalRawIncluded: false,
