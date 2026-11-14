@@ -1,0 +1,63 @@
+{
+  "name": "@synvista-experiment/core-ownership",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CO-A full-contract experimental core and qualification tooling",
+  "files": [
+    "dist",
+    "src",
+    "schemas",
+    "adapters",
+    "consumers/benchmark-input.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./arrow": {
+      "types": "./adapters/arrow.d.mts",
+      "import": "./adapters/arrow.mjs"
+    },
+    "./parquet": {
+      "types": "./adapters/parquet.d.mts",
+      "import": "./adapters/parquet.mjs"
+    },
+    "./duckdb-node": {
+      "types": "./adapters/duckdb-node.d.mts",
+      "import": "./adapters/duckdb-node.mjs"
+    },
+    "./duckdb-browser": {
+      "types": "./adapters/duckdb-browser.d.mts",
+      "import": "./adapters/duckdb-browser.mjs"
+    }
+  },
+  "scripts": {
+    "build": "npm run schema:check && node scripts/async-corpus.mjs && tsc -p tsconfig.json",
+    "schema:generate": "node scripts/generate.mjs --write",
+    "schema:check": "node scripts/generate.mjs --check",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.authoring.json --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "verify": "node scripts/preflight.mjs verify",
+    "acquire": "node scripts/preflight.mjs acquire",
+    "preflight": "node scripts/preflight.mjs preflight"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "1.32.0",
+    "@noble/hashes": "2.4.0",
+    "apache-arrow": "17.0.0"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "astring": "1.9.0",
+    "prettier": "3.9.10",
+    "typescript": "7.0.2",
+    "zod": "4.6.7"
+  }
+}

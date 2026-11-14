@@ -1,5 +1,105 @@
 # Development records
 
+## 2026-11-14 — CO-A amended storage qualification (#34)
+
+### Scope and decisions
+
+- Continue the authorized implementation on `feat/internal-alpha-integration`,
+  starting at `92e4e17188849f214ab08554e9a4b3263e7158d6`.
+- Import the private `experiments/core-ownership` subtree from reviewed derivative
+  `b88c129a64641071672996e94638a05dcb53fe03`; preserve historical ledgers and licenses.
+  Do not treat the unmerged experimental API as a product dependency.
+- Reconcile live #33/#34 November 14 amendment with S1 #2/S3 #4. Keep the full
+  canonical schema, independent literal/oracle expectations, diagnostic ordering
+  and geometry tolerances. Cap campaign inputs at 200,000 total features per
+  revision; required synthetic sizes are 10k/100k/200k, five fixed seeds.
+- Add actual Arrow vector storage and Parquet-backed DuckDB queries, pinned to
+  Arrow 17.0.0 / DuckDB-Wasm 1.32.0 (engine v1.4.3). Use named Node/Bun and browser
+  EH worker deployments, one compute thread, explicit hash-pinned Parquet extension.
+  JS retains validation/fingerprint/reconstruction/layout responsibilities.
+- Preserve full UTF-16 identity/order, absent/null, negative zero and recursive
+  metadata with tagged payloads plus numeric/key/evidence projections. Persisted
+  loads validate both canonical payloads and all query/citation mappings before
+  publishing handles. Copy delivered bytes before awaiting engine startup.
+- The common experimental completion seam awaits results and disposal. Sessions
+  preserve canonical setup, 100/100 two-consumer revision actions, provenance
+  deltas and previous-three retained history. Independent complete-output replay
+  stays outside timing. Module startup remains excluded in calibration receipts.
+
+### Validation and evidence
+
+Targeted red/green regressions demonstrated and fixed altered persisted Arrow
+bounds, altered Parquet citation links, caller mutation during asynchronous load,
+and async session setup/revision-delta mismatches. Independent full literal and
+240-request corpus checks pass on the storage adapters. Build checks the generated
+schema and mechanically awaited literal derivative; strict typechecks pass.
+
+Independent standards/spec reviews additionally found Buffer-slice aliasing,
+mutable lookup failures, ignored preparation options, unleased asynchronous
+disposal, and nonindependent retained-history checking. Public regressions first
+failed, then passed with owning byte copies, frozen diagnostics, fixed-config
+rejection/types, per-operation engine leases, and original-revision oracle checks.
+Run/generator admission is now tested through the entry points; session producers
+share the revision-delta builder while oracle expectations remain independent.
+
+The first independently packed host run passed Node, Bun packed/direct core TS,
+Chrome, Firefox and positive/negative/source declarations. A new source-pinned run
+adds completed-session replay and memory/timer capability calibration. A 10k
+balanced capacity attempt passed the five principal storage families. Final
+receipt identities and completion statuses are in
+`experiments/core-ownership/qualification-amended.json`.
+
+Reviewed installed run `synvista-co-a-amended-hosts-03` passed all available host
+entries and strict declaration checks, with completed-output replay and calibration.
+Its executed source/consumer hashes match the final tree. Seven capacity receipts
+also match final executed hashes. The ledger records `handoffReady: false`, the
+actual failed capacity cells and unavailable gates. Final documentation-only edits
+are recorded separately from the installed tarball's original README bytes.
+
+After review fixes, the experiment's complete Node suite passed **67 tests**, and
+Bun passed **16 targeted adapter/session/admission tests**. Both independent review
+axes reported no remaining blockers in their findings; `REVIEW-AMENDED.md` records
+the scope and corrections. Capacity attempts use a 2 GiB sampled RSS ceiling,
+3 GiB host-memory reserve and 120-second process timeout; exhaustion/timeouts are
+preserved as failed attempts, never silently removed or treated as universal
+candidate infeasibility.
+
+Reviewed-source seed-11 capacity: Node 10k balanced/evidence-heavy and 100k
+balanced passed all five principal families; Bun 10k balanced also passed all five.
+Node 200k balanced passed row/combined typed/compact controls; Arrow timed out and
+Parquet exceeded the RSS guard. Both 100k/200k evidence-heavy attempts exceeded
+the RSS guard across all five families. Mandatory-control failures leave CO-A
+capacity incomplete. The sampled guard includes harness/input/oracle resources
+and is not a controlled candidate-memory measurement.
+
+Root typechecks/build/package dry-runs, 61 tests, fixture integrity and formatting
+passed; 18 converter tests passed. Root browser smoke: Chromium and Firefox passed;
+Playwright WebKit could not launch because libavif16/gstreamer dependencies are
+missing. This harness failure is separate from the native Safari qualification gap.
+
+### Qualification limits and handoff
+
+- Missing historical external context, SO review and biological/T03 evidence keep
+  acquisition/representative gates open; verified Git archives do not replace them.
+  Current raw/capture fixture bytes do pass integrity checks; the missing locked
+  approval and canonical conversion receipts remain distinct prerequisites.
+- Native Safari is unavailable on this Linux host. Chrome heap counters are
+  approximate/main-renderer only; Firefox/native-live-allocation and controlled
+  process-tree peak evidence are unavailable. No retained/peak-memory verdict.
+- Capacity is bounded, nonexclusive correctness work; nearly exhausted system
+  swap prevents treating it as controlled performance evidence. Required full
+  capacity/seed/host/lifecycle coverage remains explicitly tracked.
+- No storage winner, Rust implementation, production adoption, PR, push or release
+  promotion. CO-D #38 owns the storage decision after qualification gaps close.
+
+### Files to check
+
+`experiments/core-ownership/AMENDMENT-2026-11-14.md`, `adapters/`,
+`consumers/{benchmark-input,completed-session,completed-replay,storage-corpus,storage-calibration}.mjs`,
+`scripts/{qualify-storage-hosts,qualify-capacity,freeze,acquire-extension}.mjs`,
+`src/{core,layout}.ts`, package manifests and the public behavior tests. Root
+`.prettierignore` excludes generated async corpus bytes and local evidence.
+
 ## 2026-11-08 — Repository initialization
 
 ### Scope

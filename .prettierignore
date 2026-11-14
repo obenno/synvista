@@ -15,3 +15,7 @@ fixtures/**
 fixtures/**/.external/**
 # Upstream retained source notices/README bytes are hashed evidence too.
 fixtures/reference/*/source/**
+# Mechanical async execution derivative; generator checks exact bytes.
+experiments/core-ownership/consumers/literals-async.mjs
+# Local experiment receipts preserve original bytes.
+experiments/**/.local/**

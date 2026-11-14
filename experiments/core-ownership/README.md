@@ -1,0 +1,146 @@
+# CO-A full-contract TypeScript experiment
+
+Isolated implementation for #34 under #33. Zod-authoritative vendor-free core,
+indexed immutable rows, compact ownership, full evidence/geometry operations,
+18 row/compact/factor configurations plus Arrow and Parquet/database candidates,
+with independent installed-host qualification.
+Product workspace packages remain scaffolds. This package is private experimental
+source, not a production migration or performance/adoption verdict.
+
+**November 14 amendment:** `AMENDMENT-2026-11-14.md` and
+`qualification-amended.json` describe the current Arrow/Parquet candidates,
+200,000-feature ceiling, evidence identities and qualification gaps.
+`HANDOFF.md`, `coverage.json`, `candidates.json`, and `provenance.json` retain their
+November 13 historical identities; they do not qualify this changed source.
+Native Safari, complete acquisition, representative requalification and controlled
+peak-memory instrumentation remain open. CO-D #38 owns storage selection.
+
+## Build and test
+
+From this directory (package-local pinned lockfile):
+
+```sh
+npm ci --ignore-scripts --offline --workspaces=false
+npm run schema:check
+npm run build
+npm run typecheck
+node scripts/acquire-extension.mjs
+npm test
+```
+
+After an intentional authority change, run `npm run schema:generate` and review
+the generated diff. Build/test never updates expected historical hashes or literal
+expected outputs. Strict authoring and complete core/declaration graphs are separate.
+
+The locked Zod 4.6.7 guard explicitly admits only implemented source checks:
+nonempty strings/array minima, inclusive finite numeric bounds, safe integers and
+flagless regex patterns. Conditional checks, property/custom checks, transforms,
+other formats and unsupported export keywords fail before writing any artifacts.
+String minima above one are unqualified (Zod code-point versus interpreter UTF-16
+length); the existing authority uses one. Additional constructs need explicit
+generator/runtime fidelity work, not a library upgrade or a new authority.
+
+```js
+import {
+  prepareDataset,
+  selectRegions,
+  summarizeDataset,
+  layoutParallel,
+  selectRegionHandle,
+  materializeSelection,
+  disposeSelection,
+  disposePrepared,
+} from "@synvista-experiment/core-ownership";
+
+const prepared = prepareDataset(canonicalData, {
+  construction: "dense",
+  stores: { coordinates: "typed", indexes: "typed", adjacency: "typed", selections: "typed" },
+});
+if (!prepared.ok) throw new Error(JSON.stringify(prepared.diagnostics));
+const summary = summarizeDataset(prepared.value);
+const geometry = layoutParallel(prepared.value, { width: 1024, height: 400 });
+const full = selectRegions(prepared.value, regionRequest);
+const selected = selectRegionHandle(prepared.value, regionRequest);
+disposePrepared(prepared.value);
+if (selected.ok) {
+  const retained = materializeSelection(selected.value); // exact old revision still alive
+  disposeSelection(selected.value);
+}
+```
+
+Core operations are synchronous and host-neutral. Arrow exposes that synchronous
+API; the separate Parquet adapter awaits a host-owned DuckDB worker. The experimental
+completed-session consumer awaits every candidate. Selection handles pin the entire
+prepared canonical/index store; returned full values survive handle disposal.
+Explicit `exportSnapshot` reconstructs compact content in full. Result types are
+deeply read-only and runtime-frozen. There is no public mutable buffer/view API.
+
+## Reproducible qualification
+
+Every destination must be new; failed/stale evidence is preserved under `.local/`.
+
+```sh
+node scripts/preflight.mjs verify
+node scripts/preflight.mjs acquire --destination .local/acquisition-next
+node scripts/preflight.mjs preflight
+CO_FIREFOX=/snap/firefox/current/usr/lib/firefox/firefox node scripts/qualify-storage-hosts.mjs .local/installed-next
+node scripts/qualify-capacity.mjs .local/capacity-next 100000 balanced
+bun run scripts/qualify-capacity.mjs .local/capacity-bun-next 100000 evidence-heavy
+node --expose-gc scripts/dry-run.mjs .local/dry-node-next
+bun run scripts/dry-run.mjs .local/dry-bun-next
+node scripts/qualify-representative.mjs .local/representative-node-next
+bun run scripts/qualify-representative.mjs .local/representative-bun-next
+node scripts/freeze.mjs .local/freeze-next
+```
+
+Preflight always returns a nonqualifying report; a passed evidence hash verifies
+the recorded receipt, not a rerun. `verify/acquire` use read-only original evidence
+and exact Git objects. Relocate with `--root NAME=PATH`; expected pins never change.
+Old SO raw-tree/protocol/tarball seals remain explicitly unverified by this tool.
+
+The original external acquisition paths are unavailable in this checkout.
+`provenance.json` retains their expected identities; current Git source and live
+issue identities are recorded in `provenance-amended.json`. Missing historical
+files remain failed gates, even where a current live specification is readable.
+
+Installed qualification packs an actual tarball, installs independently offline,
+then runs Node ESM, Bun ESM, Bun installed-source TS, Chrome and native Linux
+Firefox. Direct Firefox avoids the local snap launcher's profile-folder failure;
+the failed earlier receipt is preserved. Strict installed positive, unsuppressed
+negative and complete direct-source declaration checks are separate. Browser
+execution uses loopback ESM, fresh profiles, pinned noble import map; no OS-cache
+or production rendering claim. Exact executable/artifact hashes are in receipts.
+
+Capacity runner admits only 10k/100k/200k correctness checks per fresh process. It is
+not a controlled final benchmark. Session dry runs separately disclose startup
+exclusion, timer observations and unqualified peak-memory instrumentation.
+
+Representative qualification verifies the converter commit `adbbe59`, its pinned
+external manifest/dataset/report and converter snapshot, then exercises three
+configurations from the independently installed `installed-03` ESM package on
+Node/Bun. All declared blocks/citations/relations and full snapshot are checked;
+regional report witnesses, scan-oracle summary/detail, shared-scale paths and
+retained selections are checked separately. This runner is intentionally pinned
+to that handoff and its local paths. It neither reruns conversion nor replaces the
+parent's integration merge. Browser representative qualification remains open.
+
+## Handoff records
+
+- `CONTRACT.md`: S1/S3 requirements, exact diagnostics, independent witnesses,
+  geometry tolerances and resource rules.
+- `STORES.md`: configurations, actual stores/owners/capacities/consumers, algorithms,
+  demand costs and lifetimes.
+- `provenance.json`: immutable acquisition pins; T04 derivative and SO hypotheses.
+- `.local/freeze-*/manifest.json`: exact current source/generated/consumer hashes,
+  configuration hashes and separate execution-decision provenance.
+- `coverage.json`: historical qualified/partial/blocked gates and receipt paths.
+- `qualification-amended.json`: current candidate inventory, source/host/capacity
+  receipts and explicit unresolved gates.
+- Root `DEVELOPMENT.md`: implementation intent, red/green corrections, checks and
+  remaining acceptance limits.
+
+The maintainer approved ShinySyn/T03 for the **local** representative study and
+#33 §6/§9 defaults, including Interactive100. This does not establish public raw-data
+redistribution permission or approve an exact final campaign. The separately owned
+`biological/` converter is integrated through the parent branch; no raw biological
+dataset belongs in this package or tarball.

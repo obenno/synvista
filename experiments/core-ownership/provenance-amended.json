@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-14",
+  "scope": "Live amended issue and reused Git source identities; not replacement acquisition seals",
+  "issues": [
+    {
+      "number": 2,
+      "title": "S1 — Canonical dataset, validation, and core operations",
+      "updatedAt": "2026-11-10T03:54:38Z",
+      "path": "/data/tmp/opencode/synvista-co-a-live-s1.json",
+      "responseSha256": "926528253b79eac4b7c2d45f91dcb8d35b30f725ff48c8dc18e66a6397666b74",
+      "bodySha256": "cbf32627f566d74a4d922d01b4dfedba5798d766b08d77e39b741c412c29784b"
+    },
+    {
+      "number": 4,
+      "title": "S3 — Parallel geometry and browser instance contract",
+      "updatedAt": "2026-11-10T03:54:43Z",
+      "path": "/data/tmp/opencode/synvista-co-a-live-s3.json",
+      "responseSha256": "ed7e838c6adef5e1099c5b16b2e2fefc3f3b4047736bf7cee885546a2578ee83",
+      "bodySha256": "ec64b35a9bc341e639c5accad787dc79fa5debf8cd896cbfb4c5dc23fbf6c544"
+    },
+    {
+      "number": 33,
+      "title": "CO — Select core storage, then compare TypeScript and Rust/Wasm",
+      "updatedAt": null,
+      "path": "/data/tmp/opencode/synvista-co-a-parent-live.json",
+      "responseSha256": "6ced33815252ce6952f4e6f07764840428079761e0c5035182cc28da3df41048",
+      "bodySha256": "4c580329d852d2c7aa349c2e9f3368d3048feb7d38255e42160e6fc241ed5c40"
+    },
+    {
+      "number": 34,
+      "title": "CO-A — Qualify TypeScript, TypedArray, Arrow and Parquet database candidates",
+      "updatedAt": "2026-11-14T04:10:14Z",
+      "path": "/data/tmp/opencode/synvista-co-a-live-34.json",
+      "responseSha256": "f6bebd1ec893aee37b6a120d0f2623224360df4921fbe86eb8f2f803accd997c",
+      "bodySha256": "92c9e70da0917f662ff0bfb73f500af4d2018b51c45ca95105751cc54f10df2c"
+    }
+  ],
+  "gitSources": [
+    {
+      "id": "t04-reviewed",
+      "root": "repository",
+      "commit": "bdb61c70099b9d059ab26fe479ed56d9e294d56c",
+      "tree": "2c3fb22a46cad349ed59050d9cccc06e8faf612c",
+      "paths": [
+        "LICENSE",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.base.json",
+        "scripts/schema.mjs",
+        "packages/core"
+      ],
+      "archiveSha256": "72cf170996699723133368c4ad1be6b853cdf627d650e430cbc7295740f76495",
+      "purpose": "Reviewed Zod authority, semantic/fingerprint/ownership/ingress code, generator guards and tests; derivative input only",
+      "verifiedTree": "2c3fb22a46cad349ed59050d9cccc06e8faf612c",
+      "verifiedArchiveSha256": "72cf170996699723133368c4ad1be6b853cdf627d650e430cbc7295740f76495"
+    },
+    {
+      "id": "t04-portability",
+      "root": "repository",
+      "commit": "d1544fda69543491f917f37ff5f432331247cfee",
+      "tree": "7ba67eff3cc4502a0e90a223081890dfc41098c7",
+      "paths": [
+        "LICENSE",
+        "DEVELOPMENT.md",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.base.json",
+        "packages/core"
+      ],
+      "archiveSha256": "0f194db5601a9a0ac4bc574c205b3fb0841affc3ee2bc767076ac56d6b866324",
+      "purpose": "Declaration blocker history; same packages/core subtree 62c5bb7a187bc605ebae7c9bc169e9bdb22d9e34 as reviewed pin",
+      "verifiedTree": "7ba67eff3cc4502a0e90a223081890dfc41098c7",
+      "verifiedArchiveSha256": "0f194db5601a9a0ac4bc574c205b3fb0841affc3ee2bc767076ac56d6b866324"
+    },
+    {
+      "id": "so-reviewed",
+      "root": "repository",
+      "commit": "9a23b101d0ed0ac32309aa46024c0ae897790b8d",
+      "tree": "fb600979df1930dd1180a215e10cc66f1a6b5f13",
+      "paths": ["LICENSE", "experiments/selection-optimization"],
+      "archiveSha256": "ca40ab568a58f04f88f059ef661f9183262f079661e939176cb041e9fc880efb",
+      "purpose": "Algorithm/hypothesis input, not authority, production dependency, or current performance control",
+      "verifiedTree": "fb600979df1930dd1180a215e10cc66f1a6b5f13",
+      "verifiedArchiveSha256": "ca40ab568a58f04f88f059ef661f9183262f079661e939176cb041e9fc880efb"
+    }
+  ],
+  "missingHistoricalArtifacts": true,
+  "note": "Live body hashes use raw GitHub body strings, not original missing formatted snapshots."
+}
