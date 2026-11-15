@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "utc": "2026-11-15T02:49:31.098663+00:00",
+  "reportDate": "November 15, 2026",
+  "implementationAuditCommit": "006532968f9ca2261b0f45ac32d288dbf4c1f570",
+  "measuredSources": {
+    "original": "c2161ec13ea361f7381b14fe1b7aa8c20ad9fde7",
+    "followup": "c14ca98ef051b4a1e3b235b36253f5f9bf33b2b2"
+  },
+  "reportHashes": {
+    "gap-closure-ledger.json": "877ce1e894281c3b60d71cebd33dd5bd849cb505cc5a09e3ab161ab8b07c5b25",
+    "all-cell-totals.csv": "a8bf91059b46ebc0859ecba937f7097ef8e10d5625247eaee18ad5b8940b9ef3",
+    "all-api-phases.csv": "11fc5dc21aa976e8f961574f5565068dee2103a11ad8b0a028d57cd67798e7e0",
+    "all-file-stages.csv": "ed6499dd42f392c12e3735262078b37e3aa4a11ddbc7f8afa76a711bf8f74467",
+    "per-implementation-summary.csv": "a4a40757991fb59b7d2ae65de63d1cc9535da8c7b9d5b8f2c4314d977780c384",
+    "missing-original-artifacts.json": "b3cbaa323b507d67414b8abd2b16bf5449aa148845d383464206bca051afac33",
+    "GAP-CLOSURE-2026-11-15.md": "223f64204d40102c8ea010ac65bc13071a9a3c262d3043009ac19b4beb24ae85"
+  },
+  "acceptanceInputs": {
+    "originalParent": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/parent-original-acceptance-verification-01.json",
+      "sha256": "00c72e35c845241a7f691f52c09f83d47afcf79dec60a41f40419b438096a415"
+    },
+    "timingParent": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/parent-followup-timing-acceptance-verification-01.json",
+      "sha256": "42576f2d8a463571a459a0b05a9450dbbba21cb5f1a642a04ef584e9983ea00a"
+    },
+    "v3Parent": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/parent-followup-v3-acceptance-verification-01.json",
+      "sha256": "9d4e170bce58cbd86759efacee93114bd535b494468aeb5ef55713ae2aa5d479"
+    },
+    "dependentGate": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/followup-dependent-audit-gate-01.json",
+      "sha256": "af8326dd8a925d88047c866bbaf3eb54dce03e5f24fecfde37f20495b3f0da11"
+    },
+    "freezeRelease": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/followup-freeze-release-01.json",
+      "sha256": "5041bd931431febfed43679d46f269294f2ea0cc2e8a57c63222230cc6813c80"
+    },
+    "integratedChecks": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/integration-checks-01/complete.json",
+      "sha256": "6f0c30313b681900b5a11dbe6c8df8f280f896a97e4f000f97e68cd035c9eac6"
+    },
+    "implementationCommit": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/implementation-audit-commit-01.json",
+      "sha256": "2c99660ce60d4671b347aa8e17db3ed374a2d215f26a249fc9cbe2fc8aa870ef"
+    },
+    "actualReportVerification": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/followup-actual-v4-01/report-verification.json",
+      "sha256": "fccdba7a69f31ac557855993f5c7e0adb9f08604c91a9404cbac4a39013b25dd"
+    },
+    "actualReportControls": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/followup-actual-v4-01/report-controls-02/result.json",
+      "sha256": "81c8acf07a2f7412e2381311044e6754d74a96f1a83c908bf05973f4bf005cd0"
+    },
+    "actualReadiness": {
+      "path": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/followup-actual-v4-01/actual-ready-01.json",
+      "sha256": "770672ee01e18aefd43f9b3fd91800f34576dd4439237692f31bdfe30a5ef386"
+    }
+  },
+  "counts": {
+    "cells": 614,
+    "passed": 331,
+    "failed": 52,
+    "skipped": 231,
+    "executedProcessIntervals": 383,
+    "apiRows": 12505,
+    "fileRows": 5727,
+    "summaryRows": 7882
+  },
+  "requirements": {
+    "closed": 7,
+    "partial": 9,
+    "blocked": 3
+  },
+  "actualControls": {
+    "legacy": {
+      "checks": 19,
+      "rejected": 15
+    },
+    "wholeBrowser": {
+      "checks": 134,
+      "rejected": 68
+    },
+    "provenance": {
+      "checks": 52,
+      "rejected": 44
+    },
+    "identity": {
+      "checks": 44,
+      "rejected": 44
+    },
+    "report": {
+      "checks": 22,
+      "rejected": 21
+    }
+  },
+  "parentScope": "Original518 and V3 synthetic/report-preservation accepted; final actual614/integration approval not claimed",
+  "limits": [
+    "All38 new browser ownership/identity controls admission-skipped",
+    "Nonempty history19/30 passed; balanced/seed11 only",
+    "20 successful browser capacity comparisons; four failed capacity cells preserved",
+    "No historical PATH/per-spawn executable handles or missing timestamps invented",
+    "24 missing originals/native Safari/exclusive-host exact memory blocked",
+    "No storage winner or production adoption conclusion"
+  ],
+  "seal": {
+    "manifest": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/all-evidence.json",
+    "checksums": "/data/tmp/opencode/synvista-co-a-gap-closure-evidence-01/SHA256SUMS",
+    "verification": "Outside sealed evidence root; produced only after all evidence writers finish",
+    "status": "pending at report commit; final delivery provides exact digests"
+  }
+}

@@ -1,5 +1,25 @@
 # Development records
 
+## 2026-11-15 — Separate committed evidence report
+
+Report publication follows implementation/audit commit
+`006532968f9ca2261b0f45ac32d288dbf4c1f570`. Exact independently verified report
+bytes copied to `experiments/core-ownership/reports/gap-closure-2026-11-15/`:
+614 totals, 12,505 API rows, 5,727 file rows, 7,882 summary rows, 383 sequential
+executed process intervals. Outcomes 331 pass / 52 fail / 231 skip. Requirement
+statuses remain seven closed / nine partial / three blocked within their stated
+scopes. `acceptance.json` binds report hashes, completed actual controls, root/
+private integration checks and parent acceptances; README highlights all 38 new
+browser controls skipped and the 24 exact missing historical pins.
+
+The report copy is byte-identical to external `followup-actual-v4-01/report/`;
+formatter exclusion preserves its hashes. This commit is deliberately separate
+from implementation/audits. Final all-evidence sealing occurs only after every
+writer finishes; verifier output stays outside the sealed root. Seal digests
+belong to the final delivery, avoiding a self-referential report/manifest cycle.
+Parent original518 and V3 synthetic acceptance remain scoped; final actual614/
+integration approval is not invented.
+
 ## 2026-11-15 — Hardened follow-up acceptance and report derivation
 
 Scope: audit-only integration after frozen `c14ca98` matrices and all promised

@@ -7,6 +7,16 @@ with independent installed-host qualification.
 Product workspace packages remain scaffolds. This package is private experimental
 source, not a production migration or performance/adoption verdict.
 
+**November 15 completed evidence handoff:**
+`reports/gap-closure-2026-11-15/README.md` and its machine ledger/CSV tables account
+for all 614 original and separate follow-up cells: **331 pass / 52 fail / 231 skip**.
+Nonempty history passed 19/30; browser follow-up passed 22/66, with all 38 new
+ownership/identity controls admission-skipped. Twenty successful browser capacity
+cells match sealed original identity expectations. Hardened actual audits and
+synchronized report controls passed; broad qualification remains partial. Original
+failures/skips and exact 24-missing-artifact handoff remain preserved. Final seal
+digests and outside-root verification accompany the delivery; no adoption verdict.
+
 **November 15 gap-closure implementation:** capacity independently checks complete
 retained outputs before/after release, all counts/summary, fingerprints and full
 geometry; five seeds are admitted explicitly. `storage-browser` adds worker-only
