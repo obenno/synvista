@@ -6,13 +6,11 @@ import { tiny, broad } from "../test/fixtures.mjs";
 import { equal, unwrap, check } from "./assert.mjs";
 import { oracleRegions } from "../test/oracle.mjs";
 import { qualifyLiteralsAsync } from "./literals-async.mjs";
-import { generateDataset, generateRequests } from "./generate.mjs";
-import {
-  verifyRetained,
-  verifyCapacityGeometry,
-  verifyCapacitySummaryCounts,
-} from "./capacity-oracle.mjs";
+import { verifyRetained } from "./capacity-oracle.mjs";
 import { verifyCompletedSession } from "./completed-replay.mjs";
+import { browserTimer } from "./browser-timing.mjs";
+import { browserCapacity } from "./browser-capacity.mjs";
+import { browserControl } from "./browser-controls.mjs";
 const rootEntries = async () => {
   const root = await navigator.storage.getDirectory();
   const entries = [];
@@ -24,10 +22,43 @@ self.onmessage = async ({ data: spec }) => {
     receipts = [];
   const progress = (stage) => self.postMessage({ progress: stage });
   progress("worker-loaded");
+  const timer = browserTimer((event) => self.postMessage({ progress: "telemetry", event }));
   try {
     const candidate =
-      spec.format === "arrow" ? createArrowOPFSCandidate() : createParquetOPFSCandidate();
+      spec.format === "arrow"
+        ? createArrowOPFSCandidate({ onStage: (e) => timer.detail(e) })
+        : createParquetOPFSCandidate({ onStage: (e) => timer.detail(e) });
     if (spec.mode === "fixture") {
+      const rawMaterialize = candidate.materializeSelection,
+        rawDisposeSelection = candidate.disposeSelection;
+      let call = 0;
+      for (const name of [
+        "prepareDataset",
+        "persistFiles",
+        "loadFiles",
+        "exportSnapshot",
+        "selectRegionHandle",
+        "selectBlockHandle",
+        "materializeSelection",
+        "materializeBlockSelection",
+        "disposePrepared",
+        "disposeSelection",
+        "allocationInventory",
+        "summarizeDataset",
+        "countRegions",
+        "selectRegions",
+        "selectBlock",
+        "layoutParallel",
+        "inspectSelection",
+        "selectionCounts",
+        "lookupFeature",
+        "buildRegionDetailTable",
+      ]) {
+        const operation = candidate[name];
+        if (operation)
+          candidate[name] = (...args) =>
+            timer.phase(`${++call}-${name}`, "processing", () => operation(...args));
+      }
       const operation = candidate.prepareDataset.bind(candidate);
       let prepares = 0;
       candidate.prepareDataset = async (...args) => {
@@ -62,10 +93,18 @@ self.onmessage = async ({ data: spec }) => {
         "borrowed mutation cannot change owned prepared snapshot",
       );
       await candidate.disposePrepared(p);
-      const pending = candidate.materializeSelection(s);
-      await candidate.disposeSelection(s);
-      const retained = unwrap(await pending);
-      verifyRetained(retained, input, broad);
+      const retained = await timer.phase(
+        "accepted-materialization-disposal",
+        "processing",
+        async () => {
+          const pending = rawMaterialize(s);
+          await rawDisposeSelection(s);
+          return unwrap(await pending);
+        },
+      );
+      await timer.phase("retained-disposal-oracle", "oracle", () =>
+        verifyRetained(retained, input, broad),
+      );
       let rejected = false;
       try {
         await candidate.loadFiles(m);
@@ -106,6 +145,10 @@ self.onmessage = async ({ data: spec }) => {
         tiny(),
         [broad],
         "Revisions10-retained",
+        {},
+        broad,
+        true,
+        (name, operation) => timer.phase(name, "oracle", operation),
       );
       receipts.push({
         inventory: inv,
@@ -113,45 +156,10 @@ self.onmessage = async ({ data: spec }) => {
         replay,
         literals: true,
       });
-    } else {
-      const input = generateDataset(spec),
-        requests = generateRequests(input);
-      const p = unwrap(await candidate.prepareDataset(input));
-      const summary = unwrap(await candidate.summarizeDataset(p)),
-        counts = [];
-      for (const r of requests) counts.push(unwrap(await candidate.countRegions(p, r)));
-      const verification = verifyCapacitySummaryCounts(summary, counts, input, requests);
-      for (const i of [0, 1])
-        equal(
-          unwrap(await candidate.selectRegions(p, requests[i])),
-          oracleRegions(input, requests[i]),
-          "OPFS full selection",
-        );
-      equal(unwrap(await candidate.exportSnapshot(p)), input, "OPFS full snapshot");
-      const viewport = { width: 1024, height: 400 },
-        ids = input.blocks.slice(0, 1000).map((b) => b.id);
-      const geometry = verifyCapacityGeometry(
-        unwrap(await candidate.layoutParallel(p, { ...viewport, visibleBlockIds: ids })),
-        input,
-        viewport,
-        ids,
-      );
-      const inv = unwrap(await candidate.allocationInventory(p)),
-        s = unwrap(await candidate.selectRegionHandle(p, requests[3]));
-      await candidate.disposePrepared(p);
-      const retained = unwrap(await candidate.materializeSelection(s));
-      verifyRetained(retained, input, requests[3]);
-      await candidate.disposeSelection(s);
-      const released = verifyRetained(retained, input, requests[3]);
-      receipts.push({
-        verification,
-        geometry,
-        released,
-        inventory: inv,
-        fingerprint: p.fingerprint,
-      });
-    }
+    } else if (spec.mode === "control") receipts.push(await browserControl(candidate, spec, timer));
+    else receipts.push(await browserCapacity(candidate, spec, timer));
     for (const { inventory } of receipts) {
+      if (!inventory) continue;
       const s = inventory.storage;
       check(s.adapterIO.readCalls > 0 && s.adapterIO.readBytes > 0, "actual OPFS reads");
       check(
@@ -181,6 +189,7 @@ self.onmessage = async ({ data: spec }) => {
       receipts,
       elapsedMs: performance.now() - started,
       cleanup: true,
+      timing: timer.finish(),
     });
   } catch (e) {
     self.postMessage({

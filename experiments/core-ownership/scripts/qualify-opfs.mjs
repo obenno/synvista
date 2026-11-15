@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { resourcePolicy } from "./capacity-process.mjs";
 import { treeSample, resourceSummary } from "./resource-observer.mjs";
 import { createHash } from "node:crypto";
+import { qualificationSource } from "./qualification-source.mjs";
+import { treeIdentities } from "./execution-identities.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url)),
   dest = resolve(process.argv[2]);
 const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -15,6 +17,27 @@ await mkdir(dest);
 const receipts = [],
   hashes = {};
 const save = (p, v) => writeFile(join(dest, p), JSON.stringify(v, null, 2));
+const sourceBefore = await qualificationSource();
+if (sourceBefore.status) throw new Error("Clean committed source required");
+await save("source-before.json", sourceBefore);
+const page = `<script>const {token,spec}=JSON.parse(decodeURIComponent(location.hash.slice(1)));const worker=new Worker('/bundle/worker.js',{type:'module'});let sending=Promise.resolve();const send=value=>{sending=sending.then(async()=>{await fetch('/receipt?token='+token,{method:'POST',body:JSON.stringify({...value,userAgent:navigator.userAgent})});if(!value.progress)worker.terminate();});};worker.onmessage=e=>send(e.data);worker.onerror=e=>send({ok:false,error:e.message});send({progress:'page-loaded'});worker.postMessage(spec);</script>`;
+const installedInventory = async () => {
+  const trees = {};
+  for (const part of ["node_modules", "consumers", "test"])
+    trees[part] = await treeIdentities(join(dest, part));
+  const files = {};
+  for (const name of [
+    "index.html",
+    "positive.ts",
+    "negative.ts",
+    "positive.json",
+    "negative.json",
+    "package.json",
+    "package-lock.json",
+  ])
+    files[name] = sha(await readFile(join(dest, name)));
+  return { trees, files };
+};
 function command(id, args, cwd) {
   const begin = new Date().toISOString();
   const r = spawnSync(args[0], args.slice(1), {
@@ -46,6 +69,9 @@ async function inventory(path, prefix) {
   }
 }
 try {
+  const rebuilt = command("build", ["npm", "run", "build"], root);
+  await save("build.json", receipts.pop());
+  if (rebuilt.status !== 0) throw new Error("Frozen follow-up build failed");
   const packed = command("pack", ["npm", "pack", "--json", "--pack-destination", dest], root);
   if (packed.status !== 0) throw new Error("pack failed");
   const tar = join(dest, JSON.parse(packed.stdout)[0].filename);
@@ -60,7 +86,7 @@ try {
   await mkdir(join(dest, "test"));
   for (const f of ["fixtures.mjs", "oracle.mjs", "session-oracle.mjs"])
     await cp(join(root, "test", f), join(dest, "test", f));
-  const positive = `import {createArrowOPFSCandidate,createParquetOPFSCandidate,type OPFSManifest} from '@synvista-experiment/core-ownership/storage-browser';for(const a of [createArrowOPFSCandidate(),createParquetOPFSCandidate()]){const m=await a.persistFiles({});if(m.ok){const input:OPFSManifest=m.value;const p=await a.loadFiles(input);if(p.ok){const s=await a.exportSnapshot(p.value);if(s.ok){const n:number=s.value.features[0]!.start;}}}}`;
+  const positive = `import {createArrowOPFSCandidate,createParquetOPFSCandidate,type OPFSManifest} from '@synvista-experiment/core-ownership/storage-browser';for(const a of [createArrowOPFSCandidate({onStage:e=>{const n:number=e.operationId;const t:string|null=e.table;}}),createParquetOPFSCandidate()]){const m=await a.persistFiles({});if(m.ok){const input:OPFSManifest=m.value;const p=await a.loadFiles(input);if(p.ok){const s=await a.exportSnapshot(p.value);if(s.ok){const n:number=s.value.features[0]!.start;}}}}`;
   for (const name of ["positive", "negative"]) {
     await writeFile(
       join(dest, `${name}.ts`),
@@ -82,6 +108,10 @@ try {
       },
       files: [`${name}.ts`],
     });
+  }
+  await writeFile(join(dest, "index.html"), page);
+  await save("setup-inputs-before.json", await installedInventory());
+  for (const name of ["positive", "negative"]) {
     const r = command(
       `${name}-declarations`,
       [process.execPath, join(root, "node_modules/typescript/bin/tsc"), "-p", `${name}.json`],
@@ -114,14 +144,32 @@ try {
     await inventory(join(dest, part), part);
   hashes.runner = sha(await readFile(fileURLToPath(import.meta.url)));
   hashes.extension = sha(await readFile(join(root, ".local/extensions/wasm_eh.wasm")));
+  for (const name of [
+    "index.html",
+    "positive.ts",
+    "negative.ts",
+    "positive.json",
+    "negative.json",
+    "package.json",
+    "package-lock.json",
+  ])
+    hashes[name] = sha(await readFile(join(dest, name)));
   await save("identities.json", hashes);
+  await save("installed-before.json", {
+    ...(await installedInventory()),
+    bundle: await treeIdentities(join(dest, "bundle")),
+  });
 } finally {
   await save("setup.json", receipts);
 }
-await writeFile(
-  join(dest, "index.html"),
-  `<script>const {token,spec}=JSON.parse(decodeURIComponent(location.hash.slice(1)));const worker=new Worker('/bundle/worker.js',{type:'module'});const send=async value=>{await fetch('/receipt?token='+token,{method:'POST',body:JSON.stringify({...value,userAgent:navigator.userAgent})});if(!value.progress)worker.terminate();};worker.onmessage=e=>send(e.data);worker.onerror=e=>send({ok:false,error:e.message});send({progress:'page-loaded'});worker.postMessage(spec);</script>`,
-);
+if (process.argv[3] === "--setup-only") {
+  await save("installed-after.json", {
+    ...(await installedInventory()),
+    bundle: await treeIdentities(join(dest, "bundle")),
+  });
+  await save("source-after.json", await qualificationSource());
+  process.exit(0);
+}
 const handlers = new Map(),
   missing = [],
   httpRequests = [],
@@ -131,7 +179,13 @@ const server = createServer(async (req, res) => {
   httpRequests.push({ utc: new Date().toISOString(), path: url.pathname, method: req.method });
   if (url.pathname === "/receipt") {
     let b = "";
-    for await (const c of req) b += c;
+    for await (const c of req) {
+      b += c;
+      if (b.length > 8 * 1024 ** 2) {
+        res.writeHead(413).end();
+        return;
+      }
+    }
     try {
       handlers.get(url.searchParams.get("token"))?.(JSON.parse(b));
       res.end("ok");
@@ -172,6 +226,26 @@ if (process.argv[3] !== "--fixtures-only")
       for (const host of ["chrome", "firefox"])
         for (const format of ["arrow", "parquet"])
           matrix.push({ host, format, mode: "capacity", features, profile, seed: 11 });
+for (const host of ["chrome", "firefox"])
+  for (const format of ["arrow", "parquet"])
+    for (const control of [
+      "identity",
+      "bounds",
+      "ordinal",
+      "citation",
+      "manifest",
+      "prepared-operation",
+      "region-acquisition",
+      "block-acquisition",
+      "selection-operation",
+      ...(format === "arrow" ? ["prefix"] : []),
+    ])
+      matrix.push({ host, format, mode: "control", control });
+if (process.argv[3] === "--controls-only")
+  matrix.splice(
+    0,
+    matrix.findIndex((s) => s.mode === "control"),
+  );
 await save("plan.json", {
   utc: new Date().toISOString(),
   matrix,
@@ -179,6 +253,10 @@ await save("plan.json", {
   browserRssScope:
     "conservative summed process-tree RSS includes shared pages; no main-process substitution",
   allSeeds: false,
+  generation: "browser-followup-v1",
+  attemptsPerCell: 1,
+  retries: 0,
+  telemetryLimits: { eventsPerCell: 200000, bytesPerCell: 64 * 1024 ** 2 },
 });
 const available = async () =>
   Number((await readFile("/proc/meminfo", "utf8")).match(/^MemAvailable:\s+(\d+)/m)[1]) * 1024;
@@ -186,7 +264,7 @@ const results = [];
 try {
   for (const [index, spec] of matrix.entries()) {
     const token = String(index),
-      name = `${String(index + 1).padStart(2, "0")}-${spec.host}-${spec.format}-${spec.features ?? "fixture"}-${spec.profile ?? "full"}`,
+      name = `${String(index + 1).padStart(2, "0")}-${spec.host}-${spec.format}-${spec.features ?? spec.mode}-${spec.profile ?? spec.control ?? "full"}`,
       folder = join(dest, name);
     await mkdir(folder);
     const admission = {
@@ -224,6 +302,8 @@ try {
       progressWrite = Promise.resolve(),
       finished = false,
       stop;
+    let eventCount = 0,
+      eventBytes = 0;
     const child = spawn(exe, args, {
       detached: true,
       env: { ...process.env, TMPDIR: temp },
@@ -237,10 +317,24 @@ try {
     const result = await new Promise((r) => {
       stop = (v) => {
         if (v.progress) {
-          const p = { token, utc: new Date().toISOString(), ...v };
-          progress.push(p);
+          const p = {
+            token,
+            utc: new Date().toISOString(),
+            receivedProcessSeconds: seconds(),
+            ...v,
+          };
+          const line = JSON.stringify(p) + "\n";
+          eventCount++;
+          eventBytes += Buffer.byteLength(line);
+          if (eventCount > 200000 || eventBytes > 64 * 1024 ** 2) {
+            if (!finished) {
+              finished = true;
+              r({ ok: false, error: "telemetry retention limit" });
+            }
+            return;
+          }
           progressWrite = progressWrite.then(() =>
-            appendFile(join(folder, "progress.jsonl"), JSON.stringify(p) + "\n"),
+            appendFile(join(folder, "progress.jsonl"), line),
           );
           return;
         }
@@ -323,14 +417,16 @@ try {
       termination,
       stderr,
       resourceObservation: resourceSummary(samples, wall, admission),
+      telemetry: {
+        events: eventCount,
+        bytes: eventBytes,
+        maxEvents: 200000,
+        maxBytes: 64 * 1024 ** 2,
+        retention: "streamed per cell; no aggregate event mirror",
+        sha256: sha(await readFile(join(folder, "progress.jsonl")).catch(() => Buffer.alloc(0))),
+      },
     };
-    await writeFile(
-      join(folder, "progress.jsonl"),
-      progress
-        .filter((p) => p.token === token)
-        .map((p) => JSON.stringify(p))
-        .join("\n") + "\n",
-    );
+    progress.push({ token, path: `${name}/progress.jsonl`, ...r.telemetry });
     results.push(r);
     await save(`${name}/receipt.json`, r);
     console.log(JSON.stringify({ name, ok: result.ok, error: result.error, wall }));
@@ -345,5 +441,10 @@ try {
     progress,
     nativeSafari: { status: "blocked", reason: "Linux; native macOS host not supplied" },
   });
+  await save("installed-after.json", {
+    ...(await installedInventory()),
+    bundle: await treeIdentities(join(dest, "bundle")),
+  });
+  await save("source-after.json", await qualificationSource());
 }
 if (results.some((r) => !r.result?.ok)) process.exitCode = 1;

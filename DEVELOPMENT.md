@@ -1,5 +1,60 @@
 # Development records
 
+## 2026-11-15 — Separate nonempty-history/browser follow-up generation
+
+Gate: original `c2161ec` matrices and all seven hardened postmeasurement stages
+completed, ending machine UTC 2026-11-15T00:14:34Z. Original capacity outcomes:
+98 pass / 12 fail / 190 admission skips; lifecycle 130 pass / 20 fail; probes 40
+pass; browser 22 pass / 6 fail. Hardened controls: 118 checks, 97 invalid rejected.
+Original evidence and parent reviews remain read-only.
+
+Decisions: explicit retained request controls only persistent consumers/history;
+generated follow-up uses request 3. Keep 200 actions/203 scheduled outputs, previous
+three full results, 24 history observations, nine post-final-handle-release checks.
+Evict before adding the next full result. Independent original-input replay checks
+all four positive cardinalities, full equality, revisions and deep freezing.
+Cleanup continues if an observer reports corruption. Weak maps and bounded scalar
+witnesses retain neither all revision results nor all prepared snapshots.
+
+Browser capacity keeps all 27 phases/full snapshots and adds independent bounded
+SHA256/canonical/serialized identities, separate oracle phases, nested file/table
+events and streamed bounded receipts. Candidate hashing remains noble; qualification
+hash uses a distinct incremental implementation checked against literal vectors,
+Node crypto and browser WebCrypto. OPFS observer callbacks cannot disrupt cleanup.
+Tiny real-engine cells exercise valid-hash projected bounds/ordinals/citations,
+compressed-prefix clipping, preallocation manifests/caps and accepted operations
+or selection acquisitions across disposal. Arrow synchronous and Parquet asynchronous
+lease semantics are explicit. Original full fixture cells remain in the new plan.
+
+Provenance: generated page/declarations/configs precede input inventory/compiler
+execution; full installed package trees, private/root build/compiler dependencies,
+npm tree and resolved runtime/browser executables are recorded. Distinct source and
+installed inventories before/after qualification. These are new observations, never
+retroactive pins for original evidence. All resource/codec/batching policies unchanged.
+Server root-RSS and browser summed-tree-RSS guards remain distinct.
+
+Validation: focused 11 tests pass, including independent hash boundaries and
+count-preserving/wrong-revision/mutable/post-release-only history corruptions.
+Root/private full checks and separately frozen 30-cell lifecycle / 66-cell browser
+qualification recorded after commit. Broader profile/seed/control/native Safari
+coverage and exclusive-host memory remain outside these narrower measurements.
+
+Pre-freeze checks: root check/build/pack:check/fixtures:check/test all passed;
+private build/typecheck and full Node/Bun tests passed (Node 155/155 at first full
+run; Bun 156 pass/one V8-only skip after timing tests were added). Subsequent focused
+Node file/prefix/history/hash/timing and Bun history/hash/timing tests passed; final
+targeted checks passed after the oracle timer hook. Seven Python contract controls
+pass (five invalid rejected). Accepted audit-v2/seal-v2 sources integrated byte-for-
+byte, with no changes to the external originals or IPC validator. Review:
+`experiments/core-ownership/FOLLOWUP-TEST-REVIEW.md`.
+
+Concrete ordinal finding: browser Parquet payload reconstruction selected only
+ordinals in the expected range before mapping validation. Add count/distinct/min/max
+ordinal coverage validation before decoding, ensuring an out-of-range projection
+rejects as a mapping error instead of yielding an incomplete reconstructed payload.
+Frozen browser setup additionally rebuilds from its before-inventory and records
+generated page/declaration/config contents before compiling or bundling.
+
 ## 2026-11-15 — Isolated CO-A gap-closure implementation
 
 Scope: detached checkout from `bb13baaa8be0e026e46d87697c325bafca8f0d98`;

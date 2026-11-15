@@ -11,6 +11,7 @@ export async function runCompletedSession(
   name,
   options = {},
   observe = null,
+  retainedRequest = requests[0],
 ) {
   admitDataset(data);
   if (
@@ -26,7 +27,10 @@ export async function runCompletedSession(
     revisions = 1;
   const actionsByConsumer = [0, 0];
   let maxPrepared = 0,
-    maxSelections = 0;
+    maxSelections = 0,
+    maxHistory = 0,
+    historyObservations = 0,
+    historyReleased = 0;
   const prepared = new Set(),
     selections = new Set(),
     history = [],
@@ -50,16 +54,22 @@ export async function runCompletedSession(
     prepared.delete(p);
   };
   const select = async (p) => {
-    const s = unwrap(await core.selectRegionHandle(p, requests[0]));
+    const s = unwrap(await core.selectRegionHandle(p, retainedRequest));
     selections.add(s);
     maxSelections = Math.max(maxSelections, selections.size);
     if (observe)
-      await observe({ type: "selection", prepared: p, selection: s, request: requests[0] });
+      await observe({ type: "selection", prepared: p, selection: s, request: retainedRequest });
     return s;
   };
   const release = async (s) => {
     unwrap(await core.disposeSelection(s));
     selections.delete(s);
+  };
+  const releaseHistory = async (h) => {
+    await release(h.selection);
+    if (observe)
+      await observe({ type: "retained-released", selection: h.selection, materialized: h.full });
+    historyReleased++;
   };
   const layout = async (p) => {
     const result = [];
@@ -108,35 +118,50 @@ export async function runCompletedSession(
           const next = await prepare(sessionRevision(data, revision));
           unwrapRegistry(registry.commit(next));
           if (name.endsWith("retained")) {
+            if (history.length === 3) await releaseHistory(history.shift());
             history.push({
               selection: consumers[0],
               full: unwrap(await core.materializeSelection(consumers[1])),
             });
+            maxHistory = Math.max(maxHistory, history.length);
             await release(consumers[1]);
-            if (history.length > 3) await release(history.shift().selection);
           } else for (const s of consumers) await release(s);
           await dispose(p);
           p = next;
           consumers = [await select(p), await select(p)];
           revisions++;
-          if (observe)
-            for (const h of history)
+          for (const h of history) {
+            historyObservations++;
+            if (observe)
               await observe({
                 type: "retained",
                 selection: h.selection,
                 value: unwrap(await core.materializeSelection(h.selection)),
                 materialized: h.full,
               });
+          }
         }
         for (let i = 0; i < 20; i++)
           await action(p, ["Q", "I", "B", "R", "L"][i % 5], revision * 20 + i, i % 2);
       }
     }
   } finally {
-    for (const s of selections) await release(s);
-    history.length = 0;
-    for (const p of prepared) await dispose(p);
+    let cleanupError;
+    const cleanup = async (operation) => {
+      try {
+        await operation();
+      } catch (e) {
+        cleanupError ??= e;
+      }
+    };
+    while (history.length) {
+      const h = history.shift();
+      await cleanup(() => releaseHistory(h));
+    }
+    for (const s of selections) await cleanup(() => release(s));
+    for (const p of prepared) await cleanup(() => dispose(p));
     registry.dispose();
+    if (cleanupError) throw cleanupError;
   }
   const sinkLiveAtTimerEnd = sink !== null,
     elapsedMs = performance.now() - start;
@@ -152,6 +177,10 @@ export async function runCompletedSession(
     maximumSinkEntries: 1,
     maximumLivePrepared: maxPrepared,
     maximumLiveSelections: maxSelections,
+    maximumHistory: maxHistory,
+    historyObservations,
+    historyReleased,
+    retainedRequest,
     livePreparedAtEnd: prepared.size,
     liveSelectionsAtEnd: selections.size,
     concurrency: 1,

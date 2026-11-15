@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { resolve, join } from "node:path";
 import { storageRuntimeHashes } from "./storage-identities.mjs";
+import { executionTools } from "./execution-identities.mjs";
 
 // Ancillary suites use the same complete source/build/runtime identities as the
 // campaign. Dirty diagnostics are explicitly labelled and never campaign cells.
@@ -47,6 +48,7 @@ export async function qualificationSource() {
     build,
     runtimes,
     runtimeHashes: await storageRuntimeHashes(root),
+    executionTools: await executionTools(),
     exclusiveHost: false,
   };
 }

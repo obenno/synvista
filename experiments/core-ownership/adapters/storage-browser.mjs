@@ -10,6 +10,7 @@ import { arrow, ipcWriter, ipcCodec, inspectIPC, ownDecodedBatch } from "./arrow
 import { admitDataset } from "../consumers/benchmark-input.mjs";
 import { decode } from "./encoding.mjs";
 import * as fs from "./files-browser.mjs";
+import { storageStages } from "./storage-stages.mjs";
 const checked = (input, opts = {}) => {
   admitDataset(input);
   const v = validatePrepareOptions(opts);
@@ -48,10 +49,10 @@ const fileStatistics = (s) =>
     ].map((key) => [key, s[key]]),
   );
 
-async function writeArrow(data) {
+async function writeArrow(data, stage) {
   const dir = await fs.directory(),
     files = [];
-  let output, current, writer;
+  let output, current, writer, endTable;
   async function flush() {
     if (!current) return;
     writer.close();
@@ -64,12 +65,15 @@ async function writeArrow(data) {
       auxiliary: current.auxiliary,
       ...(await fs.fileIdentity(dir, `${current.name}.arrow`)),
     });
+    endTable();
+    endTable = null;
   }
   try {
     for (const batch of canonicalTableBatches(data, arrow)) {
       if (current?.name !== batch.name) {
         await flush();
         current = batch;
+        endTable = stage.begin("table-encode-compress-write", batch.name);
         output = await fs.writer(dir, `${batch.name}.arrow`);
         writer = ipcWriter(output.write);
       }
@@ -78,15 +82,17 @@ async function writeArrow(data) {
     await flush();
     return { dir, files };
   } catch (e) {
+    endTable?.(true);
     try {
       output?.close();
     } finally {
-      await fs.remove(dir);
+      await stage("file-cleanup", () => fs.remove(dir));
     }
     throw e;
   }
 }
-export function createArrowOPFSCandidate() {
+export function createArrowOPFSCandidate(options = {}) {
+  const stage = storageStages(options);
   const prepared = new WeakMap(),
     selections = new WeakMap(),
     known = new WeakSet(),
@@ -96,31 +102,37 @@ export function createArrowOPFSCandidate() {
       const tables = new Map(),
         verification = [];
       for (const f of owned.files) {
-        const filename = `${f.name}.arrow`,
-          { h } = await fs.open(owned.dir, filename);
-        try {
-          verification.push({
-            name: f.name,
-            ...inspectIPC((o, n) => fs.readAt(h, o, n), h.getSize()),
-          });
-        } finally {
-          h.close();
-        }
-        const handle = await fs.arrowHandle(owned.dir, filename);
-        let reader;
-        try {
-          reader = await arrow.RecordBatchReader.from(handle);
-          await reader.open({ autoDestroy: false });
-          const batches = [];
-          for (let i = 0; i < reader.numRecordBatches; i++)
-            batches.push(ownDecodedBatch(await reader.readRecordBatch(i)));
-          const table = new arrow.Table(reader.schema, batches);
-          if (table.numRows !== f.rows) throw new Error("Persisted row count mismatch");
-          tables.set(f.name, { ...f, table });
-        } finally {
-          if (reader) await reader.cancel();
-          else await handle.close();
-        }
+        await stage(
+          "table-reopen-read-decode",
+          async () => {
+            const filename = `${f.name}.arrow`,
+              { h } = await fs.open(owned.dir, filename);
+            try {
+              verification.push({
+                name: f.name,
+                ...inspectIPC((o, n) => fs.readAt(h, o, n), h.getSize()),
+              });
+            } finally {
+              h.close();
+            }
+            const handle = await fs.arrowHandle(owned.dir, filename);
+            let reader;
+            try {
+              reader = await arrow.RecordBatchReader.from(handle);
+              await reader.open({ autoDestroy: false });
+              const batches = [];
+              for (let i = 0; i < reader.numRecordBatches; i++)
+                batches.push(ownDecodedBatch(await reader.readRecordBatch(i)));
+              const table = new arrow.Table(reader.schema, batches);
+              if (table.numRows !== f.rows) throw new Error("Persisted row count mismatch");
+              tables.set(f.name, { ...f, table });
+            } finally {
+              if (reader) await reader.cancel();
+              else await handle.close();
+            }
+          },
+          f.name,
+        );
       }
       const store = arrowStore(tables, "21.2.0");
       const p = prepareStoredDataset(
@@ -144,27 +156,30 @@ export function createArrowOPFSCandidate() {
       known.add(p.value);
       return p;
     } catch (e) {
-      await fs.remove(owned.dir);
+      await stage("file-cleanup", () => fs.remove(owned.dir));
       throw e;
     }
   }
   const release = async (s) => {
-    if (--s.pins === 0) await fs.remove(s.owned.dir);
+    if (--s.pins === 0) await stage("file-cleanup", () => fs.remove(s.owned.dir));
   };
   const api = {
     ...core,
     async prepareDataset(input, opts) {
       const v = checked(input, opts);
-      return v.ok ? read(await writeArrow(v.value)) : v;
+      if (!v.ok) return v;
+      const owned = await stage("file-encode-compress-write", () => writeArrow(v.value, stage));
+      return stage("file-reopen-read-decode", () => read(owned));
     },
     async persistFiles(input) {
       const v = checked(input);
       if (!v.ok) return v;
-      const o = await writeArrow(v.value);
+      const o = await stage("file-encode-compress-write", () => writeArrow(v.value, stage));
       return success(fs.manifest("arrow", o.dir, o.files));
     },
     async loadFiles(manifest) {
-      return read(await fs.borrow(manifest, "arrow"));
+      const owned = await stage("file-borrow-copy-hash", () => fs.borrow(manifest, "arrow", stage));
+      return stage("file-reopen-read-decode", () => read(owned));
     },
     allocationInventory(p) {
       const s = prepared.get(p);
@@ -208,7 +223,7 @@ export function createArrowOPFSCandidate() {
   return api;
 }
 
-async function writeParquet(data) {
+async function writeParquet(data, stage) {
   const dir = await fs.directory(),
     files = [],
     databaseIO = {
@@ -216,7 +231,7 @@ async function writeParquet(data) {
       reads: [],
       scope: "DuckDB file statistics; distinct from adapter hash/copy IO and physical disk IO",
     };
-  let db;
+  let db, endTable;
   try {
     db = await openDatabase();
     let current;
@@ -241,12 +256,15 @@ async function writeParquet(data) {
         auxiliary: current.auxiliary,
         ...(await fs.fileIdentity(dir, filename)),
       });
+      endTable();
+      endTable = null;
     }
     for (const b of canonicalTableBatches(data)) {
       const create = current?.name !== b.name;
       if (create) {
         await flush();
         current = b;
+        endTable = stage.begin("table-encode-compress-write", b.name);
       }
       await db.insert(b.table, "encode", create);
     }
@@ -255,16 +273,18 @@ async function writeParquet(data) {
     db = null;
     return { dir, files, databaseIO };
   } catch (e) {
+    endTable?.(true);
     try {
       await db?.close();
     } finally {
-      await fs.remove(dir);
+      await stage("file-cleanup", () => fs.remove(dir));
     }
     throw e;
   }
 }
-export function createParquetOPFSCandidate() {
-  const cleanup = (dir) => () => fs.remove(dir);
+export function createParquetOPFSCandidate(options = {}) {
+  const stage = storageStages(options);
+  const cleanup = (dir) => () => stage("file-cleanup", () => fs.remove(dir));
   async function read(owned) {
     let db;
     try {
@@ -272,35 +292,49 @@ export function createParquetOPFSCandidate() {
       const data = {},
         verification = [];
       for (const f of owned.files) {
-        const name = `${f.name}.parquet`;
-        await db.registerHandle(name, await owned.dir.handle.getFileHandle(name));
-        await db.query(`CREATE VIEW "${f.name}" AS SELECT * FROM read_parquet('${name}')`);
-        const n = Number(
-          (await db.query(`SELECT count(*) AS n FROM "${f.name}"`)).getChild("n").get(0),
-        );
-        if (n !== f.rows) throw new Error("Persisted row count mismatch");
-        const codecs = Array.from(
-          await db.query(`SELECT DISTINCT compression FROM parquet_metadata('${name}')`),
-          (r) => r.compression,
-        );
-        if (codecs.some((c) => c !== "ZSTD") || (n && !codecs.length))
-          throw new Error("ZSTD required");
-        verification.push({
-          name: f.name,
-          codecs,
-          protocol: "BROWSER_FSACCESS",
-          registeredHandle: true,
-        });
-        if (!f.auxiliary) {
-          const rows = [];
-          for (let i = 0; i < n; i += 2048) {
-            const t = await db.query(
-              `SELECT payload FROM "${f.name}" WHERE ordinal >= ${i} AND ordinal < ${i + 2048} ORDER BY ordinal`,
+        await stage(
+          "table-reopen-read-decode",
+          async () => {
+            const name = `${f.name}.parquet`;
+            await db.registerHandle(name, await owned.dir.handle.getFileHandle(name));
+            await db.query(`CREATE VIEW "${f.name}" AS SELECT * FROM read_parquet('${name}')`);
+            const ordinals = await db.query(
+              `SELECT count(*) AS n, count(DISTINCT ordinal) AS unique_ordinals, min(ordinal) AS first_ordinal, max(ordinal) AS last_ordinal FROM "${f.name}"`,
             );
-            rows.push(...Array.from(t.getChild("payload"), decode));
-          }
-          data[f.name] = f.collection ? rows : rows[0];
-        }
+            const n = Number(ordinals.getChild("n").get(0));
+            if (n !== f.rows) throw new Error("Persisted row count mismatch");
+            if (
+              n &&
+              (Number(ordinals.getChild("unique_ordinals").get(0)) !== n ||
+                Number(ordinals.getChild("first_ordinal").get(0)) !== 0 ||
+                Number(ordinals.getChild("last_ordinal").get(0)) !== n - 1)
+            )
+              throw new Error(`Persisted mapping mismatch: ${f.name} ordinal coverage`);
+            const codecs = Array.from(
+              await db.query(`SELECT DISTINCT compression FROM parquet_metadata('${name}')`),
+              (r) => r.compression,
+            );
+            if (codecs.some((c) => c !== "ZSTD") || (n && !codecs.length))
+              throw new Error("ZSTD required");
+            verification.push({
+              name: f.name,
+              codecs,
+              protocol: "BROWSER_FSACCESS",
+              registeredHandle: true,
+            });
+            if (!f.auxiliary) {
+              const rows = [];
+              for (let i = 0; i < n; i += 2048) {
+                const t = await db.query(
+                  `SELECT payload FROM "${f.name}" WHERE ordinal >= ${i} AND ordinal < ${i + 2048} ORDER BY ordinal`,
+                );
+                rows.push(...Array.from(t.getChild("payload"), decode));
+              }
+              data[f.name] = f.collection ? rows : rows[0];
+            }
+          },
+          f.name,
+        );
       }
       const valid = checked(data);
       if (!valid.ok) throw new Error("Invalid persisted canonical payload");
@@ -338,17 +372,23 @@ export function createParquetOPFSCandidate() {
       try {
         await db?.close();
       } finally {
-        await fs.remove(owned.dir);
+        await stage("file-cleanup", () => fs.remove(owned.dir));
       }
       throw e;
     }
   }
   return createParquetCandidate(openDatabase, {
-    prepare: async (data) => read(await writeParquet(data)),
+    prepare: async (data) => {
+      const owned = await stage("file-encode-compress-write", () => writeParquet(data, stage));
+      return stage("file-reopen-read-decode", () => read(owned));
+    },
     persist: async (data) => {
-      const o = await writeParquet(data);
+      const o = await stage("file-encode-compress-write", () => writeParquet(data, stage));
       return fs.manifest("parquet", o.dir, o.files);
     },
-    load: async (m) => read(await fs.borrow(m, "parquet")),
+    load: async (m) => {
+      const owned = await stage("file-borrow-copy-hash", () => fs.borrow(m, "parquet", stage));
+      return stage("file-reopen-read-decode", () => read(owned));
+    },
   });
 }

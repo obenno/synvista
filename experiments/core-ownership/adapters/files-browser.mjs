@@ -175,7 +175,7 @@ export async function arrowHandle(dir, name) {
 export function manifest(format, dir, files) {
   return { version: 1, format, directory: dir.name, files };
 }
-export async function borrow(input, format) {
+export async function borrow(input, format, stage = async (_name, operation) => operation()) {
   if (
     input?.version !== 1 ||
     input.format !== format ||
@@ -207,27 +207,33 @@ export async function borrow(input, format) {
   try {
     const source = { handle: await owned.root.getDirectoryHandle(name), io: owned.io };
     for (const f of files) {
-      const filename = `${f.name}.${format}`,
-        { h } = await open(source, filename);
-      let out;
-      try {
-        out = await writer(owned, filename);
-        const id = identity(h);
-        if (id.byteLength !== f.byteLength || id.sha256 !== f.sha256)
-          throw new Error("OPFS borrowed identity mismatch");
-        for (let at = 0; at < f.byteLength; at += chunkBytes)
-          out.write(readAt(h, at, Math.min(chunkBytes, f.byteLength - at)));
-      } finally {
-        try {
-          out?.close();
-        } finally {
-          h.close();
-        }
-      }
+      await stage(
+        "table-borrow-copy-hash",
+        async () => {
+          const filename = `${f.name}.${format}`,
+            { h } = await open(source, filename);
+          let out;
+          try {
+            out = await writer(owned, filename);
+            const id = identity(h);
+            if (id.byteLength !== f.byteLength || id.sha256 !== f.sha256)
+              throw new Error("OPFS borrowed identity mismatch");
+            for (let at = 0; at < f.byteLength; at += chunkBytes)
+              out.write(readAt(h, at, Math.min(chunkBytes, f.byteLength - at)));
+          } finally {
+            try {
+              out?.close();
+            } finally {
+              h.close();
+            }
+          }
+        },
+        f.name,
+      );
     }
     return { dir: owned, files };
   } catch (e) {
-    await remove(owned);
+    await stage("file-cleanup", () => remove(owned));
     throw e;
   }
 }

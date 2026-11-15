@@ -27,5 +27,15 @@ export type OPFSCandidate = {
   /** Hash-verified private copy; caller's directory is borrowed, never deleted. */
   loadFiles(manifest: OPFSManifest): Promise<ReturnType<Operations["prepareDataset"]>>;
 };
-export declare function createArrowOPFSCandidate(): OPFSCandidate;
-export declare function createParquetOPFSCandidate(): OPFSCandidate;
+export interface OPFSStage {
+  readonly type: "start" | "complete" | "error";
+  readonly name: string;
+  readonly table: string | null;
+  readonly operationId: number;
+  readonly wallSeconds?: number;
+}
+export interface OPFSOptions {
+  readonly onStage?: (event: OPFSStage) => void;
+}
+export declare function createArrowOPFSCandidate(options?: OPFSOptions): OPFSCandidate;
+export declare function createParquetOPFSCandidate(options?: OPFSOptions): OPFSCandidate;
