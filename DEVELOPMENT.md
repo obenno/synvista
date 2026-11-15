@@ -1,5 +1,79 @@
 # Development records
 
+## 2026-11-15 — Parent actual-evidence acceptance and integration
+
+Accepted the isolated delivery through `075006fa336b0dd68676d68135fb595bfe14695a`
+and fast-forwarded its seven commits onto `feat/internal-alpha-integration` from
+`bb13baaa8be0e026e46d87697c325bafca8f0d98`. Measured generations remain `c2161ec`
+and `c14ca98`; audit/report/integration commits are not new measurements.
+
+### Independent acceptance
+
+- Rehashed the final evidence seal: 84,548 regular files, 159 symlink identities,
+  18,228,923,341 regular-file bytes. Exact manifest/checksum inventories match.
+- Independently reconciled all 614 outcomes: 331 pass / 52 fail / 231 skips,
+  383 sequential executed intervals and 251,972 raw resource samples. Failures:
+  26 timeouts, 25 RSS crossings and one host-reserve stop. Budgets and guard scopes
+  stay unchanged; failed full totals remain null.
+- Reproduced the actual 30 retained / 66 browser audits. Independent parsing
+  checks all 55 executed follow-up timing streams, 456 nonempty-history witnesses,
+  171 final-release witnesses and 20 successful browser capacity identity matches.
+- Replayed 271 actual verifier/control checks: 192 invalid inputs rejected,
+  79 positives. V4 source regressions separately reproduce 38 checks / 34 invalid
+  rejected. Earlier V3 acceptance remains scoped to its 288 synthetic/preservation
+  checks; overlapping suites are not counted as additional measured attempts.
+- Reproduced seven generated report files byte-for-byte and verified all nine
+  published Git blobs. Independent derivation checks 12,505 API rows, 5,727 file
+  rows and 7,882 summaries, preserving original 8,100 API / 900 file slots.
+- Reviewed all post-V3 helper differences: optional empty library metadata,
+  explicit skipped-control wording and the prepared-test evidence-root lookup.
+  The independent report verifier remains byte-identical to accepted V3.
+
+### Provenance boundary and decision
+
+Historical source/dist reads resolve to 368 tracked files and 28 build outputs
+captured before freeze release, checked against immutable Git blobs and recorded
+before/after inventories. Runtime, executable and installed artifact identities
+are independently rechecked. Of 9,019 tool-tree file/link entries, 9,018 still match.
+
+One 234-byte root Vitest cache changed during post-freeze integration tests:
+`node_modules/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json`.
+Original SHA256:
+`9ec9db1985fba10baf825f6e7e1380c23b743a7a44aef3596e10c9d75e1ae3d7`.
+Original bytes are absent from the final sealed inventory. Parent first replay
+correctly rejected this difference; failed replay and changed bytes are preserved.
+Subsequent contract replay explicitly retains that single recorded identity and
+does not claim its original bytes freshly rehashed. Accept measured/report
+outcomes with this limitation because all other byte/role/chronology checks and
+independent outcome/semantic checks pass. Full executed provenance stays partial;
+this cache is separate from the 24 missing historical originals. Future campaigns
+should preserve recorded tool-tree bytes before running integration checks.
+
+Parent actual acceptance is sealed separately at
+`/data/tmp/opencode/synvista-co-a-gap-parent-actual614-review-01/`:
+623 entries (622 regular files / one synthetic symlink). Manifest SHA256
+`ff1802f5c0c9a23dcd12d69c0dc7fa7f999cec9df7de5acd47fbe16b56d0da21`;
+checksum-file SHA256
+`caaa4c02bbe335233707bfec4fcf9242f04f3e237858d43ac7c87b578a4f3165`.
+The parent supplement is `experiments/core-ownership/reports/PARENT-GAP-CLOSURE-2026-11-15.md`.
+
+### Integration validation
+
+Parent checkout checks and their exact receipts are recorded separately in
+`/data/tmp/opencode/synvista-co-a-gap-parent-integration-01/`. Completed at
+2026-11-15T03:32:53Z: root `check`, `build`, `pack:check`, `fixtures:check` and
+`test` passed (61 tests); private build/typecheck, Node tests (157 passed), Bun
+tests (156 passed / one skipped / zero failures) and package dry-run passed.
+Integrated report verification passed; 83 helper/fixture identities, 98 frozen
+implementation/oracle/schema/test/lock identities and nine published report blobs
+match accepted bytes. Final documentation formatting/diff checks and commit are
+recorded before the separate integration seal; verification output stays outside
+that root. The measured evidence and accepted review roots remain sealed.
+Qualification stays seven closed / nine partial / three blocked. All 38 new
+browser engine controls skipped; native Safari, 24 original artifacts and exact
+exclusive-host memory remain unavailable. CO-D #38 retains storage selection.
+No measurement retry, push, PR or promotion to `dev`/`main`.
+
 ## 2026-11-15 — Separate committed evidence report
 
 Report publication follows implementation/audit commit

@@ -8,6 +8,8 @@ Product workspace packages remain scaffolds. This package is private experimenta
 source, not a production migration or performance/adoption verdict.
 
 **November 15 completed evidence handoff:**
+Parent actual-evidence acceptance and its provenance limits are recorded in
+`reports/PARENT-GAP-CLOSURE-2026-11-15.md`.
 `reports/gap-closure-2026-11-15/README.md` and its machine ledger/CSV tables account
 for all 614 original and separate follow-up cells: **331 pass / 52 fail / 231 skip**.
 Nonempty history passed 19/30; browser follow-up passed 22/66, with all 38 new
