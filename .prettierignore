@@ -20,3 +20,7 @@ experiments/core-ownership/consumers/literals-async.mjs
 # Local experiment receipts preserve original bytes.
 experiments/**/.local/**
 .local/**
+# Preserved verifier fixtures and final machine evidence have exact-byte pins.
+experiments/core-ownership/scripts/parent-review-inputs/**
+experiments/core-ownership/scripts/frozen-original/**
+experiments/core-ownership/reports/gap-closure-2026-11-15/**

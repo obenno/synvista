@@ -35,3 +35,31 @@ requires exact revision witness order, reconstructs raw browser API/file nesting
 and rehashes distinct before/after source/build/tool and installed inventories.
 Actual-receipt mutation controls run after qualification; they are verifier tests,
 not measurement substitutes.
+
+## Completed external acceptance and integration
+
+Both frozen matrices and their original dependent audit chain completed on
+November 15, 2026. Nonempty history: 19 pass / eight fail / three skip. Browser:
+22 pass / six fail / 38 skip. The 38 new engine controls all admission-skipped;
+their implementation and unit tests do not establish actual-engine qualification.
+
+External V4 hardening adds exact role-bound provenance/installed inventories,
+available-clock chronology, bounded disjoint API timing, exact successful nested
+file/table inventories, authenticated independent report derivation and separate
+final-process/sampled-tree CPU scopes. Original 8,100 API and 900 file report slots
+and failure states remain preserved. Actual successful browser comparisons match
+all 20 available capacity cells to sealed original identity expectations.
+
+Regression design: synchronized before/after provenance, telemetry counts/hashes,
+CSV/ledger values and embedded audit objects reach the intended semantic boundary.
+Tests require genuine completed baselines for actual controls; a closed gate
+rejects before reading any follow-up inputs. Explicitly synthetic report inputs
+are never attempts and fail final qualification. Optional empty Node library
+metadata has a red/green regression; engine versions/digests/roles still validate.
+
+Actual acceptance controls: 19 legacy checks/15 invalid rejected, 134 whole-cell/
+68 invalid, 52 provenance/44 invalid, 44 identity/44 invalid, and 22 completed-report/
+21 invalid. The first report-control run hit an outer tool timeout; its partial
+artifacts remain, with a separately completed audit-only generation. Parent
+original evidence and V3 synthetic corrections are accepted in their own scopes;
+final parent actual/integration acceptance remains separate.

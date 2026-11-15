@@ -26,7 +26,7 @@ def run(retained_root=None,browser_root=None):
         return [dict(event=dict(e,sequence=i),receivedProcessSeconds=e["atSeconds"]+.01) for i,e in enumerate(events)]
     events=progress([dict(type="worker-start",atSeconds=0),dict(type="phase-start",name="prepare",category="processing",startSeconds=.1,atSeconds=.1),dict(type="file-start",name="file-encode-compress-write",operationId=1,table=None,parentPhase="prepare",atSeconds=.2)])
     def interrupted():
-        value=f.browser_timing(events,False)
+        value=f.browser_timing(events,False,process_wall_seconds=1)
         a.need(value["totalProcessingSeconds"] is None and value["fileStages"][0]["wallSeconds"] is None and value["fileStages"][0]["fileDurationLowerBound"]==0,"interrupted full totals null")
         a.need(value["fileStages"][0]["startSeconds"]==.2 and value["fileStages"][0]["parentPhase"]=="prepare","interrupted original start/parent")
     record("interrupted-file-positive",interrupted)
@@ -37,8 +37,8 @@ def run(retained_root=None,browser_root=None):
         ("table",lambda x:x[2]["event"].__setitem__("table","UNKNOWN"),"table identity"),
     ]:
         changed=deepcopy(events);change(changed)
-        record("invalid-raw-"+name,lambda x=changed:f.browser_timing(x,False),error)
-    record("unfinished-cannot-pass",lambda:f.browser_timing(events,True,dict(eventCount=3)),"complete timing inventory")
+        record("invalid-raw-"+name,lambda x=changed:f.browser_timing(x,False,process_wall_seconds=1),error)
+    record("unfinished-cannot-pass",lambda:f.browser_timing(events,True,dict(eventCount=3),process_wall_seconds=1),"complete timing inventory")
     input_hashes={}
     if retained_root:
         root=Path(retained_root)
@@ -71,15 +71,15 @@ def run(retained_root=None,browser_root=None):
         r,folder=next((r,p) for r,p in successes if r["spec"]["mode"]=="capacity")
         path=folder/"progress.jsonl";input_hashes[str(path)]=a.sha(path)
         raw=[json.loads(line) for line in path.read_text().splitlines()]
-        record("actual-browser-raw-baseline",lambda:f.browser_timing(raw,True,r["result"]["timing"]))
+        record("actual-browser-raw-baseline",lambda:f.browser_timing(raw,True,r["result"]["timing"],process_wall_seconds=r["processWallSeconds"],spec=r["spec"]))
         for name,change,error in [
             ("wrong-parent",lambda e:e.__setitem__("parentPhase","OTHER"),"parent binding"),
             ("duplicate-operation",lambda e:e.__setitem__("operationId",0),"file operation id"),
         ]:
             changed=deepcopy(raw);event=next(p["event"] for p in changed if p.get("event",{}).get("type")=="file-start");change(event)
-            record("actual-browser-"+name,lambda x=changed:f.browser_timing(x,True,r["result"]["timing"]),error)
+            record("actual-browser-"+name,lambda x=changed:f.browser_timing(x,True,r["result"]["timing"],process_wall_seconds=r["processWallSeconds"],spec=r["spec"]),error)
         changed=deepcopy(r["result"]["timing"]);changed["totalProcessingSeconds"]+=1
-        record("actual-browser-inflated-total",lambda:f.browser_timing(raw,True,changed),"processing total")
+        record("actual-browser-inflated-total",lambda:f.browser_timing(raw,True,changed,process_wall_seconds=r["processWallSeconds"],spec=r["spec"]),"processing total")
         for receipt,folder in successes:
             if receipt["spec"]["mode"]!="control":continue
             spec=receipt["spec"];value=receipt["result"]["receipts"][0]

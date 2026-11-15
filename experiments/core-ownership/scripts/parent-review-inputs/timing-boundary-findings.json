@@ -1,0 +1,175 @@
+{
+  "utc": "2026-11-15T00:52:54.106212+00:00",
+  "scope": "Parent synthetic timing-contract regressions only; active receipts untouched; not qualification evidence",
+  "measuredHead": "c14ca98ef051b4a1e3b235b36253f5f9bf33b2b2",
+  "auditorSha256": "e1b8f5bb54c3ba97a60cda389ff5a60b155a44caab9a3fb9db5e6e9c10083f35",
+  "results": [
+    {
+      "id": "valid-completed-nested-phase",
+      "accepted": true,
+      "reconstructed": {
+        "complete": true,
+        "phases": [
+          {
+            "name": "prepare",
+            "category": "processing",
+            "startSeconds": 0.1,
+            "endSeconds": 0.8,
+            "wallSeconds": 0.7000000000000001,
+            "state": "complete"
+          }
+        ],
+        "fileStages": [
+          {
+            "operationId": 1,
+            "name": "file-encode-compress-write",
+            "table": null,
+            "parentPhase": "prepare",
+            "startSeconds": 0.2,
+            "endSeconds": 0.6,
+            "wallSeconds": 0.4,
+            "state": "complete",
+            "scope": "nested nonexclusive; never added to API totals"
+          }
+        ],
+        "interruptedPhase": null,
+        "totalProcessingSeconds": 0.7,
+        "workerBodyWallSeconds": 1
+      },
+      "violation": null
+    },
+    {
+      "id": "backwards-reception",
+      "accepted": true,
+      "reconstructed": {
+        "complete": true,
+        "phases": [
+          {
+            "name": "prepare",
+            "category": "processing",
+            "startSeconds": 0.1,
+            "endSeconds": 0.8,
+            "wallSeconds": 0.7000000000000001,
+            "state": "complete"
+          }
+        ],
+        "fileStages": [
+          {
+            "operationId": 1,
+            "name": "file-encode-compress-write",
+            "table": null,
+            "parentPhase": "prepare",
+            "startSeconds": 0.2,
+            "endSeconds": 0.6,
+            "wallSeconds": 0.4,
+            "state": "complete",
+            "scope": "nested nonexclusive; never added to API totals"
+          }
+        ],
+        "interruptedPhase": null,
+        "totalProcessingSeconds": 0.7,
+        "workerBodyWallSeconds": 1
+      },
+      "violation": "Parent reception of the API completion precedes its previously received start and file events"
+    },
+    {
+      "id": "overlapping-disjoint-apis",
+      "accepted": true,
+      "reconstructed": {
+        "complete": true,
+        "phases": [
+          {
+            "name": "prepare",
+            "category": "processing",
+            "startSeconds": 0.1,
+            "endSeconds": 0.8,
+            "wallSeconds": 0.7000000000000001,
+            "state": "complete"
+          },
+          {
+            "name": "cleanup",
+            "category": "processing",
+            "startSeconds": 0.2,
+            "endSeconds": 0.9,
+            "wallSeconds": 0.7,
+            "state": "complete"
+          }
+        ],
+        "fileStages": [
+          {
+            "operationId": 1,
+            "name": "file-encode-compress-write",
+            "table": null,
+            "parentPhase": "prepare",
+            "startSeconds": 0.2,
+            "endSeconds": 0.6,
+            "wallSeconds": 0.4,
+            "state": "complete",
+            "scope": "nested nonexclusive; never added to API totals"
+          }
+        ],
+        "interruptedPhase": null,
+        "totalProcessingSeconds": 1.4,
+        "workerBodyWallSeconds": 1
+      },
+      "violation": "Second phase claims a start inside the prior completed API; summed disjoint processing 1.4s exceeds 1s worker body"
+    },
+    {
+      "id": "negative-file-duration",
+      "accepted": true,
+      "reconstructed": {
+        "complete": true,
+        "phases": [
+          {
+            "name": "prepare",
+            "category": "processing",
+            "startSeconds": 0.1,
+            "endSeconds": 0.8,
+            "wallSeconds": 0.7000000000000001,
+            "state": "complete"
+          }
+        ],
+        "fileStages": [
+          {
+            "operationId": 1,
+            "name": "file-encode-compress-write",
+            "table": null,
+            "parentPhase": "prepare",
+            "startSeconds": 0.2,
+            "endSeconds": 0.2,
+            "wallSeconds": -0.001,
+            "state": "complete",
+            "scope": "nested nonexclusive; never added to API totals"
+          }
+        ],
+        "interruptedPhase": null,
+        "totalProcessingSeconds": 0.7,
+        "workerBodyWallSeconds": 1
+      },
+      "violation": "Completed file duration is negative; clock-boundary tolerance must not admit negative durations"
+    },
+    {
+      "id": "omitted-file-telemetry",
+      "accepted": true,
+      "reconstructed": {
+        "complete": true,
+        "phases": [
+          {
+            "name": "prepare",
+            "category": "processing",
+            "startSeconds": 0.1,
+            "endSeconds": 0.8,
+            "wallSeconds": 0.7000000000000001,
+            "state": "complete"
+          }
+        ],
+        "fileStages": [],
+        "interruptedPhase": null,
+        "totalProcessingSeconds": 0.7,
+        "workerBodyWallSeconds": 1
+      },
+      "violation": "Successful storage preparation has no required file/table stage inventory; outer browser audit also has no successful capacity stage completeness requirement"
+    }
+  ],
+  "invalidAccepted": 4
+}

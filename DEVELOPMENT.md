@@ -1,5 +1,83 @@
 # Development records
 
+## 2026-11-15 — Hardened follow-up acceptance and report derivation
+
+Scope: audit-only integration after frozen `c14ca98` matrices and all promised
+dependent original audit/control stages completed at machine UTC
+2026-11-15T02:24:32.471841+00:00. Measured source/build copied before release;
+external `followup-freeze-release-01.json` binds the completed gate and actual
+acceptance. Earlier helpers, failed controls, original outcomes and parent seals
+remain preserved. No measurement retries, release promotion, push or PR.
+
+Decisions and contracts:
+
+- Exact nonempty source/dist/runtime/tool and installed inventories replace
+  subset rehashes. Require real role-bound private/root/npm trees, Node/Bun
+  metadata and executable consistency, compiler/browser command roles, exact
+  tar-installed-source/build membership, generated declaration/page bytes and
+  shared-host scope. Before/after equality alone cannot detect shared omissions.
+- Source/build/setup/plan/admission/cell clocks are checked where recorded.
+  Retained build has no timestamps; invented fields reject. Retained outer UTC
+  restores the original 200 ms process-wall tolerance; browser uses 20 ms.
+  Historical PATH/per-spawn resolution, inventory-completion and installed/bundle
+  timestamps remain unavailable; immutable producer order is corroboration only.
+- Browser timing requires finite nonnegative clocks, process-bounded monotonic
+  reception, near-event nonoverlapping API starts and disjoint sums within body.
+  Successful capacity requires three root file stages and all 19 writes/19 reads.
+  Legitimate nested overlap is retained; file/table timings never add to API totals.
+  Rejected/interrupted operations preserve states, null completed durations and
+  zero file-duration lower bounds; process-liveness intervals are separate.
+- Report verification imports no writer logic: authenticate embedded audit
+  objects against hashed source files; reconstruct all 614 identity/resource/CPU/
+  sampling rows and every API/file row; check full CSV schemas/values; independently
+  recompute summary populations, medians, sums, states and sequential chronology.
+  Original interrupted slots derive from authenticated audit/raw reception.
+  Final-process CPU and sampled-tree CPU retain separate scope columns.
+- Sealed original byte identities and independent scalar expectations are
+  comparison inputs only. All 20 successful follow-up browser capacity cells
+  match; historical success never replaces a failed/skipped follow-up cell.
+
+Observed implementation limits: retained 19 pass / 8 fail / 3 skip; browser
+22 pass / 6 fail / 38 skip. All 38 new browser ownership/identity controls were
+admission-skipped and remain unqualified. Combined 614 cells: 331 pass / 52 fail /
+231 skip; 383 sequential executed process intervals. Native Safari, 24 missing
+original artifacts and exclusive-host exact memory remain blocked; broad
+lifecycle/browser host/profile/seed qualification remains partial.
+
+Preserved audit-only corrections: V3 rejected legitimate empty optional Node
+`nghttp3`/`ngtcp2` version strings. V4 permits optional empty strings but retains
+engine semver, string-type, before/after, executable digest and role checks. Red/
+green regression captured before correction. First actual report mutation run
+hit a 120-second tool deadline; partial output preserved and fresh audit-only run
+passed with a 600-second watchdog. No measurement was rerun or rescored.
+
+Validation before integration: V4 source controls 38/34 invalid rejected;
+installed/chronology 43/37; timing 52/47; telemetry 14/11; basic 7/5; original
+report preservation five checks; prepared identity/gate 76/70; report contracts
+22/21. Actual controls: legacy 19/15, whole-browser 134/68, provenance 52/44,
+identity 44/44, completed-report 22/21. Independent report verifies 614 totals,
+12,505 API rows, 5,727 file rows and 7,882 summaries; original 8,100 API/900 file
+slots preserved. Parent original518 and V3 synthetic acceptance are separate;
+final parent actual614/integration approval is not claimed.
+
+Affected paths: `experiments/core-ownership/scripts/audit-followup.py`,
+`report-followups.py`, `verify-followup-report.py`, `compare_original_identities.py`,
+source/installed/timing/telemetry/report/actual-evidence controls, and preserved
+`frozen-original/` plus parent timing fixtures. Audit-v2 resource arithmetic and
+the IPC validator remain byte-identical. Root/private integration checks and
+separate report publication are recorded with their actual command receipts in
+the permitted evidence root, then included in the final all-evidence seal.
+
+Post-freeze integration validation completed at 2026-11-15T02:47:37Z: root
+`check`, `build`, `pack:check`, `fixtures:check`, `test` passed (61 tests).
+Private build/typecheck passed; Node 157/157; Bun 156 pass/one V8-only skip,
+zero failures. Integrated source 38/34 invalid, installed 43/37, timing 52/47,
+prepared-identity/gate 76/70 and actual report verification passed. Principal
+integrated helper bytes match V4; only the prepared-identity test's evidence-root
+lookup changes from external relative location to the permitted absolute root.
+The fixture and final report directories are formatter-excluded to preserve exact
+hashed bytes. Receipts: external `integration-checks-01/complete.json`.
+
 ## 2026-11-15 — Separate nonempty-history/browser follow-up generation
 
 Gate: original `c2161ec` matrices and all seven hardened postmeasurement stages

@@ -1,0 +1,1341 @@
+{
+  "utc": "2026-11-15T00:47:31.543835+00:00",
+  "base": "c2161ec13ea361f7381b14fe1b7aa8c20ad9fde7",
+  "commit": "c14ca98ef051b4a1e3b235b36253f5f9bf33b2b2",
+  "scope": "Immutable Git-blob source snapshot for independent parent follow-up review; active measurements untouched",
+  "changedPaths": [
+    "DEVELOPMENT.md",
+    "experiments/core-ownership/FOLLOWUP-TEST-REVIEW.md",
+    "experiments/core-ownership/adapters/files-browser.mjs",
+    "experiments/core-ownership/adapters/storage-browser.d.mts",
+    "experiments/core-ownership/adapters/storage-browser.mjs",
+    "experiments/core-ownership/adapters/storage-stages.mjs",
+    "experiments/core-ownership/consumers/browser-capacity.mjs",
+    "experiments/core-ownership/consumers/browser-controls.mjs",
+    "experiments/core-ownership/consumers/browser-identity.mjs",
+    "experiments/core-ownership/consumers/browser-timing.mjs",
+    "experiments/core-ownership/consumers/completed-replay.mjs",
+    "experiments/core-ownership/consumers/completed-session.mjs",
+    "experiments/core-ownership/consumers/opfs-worker.mjs",
+    "experiments/core-ownership/scripts/audit-followup.py",
+    "experiments/core-ownership/scripts/audit-v2/audit_browser.py",
+    "experiments/core-ownership/scripts/audit-v2/audit_calibration.py",
+    "experiments/core-ownership/scripts/audit-v2/audit_capacity.py",
+    "experiments/core-ownership/scripts/audit-v2/audit_common.py",
+    "experiments/core-ownership/scripts/audit-v2/audit_installed.py",
+    "experiments/core-ownership/scripts/audit-v2/audit_lifecycle.py",
+    "experiments/core-ownership/scripts/audit-v2/installed_contract.py",
+    "experiments/core-ownership/scripts/audit-v2/report_gap_v2.py",
+    "experiments/core-ownership/scripts/audit-v2/run_postmeasurement.py",
+    "experiments/core-ownership/scripts/audit-v2/test_auditors.py",
+    "experiments/core-ownership/scripts/audit-v2/test_installed_provenance.py",
+    "experiments/core-ownership/scripts/audit-v2/test_report_interruption.py",
+    "experiments/core-ownership/scripts/execution-identities.mjs",
+    "experiments/core-ownership/scripts/qualification-source.mjs",
+    "experiments/core-ownership/scripts/qualify-lifecycle.mjs",
+    "experiments/core-ownership/scripts/qualify-opfs.mjs",
+    "experiments/core-ownership/scripts/seal-v2/test_verifier.py",
+    "experiments/core-ownership/scripts/seal-v2/verify_seal.py",
+    "experiments/core-ownership/scripts/test-followup-audit.py",
+    "experiments/core-ownership/test/browser-identity.test.mjs",
+    "experiments/core-ownership/test/browser-timing.test.mjs",
+    "experiments/core-ownership/test/nonempty-history.test.mjs"
+  ],
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 277,
+      "gitBlob": "dc66152b75dbe2e53b223200f4bf05e89004f14f",
+      "sha256": "47dc673645ed7a64a95e8e6424c7c1524ea48f020d3f0194a7f74bf85b6160f1",
+      "changed": false
+    },
+    {
+      "path": ".prettierignore",
+      "bytes": 599,
+      "gitBlob": "44eada6da39d65990cb87b65baca5a5a4f0242ad",
+      "sha256": "588eefa67eebaad479290b8fa971457a170a8032d57c632b42d92ecc36f7aa7b",
+      "changed": false
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "bytes": 144584,
+      "gitBlob": "19e82074a1c97a4114569d7dfa00484f91ecb5a2",
+      "sha256": "69d6c227f61880baf3be20e6eec4aa3afa2ea658a79ccc5eab54e10cac42943f",
+      "changed": true
+    },
+    {
+      "path": "docs/architecture.md",
+      "bytes": 19112,
+      "gitBlob": "336fe96f15a280a618a1e6b55fcc5c422da27b5c",
+      "sha256": "8163cf25d96516514cdcd3aa71f9157a0dd2f0d317a0435490c433bece79fb4e",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/.gitignore",
+      "bytes": 8,
+      "gitBlob": "a47f082c7ddadd57401e29bc2ff2294895aa1ad6",
+      "sha256": "01c9c7cf0f94237049af1ffb52110b959311cb4afe36ae333e2436a09ff1cddf",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/AMENDMENT-2026-11-14.md",
+      "bytes": 19425,
+      "gitBlob": "8b0f51e36f88a089da2e40f7c71a397236480442",
+      "sha256": "2e516eff0e962584d2bd35225c6588e62a0826a945a3eb1eca19fcf2e29482d9",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/CAPACITY-DISK-2026-11-14.md",
+      "bytes": 25943,
+      "gitBlob": "4714e3d14050689018d357f3a2922e3ff9666462",
+      "sha256": "7781d863141b0f8eb92864e78c7b51913ebadeb90fb99cb98ca14f75a32f54df",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/CAPACITY-RSS4G-2026-11-14.md",
+      "bytes": 9437,
+      "gitBlob": "7e1b87251bbc74c5a85d3b3490e5333ac2050382",
+      "sha256": "913c9d49eb95a36f78dc84343ee25fd8ec58bd25b3a391dfc27b2f6375f39832",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/CAPACITY-RSS6G-2026-11-14.md",
+      "bytes": 11329,
+      "gitBlob": "b876f4baf35e7bec81d115b077c255aa4e2f76eb",
+      "sha256": "64fccc260bfc3585275aa40144a82b41a2254a28dbf00ea1ea89a10cba94db43",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/CONTRACT.md",
+      "bytes": 12876,
+      "gitBlob": "2dfbeebe74bc690df6d5d9211b6122ff59e8aec5",
+      "sha256": "ae50fc9eb98bef303cd121b79284a18d1011f6e8f2f96bcf38d986822ff9d488",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/DISK-STORAGE-2026-11-14.md",
+      "bytes": 31147,
+      "gitBlob": "2c9bbeec538e74cd8d8dc3661fbd5e7b165d251e",
+      "sha256": "8fe57b2cd40886b386f5b2fb7faf64483334ed0a41d3814e6212a5719337f333",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/FOLLOWUP-TEST-REVIEW.md",
+      "bytes": 2455,
+      "gitBlob": "d53c6fd3fc389a59417460df04bccfc1ff3fb164",
+      "sha256": "9c8799a4f6dd795a9d07a4c95bdb24cf54ab67af0b3c04883c174087189d8655",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/GAP-TEST-REVIEW.md",
+      "bytes": 3088,
+      "gitBlob": "1ed62dc3d5d0b1b9295758e28bcccbd58948bf66",
+      "sha256": "e64ead1bed1efc35f930304716a0fc793af99aca12244f2da0cff1b60b819a57",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/HANDOFF.md",
+      "bytes": 9164,
+      "gitBlob": "5c2fab95da07a2f4db0994d41a247bfa04a57043",
+      "sha256": "d6b4bc19d18fbfc41feee134ba5ffabf68057c743f0e9acd97479014fff27f65",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/LICENSE",
+      "bytes": 1063,
+      "gitBlob": "61e7dd51d3484a633c5faa592d8cd7ecdb069232",
+      "sha256": "e2a31b666603b6272e4b57040a24371fa899f5715f48e7ad3cb164d735fbb391",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/README.md",
+      "bytes": 12112,
+      "gitBlob": "2d9b90f7f214b9e0d57bf5d4a9f778c9f796587a",
+      "sha256": "56ec4ed5444920e44f8c40d2c499826378feece98844cced99949e2de03bbca8",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/REVIEW-AMENDED.md",
+      "bytes": 3391,
+      "gitBlob": "d7b46e5c7fec283f6b6f7dde844b0c0626af9fb8",
+      "sha256": "8490db527b889544a13eaa9a78bee12061069570cc92863c373edc1ff14528d5",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/STORES.md",
+      "bytes": 11087,
+      "gitBlob": "e93ed54417842c7d61e0cdb01e43f9a103e2d2c7",
+      "sha256": "173b2db9555a29e1648a49a3f6033e80b2c82b3d4716c7fc05aecf9f13315129",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/arrow-ipc.mjs",
+      "bytes": 5490,
+      "gitBlob": "7db5a7682e41474f58867cbf557057ca1e053672",
+      "sha256": "b45f0de80b218c1d5e438059eff656d87230db4422b38bc9645ec783d2e6a110",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/arrow.d.mts",
+      "bytes": 308,
+      "gitBlob": "8b338e77780f56c96d38145bce1fe97fe22cd8e3",
+      "sha256": "49ff7715915465c5725090b404877c27d8ffa638ec87b5649fe62670d19773cc",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/arrow.mjs",
+      "bytes": 10290,
+      "gitBlob": "534ce821e1bb27a2b5576478441d8dcb9a004955",
+      "sha256": "a742e27c1c04d559d3d668ea68287a08b10189ca22184f88e80be94318ef981c",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/duckdb-browser.d.mts",
+      "bytes": 106,
+      "gitBlob": "9314073d6dce03dde8eda56e7d43b1bac0db0bc3",
+      "sha256": "a3f5764a3bb9162919807ec0c22679751720692052a1eb66cd54c96c4c3c83d6",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/duckdb-browser.mjs",
+      "bytes": 2720,
+      "gitBlob": "c3420d96786d2e305d14772bef2d629b7bf75813",
+      "sha256": "d1c3119903f00c6349655f26132fb25d83c5931d1970f2475b86496ba9830717",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/duckdb-node.d.mts",
+      "bytes": 106,
+      "gitBlob": "9314073d6dce03dde8eda56e7d43b1bac0db0bc3",
+      "sha256": "a3f5764a3bb9162919807ec0c22679751720692052a1eb66cd54c96c4c3c83d6",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/duckdb-node.mjs",
+      "bytes": 2215,
+      "gitBlob": "58a8dbbe85f95f91ac7de24a05afca58de9a3f36",
+      "sha256": "9a8a318a3fac15e18f74cd46cdf7fab9b1f0b548c6cf6453b431bd79eca053dd",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/duckdb-worker.mjs",
+      "bytes": 4287,
+      "gitBlob": "cb0b9fdca7f3f16a96d7d3bca9f119ae83af4752",
+      "sha256": "0128f330a5fabf6de4254593233c9fe4c19a39733d86490a280cb54b3c638b4a",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/encoding.mjs",
+      "bytes": 1706,
+      "gitBlob": "7c24135de5d27767110a5ad6446695d1433a4680",
+      "sha256": "1cee25c2183533b9b32c2e6d7466734a0200c8fd2d9d5e2708a28fbc38a9a95c",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/files-browser.mjs",
+      "bytes": 7696,
+      "gitBlob": "f98c9fd0e9dce3de051ca89b2db0c1437aa92f05",
+      "sha256": "3e48e14f16970f68364a9941c7b9529c7c464d50512e23a78d046f0a50760b27",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/adapters/files-node.mjs",
+      "bytes": 5959,
+      "gitBlob": "56dc547e739e155126e01fa59408f4ab41be718b",
+      "sha256": "6e21574918763c67d8c9736d7ad1a317d4ac10919c81ddbdb5cea1551a1415aa",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/parquet.d.mts",
+      "bytes": 530,
+      "gitBlob": "ab0bd7725fbe9dfbd3b9d5b1a017eb396c95e13b",
+      "sha256": "41cf58259928e44303b0314a1bb520ebcddf490079f83a0d03196f92dfeb13cf",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/parquet.mjs",
+      "bytes": 24663,
+      "gitBlob": "9489b1e014b02299e2fb8777194bb03af28bf4e1",
+      "sha256": "719d1dd19d09d048b479b7c516e2f051902b8083a0cfcf0b4b67b7b44cebdc0f",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/storage-browser.d.mts",
+      "bytes": 1594,
+      "gitBlob": "73e00036f0df77f62602da909995370dab24653e",
+      "sha256": "10deffff26836a92a3cf4a1a72ef8049612250de7dcb5236c9d998b3860f7b7d",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/adapters/storage-browser.mjs",
+      "bytes": 13718,
+      "gitBlob": "92fea6bc0c06d459b47400bb3e18690e92194cc5",
+      "sha256": "2ab249c4181d165f015cf2428e54ce17b98d3d4d540eb057e670e6377c4500c7",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/adapters/storage-node.d.mts",
+      "bytes": 1719,
+      "gitBlob": "f2ec97c1ea9aa1b34b5287a7c9be56b1196d956d",
+      "sha256": "f9006ddecaabbbadad4c96711dbb89f07ded0c0cf416f6aa010617b68bd75c21",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/storage-node.mjs",
+      "bytes": 14717,
+      "gitBlob": "9a68eeeaff1825c2348a06997923370edb515259",
+      "sha256": "13843ca714f581fece16a7af2f776d9610caefe698644e64c81ebcf3876d22a2",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/adapters/storage-stages.mjs",
+      "bytes": 1006,
+      "gitBlob": "32fb0fd9947195c5f1cd28bde35f54537219ee0e",
+      "sha256": "71c50b5cf21a49098c33034bea5b35491b83c5307e222f3024d5edd8a826f9f8",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/adapters/types.d.mts",
+      "bytes": 1292,
+      "gitBlob": "42b4ae03e8ed8a9f5375ebd40b7d07be0baa8899",
+      "sha256": "bb4478d3dd8858f79fde79e828e9b3a290bbb2de4025f69dc1bf7c4172b80687",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/authoring/agreement.ts",
+      "bytes": 12033,
+      "gitBlob": "fe3849ec4193494187454ed948069298d6f61a6c",
+      "sha256": "a2492d4b23dae1a09b0b666bb40c7c493a276c8d35fb2ff860cea5025497f529",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/authoring/dataset.ts",
+      "bytes": 5887,
+      "gitBlob": "b451dcc2535b700e1d2b514aef029a736c355920",
+      "sha256": "6121f002f8fad5f701dcf95c22f0ced558ddf015df975dbe05d9c95a5170d2fe",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/authoring/operations.ts",
+      "bytes": 6316,
+      "gitBlob": "405bda42fcf378f6bf218fe3006b165ba0e6702c",
+      "sha256": "e55ae3e56d26ccdee5d691ae18c42047ad3114444eccec86bf210e01efa63c1b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/.gitignore",
+      "bytes": 19,
+      "gitBlob": "7a60b85e148f80966a550e5ab6a762a907c69ca6",
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/README.md",
+      "bytes": 9777,
+      "gitBlob": "a16a6a24d8efd002c195a010bd3af38def0bb1e5",
+      "sha256": "c87d1500f233f59aac32bf2e3d95594e5b80daa5b2e3ad04148ae5b942f08dc2",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/SHINYSYN-LICENSE.txt",
+      "bytes": 1063,
+      "gitBlob": "14f8020b36bb1c1ac72c3dfde33ed17b96e28332",
+      "sha256": "8e1fc9a4fde64e7fee369a35bede085fd6dfc70a1441b476dbf2302ba3868167",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/cli.py",
+      "bytes": 11264,
+      "gitBlob": "74ed55def3e516a72f180ca5a74de693262d046c",
+      "sha256": "b7b781d04b7d3193a2b42eaadb7b17ea919169d3d639e69ef7e8c5746156b83f",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/converter.py",
+      "bytes": 29194,
+      "gitBlob": "7cec3327f2bfef6bd18d6a6704d64de9cbd57dd9",
+      "sha256": "88c15274d1e450ba39ca895c060479e4aeb0436ea67415cf91dc8089dfd56878",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/reference.py",
+      "bytes": 11804,
+      "gitBlob": "86d9430f03a7480d0b2ef78ac9100392512a7327",
+      "sha256": "81e66e3f823c562de6de23802ff7514568acf21efdb51bbf444f94966cdeafab",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/summary.json",
+      "bytes": 4336,
+      "gitBlob": "9c37065577ddce02a0d31e16c092dd6c5c904a18",
+      "sha256": "79edf2bc5747d5c8c3771f9260a7781fc273746b330da6d8e14a8c7fa24719d7",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/t03-lock.json",
+      "bytes": 2543,
+      "gitBlob": "0c84058a4a61185c235441990b40fc07f64fdc30",
+      "sha256": "fd6f592db2859166ce4d24fbe316ddaba1cdd50c3303fce548d62dc1c179353f",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/test_cli.py",
+      "bytes": 7281,
+      "gitBlob": "ca5a22794b86c94fc11746e157e31c37f270da80",
+      "sha256": "0c346b377b13cab56a426b8bf1cf5945d394809ec8ba8939a2ef6c163c04a971",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/biological/test_converter.py",
+      "bytes": 17066,
+      "gitBlob": "df4edadeb8edba6c76cc6cbe9cc1524325b3880b",
+      "sha256": "76c6cb6a61a176ead76e5cb32c709a89efbc8bd9dfb69d44f428a3a92cff4806",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/candidates.json",
+      "bytes": 5255,
+      "gitBlob": "386aa5621c950fbdba3a3eeb60f1f5d01d76716e",
+      "sha256": "a14fac2adea85803212ca15987aef863e9c490d60200f9a15592bba55934dbfd",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/assert.mjs",
+      "bytes": 1367,
+      "gitBlob": "1a4e69f90f4655af563bcd44c539d4ea9f997322",
+      "sha256": "506fbdad78139a851db2404690d5b55b8363a2c626acb5f05096bc8f370f90d9",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/benchmark-input.mjs",
+      "bytes": 3539,
+      "gitBlob": "437b1574e4c2bbd8f2fa2e12ddc333f6ce6056bb",
+      "sha256": "9318c6b91b1e853f05dcd07d76fa861115b2a8c2a74628945b697a53ed0cd236",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/browser-capacity.mjs",
+      "bytes": 5333,
+      "gitBlob": "442fa0c44b88ed8950670276c8d9ef9548bc0667",
+      "sha256": "42a0055655983235ebbd5dfc5851a5271703c03e77fd42cfbf802579d1530d6b",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/consumers/browser-controls.mjs",
+      "bytes": 13672,
+      "gitBlob": "afa3371f4b8d73e1b857759e59595c920e0d6c1b",
+      "sha256": "aef32a17abbf4c735a6d8773cde2c107913a7b5d79c39dce93a63f42b4c860b9",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/consumers/browser-identity.mjs",
+      "bytes": 5839,
+      "gitBlob": "5b636ac1d1dcae21dacc489074d3757565232b9e",
+      "sha256": "596cf32045bcc0d9472acb03ec693774ff3e712b557151d111edea680a688086",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/consumers/browser-timing.mjs",
+      "bytes": 2428,
+      "gitBlob": "f84344d9cfd364f5abc3c08ae793788407421ca8",
+      "sha256": "ee134f54b57eb82ecb928236294b4329bcba026c4ada237593d2cbed13687170",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/consumers/capacity-oracle.mjs",
+      "bytes": 3291,
+      "gitBlob": "532d8c9ae8c75a791d32a6e0603aa3d253550100",
+      "sha256": "9e3a04270493f38c1f574a829ce03e0196667a883afaa64b383720c4ad29be4b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/completed-replay.mjs",
+      "bytes": 5865,
+      "gitBlob": "4b8915019eb5d19979ed730ebfe6ca933e044247",
+      "sha256": "bbf793886833a26b0e80e0b97b33bb224f587da3c003530198af08cdd6dbc03d",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/consumers/completed-session.mjs",
+      "bytes": 6493,
+      "gitBlob": "7a3e1e4330cad614bdadbd270da30970e8938fdc",
+      "sha256": "8c2cf45f7c17fb166d0f9cac1550b8a058d1ac83e2792f6077fd40e3b73f64de",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/consumers/corpus.mjs",
+      "bytes": 9319,
+      "gitBlob": "5051dfa5f3895a1b64f9a7a84c9acaa0ba903276",
+      "sha256": "321db5595aa91acc8c936358a39886e1d720ff7427395ad3cdcb1fc7a204739c",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/generate.mjs",
+      "bytes": 6688,
+      "gitBlob": "707a9428a8554838fa76cb19c2e9a2fdb55c3d43",
+      "sha256": "25686b10f21d6fc0e1e56f5a774f3b97f9ba9af550b6d55ecda95b88620aa26a",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/literals-async.mjs",
+      "bytes": 18280,
+      "gitBlob": "f440237fa836e80aa554ba0f95ca73c6ce6cf259",
+      "sha256": "91100ab99913fabd3e38d1f888c7811c0204b83540d02b6ba8461a90c4a723cd",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/literals.mjs",
+      "bytes": 19625,
+      "gitBlob": "9b030d5138348ceaaece5b9cdc8dd133695a236c",
+      "sha256": "e2d62caf6ac3a8bc70c4d4413afe2eca0f698c9c5e2181331a600bda8bc87f8a",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/opfs-worker.mjs",
+      "bytes": 7365,
+      "gitBlob": "5067b89286343e465a54e9fd7177a8fa023ea794",
+      "sha256": "ddcd7af2ddae5bc2531b29bedb68f4a8345385e6c3bf45d063b66c237bd4ecf2",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/consumers/replay.mjs",
+      "bytes": 7378,
+      "gitBlob": "73def0500c4b4fae4e76d83564ae1c43f2a0afcb",
+      "sha256": "ed5156bdec8952409f8e977089f5baea8ee58e0cd7036bd33b5c666af71c21b5",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/representative.mjs",
+      "bytes": 9915,
+      "gitBlob": "f8c763e56e552998ca494f017b3b3ad94f159f21",
+      "sha256": "54822455b0560caf72f6ebcf6427b973fda400658e6412d1557ef0e52248d91d",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/revisions.mjs",
+      "bytes": 829,
+      "gitBlob": "8facf7ec159fbfc95fc32e8b7ea6543969df0e9d",
+      "sha256": "133f124cb4e9562c59586eb4696b637f3dda1485fad7406565cb8585ea4c174b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/session-contract.mjs",
+      "bytes": 556,
+      "gitBlob": "4032a50e100da67df5b392b15c767266ae8ff760",
+      "sha256": "1477bac48049d5490432a165208ed485e2ef0e85dda954c74acebb57f9e1ffee",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/sessions.mjs",
+      "bytes": 6006,
+      "gitBlob": "3114749fdea3db85c19891bb47d42e6ad881619f",
+      "sha256": "6f1a50152fda4234acda838458873f4fbc1ec439227ed5f0ce5fbfa90bada9f5",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/storage-calibration.mjs",
+      "bytes": 6399,
+      "gitBlob": "c0ab8d8fbfb7041a85ff3fb7391f6ebc457d2175",
+      "sha256": "cb67679355ad3f5dbca9783f1174ddf5273c55ed5f4da0415fb3cb76de36b439",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/consumers/storage-corpus.mjs",
+      "bytes": 3443,
+      "gitBlob": "0ca1570a9a3d81e9cd269b519f03edddd8ba92c5",
+      "sha256": "a599371e133794bb9b4887975d9634f710f554da8546e91fa26c9a0a99f9c7ed",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/coverage.json",
+      "bytes": 19952,
+      "gitBlob": "ce16ea2483ff806bb568e5fb721a85be3252f3d3",
+      "sha256": "cf568529bdadb1cabe2441e0f1f503a0c5e3fb105644e53f14ab60e0590a04f8",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/package-lock.json",
+      "bytes": 28136,
+      "gitBlob": "d109a11b17ac90870e185d4ee44b1a8b44502b51",
+      "sha256": "1b8b61349680d64273e471657fc6d151cf6203d78393ef9dae1353a289abc61b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/package.json",
+      "bytes": 2102,
+      "gitBlob": "8d054c732f2d7984fd6cb12ee74cd7476cb9071c",
+      "sha256": "8de61f7bc0c9245846c9a5489a4b0ed0e70053d1b4de1fafc1541eed51be53c1",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/provenance-amended.json",
+      "bytes": 4036,
+      "gitBlob": "4ab7eecf2d67379de45f5e32f2a2d2f6820c32e4",
+      "sha256": "4df3a1129561fa214efbf1d2bf1dfe5fbc561878280e10cd564c3f7461f84ff8",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/provenance.json",
+      "bytes": 6929,
+      "gitBlob": "b3dad806044c4f18667572946e835392f726c152",
+      "sha256": "68c643148ec9709277ccf04636bb1cb565be5e6f769058aee953b3045ad9afd7",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/qualification-amended.json",
+      "bytes": 49200,
+      "gitBlob": "f40541471a2100925ff9c1e9671df9bfa5b7260d",
+      "sha256": "71e23f2d1d9919a2f5cbe37967e67cb23edf6befff2e33267eff091c0ae6fe39",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/schemas/authority.json",
+      "bytes": 113677,
+      "gitBlob": "271e93421aa1fc7c1f5a109e1565c2aff37f06ed",
+      "sha256": "7d701b44a6d47322591f052e536ff58a2c32be08086e8a2c3a242aa989b642ad",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/acquire-extension.mjs",
+      "bytes": 1324,
+      "gitBlob": "7e0d3bd6dcb670e136f5172634ea7be791d69650",
+      "sha256": "900036c27f080f3cf83edd54f12f47db435dddf5c29f387657917e2256100657",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/async-corpus.mjs",
+      "bytes": 1369,
+      "gitBlob": "dd8cafe46fbd77d6fb1bff1aea621bfa9011ba68",
+      "sha256": "6c32c225b8baa7116f0fc15d45757352d94db97c4a432a50a5e49ef614377e4a",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-followup.py",
+      "bytes": 27367,
+      "gitBlob": "a7846356255986c46dfb23abbb3a4afdc745850b",
+      "sha256": "e1b8f5bb54c3ba97a60cda389ff5a60b155a44caab9a3fb9db5e6e9c10083f35",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-gap-campaign.py",
+      "bytes": 15423,
+      "gitBlob": "4fbe4533d9b1807de87dad98de5b7d3a16f1f5db",
+      "sha256": "4e39ce6af0d26c453a366e4d25f261373cdbb10e9e93513f1c2a26b60f03b6e4",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-lifecycle.py",
+      "bytes": 5177,
+      "gitBlob": "af0fb3e7ab99839380abf9abfa80d3c6ac77ced7",
+      "sha256": "a7abee87c76a6b39b215f83a147b7f529b0b3bac5bdab011722a4855fedd3f9f",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-opfs.py",
+      "bytes": 4861,
+      "gitBlob": "1d18a65d3a20eda3751ba591072950df85e464b6",
+      "sha256": "3f777d8299239a1b711dd7a5ed8adb030e38ab0af54610adf9f94b491b805d66",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/audit_browser.py",
+      "bytes": 14262,
+      "gitBlob": "b5aad727ead2598fd7b4ae4a81a36927149dc16d",
+      "sha256": "eb8fef393194ace47a0e3749dff91ea21d2e2c57b1420c1b76dfa6cddb01d10f",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/audit_calibration.py",
+      "bytes": 3175,
+      "gitBlob": "15a57ae3f7b3cbdb5d831ae3f28d35a2aa07a809",
+      "sha256": "4b06a057f6ab2ba043124387031b549e003f0f5be95b14de9cb59b30b71c0244",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/audit_capacity.py",
+      "bytes": 12689,
+      "gitBlob": "ed47673e3b451f52d5352d38331f785027637454",
+      "sha256": "3afb82fc395db048ae22e957e590f14aecf739ec16cd7861be966986f7330b9c",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/audit_common.py",
+      "bytes": 30500,
+      "gitBlob": "37c4c2fb88a80ed05da8d3ca8fece048d560f06f",
+      "sha256": "96524697e816ef724a17343695a7ff26a76149af1a57792374e038feb70a85f2",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/audit_installed.py",
+      "bytes": 19514,
+      "gitBlob": "a993aa2a39d49e4a1f972f88c755bf03afc2ac8e",
+      "sha256": "b80ac77fd43dafe1067d3ce16d660351846c73ab8030665004e6c94916594bac",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/audit_lifecycle.py",
+      "bytes": 10319,
+      "gitBlob": "0e329224b84989f9953d68875e1f7274447b1786",
+      "sha256": "8db06e4c4aa1e1e014258813609c7d9a4a3e2ff9a47ba23ffdd5524567010d19",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/installed_contract.py",
+      "bytes": 10085,
+      "gitBlob": "c07a0c2340cf172638e81863a194169be2ce5e3e",
+      "sha256": "8e59822e8268c8a6e5a12f812985cdbbf7d4b151ca0e1889db907affe7dc6de2",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/report_gap_v2.py",
+      "bytes": 33767,
+      "gitBlob": "1205d752f4d9a99f2941445a3e807541a7b2792b",
+      "sha256": "3bc605f8c56b7e763c736ae0b1f84bd8fa7c2228255e26f0628d699310e4f19d",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/run_postmeasurement.py",
+      "bytes": 3149,
+      "gitBlob": "1edf4c1df30c5ad7b8a8d906353dd2fe7911ea7b",
+      "sha256": "5a6bb56e78dcdad02f53f39d01bcd6fd16f6e4a05fdafbdbc122c06789bc86b8",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/test_auditors.py",
+      "bytes": 18442,
+      "gitBlob": "c30a7a93588d585fd45da360605e25c3ff22a4d8",
+      "sha256": "eb2ef4f2955a837ce4406128de5a6666ce8b7ed18f0f8984aab0360795b7b318",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/test_installed_provenance.py",
+      "bytes": 11120,
+      "gitBlob": "74029324f41cbc810ca9aea94d8f46f0491c82f0",
+      "sha256": "3d50abb2c49d2f5a5b0f7976956f7897bcdb9e187d4ce5b450e4255183f8082e",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/audit-v2/test_report_interruption.py",
+      "bytes": 4198,
+      "gitBlob": "7d8dfd5bd10d9b63ded1f43be19970690d9c6a2a",
+      "sha256": "c8b73c6999f1951c34b612a1e9ae494ea382e26dc25f5a51ff5de795a1c4f4fc",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/calibrate-resources.mjs",
+      "bytes": 1344,
+      "gitBlob": "d10f69ebf378447544ba53cd2aef3b5471fede14",
+      "sha256": "3d89a3c379ba7be51bf0457f0ce8d88a1aaf361286edf1b7d86b9fcc44719a4a",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/capacity-process.mjs",
+      "bytes": 5368,
+      "gitBlob": "e771799aef7a2a1e637b4cd66bbd8bc7a17ef8b8",
+      "sha256": "0f9a79ab4a11ed4c0833cb88d004cb5ea46dbceb77644c5bff519e449faa7407",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/capacity-timing.mjs",
+      "bytes": 10360,
+      "gitBlob": "f0e3583a9da0dfa7e699d4dc9b20ca800e01448e",
+      "sha256": "2d81ed45e1f5f01daf1fde69bd355d55a59cb8fa3ead37f33867d3a2d1907052",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/diagnose-capacity.mjs",
+      "bytes": 2594,
+      "gitBlob": "999385902956966f17f28143171c81703caad32d",
+      "sha256": "6f4c43faf3215f898a44095de7da5be996804fcd67abccc7f2b53ed51b67713e",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/dry-run.mjs",
+      "bytes": 10457,
+      "gitBlob": "3d7c55722e60c21e6ebef9be1512cd3993159c56",
+      "sha256": "65342a7a2ef57f23b5fc00aa6fa6a4712ad53072fa672f158f49723814729d11",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/execution-identities.mjs",
+      "bytes": 2238,
+      "gitBlob": "7a4eaa55b02f477280f5faea0b83f4fb567c8f12",
+      "sha256": "b1e157f3828238e1298db9338cf8f64e436b4f4b86e36c90b6ade5e32576b475",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/freeze.mjs",
+      "bytes": 4818,
+      "gitBlob": "7a7428d40b04a5cfb5b3d589e7af950e806151ee",
+      "sha256": "bb1bbd78e6d932db3ef77f7a6ff5eb6e9f164a0f148588a67a5f9b990f485676",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/gap-campaign-plan.mjs",
+      "bytes": 1279,
+      "gitBlob": "e9de6b3326771276d160558b4a107cc7aacf7c07",
+      "sha256": "ca22d1776adfa4372e41c5dbee02419aa4cc3c7a091323200efefdf143471368",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/gap-campaign.mjs",
+      "bytes": 9411,
+      "gitBlob": "9818aa4ac9f800e139d2c546509febff01db1614",
+      "sha256": "f902b11e95edb0eca4a22a4952eaa4e495bffcb5f563b1ee64cc8cad232c02b3",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/generate.mjs",
+      "bytes": 7503,
+      "gitBlob": "8ac15029b0ff2863f0337bcd52a48d0e5895b945",
+      "sha256": "0c801a66d47140d5f9a0520b075757b924dbe9fa33e28a39ae9a6957b3d5217b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/json-identity.mjs",
+      "bytes": 2021,
+      "gitBlob": "d4c1fee1cf9f0764b393b05777968a38d576bdd5",
+      "sha256": "177d057e1b74a85ebb5260671a3259be5fa1509f83a97ab51ab79a527a8e3549",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/lifecycle-probe.mjs",
+      "bytes": 5828,
+      "gitBlob": "69d5ad42dbcde791824a9f49d60e8de6cbdc035e",
+      "sha256": "7ca1e99d56268683fb57ca2b369d4ddc6569579e623c6fd922be8a5714ef3b3c",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/preflight.mjs",
+      "bytes": 15041,
+      "gitBlob": "16b378d54776e268a41c173d6205b3393d9795da",
+      "sha256": "9c09635049d2ef1378df4fc60e9a523cc24705eb432025db520b7d20d191d6a0",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/qualification-source.mjs",
+      "bytes": 1947,
+      "gitBlob": "c325535b4c8ec346393a16a9d5f894d8ff034fd0",
+      "sha256": "cb93258fb141bd053b39d41725c5a4ddfb0ceaa24b795d648e5171e70c768c86",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/qualify-capacity.mjs",
+      "bytes": 11860,
+      "gitBlob": "6f4323081d5c682150a80d9ce753269462fe5971",
+      "sha256": "45b488458ccf895009d93400fdf18df148af341e7d0ddc2fe8ba653d5cf1f93e",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/qualify-hosts.mjs",
+      "bytes": 11876,
+      "gitBlob": "d0f71e00471b5f0416b67af07a27adba7fcec584",
+      "sha256": "59781fc9c4e81734c11360c505a019dddce89ead5cddffe8fb0ff9b70059d0f0",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/qualify-lifecycle.mjs",
+      "bytes": 6894,
+      "gitBlob": "d0c5c15c6f1bc400bc8eed81f3de7e8b44e5baf9",
+      "sha256": "d560f2b69e9313adb6d50618d48126a6b6c8fa1ebe9096a89ca12d5a92d8c544",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/qualify-opfs.mjs",
+      "bytes": 16371,
+      "gitBlob": "841e38b5de4335db08fd550d315547b98cc778f0",
+      "sha256": "9ce6110465c583754aeed039b61fdd43f46af4944217b6e854e8c350a4ec3bb0",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/qualify-representative.mjs",
+      "bytes": 6238,
+      "gitBlob": "7c7ecd5a24ac0eacc1a46bd648384a55de3cecb7",
+      "sha256": "ad32d37d1a51ae2c5c1e202e1345d2d41fa1420237871dea484a5b4c94b20689",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/qualify-storage-hosts.mjs",
+      "bytes": 13582,
+      "gitBlob": "53c5f0b090cdb29c2a66dbad31bf482e247d2b9b",
+      "sha256": "079f35dea1e8fc223b1bfc683a35d2f083b0f73d32fe217f4509a7fbf629ee85",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/reacquire-history.py",
+      "bytes": 4558,
+      "gitBlob": "7014bc02befa90a2bc27118abee39a6194ffbc48",
+      "sha256": "2af9ad49cc2cd885b4d7651cb16c81751bac4fa7a88f0315f7a891d9f99eb8cd",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/record-qualification.mjs",
+      "bytes": 6339,
+      "gitBlob": "5d6b3d7a28e580033b3010fa42c559a82a966eb6",
+      "sha256": "cb2b7a03e316af3bae6d9f2fe357b16fbcd25eab4b9d1fd3480cef81fde4828b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/report-gap.py",
+      "bytes": 8332,
+      "gitBlob": "2d5a5977ad692668d7ca4218afac190b4e04ab42",
+      "sha256": "b71a9f4d1b3801dd2c3fc595af6039c4505b747d21046cb7ce85439f86d9f6f1",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/resource-observer.mjs",
+      "bytes": 4656,
+      "gitBlob": "b7adf665dbdc6dc579255b0cb57760c3931edfbe",
+      "sha256": "419ccac3e8a3c69f0f3fc4bede3fc6619a4d554f692def48541d50dc4cf64dbb",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/seal-evidence.py",
+      "bytes": 1863,
+      "gitBlob": "bf9591a3ef12a82ee8ad43fc5b73bc4969e02aef",
+      "sha256": "3c10017b10b5d07d79a6c4405edb5e7b2c4c4507657c7450e10227ae2aa9b7bd",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/seal-v2/test_verifier.py",
+      "bytes": 5981,
+      "gitBlob": "436222a43d9529f27490a4362f78ba6899dcb72f",
+      "sha256": "a33725295230d931e9bb8c86e666f5a0caa229ad53358b01c84b53cbbbe80c30",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/seal-v2/verify_seal.py",
+      "bytes": 6887,
+      "gitBlob": "345176015d41e0123b36f60c879f54bc844b2ca0",
+      "sha256": "ceadb4cf839930aa6721178e5beeb09d2df6afe264e54726dba92931b06925f9",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/storage-identities.mjs",
+      "bytes": 955,
+      "gitBlob": "b5f0546e7abe003ce100679e10f781bd9f3d548f",
+      "sha256": "939ac15439f9115a469a96c2f4a65fa0051adabb15d286013ca2016db1cdbc68",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/scripts/test-followup-audit.py",
+      "bytes": 7304,
+      "gitBlob": "75365895fcf16afa282e52db52c7b4037d6a24d5",
+      "sha256": "ef119c77b50bdf3bc70f90b24fd2cfcdb4c9f2ea137209da8223f44ce2849259",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/scripts/verify-evidence.py",
+      "bytes": 1656,
+      "gitBlob": "8ec0b798ffcb21ef9e98f4a09501268c66fee6c3",
+      "sha256": "07034429c9db3a1e71941746032913e4ffd16cec7241e2933ac984fb273958fd",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/compact.ts",
+      "bytes": 4556,
+      "gitBlob": "f1008b3b6f912be2b4670828450171f18af5e43f",
+      "sha256": "96a558f182cf57257cb82d6b87a4b5693cba08ff8f27995b131ead580feb908a",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/core.ts",
+      "bytes": 30767,
+      "gitBlob": "87337ee3f7f3784eeb9a5da1f0af6233a152810d",
+      "sha256": "91a29e494c2af9b2bc55146420130a9482d27c14e9fdef6ddcbfd5788c5b3f56",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/fingerprint.ts",
+      "bytes": 1479,
+      "gitBlob": "59166d6ac8ad90a365896c19f6b352aba7a62909",
+      "sha256": "cbd188d8e7963a6e3e3a0542560c0f5b492383abce87e697c9d542f848b5e22f",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/generated.ts",
+      "bytes": 114616,
+      "gitBlob": "cb08ad2f36b5ba16f70697c1ef3a270fe7088cbc",
+      "sha256": "92ef0f114c700c6ae9f345aa51ad4af9d5a887ca71f51ce45b7ec542996ac129",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/index.ts",
+      "bytes": 967,
+      "gitBlob": "e790fabe591ed86f13e88246d6498ba1fc651f79",
+      "sha256": "ea49bb9da742c95ef3f92e367609608eb0b8c97f26a16a05b106a646891d387b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/input.ts",
+      "bytes": 4945,
+      "gitBlob": "4dc6ff249264cb6bf90c221cdadee21e31473d9e",
+      "sha256": "1b553f82e23e0d68bdd6d7153bf67f96737b5af5bf349701c109816939618579",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/layout.ts",
+      "bytes": 6494,
+      "gitBlob": "d9f66116dc95b8925517405326a4b9dff8b8ddd6",
+      "sha256": "4a26766a2059b3a7be518b1823f310e70be108c6edb1bf04c1ee6cad06d098bc",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/limits.ts",
+      "bytes": 694,
+      "gitBlob": "3885e85bb181d9ea55ba11f41d44b96d9fdd49ab",
+      "sha256": "3c3bbd5098f48b09ca8bfe6e86368a29b97583c126c26364d2be0589ad4f38ea",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/numeric.ts",
+      "bytes": 1122,
+      "gitBlob": "674249f2f80049eaf018db4ec079771ae344f49d",
+      "sha256": "70ee0db46dd9fd9b297484dc3f2dcf3d477434c4b424d1567dced52e53ff1010",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/ownership.ts",
+      "bytes": 1604,
+      "gitBlob": "da85984eaca76a35ca74678f6793076bd4fd9b5d",
+      "sha256": "bc0a4e7e9999a606666a4e9b6d8ca11c2edd54f2f172263859a2578abcf7ee29",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/semantics.ts",
+      "bytes": 11347,
+      "gitBlob": "11b875e4e5f22a85e5d24277a47e19059126073f",
+      "sha256": "de627703190912b6346b7a5b699360b438a0eac15c683485c6d2a0ec62ca556f",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/structure.ts",
+      "bytes": 4222,
+      "gitBlob": "f6e0a8e5c75c0518b7b259e10243935cbcdcaff1",
+      "sha256": "cbe92ba26a0e017b0435732ae2d7c457bfb1bbf2acd753e4bcb9e2d4e511f35f",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/types.ts",
+      "bytes": 843,
+      "gitBlob": "333195c7ecb380b102eb9783f4967d79fc4f4358",
+      "sha256": "b9434378a73f760069517a16367b18e10b66f5751bb0579035776b47107516c1",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/src/validate.ts",
+      "bytes": 1438,
+      "gitBlob": "1db875de985cf1f640ba0f67f4a2d85d858e9b09",
+      "sha256": "dae93f096eef7f204925f13214a333433ab76e371a66f28f9b61f5d595f6f085",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/amendment-cap.test.mjs",
+      "bytes": 1464,
+      "gitBlob": "6553da7850fa9c4de7e37652b5cc0c79248e0ad6",
+      "sha256": "e2d4a27ef41f7eaefade8de06316bb2da112f45eb89847030ce52485ce44b4e3",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/arrow-decoded-ownership.test.mjs",
+      "bytes": 1278,
+      "gitBlob": "ec638443a642d4d8e092e40d1577fc4b3243d170",
+      "sha256": "1f0e37641158b983426f978a8fff22ea9aa8f5b297840e9f8c2ffc61ff5228c1",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/arrow-file-prefix.test.mjs",
+      "bytes": 4293,
+      "gitBlob": "966068027705bd3b495a69874895c20034e30b36",
+      "sha256": "cf9799d321417de37b25c012b63b2a0a7ee9508366631d2ecdc4892bf373549e",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/arrow-vector-access.test.mjs",
+      "bytes": 2502,
+      "gitBlob": "bff94f451f6538a28804b779bd03fbef1f3fae2a",
+      "sha256": "c9263628888556ee4b2f476f3f7e2fc7fec38c0fa3ddb8427be6c1da32dafa04",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/arrow.test.mjs",
+      "bytes": 3890,
+      "gitBlob": "256492d288da2b930a6acf5511bf4cd53502d522",
+      "sha256": "533f013dc868b02de9d929004b81541252806f731e427462308c6bfacb31b7ee",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/async-corpus.test.mjs",
+      "bytes": 560,
+      "gitBlob": "1860de6d7f0c38c09ae39d68b540ba072120ff35",
+      "sha256": "720c6f5e75a5533cd32b4b9f705510230a6695212e191e50d9ec197d853f0c2a",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/audit-gap-campaign.test.py",
+      "bytes": 3914,
+      "gitBlob": "3152b28e15b91b2a779c9f91d02a6f65bc9a7ba4",
+      "sha256": "abb9c4973425f199d3a7e4a2a5154b72dc3fbf3622003d2af3e8a0ccc823f525",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/authority.test.mjs",
+      "bytes": 5786,
+      "gitBlob": "d61c23c97455ce336d44f021c358fafa5db59053",
+      "sha256": "e8289ed3f3bf9994b7099960b1f8b41db536af5d24992977a8db9026d8b55c9b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/browser-identity.test.mjs",
+      "bytes": 2293,
+      "gitBlob": "d5420f4b86795e844e08105c40881a029221cb3e",
+      "sha256": "47bbb84ea99f866d61635c46cb3c9a9e711993c3f7e5206ecafd05c3b69ee1ac",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/test/browser-timing.test.mjs",
+      "bytes": 2026,
+      "gitBlob": "68a0f222867e88a64c9cf00624241ac157490b12",
+      "sha256": "821a6b4ba201698bf311d4a68b93da5cd48d69bc7816a970bcc0e3c263ba5189",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/test/capacity-oracle.test.mjs",
+      "bytes": 6856,
+      "gitBlob": "8304c5ebb1e964c10e0456126b60875b8d9304f5",
+      "sha256": "57ab2375acd7e852f834c8c22be5365a53253de08aaacba7fec156f92609c0d9",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/capacity-timing.test.mjs",
+      "bytes": 10639,
+      "gitBlob": "6c9668577b5ced5d49e3265398231e4cf4bbb6a3",
+      "sha256": "e7328996a8b42108c3821bfe7ca0fa9cbc98d62910f0096a55bbc140fb322671",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/capacity-worker-fixture.mjs",
+      "bytes": 860,
+      "gitBlob": "313c7f70d93f5246bdadbe84bbf0d87abfd85f6f",
+      "sha256": "92375482e692071af70b5b4c68d39326cd9500c30676a159839bb6423063dced",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/completed-session.test.mjs",
+      "bytes": 2703,
+      "gitBlob": "29d431c71be32157a683eb85875ea8d234818962",
+      "sha256": "0d462bd05514499f58081f1029963c8a1d4252495c3405b82beb57719b2eb44d",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/core.test.mjs",
+      "bytes": 5618,
+      "gitBlob": "47ff7288d3fb54f1bd79ba05f4429f3a950a8788",
+      "sha256": "2f6513d8cefd6a46605a438af85f91e4af2fbaef9d860a90803c1cdfa26dba3c",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/corpus.test.mjs",
+      "bytes": 430,
+      "gitBlob": "5a20ae7dde80cb1865ad3dc12e9385c6898093ec",
+      "sha256": "0fd35bd84a6c742a15418f271f51ca46ad3f9342fffbe13288ce4d45a697b21d",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/declarations.test.mjs",
+      "bytes": 2755,
+      "gitBlob": "9c1c41d1d82007a46ab1887a7bc3e3b6bcbb16a7",
+      "sha256": "e9a087bb459b7dba0081048cb600550d981464564032a8eabfe390f55262ea24",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/dry-run.test.mjs",
+      "bytes": 6780,
+      "gitBlob": "33c7772b0047aa11f059979f19f11a68feed7653",
+      "sha256": "e4362e0c5c2e211e821459b0dbf5aa0526b6928fbb0549508217cd025745cf93",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/file-storage.test.mjs",
+      "bytes": 13574,
+      "gitBlob": "44ed1a0119579711f77970e2ba8e3f24047a00ab",
+      "sha256": "67a38281cf40e6f375efe8ac4c809157107c393db1ee34197c0c73216f3f163b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/file-worker-fixture.mjs",
+      "bytes": 1020,
+      "gitBlob": "cae8ef9ec80da996785cdea5bbcfb7465076b033",
+      "sha256": "e606949212d34efa6b58c848e9f54ac29b526f0bcd1604d4ee7a8f3ffb0965a2",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/files-browser-io.test.mjs",
+      "bytes": 3114,
+      "gitBlob": "558c799be25f842e778b724eed6b7a354e8f54cc",
+      "sha256": "e7ea66a92c1e574e7dde498a8c968bc7ca99ff240b9d3c84d578f5f3ea8d0fd7",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/fixtures.mjs",
+      "bytes": 5844,
+      "gitBlob": "2dbcd74ae3d32a6617c35a89b33d3fcecb799ed8",
+      "sha256": "10363b9387bd845261245d1025ea87eb6b163150264f3c4d943390bad707b57e",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/gap-campaign.test.mjs",
+      "bytes": 769,
+      "gitBlob": "8afe16aae5aad60574d21b3545d8a4cb849d2f2e",
+      "sha256": "bd1eca46cbc08b45e490025022fbc067ae16c6286fddbe783eba1aae02a4bef6",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/generator.test.mjs",
+      "bytes": 1455,
+      "gitBlob": "6de6dd9ca650f7770a49dbf94f8b771710d64272",
+      "sha256": "85fc12012c6464f31bc47bb461058d86bbcfdb5d10cc7611f93d20f2fc920eab",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/independent-literals.test.mjs",
+      "bytes": 5410,
+      "gitBlob": "9887d24cf8561ee46c8a3368a3c00169a5e5a597",
+      "sha256": "9369b36e499058da3ffa28eed0cbf3425931749a66ba3827970a3cfb68dc3938",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/layout.test.mjs",
+      "bytes": 5405,
+      "gitBlob": "61e2d17ceff39ea95ee6cdc41b9684961ada0a97",
+      "sha256": "3515c72f3a8206fd9ce2cf7d6121b6df77a9e313a17f8221e3a41ad653694597",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/literals.test.mjs",
+      "bytes": 466,
+      "gitBlob": "07a55c90053994b6ff586edc5da740817e2297f7",
+      "sha256": "8cad5d4bdb2ed5fd36d06e31e22485cf304977838b714436e4f96509863b7ccc",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/nonempty-history.test.mjs",
+      "bytes": 4287,
+      "gitBlob": "65435153aaddbe3c3f5a29b7e51018abe8ffeff0",
+      "sha256": "b82ceb309f31860345695f7c5b03864724f74d5fd28192a77bf6178015625c8c",
+      "changed": true
+    },
+    {
+      "path": "experiments/core-ownership/test/oracle.mjs",
+      "bytes": 6732,
+      "gitBlob": "ac8256baa57399ab63e9b5c81a23e518f596f2e9",
+      "sha256": "f028c94a8fb541e55d7543979a6ac8222d31c9ef113c239b68762c842369071b",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/oracle.test.mjs",
+      "bytes": 2780,
+      "gitBlob": "6ed9ef56b79c5ccfc36386a8d84e23fc2216d88e",
+      "sha256": "e2c6fd73d75af5cbfc982d1b49e0f4bb35bd1e1a596e391bba2302c42a653b51",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/parquet.test.mjs",
+      "bytes": 5455,
+      "gitBlob": "10496e5692e31a454be7ca1d69033d06c868d5c5",
+      "sha256": "d736c3f65f5e379182159ea32fdff65dbd632386686a47f52d0de8646a47c15c",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/preflight.test.mjs",
+      "bytes": 14522,
+      "gitBlob": "07fc03aa2619b4fcf4d2b2b9fb7cdfeff6891919",
+      "sha256": "5ec3ced5dc2a378f3f2a02cb17e37182b25d0a5a7bb54c54e337a9b99d8e9bd9",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/representative.test.mjs",
+      "bytes": 1148,
+      "gitBlob": "cd63f4db9548bbcc2e4af337f764b1fc142561d1",
+      "sha256": "aa63bb3cf77421c6bc13437f6b28eac51fb40b0ba891945ce72b7a3223af21ee",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/resource-observer.test.mjs",
+      "bytes": 3259,
+      "gitBlob": "5010bf976121c2daa47acf8d9b83371542eed78c",
+      "sha256": "482b28b2ca4591bdc136d7589a67a0f9aed551e7915e0f276d13b79436821787",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/resource-tree-fixture.mjs",
+      "bytes": 1233,
+      "gitBlob": "8e020947b1b677b8f7e489937407601059f20a2c",
+      "sha256": "d54c3259ae525acc13ff8a10b1d8a56f41d375a688df78636f8e30cd6d1e17f2",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/session-oracle.mjs",
+      "bytes": 3285,
+      "gitBlob": "e9942e005307eba43e98194bc137789b8904d2b8",
+      "sha256": "0c0b3b3afc4db0ae5a5647d4a85aa56abf6213f78861b511390fbe913f7f3a50",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/session.test.mjs",
+      "bytes": 1004,
+      "gitBlob": "16f7cf012a06903d4f36c29bae67aaee94212e39",
+      "sha256": "4deff68f749c97c2becd9032109ffc96ef42df4ed9e1b7a3d8db2bbf43a8f398",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/storage-corpus.test.mjs",
+      "bytes": 638,
+      "gitBlob": "1c7d777c81962dec27aebbdc5e5ccdc4f2a81120",
+      "sha256": "9dda756e3bf77896f281153d482c0d5bf5cd3232080b8a1d79e8d48841771cb9",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/storage.test.mjs",
+      "bytes": 5786,
+      "gitBlob": "764c18db89c1e4d4077922309a0695a233989217",
+      "sha256": "1d8e1543951827475ecfc295e48db0d1658e1fa42bcc31be3debd7e1d7157f69",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/temp.mjs",
+      "bytes": 259,
+      "gitBlob": "25b7d9336915afacbb4d2086b01d0bb2ec6d5d48",
+      "sha256": "2df10db2b07f50191b93fe9c69756a56ee065428be4ad8e88671cfad07b9ba69",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/test/validation.test.mjs",
+      "bytes": 6661,
+      "gitBlob": "017d5ecb57f905b10352900a932a1e8d6f362344",
+      "sha256": "66762515063729288266f2a1a51b01c250c622e071d6c72e4ffd44fa7ec4f159",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/tsconfig.authoring.json",
+      "bytes": 228,
+      "gitBlob": "d82b8980e1a3d1a6cc0352f8740645ab99a78ca7",
+      "sha256": "98444d55551795a7677de1911e51a72854dbfa267d32bb90a991d0fda0ee4b41",
+      "changed": false
+    },
+    {
+      "path": "experiments/core-ownership/tsconfig.json",
+      "bytes": 407,
+      "gitBlob": "2e4a22bda9b3d21f1611f094ec7c397832a99bcf",
+      "sha256": "a03e87eb7fbc69271034cd6a6b69a7c52f9fdcf537c0e1631f51dd9b780afc19",
+      "changed": false
+    },
+    {
+      "path": "package.json",
+      "bytes": 1065,
+      "gitBlob": "d4a6e7a2e8674226286cb50d929f8ad37b50a19d",
+      "sha256": "a25c46b32693dc76cea1e35686f86c6387b1cab16000a82e38bcb369c839b7db",
+      "changed": false
+    }
+  ]
+}
