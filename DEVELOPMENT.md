@@ -20,6 +20,13 @@ belong to the final delivery, avoiding a self-referential report/manifest cycle.
 Parent original518 and V3 synthetic acceptance remain scoped; final actual614/
 integration approval is not invented.
 
+Committed-byte verification caught automatic CRLF-to-LF normalization of all four
+CSV files in initial report commit `493092219e93a7798407782080bc27b566b9334a`.
+Preserve that commit and external `report-git-blob-check-01.json`; apply `-text`
+only to this report's CSVs and re-add original hashed bytes in a corrective report
+commit. Verify actual Git blobs against working/source hashes before completion,
+not only the working tree. No report values or measured evidence change.
+
 ## 2026-11-15 — Hardened follow-up acceptance and report derivation
 
 Scope: audit-only integration after frozen `c14ca98` matrices and all promised
