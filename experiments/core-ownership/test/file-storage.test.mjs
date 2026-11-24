@@ -8,7 +8,11 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { tiny, broad, unwrap } from "./fixtures.mjs";
 import { oracleRegions, oracleBlock, oracleSummary } from "./oracle.mjs";
-import { createArrowFileCandidate, createParquetFileCandidate } from "../adapters/storage-node.mjs";
+import {
+  createArrowFileCandidate,
+  createPagedArrowFileCandidate,
+  createParquetFileCandidate,
+} from "../adapters/storage-node.mjs";
 import { openDatabase } from "../adapters/duckdb-node.mjs";
 
 const factory = { Arrow: createArrowFileCandidate, Parquet: createParquetFileCandidate };
@@ -40,6 +44,14 @@ for (const kind of ["Arrow", "Parquet"]) {
       assert.equal(inventory.storage.type, "os-files");
       assert.equal(inventory.storage.retainedSerializedBytes, 0);
       assert.equal(inventory.storage.files.length, 19);
+      if (kind === "Parquet") {
+        assert.ok(inventory.timings.totalCalls > 0);
+        assert.ok(inventory.timings.totalWallMs >= 0);
+        assert.equal(
+          inventory.timings.totalCalls,
+          Object.values(inventory.timings.byKind).reduce((n, item) => n + item.calls, 0),
+        );
+      }
       for (const file of inventory.storage.files) {
         const s = await stat(file.path);
         assert.ok(s.isFile());
@@ -207,18 +219,19 @@ test("Parquet footer independently reports ZSTD and rejects altered cited-observ
     }
     f.path = path;
     await refresh(m, f);
-    await assert.rejects(() => api.loadFiles(m), /mapping/);
+    await assert.rejects(() => api.loadFiles(m), /certificate|mapping/);
     assert.deepEqual((await readdir(root)).sort(), ["changed.parquet", "source"]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test("Arrow rejects a valid compressed file whose projected bounds contradict its canonical payload", async () => {
+test("paged Arrow rejects a valid compressed file whose projected bounds contradict its canonical payload", async () => {
   const root = await testDirectory("co-arrow-projection-");
   try {
-    const api = createArrowFileCandidate({ tempRoot: root });
-    const m = structuredClone(unwrap(await api.persistFiles(tiny(), join(root, "source"))));
+    const writer = createArrowFileCandidate({ tempRoot: root }),
+      api = createPagedArrowFileCandidate({ tempRoot: root });
+    const m = structuredClone(unwrap(await writer.persistFiles(tiny(), join(root, "source"))));
     const f = m.files.find((f) => f.name === "features");
     const a = await import("apache-arrow-ipc");
     const { ipcWriter } = await import("../adapters/arrow-ipc.mjs");
@@ -232,6 +245,10 @@ test("Arrow rejects a valid compressed file whose projected bounds contradict it
       writer.close();
     });
     await refresh(m, f);
+    Object.assign(
+      m.certificate.files.find((entry) => entry.name === f.name),
+      { byteLength: f.byteLength, sha256: f.sha256 },
+    );
     await assert.rejects(() => api.loadFiles(m), /mapping/);
     assert.deepEqual(await readdir(root), ["source"]);
   } finally {
@@ -260,7 +277,7 @@ test("Parquet rejects extra citation rows beyond the canonical ordinal range", a
     await assert.rejects(async () => {
       const p = await api.loadFiles(m);
       if (p.ok) await api.disposePrepared(p.value);
-    }, /mapping/);
+    }, /certificate|mapping/);
     assert.deepEqual((await readdir(root)).sort(), ["extra.parquet", "source"]);
   } finally {
     await rm(root, { recursive: true, force: true });

@@ -285,7 +285,10 @@ try {
     const profile = join(folder, "profile");
     await mkdir(profile);
     // Unix-domain singleton sockets must fit sockaddr_un (108 bytes on Linux).
-    const temp = join(resolve(root, "../.."), ".local", `b${index}`);
+    const temp = join(
+      resolve(process.env.CO_BROWSER_TMP_ROOT ?? join(resolve(root, "../.."), ".local")),
+      `b${process.pid}-${index}`,
+    );
     await mkdir(temp, { recursive: true });
     const args =
       spec.host === "chrome"

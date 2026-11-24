@@ -2,23 +2,43 @@ export function check(condition, label) {
   if (!condition) throw new Error(label);
 }
 export function equal(actual, expected, label = "value") {
-  if (Object.is(actual, expected)) return;
+  const compare = (a, e) => {
+    if (Object.is(a, e)) return null;
+    if (
+      a === null ||
+      e === null ||
+      typeof a !== "object" ||
+      typeof e !== "object" ||
+      Array.isArray(a) !== Array.isArray(e)
+    )
+      return { path: "", reason: "value" };
+    if (Array.isArray(a) && a.length !== e.length) return { path: "", reason: "length" };
+    let actualKeys = 0,
+      expectedKeys = 0;
+    for (const key in a) if (Object.hasOwn(a, key)) actualKeys++;
+    for (const key in e) if (Object.hasOwn(e, key)) expectedKeys++;
+    if (actualKeys !== expectedKeys) return { path: "", reason: "own keys" };
+    for (const key in a) {
+      if (!Object.hasOwn(a, key)) continue;
+      if (!Object.hasOwn(e, key)) return { path: key, reason: "own keys" };
+      const mismatch = compare(a[key], e[key]);
+      if (mismatch)
+        return {
+          path: mismatch.path ? `${key}.${mismatch.path}` : key,
+          reason: mismatch.reason,
+        };
+    }
+    return null;
+  };
+  const mismatch = compare(actual, expected);
   check(
-    actual !== null &&
-      expected !== null &&
-      typeof actual === "object" &&
-      typeof expected === "object" &&
-      Array.isArray(actual) === Array.isArray(expected),
-    label,
+    mismatch === null,
+    mismatch
+      ? `${label}${mismatch.path ? `.${mismatch.path}` : ""}${
+          mismatch.reason === "value" ? "" : `: ${mismatch.reason}`
+        }`
+      : label,
   );
-  const keys = Object.keys(actual),
-    wanted = Object.keys(expected);
-  check(
-    keys.length === wanted.length && keys.every((k) => Object.hasOwn(expected, k)),
-    `${label}: own keys`,
-  );
-  if (Array.isArray(actual)) check(actual.length === expected.length, `${label}: length`);
-  for (const key of keys) equal(actual[key], expected[key], `${label}.${key}`);
 }
 export function unwrap(result) {
   check(result.ok, JSON.stringify(result.diagnostics));

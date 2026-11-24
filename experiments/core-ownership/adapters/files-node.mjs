@@ -106,8 +106,8 @@ export function identity(path) {
     };
   });
 }
-export function manifest(format, files) {
-  return deepFreeze({ version: 1, format, files });
+export function manifest(format, files, certificate) {
+  return deepFreeze({ version: 1, format, files, certificate });
 }
 export function admitFiles(input, format) {
   if (input?.version !== 1 || input.format !== format || !Array.isArray(input.files))
@@ -156,7 +156,13 @@ export function borrow(input, format, root) {
         throw new Error("File identity mismatch");
       return { ...f, ...id };
     });
-    return { dir, files: copies };
+    return {
+      version: input.version,
+      format,
+      dir,
+      files: copies,
+      certificate: structuredClone(input.certificate),
+    };
   } catch (e) {
     remove(dir);
     throw e;

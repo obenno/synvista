@@ -20,6 +20,8 @@ experiments/core-ownership/consumers/literals-async.mjs
 # Local experiment receipts preserve original bytes.
 experiments/**/.local/**
 .local/**
+# Machine-governed AOCI runtime state and exact governance receipts.
+.aoci/**
 # Preserved verifier fixtures and final machine evidence have exact-byte pins.
 experiments/core-ownership/scripts/parent-review-inputs/**
 experiments/core-ownership/scripts/frozen-original/**

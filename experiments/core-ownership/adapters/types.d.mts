@@ -38,6 +38,10 @@ export type CompletedOperations = {
     ...args: Parameters<StorageOperations[K]>
   ) => Promise<ReturnType<StorageOperations[K]>>;
 };
+export interface StreamPage {
+  readonly collection: "queryFeatures" | "subjectFeatures" | "pairs" | "observations";
+  readonly rows: readonly unknown[];
+}
 export interface PersistedResult {
   readonly ok: true;
   readonly diagnostics: readonly Core.Diagnostic[];

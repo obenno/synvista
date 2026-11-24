@@ -46,6 +46,18 @@ test("full canonical validation preserves all evidence and detaches immutable ro
   }, TypeError);
 });
 
+test("owned detachment preserves repeated immutable subtrees without preserving caller ownership", async () => {
+  const { validateDataset } = await import("../dist/index.js"),
+    { generateDataset } = await import("../consumers/generate.mjs"),
+    input = generateDataset({ features: 200, profile: "evidence-heavy", seed: 11 }),
+    owned = unwrap(validateDataset(input, "dense"));
+  assert.notStrictEqual(owned.features[0].sequence, input.features[0].sequence);
+  assert.strictEqual(owned.features[0].sequence, owned.features[1].sequence);
+  assert.strictEqual(owned.observations[0].scores, owned.observations[28].scores);
+  assert.ok(Object.isFrozen(owned.features[0].sequence));
+  assert.ok(Object.isFrozen(owned.observations[0].scores));
+});
+
 test("resource failures and bounded multi-error diagnostics are distinct from invalid biology", async () => {
   const { validateDataset, resourceLimits } = await import("../dist/index.js");
   const input = tiny();

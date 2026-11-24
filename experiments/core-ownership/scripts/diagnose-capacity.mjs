@@ -48,7 +48,10 @@ const args = [
 ];
 const r = await runBounded(args, {
   cwd: root,
-  environment: { TMPDIR: tmp, CO_STORAGE_TEMP_ROOT: tmp },
+  environment: {
+    TMPDIR: tmp,
+    CO_STORAGE_TEMP_ROOT: tmp,
+  },
 });
 const output = r.status === 0 && !r.error ? JSON.parse(r.stdout) : null;
 const residualEntries = await readdir(tmp);

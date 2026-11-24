@@ -5,19 +5,30 @@ import { diagnostic } from "./ownership.js";
 import { resourceLimits, boundedDiagnostics } from "./limits.js";
 export const tupleKey = (...ids: string[]): string => JSON.stringify(ids);
 
-export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
+export type SemanticIndexes = {
+  features: Map<string, number>;
+  blocks: Map<string, number>;
+  pairs: Map<string, number>;
+  observations: Map<string, number>;
+  sequences: Map<string, number>;
+};
+
+function validate(data: SyntenyDataset): {
+  diagnostics: Diagnostic[];
+  indexes: SemanticIndexes;
+} {
   const errors: Diagnostic[] = [];
   const error = (code: string, path: (string | number)[], message: string) => {
     if (errors.length <= resourceLimits.diagnostics)
       errors.push(diagnostic(data, code, path, message));
   };
   function index<T>(collection: string, rows: T[], key: (row: T) => string, field = "id") {
-    const map = new Map<string, T>();
+    const map = new Map<string, number>();
     rows.forEach((row, i) => {
       const id = key(row);
       if (map.has(id))
         error("duplicate-id", [collection, i, field], "Duplicate identifier in its namespace.");
-      else map.set(id, row);
+      else map.set(id, i);
     });
     return map;
   }
@@ -33,11 +44,11 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
   index("sourceMappings", data.sourceMappings, (r) => r.id);
   const definitions = index("scoreDefinitions", data.scoreDefinitions, (r) => r.id);
   index("memberships", data.memberships, (r) => tupleKey(r.blockId, r.pairId), "pairId");
-  function resolve<T>(map: Map<string, T>, id: string, path: (string | number)[]) {
-    const row = map.get(id);
-    if (row === undefined)
+  function resolve<T>(rows: T[], map: Map<string, number>, id: string, path: (string | number)[]) {
+    const ordinal = map.get(id);
+    if (ordinal === undefined)
       error("unresolved-reference", path, "Reference does not resolve in its namespace.");
-    return row;
+    return ordinal === undefined ? undefined : rows[ordinal];
   }
   function unique(ids: string[], path: (string | number)[]) {
     const seen = new Set<string>();
@@ -48,13 +59,15 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
   }
   function sourceRefs(ids: string[], path: (string | number)[]) {
     unique(ids, path);
-    ids.forEach((id, i) => resolve(sources, id, [...path, i]));
+    ids.forEach((id, i) => resolve(data.sources, sources, id, [...path, i]));
   }
   function interval(r: Region, path: (string | number)[]) {
-    const sequence = resolve(sequences, tupleKey(r.sequence.assemblyId, r.sequence.sequenceId), [
-      ...path,
-      "sequence",
-    ]);
+    const sequence = resolve(
+      data.sequences,
+      sequences,
+      tupleKey(r.sequence.assemblyId, r.sequence.sequenceId),
+      [...path, "sequence"],
+    );
     if (r.start >= r.end)
       error("invalid-interval", [...path, "end"], "Half-open spans require start < end.");
     if (sequence?.length !== null && sequence?.length !== undefined)
@@ -63,17 +76,20 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
           error("out-of-bounds", [...path, bound], "Coordinate exceeds known sequence length.");
   }
   data.sequences.forEach((r, i) =>
-    resolve(assemblies, r.assemblyId, ["sequences", i, "assemblyId"]),
+    resolve(data.assemblies, assemblies, r.assemblyId, ["sequences", i, "assemblyId"]),
   );
   data.annotationSets.forEach((r, i) =>
-    resolve(assemblies, r.assemblyId, ["annotationSets", i, "assemblyId"]),
+    resolve(data.assemblies, assemblies, r.assemblyId, ["annotationSets", i, "assemblyId"]),
   );
   for (const side of ["query", "subject"] as const) {
     const role = data.comparison[side],
       path = ["comparison", side];
     unique(role.sequenceIds, [...path, "sequenceIds"]);
-    resolve(assemblies, role.assemblyId, [...path, "assemblyId"]);
-    const annotation = resolve(annotations, role.annotationSetId, [...path, "annotationSetId"]);
+    resolve(data.assemblies, assemblies, role.assemblyId, [...path, "assemblyId"]);
+    const annotation = resolve(data.annotationSets, annotations, role.annotationSetId, [
+      ...path,
+      "annotationSetId",
+    ]);
     if (annotation && annotation.assemblyId !== role.assemblyId)
       error(
         "role-mismatch",
@@ -81,12 +97,19 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
         "Role annotation belongs to another assembly.",
       );
     role.sequenceIds.forEach((id, i) =>
-      resolve(sequences, tupleKey(role.assemblyId, id), [...path, "sequenceIds", i]),
+      resolve(data.sequences, sequences, tupleKey(role.assemblyId, id), [
+        ...path,
+        "sequenceIds",
+        i,
+      ]),
     );
   }
   data.features.forEach((r, i) => {
     const path = ["features", i];
-    const annotation = resolve(annotations, r.annotationSetId, [...path, "annotationSetId"]);
+    const annotation = resolve(data.annotationSets, annotations, r.annotationSetId, [
+      ...path,
+      "annotationSetId",
+    ]);
     interval(r, path);
     if (annotation && annotation.assemblyId !== r.sequence.assemblyId)
       error(
@@ -133,7 +156,7 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
       error("duplicate-pair", ["anchorPairs", i], "Duplicate ordered qualified endpoints.");
     endpoints.add(key);
     for (const side of ["query", "subject"] as const) {
-      resolve(features, tupleKey(r[side].annotationSetId, r[side].featureId), [
+      resolve(data.features, features, tupleKey(r[side].annotationSetId, r[side].featureId), [
         "anchorPairs",
         i,
         side,
@@ -147,13 +170,13 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
     }
   });
   data.sourceGroups.forEach((r, i) =>
-    resolve(sources, r.sourceId, ["sourceGroups", i, "sourceId"]),
+    resolve(data.sources, sources, r.sourceId, ["sourceGroups", i, "sourceId"]),
   );
   data.observations.forEach((r, i) => {
-    resolve(pairs, r.pairId, ["observations", i, "pairId"]);
-    resolve(sources, r.sourceId, ["observations", i, "sourceId"]);
+    resolve(data.anchorPairs, pairs, r.pairId, ["observations", i, "pairId"]);
+    resolve(data.sources, sources, r.sourceId, ["observations", i, "sourceId"]);
     if (r.sourceGroup) {
-      resolve(groups, tupleKey(r.sourceGroup.sourceId, r.sourceGroup.groupId), [
+      resolve(data.sourceGroups, groups, tupleKey(r.sourceGroup.sourceId, r.sourceGroup.groupId), [
         "observations",
         i,
         "sourceGroup",
@@ -167,7 +190,8 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
     }
     r.scores.forEach((score, j) => {
       const path = ["observations", i, "scores", j, "definitionId"];
-      if (score.definitionId !== null) resolve(definitions, score.definitionId, path);
+      if (score.definitionId !== null)
+        resolve(data.scoreDefinitions, definitions, score.definitionId, path);
       if (
         score.numericValue !== null &&
         (score.definitionId === null || !definitions.has(score.definitionId))
@@ -185,10 +209,15 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
       key = tupleKey(r.sourceGroup.sourceId, r.sourceGroup.groupId);
     unique(r.blockIds, [...path, "blockIds"]);
     unique(r.basis.observationIds, [...path, "basis", "observationIds"]);
-    resolve(groups, key, [...path, "sourceGroup"]);
-    r.blockIds.forEach((id, j) => resolve(blocks, id, [...path, "blockIds", j]));
+    resolve(data.sourceGroups, groups, key, [...path, "sourceGroup"]);
+    r.blockIds.forEach((id, j) => resolve(data.blocks, blocks, id, [...path, "blockIds", j]));
     const evidence = r.basis.observationIds.map((id, j) => {
-      const observation = resolve(observations, id, [...path, "basis", "observationIds", j]);
+      const observation = resolve(data.observations, observations, id, [
+        ...path,
+        "basis",
+        "observationIds",
+        j,
+      ]);
       if (
         observation &&
         observation.sourceId === r.sourceGroup.sourceId &&
@@ -233,13 +262,16 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
   data.memberships.forEach((r, i) => {
     const path = ["memberships", i];
     unique(r.observationIds, [...path, "observationIds"]);
-    const block = resolve(blocks, r.blockId, [...path, "blockId"]),
-      pair = resolve(pairs, r.pairId, [...path, "pairId"]);
+    const block = resolve(data.blocks, blocks, r.blockId, [...path, "blockId"]),
+      pair = resolve(data.anchorPairs, pairs, r.pairId, [...path, "pairId"]);
     if (block?.membershipCoverage === "unavailable")
       error("invalid-membership", [...path, "blockId"], "Unavailable coverage forbids membership.");
     if (block && pair)
       for (const side of ["query", "subject"] as const) {
-        const feature = features.get(tupleKey(pair[side].annotationSetId, pair[side].featureId));
+        const featureOrdinal = features.get(
+            tupleKey(pair[side].annotationSetId, pair[side].featureId),
+          ),
+          feature = featureOrdinal === undefined ? undefined : data.features[featureOrdinal];
         if (
           feature &&
           (feature.sequence.assemblyId !== block[side].sequence.assemblyId ||
@@ -252,7 +284,7 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
           );
       }
     r.observationIds.forEach((id, j) => {
-      const o = resolve(observations, id, [...path, "observationIds", j]);
+      const o = resolve(data.observations, observations, id, [...path, "observationIds", j]);
       if (o && o.pairId !== r.pairId)
         error(
           "invalid-membership",
@@ -270,5 +302,16 @@ export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
         );
     });
   });
-  return boundedDiagnostics(errors);
+  return {
+    diagnostics: boundedDiagnostics(errors),
+    indexes: { features, blocks, pairs, observations, sequences },
+  };
+}
+
+export function validateSemantics(data: SyntenyDataset): Diagnostic[] {
+  return validate(data).diagnostics;
+}
+
+export function validateSemanticsForPreparation(data: SyntenyDataset) {
+  return validate(data);
 }

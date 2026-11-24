@@ -15,20 +15,13 @@ import type {
   Inspection,
   SelectionCounts,
 } from "./types.js";
-import { validateDataset } from "./validate.js";
+import { validateDataset, validateDatasetForPreparation } from "./validate.js";
 import { deepFreeze, failure, success } from "./ownership.js";
 import { fingerprint } from "./fingerprint.js";
-import { tupleKey } from "./semantics.js";
+import { tupleKey, type SemanticIndexes } from "./semantics.js";
 import { structuralDiagnostics } from "./structure.js";
 import { detachJson } from "./input.js";
-import {
-  numeric,
-  adjacency,
-  adjacent,
-  type Numeric,
-  type Adjacency,
-  type Backing,
-} from "./numeric.js";
+import { numeric, adjacent, type Numeric, type Adjacency, type Backing } from "./numeric.js";
 import { compactDataset } from "./compact.js";
 
 export type Side = "query" | "subject";
@@ -43,12 +36,62 @@ export interface PreparedDataset {
   readonly fingerprint: string;
 }
 type IntervalIndex = { ordinals: Numeric; maxEnd: Numeric };
+const ordinalVector = (length: number, backing: Backing): Numeric =>
+  backing === "typed" ? new Uint32Array(length) : new Array<number>(length);
+const groupedAdjacency = (
+  rowCount: number,
+  valueCount: number,
+  rowForValue: (value: number) => number,
+  backing: Backing,
+): Adjacency => {
+  const offsets = new Uint32Array(rowCount + 1);
+  for (let value = 0; value < valueCount; value++) {
+    const at = rowForValue(value) + 1;
+    offsets[at] = offsets[at]! + 1;
+  }
+  for (let row = 0; row < rowCount; row++) offsets[row + 1] = offsets[row + 1]! + offsets[row]!;
+  const ordinals = ordinalVector(valueCount, backing),
+    cursor = offsets.slice(0, rowCount);
+  for (let value = 0; value < valueCount; value++) {
+    const row = rowForValue(value);
+    ordinals[cursor[row]!] = value;
+    cursor[row] = cursor[row]! + 1;
+  }
+  return {
+    offsets: backing === "typed" ? offsets : Array.from(offsets),
+    ordinals,
+  };
+};
+const listAdjacency = (
+  rowCount: number,
+  lengthAt: (row: number) => number,
+  valueAt: (row: number, index: number) => number,
+  backing: Backing,
+): Adjacency => {
+  const offsets = new Uint32Array(rowCount + 1);
+  for (let row = 0; row < rowCount; row++) offsets[row + 1] = offsets[row]! + lengthAt(row);
+  const ordinals = ordinalVector(offsets[rowCount]!, backing);
+  for (let row = 0; row < rowCount; row++)
+    for (let index = 0, at = offsets[row]!; index < lengthAt(row); index++, at++)
+      ordinals[at] = valueAt(row, index);
+  return {
+    offsets: backing === "typed" ? offsets : Array.from(offsets),
+    ordinals,
+  };
+};
 export type StoreOptions = StoreOptionsData;
 export type DetailFactor = DetailFactorData;
 export type PrepareOptions = PrepareOptionsData;
 type StoredDataset = {
   data: ReadonlyDataset;
   snapshot: () => ReadonlyDataset;
+  materializeRows?: (name: string, ordinals: Numeric) => readonly unknown[];
+  materializeSelection?: (
+    query: Numeric,
+    subject: Numeric,
+    pairs: Numeric,
+    observations: Numeric,
+  ) => Pick<RegionSelection, "queryFeatures" | "subjectFeatures" | "pairs" | "observations">;
   inventory: unknown;
   bounds?: State["bounds"];
 };
@@ -58,9 +101,8 @@ type State = {
   construction: "descriptor" | "dense";
   features: Map<string, number>;
   blocks: Map<string, number>;
-  pairs: Map<string, number>;
-  observations: Map<string, number>;
   sequences: Map<string, number>;
+  summary: DatasetSummary;
   pairQuery: Numeric;
   pairSubject: Numeric;
   adjacency: Adjacency;
@@ -86,7 +128,7 @@ type State = {
     reused: boolean;
   };
   intervals: Record<Side, Map<string, IntervalIndex>>;
-  featureRank: Record<Side, Map<number, number>>;
+  featureRank: Record<Side, Uint32Array>;
 };
 const states = new WeakMap<PreparedDataset, State>();
 const preparedKnown = new WeakSet<PreparedDataset>();
@@ -124,6 +166,17 @@ export function prepareDataset(
   return prepare(input, options);
 }
 
+// Private qualification seam for a snapshot validated in the same operation.
+// Public callers still enter through prepareDataset and receive full detachment.
+export function prepareValidatedDataset(
+  data: ReadonlyDataset,
+  options: PrepareOptions = {},
+): Result<PreparedDataset> {
+  const checkedOptions = validatePrepareOptions(options);
+  if (!checkedOptions.ok) return checkedOptions;
+  return prepareValidated(data, checkedOptions.value);
+}
+
 // Experimental adapter seam, deliberately absent from the host-neutral public exports.
 // Store construction is charged to P; only the store view and indexes survive it.
 export function prepareStoredDataset(
@@ -132,6 +185,27 @@ export function prepareStoredDataset(
   options: PrepareOptions = {},
 ): Result<PreparedDataset> {
   return prepare(input, options, createStore);
+}
+
+// Private persisted-adapter seam. The caller must supply a snapshot returned by
+// validateDataset in the same operation. This avoids detaching and validating a
+// second time after a trusted writer has reopened its own immutable files.
+export function prepareValidatedStoredDataset(
+  data: ReadonlyDataset,
+  createStore: (data: ReadonlyDataset) => StoredDataset,
+  options: PrepareOptions = {},
+  semanticIndexes?: SemanticIndexes,
+  canonicalFingerprint?: string,
+): Result<PreparedDataset> {
+  const checkedOptions = validatePrepareOptions(options);
+  if (!checkedOptions.ok) return checkedOptions;
+  return prepareValidated(
+    data,
+    checkedOptions.value,
+    createStore,
+    semanticIndexes,
+    canonicalFingerprint,
+  );
 }
 
 export function validatePrepareOptions(options: PrepareOptions): Result<PrepareOptions> {
@@ -159,6 +233,19 @@ function prepare(
   const checkedOptions = validatePrepareOptions(options);
   if (!checkedOptions.ok) return checkedOptions;
   const opts = checkedOptions.value;
+  const construction = opts.construction ?? "descriptor";
+  const validated = validateDatasetForPreparation(input, construction);
+  if (!validated.ok) return validated;
+  return prepareValidated(validated.data, opts, createStore, validated.indexes);
+}
+
+function prepareValidated(
+  data: ReadonlyDataset,
+  opts: PrepareOptions,
+  createStore?: (data: ReadonlyDataset) => StoredDataset,
+  semanticIndexes?: SemanticIndexes,
+  canonicalFingerprint?: string,
+): Result<PreparedDataset> {
   const stores = {
     coordinates: "ordinary",
     indexes: "ordinary",
@@ -167,14 +254,11 @@ function prepare(
     ...opts.stores,
   } as Record<keyof StoreOptions, Backing>;
   const construction = opts.construction ?? "descriptor";
-  const validated = validateDataset(input, construction);
-  if (!validated.ok) return validated;
-  const stored = createStore?.(validated.value) ?? null;
   // Construction already owns the fully validated canonical snapshot. Build
   // indexes/fingerprint from it once; decoding the stored view repeatedly during
   // sorting/adjacency construction creates avoidable transient rows. Only the
   // store view survives publication below; bounds still come from the store.
-  const data = validated.value;
+  const stored = createStore?.(data) ?? null;
   const bounds = stored?.bounds ?? {
     featureStart: numeric(
       data.features.map((f) => f.start),
@@ -232,37 +316,63 @@ function prepare(
         : null,
     reused,
   };
-  const features = new Map(data.features.map((r, i) => [tupleKey(r.annotationSetId, r.id), i]));
-  const blocks = new Map(data.blocks.map((r, i) => [r.id, i]));
-  const pairs = new Map(data.anchorPairs.map((r, i) => [r.id, i]));
-  const observations = new Map(data.observations.map((r, i) => [r.id, i]));
-  const sequences = new Map(data.sequences.map((r, i) => [tupleKey(r.assemblyId, r.id), i]));
-  const membershipPairs = numeric(
-    data.memberships.map((m) => pairs.get(m.pairId)!),
+  const features =
+      semanticIndexes?.features ??
+      new Map(data.features.map((r, i) => [tupleKey(r.annotationSetId, r.id), i])),
+    blocks = semanticIndexes?.blocks ?? new Map(data.blocks.map((r, i) => [r.id, i])),
+    pairs = semanticIndexes?.pairs ?? new Map(data.anchorPairs.map((r, i) => [r.id, i])),
+    observations =
+      semanticIndexes?.observations ?? new Map(data.observations.map((r, i) => [r.id, i])),
+    sequences =
+      semanticIndexes?.sequences ??
+      new Map(data.sequences.map((r, i) => [tupleKey(r.assemblyId, r.id), i]));
+  const membershipPairs = ordinalVector(data.memberships.length, stores.adjacency);
+  data.memberships.forEach((membership, ordinal) => {
+    membershipPairs[ordinal] = pairs.get(membership.pairId)!;
+  });
+  const membershipObservations = listAdjacency(
+    data.memberships.length,
+    (row) => data.memberships[row]!.observationIds.length,
+    (row, index) => observations.get(data.memberships[row]!.observationIds[index]!)!,
     stores.adjacency,
-    true,
   );
-  const membershipObservations = adjacency(
-    data.memberships.map((m) => m.observationIds.map((id) => observations.get(id)!)),
-    stores.adjacency,
-  );
-  const observationPairs = numeric(
-    data.observations.map((o) => pairs.get(o.pairId)!),
-    stores.adjacency,
-    true,
-  );
-  const pairEndpoints: [number, number][] = data.anchorPairs.map((r) => [
-    features.get(tupleKey(r.query.annotationSetId, r.query.featureId))!,
-    features.get(tupleKey(r.subject.annotationSetId, r.subject.featureId))!,
-  ]);
-  const pairAdjacency = Array.from({ length: data.features.length }, () => [] as number[]);
-  pairEndpoints.forEach(([q], i) => pairAdjacency[q]!.push(i));
-  const pairObservations = Array.from({ length: data.anchorPairs.length }, () => [] as number[]);
-  data.observations.forEach((o, i) => pairObservations[pairs.get(o.pairId)!]!.push(i));
-  const blockMembers = Array.from({ length: data.blocks.length }, () => [] as number[]);
-  data.memberships.forEach((m, i) => blockMembers[blocks.get(m.blockId)!]!.push(i));
+  observations.clear();
+  const observationPairs = ordinalVector(data.observations.length, stores.adjacency);
+  data.observations.forEach((observation, ordinal) => {
+    observationPairs[ordinal] = pairs.get(observation.pairId)!;
+  });
+  const pairQueryOrdinals: Numeric = ordinalVector(data.anchorPairs.length, stores.adjacency),
+    pairSubjectOrdinals: Numeric = ordinalVector(data.anchorPairs.length, stores.adjacency);
+  data.anchorPairs.forEach((row, ordinal) => {
+    const query = features.get(tupleKey(row.query.annotationSetId, row.query.featureId))!,
+      subject = features.get(tupleKey(row.subject.annotationSetId, row.subject.featureId))!;
+    pairQueryOrdinals[ordinal] = query;
+    pairSubjectOrdinals[ordinal] = subject;
+  });
+  const pairAdjacency = groupedAdjacency(
+      data.features.length,
+      data.anchorPairs.length,
+      (ordinal) => pairQueryOrdinals[ordinal]!,
+      stores.adjacency,
+    ),
+    pairObservations = groupedAdjacency(
+      data.anchorPairs.length,
+      data.observations.length,
+      (ordinal) => observationPairs[ordinal]!,
+      stores.adjacency,
+    ),
+    blockMembers = groupedAdjacency(
+      data.blocks.length,
+      data.memberships.length,
+      (ordinal) => blocks.get(data.memberships[ordinal]!.blockId)!,
+      stores.adjacency,
+    );
+  pairs.clear();
   const intervals: State["intervals"] = { query: new Map(), subject: new Map() };
-  const featureRank: State["featureRank"] = { query: new Map(), subject: new Map() };
+  const featureRank: State["featureRank"] = {
+    query: new Uint32Array(data.features.length),
+    subject: new Uint32Array(data.features.length),
+  };
   for (const side of ["query", "subject"] as const) {
     const role = data.comparison[side];
     for (const id of role.sequenceIds) intervals[side].set(id, { ordinals: [], maxEnd: [] });
@@ -285,7 +395,7 @@ function prepare(
       ix.ordinals.forEach((i) => {
         max = Math.max(max, bounds.featureEnd[i]!);
         (ix.maxEnd as number[]).push(max);
-        featureRank[side].set(i, rank++);
+        featureRank[side][i] = rank++;
       });
       ix.ordinals = numeric(ix.ordinals as number[], stores.indexes, true);
       ix.maxEnd = numeric(ix.maxEnd as number[], stores.indexes);
@@ -294,38 +404,30 @@ function prepare(
   const handle = Object.freeze({
     datasetId: data.datasetId,
     revision: data.revision,
-    fingerprint: fingerprint(data),
+    fingerprint: canonicalFingerprint ?? fingerprint(data),
   }) as PreparedDataset;
   const compact =
     stored ?? (opts.ownership === "compact" ? compactDataset(data, stores.coordinates) : null);
+  const summary = deepFreeze(buildSummary({ data, sequences, intervals, bounds }));
   states.set(handle, {
     data: compact?.data ?? data,
     compact,
     construction,
     features,
     blocks,
-    pairs,
-    observations,
     sequences,
+    summary,
     membershipPairs,
     membershipObservations,
     observationPairs,
     stores,
     bounds,
     detail,
-    pairQuery: numeric(
-      pairEndpoints.map((p) => p[0]),
-      stores.adjacency,
-      true,
-    ),
-    pairSubject: numeric(
-      pairEndpoints.map((p) => p[1]),
-      stores.adjacency,
-      true,
-    ),
-    adjacency: adjacency(pairAdjacency, stores.adjacency),
-    pairObservations: adjacency(pairObservations, stores.adjacency),
-    blockMembers: adjacency(blockMembers, stores.adjacency),
+    pairQuery: pairQueryOrdinals,
+    pairSubject: pairSubjectOrdinals,
+    adjacency: pairAdjacency,
+    pairObservations,
+    blockMembers,
     intervals,
     featureRank,
   });
@@ -355,6 +457,11 @@ export function lookupFeature(handle: PreparedDataset, ref: FeatureRef): Result<
 export function summarizeDataset(handle: PreparedDataset): Result<DatasetSummary> {
   const s = lookupState(handle);
   if (!s) return invalidPrepared();
+  return success(s.summary);
+}
+function buildSummary(
+  s: Pick<State, "data" | "sequences" | "intervals" | "bounds">,
+): DatasetSummary {
   const d = s.data;
   const role = (side: Side) => {
     const comparison = d.comparison[side];
@@ -415,7 +522,7 @@ export function summarizeDataset(handle: PreparedDataset): Result<DatasetSummary
               : ("unavailable" as const),
       };
     });
-  return success({
+  return {
     datasetId: d.datasetId,
     revision: d.revision,
     counts: {
@@ -429,7 +536,7 @@ export function summarizeDataset(handle: PreparedDataset): Result<DatasetSummary
     coverageCounts,
     query: finish("query"),
     subject: finish("subject"),
-  });
+  };
 }
 export function validateRequest(
   s: Pick<State, "data" | "sequences">,
@@ -539,15 +646,30 @@ function materialize(
   observations = s.observations,
 ) {
   const d = s.state.data;
+  const storedRows = s.state.compact?.materializeRows,
+    storedSelection = s.state.compact?.materializeSelection;
+  const collection = <T>(name: string, ordinals: Numeric): T[] =>
+    storedRows
+      ? (storedRows(name, ordinals) as T[])
+      : Array.from(ordinals, (i) => (d[name as keyof ReadonlyDataset] as readonly T[])[i]!);
+  const materialized = storedSelection?.(query, subject, pairs, observations);
   return {
     datasetId: d.datasetId,
     revision: d.revision,
     queryMode: s.request.queryMode,
     subjectMode: s.request.subjectMode,
-    queryFeatures: Array.from(query, (i) => d.features[i]!),
-    subjectFeatures: Array.from(subject, (i) => d.features[i]!),
-    pairs: Array.from(pairs, (i) => d.anchorPairs[i]!),
-    observations: Array.from(observations, (i) => d.observations[i]!),
+    queryFeatures:
+      materialized?.queryFeatures ??
+      collection<ReadonlyDataset["features"][number]>("features", query),
+    subjectFeatures:
+      materialized?.subjectFeatures ??
+      collection<ReadonlyDataset["features"][number]>("features", subject),
+    pairs:
+      materialized?.pairs ??
+      collection<ReadonlyDataset["anchorPairs"][number]>("anchorPairs", pairs),
+    observations:
+      materialized?.observations ??
+      collection<ReadonlyDataset["observations"][number]>("observations", observations),
   };
 }
 export function materializeSelection(handle: CompactSelection): Result<RegionSelection> {
@@ -713,12 +835,13 @@ export function materializeBlockSelection(handle: CompactSelection): Result<Bloc
   const s = selection.state,
     ordinal = selection.ordinal,
     block = s.data.blocks[ordinal]!;
-  const memberships = Array.from(selection.memberships, (i) => s.data.memberships[i]!),
+  const membershipOrdinals = Array.from(selection.memberships),
+    memberships = membershipOrdinals.map((i) => s.data.memberships[i]!),
     pairOrdinals = Array.from(selection.pairs),
     obs = Array.from(selection.observations);
   const endpoints = (side: Side, index: 0 | 1) =>
     [...new Set(pairOrdinals.map((i) => (index === 0 ? s.pairQuery : s.pairSubject)[i]!))]
-      .sort((a, b) => s.featureRank[side].get(a)! - s.featureRank[side].get(b)!)
+      .sort((a, b) => s.featureRank[side][a]! - s.featureRank[side][b]!)
       .map((i) => s.data.features[i]!);
   const relation = (f: Feature, r: DeepReadonly<Region>) =>
     r.start <= f.start && f.end <= r.end
@@ -736,8 +859,8 @@ export function materializeBlockSelection(handle: CompactSelection): Result<Bloc
     observations: obs.map((i) => s.data.observations[i]!),
     queryFeatures: endpoints("query", 0),
     subjectFeatures: endpoints("subject", 1),
-    relations: memberships.map((m) => {
-      const p = s.pairs.get(m.pairId)!;
+    relations: memberships.map((m, index) => {
+      const p = s.membershipPairs[membershipOrdinals[index]!]!;
       return {
         pairId: m.pairId,
         query: relation(

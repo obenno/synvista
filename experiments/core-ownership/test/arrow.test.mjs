@@ -77,6 +77,45 @@ test("Arrow detaches Buffer-backed persisted input including byte-offset views",
   }
 });
 
+test("Arrow full snapshots share repeated immutable nested values only within the returned DTO", async () => {
+  const { createArrowCandidate } = await import("../adapters/arrow.mjs"),
+    { generateDataset, generateRequests } = await import("../consumers/generate.mjs"),
+    input = generateDataset({ features: 200, profile: "evidence-heavy", seed: 11 }),
+    candidate = createArrowCandidate(),
+    prepared = unwrap(candidate.prepareDataset(input)),
+    snapshot = unwrap(candidate.exportSnapshot(prepared)),
+    selected = unwrap(candidate.selectRegions(prepared, generateRequests(input)[3]));
+  try {
+    assert.deepEqual(snapshot, input);
+    assert.strictEqual(snapshot.features[0].sequence, snapshot.features[1].sequence);
+    assert.strictEqual(snapshot.anchorPairs[0].query, snapshot.anchorPairs[100].query);
+    assert.strictEqual(snapshot.observations[0].scores, snapshot.observations[28].scores);
+    assert.strictEqual(
+      snapshot.memberships[0].observationIds,
+      snapshot.memberships[300].observationIds,
+    );
+    const repeated = new Map();
+    let shared;
+    for (const observation of selected.observations) {
+      const key = JSON.stringify(observation.scores),
+        previous = repeated.get(key);
+      if (previous) {
+        shared = [previous, observation];
+        break;
+      }
+      repeated.set(key, observation);
+    }
+    assert.ok(shared);
+    assert.strictEqual(shared[0].scores, shared[1].scores);
+    assert.strictEqual(selected.observations[0].pairId, selected.pairs[0].id);
+    assert.notStrictEqual(snapshot.features[0].sequence, input.features[0].sequence);
+    assert.ok(Object.isFrozen(snapshot.features[0].sequence));
+    assert.ok(Object.isFrozen(snapshot.observations[0].scores));
+  } finally {
+    candidate.disposePrepared(prepared);
+  }
+});
+
 test("Arrow rejects row-storage factor options that do not describe its fixed mapping", async () => {
   const { createArrowCandidate } = await import("../adapters/arrow.mjs");
   const result = createArrowCandidate().prepareDataset(tiny(), {

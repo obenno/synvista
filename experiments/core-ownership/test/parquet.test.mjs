@@ -119,3 +119,49 @@ test("Parquet rejects row construction and store options instead of silently ign
   assert.equal(result.ok, false);
   assert.equal(result.diagnostics[0].code, "invalid-options");
 });
+
+test("Parquet uses scalar SQL counts and query-descriptor selection handles", async () => {
+  const { createParquetCandidate } = await import("../adapters/parquet.mjs");
+  let queries = 0;
+  const c = createParquetCandidate(async () => {
+    const db = await openDatabase();
+    return {
+      ...db,
+      query(sql) {
+        queries++;
+        return db.query(sql);
+      },
+    };
+  });
+  const p = unwrap(await c.prepareDataset(tiny()));
+  try {
+    queries = 0;
+    assert.deepEqual(unwrap(await c.countRegions(p, broad)), {
+      queryFeatures: 3,
+      subjectFeatures: 2,
+      pairs: 3,
+      observations: 4,
+    });
+    assert.equal(queries, 1);
+
+    queries = 0;
+    const region = unwrap(await c.selectRegionHandle(p, broad));
+    assert.equal(queries, 0);
+    queries = 0;
+    assert.deepEqual(unwrap(await c.selectionCounts(region)), {
+      queryFeatures: 3,
+      subjectFeatures: 2,
+      pairs: 3,
+      observations: 4,
+    });
+    assert.equal(queries, 1);
+    unwrap(await c.disposeSelection(region));
+
+    queries = 0;
+    const block = unwrap(await c.selectBlockHandle(p, "b"));
+    assert.equal(queries, 1);
+    unwrap(await c.disposeSelection(block));
+  } finally {
+    await c.disposePrepared(p);
+  }
+});

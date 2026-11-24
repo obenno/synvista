@@ -108,35 +108,37 @@ export function oracleBlock(data, id) {
 }
 
 export function oracleSummary(data) {
-  const span = (rows) =>
-    rows.length
-      ? rows.reduce(
-          (e, r) => ({
-            start: Math.min(e.start, r.start),
-            end: Math.max(e.end, r.end),
-          }),
-          { start: Infinity, end: -Infinity },
-        )
-      : null;
+  const extend = (extent, row) =>
+    extent === null
+      ? { start: row.start, end: row.end }
+      : {
+          start: Math.min(extent.start, row.start),
+          end: Math.max(extent.end, row.end),
+        };
   const role = (side) =>
     data.comparison[side].sequenceIds.map((sequenceId) => {
       const assemblyId = data.comparison[side].assemblyId;
       const sequence = data.sequences.find(
         (s) => s.assemblyId === assemblyId && s.id === sequenceId,
       );
-      const features = data.features.filter(
-        (f) =>
-          f.annotationSetId === data.comparison[side].annotationSetId &&
-          f.sequence.assemblyId === assemblyId &&
-          f.sequence.sequenceId === sequenceId,
-      );
-      const blocks = data.blocks
-        .map((b) => b[side])
-        .filter(
-          (r) => r.sequence.assemblyId === assemblyId && r.sequence.sequenceId === sequenceId,
-        );
-      const observedExtent = span(features),
-        dataExtent = span([...features, ...blocks]);
+      let featureCount = 0,
+        observedExtent = null,
+        dataExtent = null;
+      for (const feature of data.features)
+        if (
+          feature.annotationSetId === data.comparison[side].annotationSetId &&
+          feature.sequence.assemblyId === assemblyId &&
+          feature.sequence.sequenceId === sequenceId
+        ) {
+          featureCount++;
+          observedExtent = extend(observedExtent, feature);
+          dataExtent = extend(dataExtent, feature);
+        }
+      for (const block of data.blocks) {
+        const region = block[side];
+        if (region.sequence.assemblyId === assemblyId && region.sequence.sequenceId === sequenceId)
+          dataExtent = extend(dataExtent, region);
+      }
       return {
         sequence: { assemblyId, sequenceId },
         length: sequence.length,
@@ -145,11 +147,15 @@ export function oracleSummary(data) {
         displayDomain: sequence.length === null ? dataExtent : { start: 0, end: sequence.length },
         extentBasis:
           sequence.length !== null ? "full-length" : dataExtent ? "data-extent" : "unavailable",
-        featureCount: features.length,
+        featureCount,
       };
     });
-  const counts = (field, values) =>
-    Object.fromEntries(values.map((v) => [v, data.blocks.filter((b) => b[field] === v).length]));
+  const orientationCounts = { forward: 0, reverse: 0, unknown: 0 },
+    coverageCounts = { complete: 0, partial: 0, unavailable: 0 };
+  for (const block of data.blocks) {
+    orientationCounts[block.orientation]++;
+    coverageCounts[block.membershipCoverage]++;
+  }
   return {
     datasetId: data.datasetId,
     revision: data.revision,
@@ -160,8 +166,8 @@ export function oracleSummary(data) {
       blocks: data.blocks.length,
       memberships: data.memberships.length,
     },
-    orientationCounts: counts("orientation", ["forward", "reverse", "unknown"]),
-    coverageCounts: counts("membershipCoverage", ["complete", "partial", "unavailable"]),
+    orientationCounts,
+    coverageCounts,
     query: role("query"),
     subject: role("subject"),
   };

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createArrowFileCandidate } from "../adapters/storage-node.mjs";
+import { ownDecodedBuffer } from "../adapters/arrow-ipc.mjs";
 import { tiny, unwrap } from "./fixtures.mjs";
 import { RecordBatchReader } from "apache-arrow-ipc";
 
@@ -29,4 +30,15 @@ test("decoded Arrow working set does not pin compressed IPC bodies through -1 fa
     RecordBatchReader.from = original;
     if (p) await api.disposePrepared(p);
   }
+});
+
+test("decoded Arrow ownership reuses exact buffers and detaches sliced views", async () => {
+  const exact = new Uint8Array([1, 2, 3]),
+    backing = new Uint8Array([9, 4, 5, 6, 9]),
+    sliced = backing.subarray(1, 4),
+    ownedExact = ownDecodedBuffer(exact),
+    ownedSlice = ownDecodedBuffer(sliced);
+  assert.strictEqual(ownedExact, exact);
+  assert.notStrictEqual(ownedSlice.buffer, backing.buffer);
+  assert.deepEqual([...ownedSlice], [4, 5, 6]);
 });

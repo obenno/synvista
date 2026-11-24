@@ -78,6 +78,15 @@ self.onmessage = async ({ data: spec }) => {
       const s = unwrap(await candidate.selectRegionHandle(p, broad));
       const inv = unwrap(await candidate.allocationInventory(p));
       const root = await navigator.storage.getDirectory();
+      const certificateChanged = structuredClone(m);
+      certificateChanged.certificate.validatorVersion = "wrong";
+      let rejected = false;
+      try {
+        await candidate.loadFiles(certificateChanged);
+      } catch (e) {
+        rejected = /(certificate|validator|indexVersion)/i.test(String(e));
+      }
+      check(rejected, "invalid persisted certificate rejection");
       // Borrowed source remains; changed bytes with the original delivery hash
       // must reject and clean the new owned directory.
       const dir = await root.getDirectoryHandle(m.directory);
@@ -105,7 +114,7 @@ self.onmessage = async ({ data: spec }) => {
       await timer.phase("retained-disposal-oracle", "oracle", () =>
         verifyRetained(retained, input, broad),
       );
-      let rejected = false;
+      rejected = false;
       try {
         await candidate.loadFiles(m);
       } catch (e) {

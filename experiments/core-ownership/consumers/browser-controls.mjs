@@ -319,6 +319,9 @@ export async function browserControl(api, spec, timer) {
       await dir.removeEntry("changed.parquet");
     }
     Object.assign(file, identity(await read(dir, filename)));
+    const certified = manifest.certificate.files.find((entry) => entry.name === file.name);
+    certified.byteLength = file.byteLength;
+    certified.sha256 = file.sha256;
   });
   const originalManifest = structuredClone(manifest),
     sourceHashes = {};

@@ -1,5 +1,389 @@
 # Development records
 
+## 2026-11-24 — CO-A failed-cell correction and bounded-memory verification
+
+- Scope: diagnose and correct the 49 failures from the completed 300-cell CO-A
+  campaign without changing its workloads, five TypeScript candidates, semantic
+  acceptance, 300-second timeout, 6 GiB sampled root-process RSS ceiling, 3 GiB
+  host reserve, or the separation between root RSS and host-availability
+  admission samples. The immutable original campaign remains measured evidence:
+  251 pass, 49 fail, 0 skip. Later diagnostics do not rescore or replace it.
+- Failure classes: the original failures comprise ten Node/Bun 200k balanced
+  Parquet projection mismatches and 39 sampled-RSS stops: Bun 100k
+  evidence-heavy Arrow (five) and compact store (four), every Bun 200k
+  evidence-heavy candidate (25), and Node 200k evidence-heavy Arrow (five).
+  Parquet corruption and memory pressure were investigated separately.
+- Parquet root cause and decision: one writable DuckDB accumulated checkpointed
+  state across large sequential relations. Later tables could retain valid
+  schemas and row counts while carrying empty mapping payloads. The Node writer
+  now uses its existing private persistent scratch database but recycles the
+  complete writer after cumulative inserted rows reach 250,000. It still emits
+  exactly 19 ZSTD Parquet files, keeps the 300 MiB DuckDB memory limit, 1 GiB
+  scratch cap and 30-second RPC watchdog, and cleans database/WAL/scratch state.
+  A production-seam regression covers 175k evidence-heavy persistence; a second
+  cumulative balanced-writer regression checks exact `sourceMappings` payloads.
+- Canonical preparation: semantic validation now returns its already constructed
+  feature, pair, block and observation indexes to trusted same-operation stored
+  preparation. Writable Arrow validates reopened vectors row-by-row against the
+  validated canonical data instead of allocating a second expected Arrow table
+  set. Its certificate-bound canonical fingerprint is carried through the same
+  private trusted seam rather than recomputed while decoded vectors are resident.
+  Public and untrusted preparation still perform full validation and hashing.
+- Ownership and resource accounting: input detachment preserves repeated
+  immutable subtree identity in the owned graph while charging depth, node,
+  string and byte limits per occurrence. Compact storage pre-counts exact token
+  capacity, stores repeated immutable subtrees as back-references and allocates
+  exact-size typed token arrays; resource admission is not weakened by aliasing.
+- Output and oracle allocation: generated evidence reuses repeated immutable
+  values; Arrow full snapshots use snapshot-local structural interning while
+  remaining byte/value-identical, deeply frozen and detached from caller input.
+  Ordinary and canonical JSON identities stream through fixed 64 KiB buffers.
+  The 120-count independent oracle still performs every full scan but reuses
+  ordinal mark arrays, and successful deep equality avoids per-node path/key
+  allocation while retaining exact failure paths.
+- Arrow reconstruction: persisted payload validation compares the exact tagged
+  grammar directly with Arrow UTF-8 vector slices. Row reconstruction now parses
+  those byte slices in one pass without a full payload string or intermediate
+  `JSON.parse` tag tree. Full snapshots skip duplicate root relation payloads and
+  reconstruct pair endpoints, pair/block IDs and citation arrays from the already
+  validated ordinal columns while retaining original property order and exact
+  `__proto__` own-property behavior. Decoded exact-owned buffers are reused;
+  sliced views are copied so they cannot pin serialized sibling buffers.
+- Typed output construction: endpoint, adjacency, fanout, relation-ordinal and
+  first-row-sharing stores use exact-size typed arrays. Full snapshot and batched
+  selection materialization use operation-local pooling only; no global decoded
+  row cache or canonical row mirror is retained. Repeated immutable subtree
+  identity is preserved only within the returned DTO or selection result.
+- Bun reclamation boundary: the live graph fit the ceiling, but JavaScriptCore
+  could retain transient pages from Arrow serialization and earlier verified
+  phases until a later allocation. Bun's documented synchronous `Bun.gc(true)`
+  is therefore invoked only at three existing ownership boundaries: after Arrow
+  file encode/write before decoded tables allocate, immediately before the full
+  snapshot output graph, and after the verified snapshot reference is released.
+  Node behavior is unchanged. These calls do not alter phase count, workload,
+  semantic checks, timeout, admission, or RSS policy; sampled root RSS still
+  governs the cell.
+- Correctness boundaries: persisted projection validation, canonical row and
+  relation checks, complete snapshot comparison, independent fingerprints,
+  summary/count scans, two full region selections, geometry, retained-lifetime
+  checks and cleanup all remain required. Sampled RSS is still a lower-bound
+  process observation, not exact retained memory or a candidate ranking.
+- Final exact diagnostic matrix: all 49 original failed-cell identities passed
+  once, sequentially, from the same final source state. Summary:
+  `/data/tmp/opencode/synvista-co-a-original-49-diagnostics-2026-11-24-final-v36/summary.json`,
+  SHA-256 `2c04dc08d6e291cb101fb473eee9d13218cf4956baf26e46062f88ddc57d30fc`.
+  The largest sampled root RSS was 4,972,756,992 bytes, leaving the minimum
+  headroom of 1,469,693,952 bytes below the unchanged 6 GiB ceiling. The longest
+  cell took 217.669 seconds, below the unchanged 300-second timeout. All receipts
+  report complete workloads, no interrupted phase, and the original campaign
+  outcomes remain immutable.
+- Full source-sealed matrix: after the targeted correction passed, all 60 frozen
+  runtime/size/profile/seed cases and all five candidates were rerun once in the
+  original sequential order with zero retries. All 300/300 cells passed under the
+  unchanged 6 GiB root-RSS ceiling, 3 GiB host reserve, 100 ms sampling and
+  300-second timeout. Summary:
+  `/data/tmp/opencode/synvista-co-a-full-rerun-source-sealed-2026-11-24-v1/summary.json`,
+  SHA-256 `70a6aa9ab87f8cf74e556aa005c335c01dc4834e1eda4d2e384b466779d14bf1`.
+  The largest sampled root RSS was 4,977,172,480 bytes in Bun Arrow 200k
+  evidence-heavy seed 11, leaving the minimum headroom of 1,465,278,464 bytes.
+  The longest cell was Bun Parquet 200k evidence-heavy seed 71 at 212.544
+  seconds. All 300 receipts have complete phase records, no interruption, exact
+  source identity `9886572a29b3cd46b081487bcb4dfa9dc71c1f38370edb4cd4e5be40ffa5035c`,
+  empty successful residual stores, and within-case output identity agreement
+  across all five candidates. The 7,786.420-second matrix is explicitly
+  noncampaign because the final source was uncommitted; it does not replace or
+  rescore the original 251-pass/49-fail campaign.
+- Full-matrix evidence seal: `all-evidence.json` covers 1,089 regular files with
+  manifest SHA-256 `f3f6bab2b599966f17152279ef21888ce5bb2017f37197c72ef0b0d775dbbfc4`;
+  `SHA256SUMS` has SHA-256
+  `61c82f247da4f1200ea7e23947e4f2c6ec386d657383c10b9507b3f599d165a0`.
+  The independent v2 verifier rehashed the complete unique inventory and passed.
+- Clean campaign preparation: the strict campaign runner's Arrow IPC source pin
+  now binds the corrected `arrow-ipc.mjs` bytes at SHA-256
+  `fcd84875f8294d92041dab9ecb60a1c5995da1a2d989d6ad6bdc8dcea65b4a91`.
+  Historical reports, frozen auditors and parent-review snapshots retain the old
+  `b45f...` identity because it describes their original measured source and must
+  not be retrofitted. A new strict campaign must use a fresh evidence root and an
+  explicit clean committed HEAD.
+- Validation after the final source change: experiment build and both TypeScript
+  configurations passed; the final focused correction suite passed 81/81; the
+  complete private experiment suite passed 189/189. Root workspace build and
+  typecheck passed; root Vitest passed 61/61; Prettier check, fixture integrity,
+  workspace package dry-runs and the private package dry-run passed;
+  `git diff --check` passed. The browser harness passed Chromium and Firefox;
+  WebKit could not launch because this Linux host lacks `libavif16` and
+  `gstreamer1.0-libav`. This harness remains engine-startup evidence only, not
+  product rendering or native Safari acceptance. Generated schema drift checking
+  still reports 43 precise records/shapes.
+- Closing diagnostic protocol: read the 49 original failed-cell identities from
+  `/data/tmp/opencode/synvista-co-a-full-benchmark-2026-11-23-02`, preserve their
+  original runtime/size/profile/seed/candidate order, and run each exactly once,
+  sequentially, through `scripts/diagnose-capacity.mjs`. Write only to a new
+  external `/data/tmp/opencode` root. Each receipt is explicitly noncampaign,
+  seals the dirty tracked/untracked source used, applies the unchanged bounded
+  process policy and cannot alter the original score.
+- Limitations: the final results are noncampaign diagnostics on a shared host.
+  Sampled root-process RSS remains a lower bound rather than exact peak or
+  retained/exclusive memory, and host available-memory samples remain separate.
+  The corrections establish that the 49 previously failed workloads complete
+  under the existing policy; they do not rescore the original 300-cell campaign,
+  select a storage winner, or establish production adoption.
+- Files central to this correction:
+  `experiments/core-ownership/adapters/{arrow,storage-node,duckdb-node,duckdb-worker}.mjs`,
+  `src/{input,compact,core,fingerprint,semantics,validate}.ts`,
+  `consumers/{assert,capacity-oracle,generate}.mjs`,
+  `scripts/{json-identity,qualify-capacity,diagnose-capacity}.mjs`, and the Arrow,
+  Parquet, compact, validation and persistence regressions under `test/`.
+
+## 2026-11-23 — CO-A 200k Parquet persistence checkpoint fix
+
+- Scope: fix only the reproducible `200000 evidence-heavy / Parquet-relational`
+  serialization failure. The workload, 19 logical files, canonical certificate,
+  row counts, 300 MiB DuckDB memory limit, 1 GiB scratch limit, 30-second RPC
+  watchdog, persisted reader, and caller-owned destination contract remain
+  unchanged.
+- Root cause: all 1,200,000 `observations` rows reached the staging table, then
+  the final `COPY` failed with `Cannot perform IO in in-memory database -
+CreateBlock!`. DuckDB v1.4.3 checkpoints the large staging table while writing
+  Parquet; an in-memory database cannot allocate that persistent block. At 175k
+  features the same real seam instead crossed the unchanged per-command watchdog.
+- Decision: only the Node Parquet writer opens a private writable DuckDB database
+  inside its existing owned scratch directory. Logical tables still stage and
+  copy sequentially to exactly one Parquet file each. After a relation reaches
+  250,000 rows, the writer is fully closed before the next logical table, releasing
+  checkpointed database state; smaller corpus workloads retain one writer and
+  avoid repeated Wasm startup. This prevents large earlier tables and their
+  database blocks from accumulating while preserving output contracts. Reader
+  databases and browser behavior remain unchanged.
+- Runtime bridge: pinned DuckDB-Wasm 1.32.0 returns null for every
+  `NULL_IF_NOT_EXISTS` Node open and otherwise creates files unconditionally. A
+  worker-local `NODE_RUNTIME.openFile` shim now clears stale file-info cache,
+  honors read/write, create, create-new/truncate, append, exclusive-create, and
+  null-if-present/absent flags, and opens the private database with
+  `DuckDBAccessMode.READ_WRITE`. Owned scratch remains recursively removed after
+  close, startup/query/stream failure, timeout, or worker exit.
+- Correctness regression: `test/parquet-persistence-capacity.test.mjs` exercises
+  the production `createParquetFileCandidate().persistFiles()` seam with 175,000
+  evidence-heavy features. It requires 19 files, 1,050,000 observations, both
+  source mappings with their complete large encoded payloads, and no residual
+  writer database/scratch. `duckdb-spill.test.mjs` separately proves writable
+  database and WAL I/O plus cleanup inside owned scratch.
+- Validation performed: the focused seven-test spill/capacity run passed. The
+  exact 200k writer completed in 55.01 seconds with 26,731,007 persisted bytes;
+  its maximum process RSS was 3,023,636 KiB while the DuckDB engine setting stayed
+  300 MiB. The separate persisted reader certified reopen in 49.09 seconds and
+  completed exact counts (`24996/24999/74985/299940`) plus inspection fingerprint
+  `c4b5d966774492ed2f1cf75064dacbe29e9cc450a694eeac734a301c4def3619`;
+  its maximum RSS was 646,744 KiB. The output retained exactly 19 Parquet files
+  and no `database.duckdb`, WAL, or owned scratch directory. Experiment build,
+  typecheck, focused formatting, and `git diff --check` passed. The final focused
+  storage/DuckDB suite passed 40/40, including the shared Parquet corpus in 69.87
+  seconds within its unchanged 300-second timeout. The original failed benchmark
+  receipt remained untouched with SHA-256
+  `309bd0487fa60aac0c053959146a33106d012136ad40052fd36bd750a1575130`.
+- Limits: writer process RSS is still dominated by the generated canonical input
+  and Arrow/Wasm staging and is not a 300 MiB process-memory claim. Recycling only
+  after large tables adds bounded startup cost while keeping the established
+  shared Parquet corpus within its 300-second test budget and every individual
+  DuckDB command under the existing watchdog. The persisted adoption decision and
+  its historical receipt are not rescored by this bug fix.
+- Files: `experiments/core-ownership/adapters/{duckdb-node.mjs,
+duckdb-worker.mjs,parquet.d.mts,storage-node.mjs}` and
+  `experiments/core-ownership/test/{duckdb-spill.test.mjs,
+parquet-persistence-capacity.test.mjs}`.
+
+## 2026-11-22 — 300 MiB Node DuckDB spill qualification
+
+- Scope: qualify external temporary storage for the persisted Node Parquet
+  benchmark backend without expanding browser/Safari claims. Keep DuckDB-Wasm
+  1.32.0 / DuckDB v1.4.3 pinned after the isolated v1.5.4 development build
+  reproduced the wide-sort Wasm trap.
+- Configuration: the Node adapter now defaults DuckDB `memory_limit` to exactly
+  300 MiB, caps `max_temp_directory_size` at 1 GiB, disables insertion-order
+  preservation, creates one private scratch directory per database and removes
+  that directory recursively on close, startup failure, worker failure or command
+  timeout. DuckDB's 300 MiB engine limit remains distinct from Wasm committed
+  memory and process-tree RSS.
+- Runtime bridge: DuckDB-Wasm's Node `listDirectoryEntries` implementation calls
+  `failWith("Not Implemented")`, although its Wasm ABI accepts `false` for an
+  unavailable listing. The worker-local bridge returns `false`; no package patch
+  or global host mutation is required. DuckDB-Wasm also hard-disables its native
+  temporary-directory lifecycle and its WebFileSystem `RemoveFile` is a no-op, so
+  the adapter-owned recursive deletion is the cleanup source of truth.
+- Qualification fixture: `scripts/persisted-spill-probe.mjs` uses the production
+  adapter and a deterministic 20,000,000-row fixed-width descending sort. At
+  300 MiB it returned exact first/last/count/min/max/checksum, observed 4,653,056
+  spill-write bytes and 2,260,992 spill-read bytes, and left the owned scratch
+  root empty. The receipt records the actual `300.0 MiB` engine limit, `1.0 GiB`
+  temporary cap, disabled insertion-order preservation, 374,865,920 committed
+  Wasm bytes and worker/process counters. Receipt:
+  `/data/tmp/opencode/synvista-spill-300mb-qualified.json`, SHA-256
+  `b61a28dd8c6440dfa7c7962f84a4bbaa3da2686a733c9d41ef16de10ee622d57`.
+- Admission boundary: spill is qualified for bounded fixed-width intermediates,
+  not arbitrary wide-row external sorts. The 998,000-row wide payload sort still
+  writes and reads spill before trapping with `RuntimeError: memory access out of
+bounds`; a 20,000,000-row hash-order narrow sort and narrow Parquet copy also
+  completed with incorrect checksums. Those workloads are negative controls and
+  must not be used to claim general external-sort safety.
+- Tests: direct lifecycle tests cover private-directory creation, exact
+  fixed-width external-sort result plus spill writes/reads/cleanup, and startup
+  failure, query-failure and streamed-consumer-failure cleanup. Timeout and worker
+  failure rejections wait for termination and recursive scratch deletion. Parquet
+  allocation inventory exposes the 300 MiB limit, 1 GiB scratch cap,
+  qualification shape, admission boundary and live NODE_FS counters.
+- Browser capacity, browser spill and native Safari remain deferred production
+  work. No browser spill qualification is inferred from the Node receipt.
+
+## 2026-11-22 — Certified paged Arrow and relational Parquet execution
+
+- Scope: replace the November 21 retained typed-index hybrid where it conflicted
+  with the persisted execution review. Preserve product/core semantics while
+  adding a separate asynchronous persisted-input lane in
+  `experiments/core-ownership`.
+- Certificate boundary: Node files and browser OPFS manifests carry schema,
+  validator/index versions, canonical fingerprint, table counts and exact file
+  hashes. External opens copy/hash borrowed files, stream row/projection checks,
+  recompute the canonical fingerprint and publish only after the complete scan.
+  Arrow checks every row ordinal, all query projections, relationship ordinal
+  ranges, and auxiliary citation ranges/group cardinalities; certificate
+  rebinding cannot bypass those semantic projection checks. The expanded
+  persisted projection contract is identified as `synvista-persisted-index/2`.
+- Arrow: add a certified lazy IPC executor with footer-only open, byte-bounded
+  decoded-batch LRU, budgeted record-batch offsets, eviction/reread evidence and
+  revision-bound query descriptors. Region execution uses transient budgeted
+  feature/pair bitsets; no global biological index or selected ordinal vector is
+  retained. Browser external opens share this paged executor. Full snapshots and
+  materialized results remain output-sized.
+- Parquet: exact counts use scalar SQL; inspection uses bounded ordered SQL;
+  block evidence uses relational subqueries; handles retain query descriptors.
+  Add pull-based `send(sql, true)` result batches with awaited consumer
+  backpressure. Consumer failure terminates the Node worker. External Node/OPFS
+  open no longer accumulates complete canonical collections.
+- Memory rules: declare decoded-cache, retained-index, result-page, in-flight,
+  application-heap, Arrow-buffer, DuckDB worker/Wasm and result budgets. Enforce
+  owned decoded batches, offset indexes, Arrow query scratch, streamed DuckDB
+  batches/pages and engine `memory_limit`; measure process-tree memory separately.
+- Spill evidence at delivery time: pinned DuckDB-Wasm v1.4.3 had no successful
+  write/read/complete/cleanup proof. Subsequent November 22 work above qualifies
+  the Node backend only for bounded fixed-width intermediates at 300 MiB.
+- Qualification: add `qualify:persisted-adoption`, using fresh bounded processes
+  for TS-row-optimized, Arrow-paged and Parquet-relational on required 100k/200k
+  balanced/evidence-heavy cases. Serialization and resident canonical input are
+  isolated from certified open/query RSS; exact count and bounded-inspection
+  fingerprints must match. Qualification requires at least 1.25× count-speed or
+  sampled-RSS benefit. The receipt, not the diagnostic smoke, controls adoption.
+- Controlled `index/2` result: all 12 process cells completed, and all eight
+  persisted candidate decisions had exact count and bounded-inspection parity.
+  General adoption remains rejected because both candidates failed the 100k
+  balanced gate. Arrow-paged had 1.026× sampled-RSS benefit there and was about
+  1,177× slower for five counts; Parquet-relational used more sampled RSS (0.898×
+  benefit) and was about 46.1× slower. Arrow passed the 100k evidence-heavy and
+  both 200k cases on sampled RSS. Parquet passed both evidence-heavy cases, but
+  missed the 200k balanced threshold at 1.190×. The rule requires every required
+  case. Final receipt:
+  `experiments/core-ownership/reports/persisted-adoption-2026-11-22/receipt.json`
+  (SHA-256 `eae95ce9d02b788244f9babbe9d255bdbaf6f5e57bd859da13600d8937023cee`).
+- Key files: `adapters/{persisted-contract,arrow-paged,arrow-persisted,parquet,
+storage-node,storage-browser,files-node,files-browser,duckdb-node,
+duckdb-worker,duckdb-browser}`, `src/fingerprint.ts`, persisted tests and
+  `scripts/{persisted-smoke,persisted-spill-probe,qualify-persisted-adoption}.mjs`.
+- Validation performed: focused persisted build/typecheck and 42-test pass before
+  final full checks; Arrow eviction test improved from ~84 s to ~1.2 s after
+  replacing repeated endpoint rereads with transient bitsets. Final private suite
+  passed 175/175; experiment build/typecheck, root `check`/`build`, formatting and
+  diff checks passed. The final `index/2` controlled adoption matrix completed but
+  did not qualify general adoption. Final browser and adoption qualification are
+  recorded separately.
+- Limits: complete results/snapshots remain output-sized; Arrow is a bounded scan
+  executor rather than a persisted interval-index implementation; arbitrary
+  wide-row DuckDB spill, browser capacity and native Safari remain separate
+  blockers.
+- Browser follow-up fixes: paged Arrow accepted async reads now acquire an
+  operation pin before the first await, so concurrently disposing prepared and
+  selection handles cannot close the store beneath already accepted work. OPFS
+  projection-negative controls update both delivery and certificate identities so
+  they exercise streamed mapping checks rather than stopping at the earlier
+  certificate gate. The qualification runner accepts a short
+  `CO_BROWSER_TMP_ROOT` to satisfy Chrome's Unix singleton-socket length limit.
+  Browser controls subsequently exposed missing Arrow ordinal/citation checks;
+  `synvista-persisted-index/2` adds sequential bounded validation for those
+  projections without retaining a global decoded biological index.
+- Browser qualification: a clean committed snapshot matching the delivered tree
+  passed all 42 OPFS fixture/control cells (one attempt, no retries) across Chrome
+  156.0.8078.47 and Firefox 158.0.1 for Arrow and Parquet. Source, build and
+  runtime identities were stable before/after. Native Safari remains blocked on
+  this Linux host. Compact receipt:
+  `experiments/core-ownership/reports/persisted-opfs-2026-11-22/summary.json`
+  (SHA-256 `35ee33f64b23286d0f6dbdfc41fe71bcfd29948402fb73c67f82b293e4d5966b`).
+
+## 2026-11-21 — Persisted Arrow/Parquet hybrid query acceleration
+
+- Scope: implement the first performance slice from the November 19 persisted
+  execution research in `experiments/core-ownership`, preserving canonical
+  semantics and full validation of externally supplied manifests.
+- Decisions: label this a typed-index hybrid, not end-to-end out-of-core. Arrow
+  and Parquet keep compact revision-local typed indexes in memory; Parquet keeps
+  canonical payload rows in compressed files and decodes only returned rows.
+  Existing full snapshot/result methods retain output-sized memory behavior.
+- Preparation: add a private `prepareValidatedStoredDataset` seam for snapshots
+  validated in the same operation. Trusted write/reopen preparation no longer
+  detaches and validates the same canonical object twice. `loadFiles` and legacy
+  imported artifacts still perform full canonical and projection validation.
+- Arrow: file-backed preparation now requests typed coordinates, interval indexes,
+  adjacency and selection ordinals. Dataset summaries are built once and reused.
+- Parquet: add a typed interval/adjacency/block index and transient bitset subject
+  membership. Region count and region/block handle acquisition no longer execute
+  SQL or retain database-produced ordinal lists. Summary is immutable and cached.
+  Result payload reconstruction batches feature/pair/observation groups into one
+  query. One DuckDB worker remains alive per prepared revision until final release.
+- Instrumentation: Node Parquet file candidates record cumulative query calls and
+  wall time by SQL kind; allocation inventory reports typed-index bytes. Add
+  `npm run smoke:persisted -- <features> <profile> <seed>` for repeatable diagnostic
+  timings. It is not a controlled performance ranking.
+- Diagnostic 20k-balanced, seed 11, warm single process on this shared host:
+  resident/Arrow/Parquet preparation about 0.87/1.69/2.79 s; one summary
+  0.03/0.07/0.07 ms; five counts 1.49/7.91/5.43 ms; inspect acquisition plus
+  bounded materialization 1.29/3.51/19.90 ms. Parquet retained typed index was
+  1,200,816 bytes. Previous same-process observations were Arrow prepare 1.82 s
+  and Parquet five-count 133 ms; these are diagnostic, not controlled claims.
+- Limits: no validation certificate or hash-only reopen, no native DuckDB variant,
+  no Arrow payload paging, and no browser OPFS remeasurement. External validation
+  still reconstructs the complete canonical snapshot. Full 44-cell/100k/200k
+  capacity campaigns remain separate qualification work.
+- Validation: experiment build/typecheck; focused persisted/core/storage tests;
+  full private Node suite **163 passed**; root `check` and `build`, experiment
+  build/typecheck, formatting and diff checks passed.
+
+## 2026-11-19 — Out-of-core execution feasibility research
+
+- Scope: inspect existing compressed Arrow/Parquet adapters and the host-neutral
+  contracts; investigate bounded-memory ingestion, validation, queries and output.
+  Findings: `docs/research/out-of-core-execution-2026-11-19.md`.
+- Source: checkout `629e803`; experiment `adapters/` and `src/` also match the
+  later continuation head `6c0abd1`. Current Arrow retains complete decoded
+  tables/global indexes; both storage loaders reconstruct canonical data for
+  validation. Parquet count/inspection first materialize selected ordinal lists.
+- Design conclusion: explore an asynchronous experimental persisted executor
+  with byte-bounded caches, external indexes/joins, streamed validation and
+  backpressured output. Full snapshots/results retain unavoidable output-size
+  cost. Preserve canonical ownership, ordering, diagnostics and fingerprint bytes.
+- Validation: exact pinned Arrow source and primary format docs inspected. A
+  separate 2,048-row/16-batch Arrow probe passed: 596 opening bytes, 34,048 bytes
+  for one selected batch of a 545,378-byte file, no unrelated batch read; full
+  incremental scan count/checksum matched. This establishes I/O feasibility,
+  not peak-memory or full-core acceptance. Probe/source hashes remain under
+  `/data/tmp/opencode/synvista-out-of-core-research-2026-11-19/`.
+- Engine-specific Parquet feasibility and documentation checks are recorded in
+  the research note. Required feature/artifact caps remain the campaign baseline;
+  future bounded-memory claims require actual working-set/spill/host evidence.
+- Pinned Wasm tiny probe wrote 256 KiB to a real NODE_FS spill file, then OOMed
+  and failed cleanup; a larger-memory control succeeded without spilling. No
+  successful external execution is claimed. Exact pinned `send(sql, true)`
+  semantics checked. Newer OPFS scratch source is a separately qualified option;
+  official 2.0.0 documentation conflicts with npm's available development builds.
+- Documentation validation: root `npm run format:check` and `git diff --check`
+  passed; the isolated Arrow probe also passed `node --check` and execution.
+
 ## 2026-11-15 — Parent actual-evidence acceptance and integration
 
 Accepted the isolated delivery through `075006fa336b0dd68676d68135fb595bfe14695a`

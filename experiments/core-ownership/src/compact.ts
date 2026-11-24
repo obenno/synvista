@@ -1,14 +1,10 @@
-import { numeric, type Backing, type Numeric } from "./numeric.js";
+import { type Backing, type Numeric } from "./numeric.js";
 import { deepFreeze } from "./ownership.js";
 import type { ReadonlyDataset } from "./types.js";
 
 // Preorder JSON token store. No serialized JSON (negative zero must survive), row cache,
 // or retained canonical object graph. All numeric containers use matched backing.
 export function compactDataset(input: ReadonlyDataset, backing: Backing) {
-  const tags: number[] = [],
-    values: number[] = [],
-    ends: number[] = [],
-    keys: number[] = [];
   const strings: string[] = [],
     ids = new Map<string, number>();
   const intern = (s: string) => {
@@ -20,39 +16,69 @@ export function compactDataset(input: ReadonlyDataset, backing: Backing) {
     }
     return i;
   };
+  let tokens = 0;
+  const counted = new WeakSet<object>();
+  function scan(value: unknown, key = ""): void {
+    tokens++;
+    intern(key);
+    if (typeof value === "string") intern(value);
+    else if (value !== null && typeof value === "object") {
+      if (counted.has(value)) return;
+      counted.add(value);
+      if (Array.isArray(value)) for (const child of value) scan(child);
+      else
+        for (const childKey in value as object)
+          if (Object.hasOwn(value, childKey))
+            scan((value as Record<string, unknown>)[childKey], childKey);
+    }
+  }
+  scan(input);
+  if (tokens > 0xffff_fffe) throw new RangeError("Compact token count exceeds qualified range.");
+  const tags: Numeric = backing === "typed" ? new Uint32Array(tokens) : new Array(tokens),
+    values: Numeric = backing === "typed" ? new Float64Array(tokens) : new Array(tokens),
+    ends: Numeric = backing === "typed" ? new Uint32Array(tokens) : new Array(tokens),
+    keys: Numeric = backing === "typed" ? new Uint32Array(tokens) : new Array(tokens);
+  let cursor = 0;
+  const encoded = new WeakMap<object, number>();
   function encode(value: unknown, key = ""): number {
-    const i = tags.length;
-    keys.push(intern(key));
-    values.push(0);
-    ends.push(0);
-    if (value === null) tags.push(0);
+    const i = cursor++;
+    keys[i] = ids.get(key)!;
+    values[i] = 0;
+    if (value === null) tags[i] = 0;
     else if (typeof value === "boolean") {
-      tags.push(1);
+      tags[i] = 1;
       values[i] = value ? 1 : 0;
     } else if (typeof value === "number") {
-      tags.push(2);
+      tags[i] = 2;
       values[i] = value;
     } else if (typeof value === "string") {
-      tags.push(3);
-      values[i] = intern(value);
-    } else if (Array.isArray(value)) {
-      tags.push(4);
-      for (const child of value) encode(child);
+      tags[i] = 3;
+      values[i] = ids.get(value)!;
     } else {
-      tags.push(5);
-      for (const [key, child] of Object.entries(value as object)) encode(child, key);
+      const previous = encoded.get(value as object);
+      if (previous !== undefined) {
+        tags[i] = 6;
+        values[i] = previous;
+      } else {
+        encoded.set(value as object, i);
+        if (Array.isArray(value)) {
+          tags[i] = 4;
+          for (const child of value) encode(child);
+        } else {
+          tags[i] = 5;
+          const record = value as Record<string, unknown>;
+          for (const childKey in record)
+            if (Object.hasOwn(record, childKey)) encode(record[childKey], childKey);
+        }
+      }
     }
-    ends[i] = tags.length;
+    ends[i] = cursor;
     return i;
   }
   encode(input);
-  const type = numeric(tags, backing, true),
-    scalar = numeric(values, backing),
-    end = numeric(ends, backing, true),
-    key = numeric(keys, backing, true);
   // Decoder closures live in a separate activation: neither caller rows nor the
   // builder's ordinary arrays/interning map can be captured by returned handles.
-  return compactView(type, scalar, end, key, strings, backing);
+  return compactView(tags, values, ends, keys, strings, backing);
 }
 
 function compactView(
@@ -63,7 +89,8 @@ function compactView(
   strings: string[],
   backing: Backing,
 ) {
-  function decode(i: number): unknown {
+  function decode(i: number, decoded?: Map<number, unknown>): unknown {
+    if (decoded?.has(i)) return decoded.get(i);
     switch (type[i]) {
       case 0:
         return null;
@@ -74,21 +101,25 @@ function compactView(
       case 3:
         return strings[scalar[i]!];
       case 4: {
-        const out = [];
-        for (let j = i + 1; j < end[i]!; j = end[j]!) out.push(decode(j));
+        const out: unknown[] = [];
+        decoded?.set(i, out);
+        for (let j = i + 1; j < end[i]!; j = end[j]!) out.push(decode(j, decoded));
         return out;
       }
       case 5: {
         const out = {};
+        decoded?.set(i, out);
         for (let j = i + 1; j < end[i]!; j = end[j]!)
           Object.defineProperty(out, strings[key[j]!]!, {
-            value: decode(j),
+            value: decode(j, decoded),
             enumerable: true,
             writable: true,
             configurable: true,
           });
         return out;
       }
+      case 6:
+        return decode(scalar[i]!, decoded);
       default:
         throw new Error("Corrupt internal token store");
     }
@@ -102,13 +133,15 @@ function compactView(
       // Metadata is decoded on demand, without a persistent full metadata mirror.
       Object.defineProperty(root, property, {
         enumerable: true,
-        get: () => deepFreeze(decode(node)),
+        get: () => deepFreeze(decode(node, new Map())),
       });
       continue;
     }
-    const offsets: number[] = [];
-    for (let j = i + 1; j < end[i]!; j = end[j]!) offsets.push(j);
-    const addresses = numeric(offsets, backing, true);
+    let length = 0;
+    for (let j = i + 1; j < end[i]!; j = end[j]!) length++;
+    const addresses: Numeric = backing === "typed" ? new Uint32Array(length) : new Array(length);
+    let at = 0;
+    for (let j = i + 1; j < end[i]!; j = end[j]!) addresses[at++] = j;
     collectionOrdinals += addresses.length;
     const array = new Proxy(new Array(addresses.length), {
       has: (target, property) =>
@@ -118,7 +151,7 @@ function compactView(
       get: (target, property, receiver) =>
         typeof property === "string" && /^(0|[1-9][0-9]*)$/.test(property)
           ? Number(property) < addresses.length
-            ? deepFreeze(decode(addresses[Number(property)]!))
+            ? deepFreeze(decode(addresses[Number(property)]!, new Map()))
             : undefined
           : Reflect.get(target, property, receiver),
     });
@@ -126,7 +159,7 @@ function compactView(
   }
   return {
     data: root as unknown as ReadonlyDataset,
-    snapshot: () => deepFreeze(decode(0)) as ReadonlyDataset,
+    snapshot: () => deepFreeze(decode(0, new Map())) as ReadonlyDataset,
     inventory: {
       tokens: type.length,
       strings: strings.length,

@@ -177,6 +177,13 @@ remain 512MB/one thread/no spill/30-second command watchdog. Historical 2 GiB an
 buffer-backed campaign also used the earlier 120-second limit; the 300-second
 limit applies to subsequent attempts.
 
+The November 22 persisted Parquet lane has a separate current database contract:
+300 MiB and one thread in Node and browsers. Node additionally owns a private
+1 GiB-capped scratch directory and is qualified for fixed-width external
+intermediates with spill write/read/result/cleanup evidence. Arbitrary wide-row
+external sorts remain excluded. Browser spill and browser capacity are deferred;
+the historical capacity receipts above retain their original 512MB/no-spill scope.
+
 Every attempt records parent-monotonic spawn-to-close `processWallSeconds` (null
 for preflight skips). Awaited worker API phase timings separate processing from
 independent oracle checks and harness generation/serialization/hash/fanout overhead.

@@ -172,8 +172,8 @@ export async function arrowHandle(dir, name) {
     },
   };
 }
-export function manifest(format, dir, files) {
-  return { version: 1, format, directory: dir.name, files };
+export function manifest(format, dir, files, certificate) {
+  return { version: 1, format, directory: dir.name, files, certificate };
 }
 export async function borrow(input, format, stage = async (_name, operation) => operation()) {
   if (
@@ -231,7 +231,13 @@ export async function borrow(input, format, stage = async (_name, operation) => 
         f.name,
       );
     }
-    return { dir: owned, files };
+    return {
+      version: input.version,
+      format,
+      dir: owned,
+      files,
+      certificate: structuredClone(input.certificate),
+    };
   } catch (e) {
     await stage("file-cleanup", () => remove(owned));
     throw e;

@@ -7,14 +7,14 @@ import { detachJson } from "../dist/input.js";
 import { structuralDiagnostics } from "../dist/structure.js";
 import { tupleKey } from "../dist/semantics.js";
 import { canonicalTables, assertTableMapping } from "./arrow.mjs";
-import { decode, sequenceKey, orderKey } from "./encoding.mjs";
+import { decode, orderKey, sequenceKey } from "./encoding.mjs";
+import { persistedMemoryBudget } from "./persisted-contract.mjs";
 import { admitDataset, assertFeatureCount, admitArtifacts } from "../consumers/benchmark-input.mjs";
 
 const identifier = (name) => `"${name.replaceAll('"', '""')}"`;
 const literal = (value) => `'${value.replaceAll("'", "''")}'`;
 const invalid = () => failure("invalid-prepared", "Handle is not a live prepared dataset.");
 const badSelection = () => failure("invalid-selection", "Selection is unknown or disposed.");
-const ids = (values) => (values.length ? values.join(",") : "NULL");
 
 // Async experiment adapter. Engine queries own selection/count/evidence work;
 // shared JS owns ingress validation, fingerprints, immutable reconstruction and geometry.
@@ -29,8 +29,57 @@ export function createParquetCandidate(openDatabase, fileStorage) {
     );
     return Array.from(result.getChild("payload"), decode);
   }
-  async function ordinals(s, sql) {
-    return Array.from((await s.db.query(sql)).getChildAt(0), Number);
+  async function streamRecords(s, sql, consume) {
+    if (!s.db.stream) {
+      const result = await s.db.query(sql);
+      for (const batch of result.batches) await consume(batch);
+      return;
+    }
+    await s.db.stream(sql, async (batch) => {
+      const buffers = new Set();
+      const visit = (data) => {
+        for (const buffer of data.buffers) if (buffer) buffers.add(buffer.buffer);
+        for (const child of data.children) visit(child);
+      };
+      visit(batch.data);
+      const bytes = [...buffers].reduce((n, buffer) => n + buffer.byteLength, 0);
+      if (bytes > s.memoryBudget.inFlightBytes)
+        throw new RangeError("Parquet result batch exceeds in-flight byte budget");
+      if (bytes > s.memoryBudget.arrowBufferBytes)
+        throw new RangeError("Parquet Arrow result batch exceeds Arrow-buffer byte budget");
+      await consume(batch);
+    });
+  }
+  const regionPredicate = (s, r, side) => {
+    const region = r[side],
+      role = s.meta.comparison[side],
+      interval =
+        r[side + "Mode"] === "contained"
+          ? `start>=${region.start} AND "end"<=${region.end}`
+          : `start<${region.end} AND "end">${region.start}`;
+    return `"annotationSetId"=${literal(orderKey(role.annotationSetId))} AND sequence=${literal(sequenceKey(region.sequence))} AND ${interval}`;
+  };
+  const regionRelations = (s, r) => {
+    const query = regionPredicate(s, r, "query"),
+      subject = regionPredicate(s, r, "subject");
+    return {
+      query,
+      subject,
+      pairs: `"queryOrdinal" IN (SELECT ordinal FROM features WHERE ${query}) AND "subjectOrdinal" IN (SELECT ordinal FROM features WHERE ${subject})`,
+    };
+  };
+  async function recordGroups(s, groups) {
+    const result = await s.db.query(
+      groups
+        .map(
+          ({ key, table, where = "TRUE", order = "ordinal" }) =>
+            `SELECT ${literal(key)} AS group_key, row_number() OVER (ORDER BY ${order}) AS row_order, payload FROM ${identifier(table)} WHERE ${where}`,
+        )
+        .join(" UNION ALL ") + " ORDER BY group_key,row_order",
+    );
+    const out = Object.fromEntries(groups.map(({ key }) => [key, []]));
+    for (const row of result) out[row.group_key].push(decode(row.payload));
+    return out;
   }
   async function snapshot(s) {
     const out = {};
@@ -90,11 +139,19 @@ export function createParquetCandidate(openDatabase, fileStorage) {
       )
         throw new Error("Persisted row count mismatch");
   }
-  async function finish(db, artifacts, data, storage, cleanup) {
+  async function finish(
+    db,
+    artifacts,
+    data,
+    storage,
+    cleanup,
+    queryTimings = null,
+    certificate = null,
+  ) {
     const handle = Object.freeze({
       datasetId: data.datasetId,
       revision: data.revision,
-      fingerprint: fingerprint(data),
+      fingerprint: certificate?.canonicalFingerprint ?? fingerprint(data),
     });
     const meta = { comparison: data.comparison, sequences: data.sequences };
     const s = {
@@ -112,6 +169,10 @@ export function createParquetCandidate(openDatabase, fileStorage) {
       storage,
       cleanup,
       handle,
+      queryTimings,
+      certificate,
+      memoryBudget: persistedMemoryBudget(fileStorage?.memoryBudget),
+      summary: null,
     };
     prepared.set(handle, s);
     known.add(handle);
@@ -120,7 +181,7 @@ export function createParquetCandidate(openDatabase, fileStorage) {
   async function release(s) {
     if (--s.pins === 0) {
       try {
-        await s.db.close();
+        if (!s.streamFailed) await s.db.close();
       } finally {
         await s.cleanup?.();
       }
@@ -148,6 +209,8 @@ export function createParquetCandidate(openDatabase, fileStorage) {
             loaded.data,
             loaded.storage,
             loaded.cleanup,
+            loaded.queryTimings,
+            loaded.certificate,
           );
         } catch (e) {
           try {
@@ -221,6 +284,8 @@ export function createParquetCandidate(openDatabase, fileStorage) {
           loaded.data,
           loaded.storage,
           loaded.cleanup,
+          loaded.queryTimings,
+          loaded.certificate,
         );
       } catch (e) {
         try {
@@ -257,23 +322,9 @@ export function createParquetCandidate(openDatabase, fileStorage) {
       const checked = validateRequest({ data: s.meta, sequences: s.sequences }, request);
       if (!checked.ok) return checked;
       const r = checked.value;
-      const regionSQL = (side) => {
-        const b = r[side];
-        return `SELECT ordinal FROM features WHERE "annotationSetId"=${literal(orderKey(s.meta.comparison[side].annotationSetId))} AND sequence=${literal(sequenceKey(b.sequence))} AND ${r[side + "Mode"] === "contained" ? `start>=${b.start} AND "end"<=${b.end}` : `start<${b.end} AND "end">${b.start}`} ORDER BY start,"end",id`;
-      };
-      const qSql = regionSQL("query"),
-        subSql = regionSQL("subject");
-      const q = await ordinals(s, qSql),
-        sub = await ordinals(s, subSql);
-      const pairSQL = `SELECT ordinal FROM "anchorPairs" WHERE "queryOrdinal" IN (${qSql}) AND "subjectOrdinal" IN (${subSql})`;
-      const pairs = await ordinals(s, `${pairSQL} ORDER BY ordinal`);
-      const observations = await ordinals(
-        s,
-        `SELECT ordinal FROM observations WHERE "pairOrdinal" IN (${pairSQL}) ORDER BY ordinal`,
-      );
       const selected = Object.freeze({ datasetId: handle.datasetId, revision: handle.revision });
       s.pins++;
-      selections.set(selected, { s, q, sub, pairs, observations, request: r });
+      selections.set(selected, { s, kind: "region", request: r });
       knownSelections.add(selected);
       return success(selected);
     },
@@ -282,39 +333,90 @@ export function createParquetCandidate(openDatabase, fileStorage) {
       if (!x || x.kind === "block") return badSelection();
       return success(await regionOutput(x));
     },
+    async streamSelection(handle, consume) {
+      const x = selections.get(handle);
+      if (!x || x.kind === "block") return badSelection();
+      if (typeof consume !== "function")
+        return failure("invalid-options", "streamSelection requires a page consumer.");
+      const relations = regionRelations(x.s, x.request),
+        queries = [
+          [
+            "queryFeatures",
+            `SELECT payload FROM features WHERE ${relations.query} ORDER BY start,"end",id`,
+          ],
+          [
+            "subjectFeatures",
+            `SELECT payload FROM features WHERE ${relations.subject} ORDER BY start,"end",id`,
+          ],
+          ["pairs", `SELECT payload FROM "anchorPairs" WHERE ${relations.pairs} ORDER BY ordinal`],
+          [
+            "observations",
+            `SELECT payload FROM observations WHERE "pairOrdinal" IN (SELECT ordinal FROM "anchorPairs" WHERE ${relations.pairs}) ORDER BY ordinal`,
+          ],
+        ];
+      let pages = 0,
+        rows = 0;
+      try {
+        for (const [collection, sql] of queries)
+          await streamRecords(x.s, sql, async (batch) => {
+            const payload = batch.getChild("payload"),
+              values = Array.from(payload, (text) => deepFreeze(decode(text))),
+              bytes = Array.from(
+                payload,
+                (text) => new TextEncoder().encode(text).byteLength,
+              ).reduce((sum, value) => sum + value, 0);
+            if (bytes > x.s.memoryBudget.resultPageBytes || bytes > x.s.memoryBudget.resultBytes)
+              throw new RangeError("Parquet result page exceeds result-page byte budget");
+            await consume(deepFreeze({ collection, rows: values }));
+            pages++;
+            rows += values.length;
+          });
+      } catch (error) {
+        x.s.streamFailed = true;
+        throw error;
+      }
+      return success(deepFreeze({ pages, rows, complete: true }));
+    },
     async selectionCounts(handle) {
       const x = selections.get(handle);
       if (!x || x.kind === "block") return badSelection();
-      return success({
-        queryFeatures: x.q.length,
-        subjectFeatures: x.sub.length,
-        pairs: x.pairs.length,
-        observations: x.observations.length,
-      });
+      return api.countRegions(x.s.handle, x.request);
     },
     async inspectSelection(handle) {
       const x = selections.get(handle);
       if (!x || x.kind === "block") return badSelection();
-      const pairs = x.pairs.slice(0, 25);
-      const observations = await ordinals(
-        x.s,
-        `SELECT ordinal FROM observations WHERE "pairOrdinal" IN (${ids(pairs)}) ORDER BY ordinal LIMIT 50`,
-      );
+      const relations = regionRelations(x.s, x.request),
+        totals = (await api.countRegions(x.s.handle, x.request)).value,
+        queryFeatures = await records(x.s, "features", relations.query, 'start,"end",id LIMIT 25'),
+        subjectFeatures = await records(
+          x.s,
+          "features",
+          relations.subject,
+          'start,"end",id LIMIT 25',
+        ),
+        pairs = await records(x.s, "anchorPairs", relations.pairs, "ordinal LIMIT 25"),
+        observations = await records(
+          x.s,
+          "observations",
+          `"pairOrdinal" IN (SELECT ordinal FROM "anchorPairs" WHERE ${relations.pairs} ORDER BY ordinal LIMIT 25)`,
+          "ordinal LIMIT 50",
+        );
       const truncation = {
-        queryFeatures: x.q.length > 25,
-        subjectFeatures: x.sub.length > 25,
-        pairs: x.pairs.length > 25,
-        observations: observations.length < x.observations.length,
+        queryFeatures: totals.queryFeatures > 25,
+        subjectFeatures: totals.subjectFeatures > 25,
+        pairs: totals.pairs > 25,
+        observations: totals.observations > 50,
       };
       return success({
-        ...(await regionOutput({
-          ...x,
-          q: x.q.slice(0, 25),
-          sub: x.sub.slice(0, 25),
-          pairs,
-          observations,
-        })),
-        totals: (await api.selectionCounts(handle)).value,
+        datasetId: x.s.handle.datasetId,
+        revision: x.s.handle.revision,
+        queryMode: x.request.queryMode,
+        subjectMode: x.request.subjectMode,
+        queryFeatures,
+        subjectFeatures,
+        pairs,
+        observations,
+        totals,
         truncation,
         truncated: Object.values(truncation).some(Boolean),
       });
@@ -329,44 +431,43 @@ export function createParquetCandidate(openDatabase, fileStorage) {
       }
     },
     async countRegions(handle, request) {
-      const selected = await api.selectRegionHandle(handle, request);
-      if (!selected.ok) return selected;
-      try {
-        return await api.selectionCounts(selected.value);
-      } finally {
-        await api.disposeSelection(selected.value);
-      }
+      const s = prepared.get(handle);
+      if (!s) return invalid();
+      const checked = validateRequest({ data: s.meta, sequences: s.sequences }, request);
+      if (!checked.ok) return checked;
+      const relations = regionRelations(s, checked.value),
+        row = (
+          await s.db.query(`
+            SELECT
+              (SELECT count(*) FROM features WHERE ${relations.query}) AS queryFeatures,
+              (SELECT count(*) FROM features WHERE ${relations.subject}) AS subjectFeatures,
+              (SELECT count(*) FROM "anchorPairs" WHERE ${relations.pairs}) AS pairs,
+              (SELECT count(*) FROM observations WHERE "pairOrdinal" IN (SELECT ordinal FROM "anchorPairs" WHERE ${relations.pairs})) AS observations
+          `)
+        ).get(0);
+      return success({
+        queryFeatures: Number(row.queryFeatures),
+        subjectFeatures: Number(row.subjectFeatures),
+        pairs: Number(row.pairs),
+        observations: Number(row.observations),
+      });
     },
     async selectBlockHandle(handle, blockId) {
       const s = prepared.get(handle);
       if (!s) return invalid();
       if (typeof blockId !== "string")
         return failure("unresolved-reference", "Block does not exist.", ["blockId"]);
-      const block = await ordinals(
-        s,
-        `SELECT ordinal FROM blocks WHERE id=${literal(orderKey(blockId))}`,
+      const block = await s.db.query(
+        `SELECT ordinal FROM blocks WHERE id=${literal(orderKey(blockId))} LIMIT 1`,
       );
-      if (!block.length)
+      if (!block.numRows)
         return failure("unresolved-reference", "Block does not exist.", ["blockId"]);
-      const membersSQL = `SELECT ordinal FROM memberships WHERE "blockOrdinal"=${block[0]}`;
-      const memberships = await ordinals(s, `${membersSQL} ORDER BY ordinal`);
-      const pairs = await ordinals(
-        s,
-        `SELECT DISTINCT "pairOrdinal" FROM memberships WHERE "blockOrdinal"=${block[0]} ORDER BY "pairOrdinal"`,
-      );
-      const observations = await ordinals(
-        s,
-        `SELECT DISTINCT "observationOrdinal" FROM citations WHERE "membershipOrdinal" IN (${membersSQL}) ORDER BY "observationOrdinal"`,
-      );
       const selected = Object.freeze({ datasetId: handle.datasetId, revision: handle.revision });
       s.pins++;
       selections.set(selected, {
         s,
         kind: "block",
-        block: block[0],
-        memberships,
-        pairs,
-        observations,
+        blockId,
       });
       knownSelections.add(selected);
       return success(selected);
@@ -374,23 +475,33 @@ export function createParquetCandidate(openDatabase, fileStorage) {
     async materializeBlockSelection(handle) {
       const x = selections.get(handle);
       if (x?.kind !== "block") return badSelection();
-      const block = (await records(x.s, "blocks", `ordinal=${x.block}`))[0];
-      const memberships = await records(x.s, "memberships", `ordinal IN (${ids(x.memberships)})`);
-      const pairs = await records(x.s, "anchorPairs", `ordinal IN (${ids(x.pairs)})`);
-      const endpoints = async (side) => {
-        const rows = await records(
-          x.s,
-          "features",
-          `ordinal IN (SELECT "${side}Ordinal" FROM "anchorPairs" WHERE ordinal IN (${ids(x.pairs)}))`,
-          'start,"end",id',
-        );
-        const order = x.s.meta.comparison[side].sequenceIds;
-        return rows.sort(
-          (a, b) => order.indexOf(a.sequence.sequenceId) - order.indexOf(b.sequence.sequenceId),
-        );
-      };
-      const queryFeatures = await endpoints("query"),
-        subjectFeatures = await endpoints("subject");
+      const blockPredicate = `id=${literal(orderKey(x.blockId))}`,
+        membershipPredicate = `"blockOrdinal" IN (SELECT ordinal FROM blocks WHERE ${blockPredicate})`,
+        pairPredicate = `ordinal IN (SELECT "pairOrdinal" FROM memberships WHERE ${membershipPredicate})`,
+        citationPredicate = `ordinal IN (SELECT "observationOrdinal" FROM citations WHERE "membershipOrdinal" IN (SELECT ordinal FROM memberships WHERE ${membershipPredicate}))`,
+        rows = {
+          block: await records(x.s, "blocks", blockPredicate, "ordinal LIMIT 1"),
+          memberships: await records(x.s, "memberships", membershipPredicate),
+          pairs: await records(x.s, "anchorPairs", pairPredicate),
+          observations: await records(x.s, "observations", citationPredicate),
+          queryFeatures: await records(
+            x.s,
+            "features",
+            `ordinal IN (SELECT "queryOrdinal" FROM "anchorPairs" WHERE ${pairPredicate})`,
+            'start,"end",id',
+          ),
+          subjectFeatures: await records(
+            x.s,
+            "features",
+            `ordinal IN (SELECT "subjectOrdinal" FROM "anchorPairs" WHERE ${pairPredicate})`,
+            'start,"end",id',
+          ),
+        },
+        block = rows.block[0],
+        memberships = rows.memberships,
+        pairs = rows.pairs,
+        queryFeatures = rows.queryFeatures,
+        subjectFeatures = rows.subjectFeatures;
       const q = new Map(queryFeatures.map((f) => [f.id, f])),
         sub = new Map(subjectFeatures.map((f) => [f.id, f])),
         byPair = new Map(pairs.map((p) => [p.id, p]));
@@ -407,7 +518,7 @@ export function createParquetCandidate(openDatabase, fileStorage) {
         membershipCoverage: block.membershipCoverage,
         memberships,
         pairs,
-        observations: await records(x.s, "observations", `ordinal IN (${ids(x.observations)})`),
+        observations: rows.observations,
         queryFeatures,
         subjectFeatures,
         relations: memberships.map((m) => ({
@@ -429,6 +540,7 @@ export function createParquetCandidate(openDatabase, fileStorage) {
     async summarizeDataset(handle) {
       const s = prepared.get(handle);
       if (!s) return invalid();
+      if (s.summary) return success(s.summary);
       const counts = {};
       for (const [name, table] of Object.entries({
         features: "features",
@@ -450,7 +562,7 @@ export function createParquetCandidate(openDatabase, fileStorage) {
           `SELECT ${identifier(column)} AS value, count(*) AS n FROM blocks GROUP BY ${identifier(column)}`,
         );
         for (const row of result) {
-          const key = Object.keys(target).find((k) => orderKey(k) === row.value);
+          const key = Object.keys(target).find((value) => orderKey(value) === row.value);
           target[key] = Number(row.n);
         }
       }
@@ -459,48 +571,37 @@ export function createParquetCandidate(openDatabase, fileStorage) {
         const role = s.meta.comparison[side];
         roles[side] = [];
         for (const sequenceId of role.sequenceIds) {
-          const sequence = { assemblyId: role.assemblyId, sequenceId };
-          const declared = s.meta.sequences.find(
-            (r) => r.assemblyId === role.assemblyId && r.id === sequenceId,
-          );
-          const where = `"annotationSetId"=${literal(orderKey(role.annotationSetId))} AND sequence=${literal(sequenceKey(sequence))}`;
-          const extent = async (sql) => {
-            const row = (
+          const sequence = { assemblyId: role.assemblyId, sequenceId },
+            declared = s.meta.sequences.find(
+              (row) => row.assemblyId === role.assemblyId && row.id === sequenceId,
+            ),
+            where = `"annotationSetId"=${literal(orderKey(role.annotationSetId))} AND sequence=${literal(sequenceKey(sequence))}`,
+            observed = (
               await s.db.query(
-                `SELECT min(start) AS lo, max("end") AS hi, max(startneg) AS neg, count(*) AS n FROM (${sql})`,
+                `SELECT min(start) AS lo, max("end") AS hi, count(*) AS n FROM features WHERE ${where}`,
               )
-            ).get(0);
-            return {
-              count: Number(row.n),
-              extent:
-                row.lo === null
-                  ? null
-                  : { start: row.lo === 0 && row.neg ? -0 : row.lo, end: row.hi },
-            };
-          };
-          const features = `SELECT start,"end",startneg FROM features WHERE ${where}`;
-          const observed = await extent(features);
-          const data = await extent(
-            `${features} UNION ALL SELECT ${side}start AS start, ${side}end AS "end", ${side}startneg AS startneg FROM blocks WHERE ${side}sequence=${literal(sequenceKey(sequence))}`,
-          );
+            ).get(0),
+            data = (
+              await s.db.query(
+                `SELECT min(start) AS lo, max("end") AS hi FROM (SELECT start,"end" FROM features WHERE ${where} UNION ALL SELECT ${side}start AS start, ${side}end AS "end" FROM blocks WHERE ${side}sequence=${literal(sequenceKey(sequence))})`,
+              )
+            ).get(0),
+            observedExtent = observed.lo === null ? null : { start: observed.lo, end: observed.hi },
+            dataExtent = data.lo === null ? null : { start: data.lo, end: data.hi };
           roles[side].push({
             sequence,
             length: declared.length,
-            observedExtent: observed.extent,
-            dataExtent: data.extent,
-            featureCount: observed.count,
+            observedExtent,
+            dataExtent,
+            featureCount: Number(observed.n),
             displayDomain:
-              declared.length === null ? data.extent : { start: 0, end: declared.length },
+              declared.length === null ? dataExtent : { start: 0, end: declared.length },
             extentBasis:
-              declared.length !== null
-                ? "full-length"
-                : data.extent
-                  ? "data-extent"
-                  : "unavailable",
+              declared.length !== null ? "full-length" : dataExtent ? "data-extent" : "unavailable",
           });
         }
       }
-      return success({
+      s.summary = deepFreeze({
         datasetId: handle.datasetId,
         revision: handle.revision,
         counts,
@@ -508,6 +609,7 @@ export function createParquetCandidate(openDatabase, fileStorage) {
         coverageCounts,
         ...roles,
       });
+      return success(s.summary);
     },
     async layoutParallel(handle, options) {
       const s = prepared.get(handle);
@@ -566,10 +668,46 @@ export function createParquetCandidate(openDatabase, fileStorage) {
         cache: "engine-managed; no JS row cache",
         rowGroupSize: 2048,
         codec: s.storage?.codec ?? "UNCOMPRESSED",
-        indexes: "Parquet scans, ordinal joins; no persisted secondary indexes",
-        spill: "disabled",
+        indexes: {
+          kind: "persisted-relational",
+          retainedBytes: 0,
+          budgetBytes: s.memoryBudget.indexBytes,
+          selectionHandles: "revision-bound SQL query descriptors",
+        },
+        spill:
+          fileStorage?.spill ??
+          Object.freeze({
+            enabled: false,
+            qualification: "not-configured",
+          }),
         pinCount: s.pins,
         memory: s.db.memory ? await s.db.memory() : null,
+        timings: s.queryTimings?.() ?? null,
+        cachedSummary: { present: true, constructionWallMs: 0 },
+        memoryContract: {
+          mainHeap:
+            "metadata, query descriptors, one result page; full materialization is output-sized",
+          decodedCacheBytes: 0,
+          indexBytes: { retained: 0, budget: s.memoryBudget.indexBytes },
+          resultPageBytes: s.memoryBudget.resultPageBytes,
+          inFlightBytes: s.memoryBudget.inFlightBytes,
+          heapBytes: {
+            budget: s.memoryBudget.heapBytes,
+            enforcement:
+              "declared application-state budget; process heap is separately measured by qualification",
+          },
+          arrowBufferBytes: {
+            budget: s.memoryBudget.arrowBufferBytes,
+            ownership: "one streamed DuckDB Arrow result batch",
+          },
+          duckdbWorkerWasmBytes: s.memoryBudget.duckdbMemoryBytes,
+          duckdbTemporaryStorageBytes: s.memoryBudget.duckdbTempBytes,
+          resultBytes: {
+            budget: s.memoryBudget.resultBytes,
+            streamed: "pull-based pages",
+            materialized: "output-sized compatibility operation",
+          },
+        },
       });
     },
     async disposePrepared(handle) {
@@ -593,15 +731,26 @@ export function createParquetCandidate(openDatabase, fileStorage) {
   };
   async function regionOutput(x) {
     const featureOrder = 'start,"end",id';
+    const relations = regionRelations(x.s, x.request),
+      rows = {
+        queryFeatures: await records(x.s, "features", relations.query, featureOrder),
+        subjectFeatures: await records(x.s, "features", relations.subject, featureOrder),
+        pairs: await records(x.s, "anchorPairs", relations.pairs),
+        observations: await records(
+          x.s,
+          "observations",
+          `"pairOrdinal" IN (SELECT ordinal FROM "anchorPairs" WHERE ${relations.pairs})`,
+        ),
+      };
     return {
       datasetId: x.s.handle.datasetId,
       revision: x.s.handle.revision,
       queryMode: x.request.queryMode,
       subjectMode: x.request.subjectMode,
-      queryFeatures: await records(x.s, "features", `ordinal IN (${ids(x.q)})`, featureOrder),
-      subjectFeatures: await records(x.s, "features", `ordinal IN (${ids(x.sub)})`, featureOrder),
-      pairs: await records(x.s, "anchorPairs", `ordinal IN (${ids(x.pairs)})`),
-      observations: await records(x.s, "observations", `ordinal IN (${ids(x.observations)})`),
+      queryFeatures: rows.queryFeatures,
+      subjectFeatures: rows.subjectFeatures,
+      pairs: rows.pairs,
+      observations: rows.observations,
     };
   }
   // An operation accepted while its handle is live owns a lease through completion.
@@ -637,6 +786,7 @@ export function createParquetCandidate(openDatabase, fileStorage) {
   }
   for (const name of [
     "materializeSelection",
+    "streamSelection",
     "selectionCounts",
     "inspectSelection",
     "materializeBlockSelection",

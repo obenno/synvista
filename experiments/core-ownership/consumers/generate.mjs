@@ -21,7 +21,33 @@ export function generateDataset({ features = 10000, profile = "balanced", seed =
     observationsPerPair = profile === "balanced" ? 2 : 4;
   const blockCount = features * (profile === "balanced" ? 0.01 : 0.02),
     membershipCount = features * (profile === "balanced" ? 0.6 : 2);
-  const sequence = { assemblyId: "synthetic", sequenceId: "chr" };
+  const sequence = Object.freeze({ assemblyId: "synthetic", sequenceId: "chr" }),
+    queryRefs = Array.from({ length: half }, (_, i) =>
+      Object.freeze({ annotationSetId: "q", featureId: `f${i}` }),
+    ),
+    subjectRefs = Array.from({ length: half }, (_, i) =>
+      Object.freeze({ annotationSetId: "s", featureId: `f${i}` }),
+    ),
+    sourceGroups = {
+      seed: Object.freeze({ sourceId: "seed", groupId: "g" }),
+      lift: Object.freeze({ sourceId: "lift", groupId: "g" }),
+    },
+    emptyTags = Object.freeze([]),
+    liftTags = Array.from({ length: 7 }, (_, i) => Object.freeze(["L", `tag${i}`])),
+    scores = {
+      seed: Array.from({ length: 7 }, (_, i) =>
+        Object.freeze([
+          Object.freeze({ raw: String(10 + i), definitionId: "score", numericValue: 10 + i }),
+        ]),
+      ),
+      lift: Array.from({ length: 7 }, (_, i) =>
+        Object.freeze([
+          Object.freeze({ raw: `${10 + i}L`, definitionId: null, numericValue: null }),
+        ]),
+      ),
+    },
+    blockSourceIds = Object.freeze(["seed", "lift"]),
+    metricSourceIds = Object.freeze(["seed"]);
   const data = {
     schemaVersion: "0.1.0",
     datasetId: `${profile}-${features}-${seed}`,
@@ -86,7 +112,7 @@ export function generateDataset({ features = 10000, profile = "balanced", seed =
       data.features.push({
         annotationSetId,
         id: `f${i}`,
-        sequence: { ...sequence },
+        sequence,
         start,
         end: start + length,
         kind: i % 3 ? "gene" : "transcript",
@@ -97,11 +123,8 @@ export function generateDataset({ features = 10000, profile = "balanced", seed =
   for (let i = 0; i < pairCount; i++) {
     data.anchorPairs.push({
       id: `p${i}`,
-      query: { annotationSetId: "q", featureId: `f${i % half}` },
-      subject: {
-        annotationSetId: "s",
-        featureId: `f${((i % half) + Math.floor(i / half)) % half}`,
-      },
+      query: queryRefs[i % half],
+      subject: subjectRefs[((i % half) + Math.floor(i / half)) % half],
     });
     for (let o = 0; o < observationsPerPair; o++) {
       const sourceId = o % 2 ? "lift" : "seed";
@@ -109,16 +132,10 @@ export function generateDataset({ features = 10000, profile = "balanced", seed =
         id: `o${i}-${o}`,
         pairId: `p${i}`,
         sourceId,
-        sourceGroup: { sourceId, groupId: "g" },
+        sourceGroup: sourceGroups[sourceId],
         sourceRecord: String(i),
-        tags: o % 2 ? ["L", `tag${i % 7}`] : [],
-        scores: [
-          {
-            raw: `${10 + (i % 7)}${o % 2 ? "L" : ""}`,
-            definitionId: o % 2 ? null : "score",
-            numericValue: o % 2 ? null : 10 + (i % 7),
-          },
-        ],
+        tags: o % 2 ? liftTags[i % 7] : emptyTags,
+        scores: scores[sourceId][i % 7],
       });
     }
   }
@@ -126,31 +143,40 @@ export function generateDataset({ features = 10000, profile = "balanced", seed =
     const start = i * 20;
     data.blocks.push({
       id: `b${i}`,
-      query: { sequence: { ...sequence }, start, end: start + 100 },
-      subject: { sequence: { ...sequence }, start, end: start + 100 },
+      query: { sequence, start, end: start + 100 },
+      subject: { sequence, start, end: start + 100 },
       orientation: ["forward", "reverse", "unknown"][i % 3],
       membershipCoverage: i % 2 ? "partial" : "complete",
-      sourceIds: ["seed", "lift"],
+      sourceIds: blockSourceIds,
       metrics: [
-        { name: "generator-block", value: i, description: "Synthetic marker", sourceIds: ["seed"] },
+        {
+          name: "generator-block",
+          value: i,
+          description: "Synthetic marker",
+          sourceIds: metricSourceIds,
+        },
       ],
     });
   }
+  const membershipObservationIds = Array.from({ length: pairCount }, (_, p) =>
+    Object.freeze([`o${p}-0`, `o${p}-1`]),
+  );
   for (let i = 0; i < membershipCount; i++) {
     const p = i % pairCount,
       b = (i + Math.floor(i / pairCount)) % blockCount;
     data.memberships.push({
       blockId: `b${b}`,
       pairId: `p${p}`,
-      observationIds: [`o${p}-0`, `o${p}-1`],
+      observationIds: membershipObservationIds[p],
     });
   }
+  const mappedBlockIds = Object.freeze(data.blocks.map((b) => b.id));
   for (const sourceId of ["seed", "lift"]) {
     data.sourceGroups.push({ sourceId, id: "g", rawHeader: "# synthetic group", ordinal: 1 });
     data.sourceMappings.push({
       id: `map-${sourceId}`,
-      sourceGroup: { sourceId, groupId: "g" },
-      blockIds: data.blocks.map((b) => b.id),
+      sourceGroup: sourceGroups[sourceId],
+      blockIds: mappedBlockIds,
       basis: {
         kind: "explicit",
         observationIds: [],

@@ -49,6 +49,9 @@
     "schema:check": "node scripts/generate.mjs --check",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.authoring.json --noEmit",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "smoke:persisted": "node scripts/persisted-smoke.mjs",
+    "probe:persisted-spill": "node scripts/persisted-spill-probe.mjs",
+    "qualify:persisted-adoption": "node scripts/qualify-persisted-adoption.mjs",
     "verify": "node scripts/preflight.mjs verify",
     "acquire": "node scripts/preflight.mjs acquire",
     "preflight": "node scripts/preflight.mjs preflight"

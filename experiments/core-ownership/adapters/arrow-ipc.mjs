@@ -16,6 +16,10 @@ export { arrow };
 // Arrow's -1 fallback vectors otherwise retain views into the serialized batch
 // body, pinning compressed siblings too. Detach only decoded buffers before
 // publishing the vector store; no canonical row/string reconstruction cache.
+export const ownDecodedBuffer = (buffer) =>
+  !buffer || (buffer.byteOffset === 0 && buffer.byteLength === buffer.buffer.byteLength)
+    ? buffer
+    : new buffer.constructor(buffer);
 export function ownDecodedBatch(batch) {
   const own = (data) =>
     data.clone(
@@ -23,7 +27,7 @@ export function ownDecodedBatch(batch) {
       data.offset,
       data.length,
       data.nullCount,
-      data.buffers.map((buffer) => (buffer ? new buffer.constructor(buffer) : buffer)),
+      data.buffers.map(ownDecodedBuffer),
       data.children.map(own),
     );
   return new arrow.RecordBatch(batch.schema, own(batch.data));

@@ -43,7 +43,7 @@ if (process.argv[2] === "--worker") {
       : candidateId === "TS-parquet-db"
         ? createParquetFileCandidate({ onStage: (e) => timing.detail(e) })
         : core;
-  const input = await timing.phase("input-generation", "overhead", () =>
+  let input = await timing.phase("input-generation", "overhead", () =>
     generateDataset({ features: Number(features), profile, seed }),
   );
   const requests = await timing.phase("request-generation", "overhead", () =>
@@ -95,6 +95,7 @@ if (process.argv[2] === "--worker") {
   const geometryVerification = await timing.phase("independent-geometry", "oracle", () =>
     verifyCapacityGeometry(layout, input, viewport, visibleBlockIds),
   );
+  globalThis.Bun?.gc?.(true); // Natural lifecycle boundary before the full output graph.
   let snapshot = await timing.phase("snapshot-export", "processing", async () =>
     unwrap(await api.exportSnapshot(p)),
   );
@@ -109,14 +110,24 @@ if (process.argv[2] === "--worker") {
     },
   );
   snapshot = null; // Full output demanded/verified; no harness mirror retained into later API work.
+  globalThis.Bun?.gc?.(true); // Release verified snapshot pages before retained-result work.
   const storeInventory = await timing.phase("allocation-inventory", "processing", async () =>
     unwrap(await api.allocationInventory(p)),
   );
   const [pairFanout, blockFanout] = await timing.phase("harness-fanout-build", "overhead", () => {
-    const pairs = new Map(input.anchorPairs.map((p) => [p.id, 0]));
-    const blocks = new Map(input.blocks.map((b) => [b.id, 0]));
-    for (const o of input.observations) pairs.set(o.pairId, pairs.get(o.pairId) + 1);
-    for (const m of input.memberships) blocks.set(m.blockId, blocks.get(m.blockId) + 1);
+    const ordinal = (id, prefix, rows) => {
+      if (!id.startsWith(prefix)) throw new Error(`Invalid generated ${prefix} identifier`);
+      const value = Number(id.slice(prefix.length));
+      if (!Number.isSafeInteger(value) || value < 0 || rows[value]?.id !== id)
+        throw new Error(`Unresolved generated ${prefix} identifier`);
+      return value;
+    };
+    const pairs = new Uint32Array(input.anchorPairs.length),
+      blocks = new Uint32Array(input.blocks.length);
+    for (const observation of input.observations)
+      pairs[ordinal(observation.pairId, "p", input.anchorPairs)]++;
+    for (const membership of input.memberships)
+      blocks[ordinal(membership.blockId, "b", input.blocks)]++;
     return [pairs, blocks];
   });
   const quantiles = (values) => {
@@ -157,8 +168,8 @@ if (process.argv[2] === "--worker") {
     requestSha256: jsonIdentity(requests[3]).sha256,
   }));
   const fanout = await timing.phase("harness-fanout-quantiles", "overhead", () => ({
-    observationsPerPair: quantiles(pairFanout.values()),
-    membershipsPerBlock: quantiles(blockFanout.values()),
+    observationsPerPair: quantiles(pairFanout),
+    membershipsPerBlock: quantiles(blockFanout),
   }));
   const completedTiming = timing.finish();
   console.log(

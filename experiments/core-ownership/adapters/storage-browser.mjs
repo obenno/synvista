@@ -1,14 +1,27 @@
 // Explicit worker-only compressed OPFS deployment; legacy byte adapters remain
 // separately named. No registerFileBuffer/copyFileToBuffer or silent fallback.
 import * as core from "../dist/index.js";
-import { prepareStoredDataset, validatePrepareOptions } from "../dist/core.js";
+import {
+  prepareStoredDataset,
+  prepareValidatedStoredDataset,
+  validatePrepareOptions,
+} from "../dist/core.js";
 import { success, failure } from "../dist/ownership.js";
 import { canonicalTableBatches, assertTableMapping, arrowStore } from "./arrow.mjs";
 import { createParquetCandidate } from "./parquet.mjs";
+import { createPagedArrowCandidate } from "./arrow-persisted.mjs";
+import { openPagedArrow } from "./arrow-paged.mjs";
 import { openDatabase } from "./duckdb-browser.mjs";
 import { arrow, ipcWriter, ipcCodec, inspectIPC, ownDecodedBatch } from "./arrow-ipc.mjs";
 import { admitDataset } from "../consumers/benchmark-input.mjs";
-import { decode } from "./encoding.mjs";
+import {
+  assertCertificate,
+  certificateFor,
+  createCanonicalFingerprintStream,
+  persistedMemoryBudget,
+  validatePersistedRow,
+} from "./persisted-contract.mjs";
+import { fingerprint } from "../dist/fingerprint.js";
 import * as fs from "./files-browser.mjs";
 import { storageStages } from "./storage-stages.mjs";
 const checked = (input, opts = {}) => {
@@ -80,7 +93,16 @@ async function writeArrow(data, stage) {
       writer.write(batch.table);
     }
     await flush();
-    return { dir, files };
+    return {
+      dir,
+      files,
+      certificate: certificateFor(
+        "arrow",
+        files,
+        fingerprint(data),
+        Object.fromEntries(files.map(({ name, rows }) => [name, rows])),
+      ),
+    };
   } catch (e) {
     endTable?.(true);
     try {
@@ -97,7 +119,7 @@ export function createArrowOPFSCandidate(options = {}) {
     selections = new WeakMap(),
     known = new WeakSet(),
     knownSelections = new WeakSet();
-  async function read(owned) {
+  async function read(owned, validatedData = null) {
     try {
       const tables = new Map(),
         verification = [];
@@ -135,8 +157,9 @@ export function createArrowOPFSCandidate(options = {}) {
         );
       }
       const store = arrowStore(tables, "21.2.0");
-      const p = prepareStoredDataset(
-        store.snapshot(),
+      const snapshot = validatedData ?? store.snapshot();
+      const p = (validatedData ? prepareValidatedStoredDataset : prepareStoredDataset)(
+        snapshot,
         (data) => {
           for (const b of canonicalTableBatches(data, arrow)) {
             if (b.rows !== tables.get(b.name).table.numRows)
@@ -149,7 +172,15 @@ export function createArrowOPFSCandidate(options = {}) {
           }
           return store;
         },
-        { construction: "dense" },
+        {
+          construction: "dense",
+          stores: {
+            coordinates: "typed",
+            indexes: "typed",
+            adjacency: "typed",
+            selections: "typed",
+          },
+        },
       );
       if (!p.ok) throw new Error("Invalid persisted canonical payload");
       prepared.set(p.value, { pins: 1, owned, storage: inventory("arrow", owned, verification) });
@@ -169,13 +200,13 @@ export function createArrowOPFSCandidate(options = {}) {
       const v = checked(input, opts);
       if (!v.ok) return v;
       const owned = await stage("file-encode-compress-write", () => writeArrow(v.value, stage));
-      return stage("file-reopen-read-decode", () => read(owned));
+      return stage("file-reopen-read-decode", () => read(owned, v.value));
     },
     async persistFiles(input) {
       const v = checked(input);
       if (!v.ok) return v;
       const o = await stage("file-encode-compress-write", () => writeArrow(v.value, stage));
-      return success(fs.manifest("arrow", o.dir, o.files));
+      return success(fs.manifest("arrow", o.dir, o.files, o.certificate));
     },
     async loadFiles(manifest) {
       const owned = await stage("file-borrow-copy-hash", () => fs.borrow(manifest, "arrow", stage));
@@ -220,10 +251,110 @@ export function createArrowOPFSCandidate(options = {}) {
       }
       return r;
     };
-  return api;
+  const persisted = createPagedArrowCandidate(async (manifest) => {
+    const owned = await stage("file-borrow-copy-hash", () => fs.borrow(manifest, "arrow", stage));
+    try {
+      const verification = [];
+      for (const file of owned.files) {
+        const { h } = await fs.open(owned.dir, `${file.name}.arrow`);
+        try {
+          verification.push({
+            name: file.name,
+            ...inspectIPC((offset, length) => fs.readAt(h, offset, length), h.getSize()),
+          });
+        } finally {
+          h.close();
+        }
+      }
+      const store = await stage("file-reopen-read-decode", () =>
+        openPagedArrow(
+          owned,
+          {
+            arrow,
+            arrowHandle: (file) => fs.arrowHandle(owned.dir, `${file.name}.arrow`),
+            ownDecodedBatch,
+          },
+          { memoryBudget: options.memoryBudget },
+        ),
+      );
+      return {
+        store,
+        cleanup: () => stage("file-cleanup", () => fs.remove(owned.dir)),
+        storage: inventory("arrow", owned, verification),
+      };
+    } catch (error) {
+      await stage("file-cleanup", () => fs.remove(owned.dir));
+      throw error;
+    }
+  });
+  const pagedPrepared = new WeakSet(),
+    pagedSelections = new WeakSet();
+  const loadFiles = async (manifest) => {
+    const result = await persisted.loadFiles(manifest);
+    if (result.ok) pagedPrepared.add(result.value);
+    return result;
+  };
+  const selectRegionHandle = async (handle, request) => {
+    const result = pagedPrepared.has(handle)
+      ? await persisted.selectRegionHandle(handle, request)
+      : await api.selectRegionHandle(handle, request);
+    if (result.ok && pagedPrepared.has(handle)) pagedSelections.add(result.value);
+    return result;
+  };
+  return {
+    ...api,
+    loadFiles,
+    exportSnapshot: (handle) =>
+      pagedPrepared.has(handle) ? persisted.exportSnapshot(handle) : api.exportSnapshot(handle),
+    lookupFeature: (handle, ref) =>
+      pagedPrepared.has(handle)
+        ? persisted.lookupFeature(handle, ref)
+        : api.lookupFeature(handle, ref),
+    selectRegionHandle,
+    selectionCounts: (handle) =>
+      pagedSelections.has(handle) ? persisted.selectionCounts(handle) : api.selectionCounts(handle),
+    materializeSelection: (handle) =>
+      pagedSelections.has(handle)
+        ? persisted.materializeSelection(handle)
+        : api.materializeSelection(handle),
+    inspectSelection: (handle) =>
+      pagedSelections.has(handle)
+        ? persisted.inspectSelection(handle)
+        : api.inspectSelection(handle),
+    async selectRegions(handle, request) {
+      if (!pagedPrepared.has(handle)) return api.selectRegions(handle, request);
+      const selected = await selectRegionHandle(handle, request);
+      if (!selected.ok) return selected;
+      try {
+        return await persisted.materializeSelection(selected.value);
+      } finally {
+        await persisted.disposeSelection(selected.value);
+      }
+    },
+    countRegions: (handle, request) =>
+      pagedPrepared.has(handle)
+        ? persisted.countRegions(handle, request)
+        : api.countRegions(handle, request),
+    allocationInventory: (handle) =>
+      pagedPrepared.has(handle)
+        ? persisted.allocationInventory(handle)
+        : api.allocationInventory(handle),
+    async disposePrepared(handle) {
+      if (!pagedPrepared.has(handle)) return api.disposePrepared(handle);
+      const result = await persisted.disposePrepared(handle);
+      pagedPrepared.delete(handle);
+      return result;
+    },
+    async disposeSelection(handle) {
+      if (!pagedSelections.has(handle)) return api.disposeSelection(handle);
+      const result = await persisted.disposeSelection(handle);
+      pagedSelections.delete(handle);
+      return result;
+    },
+  };
 }
 
-async function writeParquet(data, stage) {
+async function writeParquet(data, stage, memoryBudget = persistedMemoryBudget()) {
   const dir = await fs.directory(),
     files = [],
     databaseIO = {
@@ -233,7 +364,7 @@ async function writeParquet(data, stage) {
     };
   let db, endTable;
   try {
-    db = await openDatabase();
+    db = await openDatabase({ memoryBytes: memoryBudget.duckdbMemoryBytes });
     let current;
     async function flush() {
       if (!current) return;
@@ -271,7 +402,17 @@ async function writeParquet(data, stage) {
     await flush();
     await db.close();
     db = null;
-    return { dir, files, databaseIO };
+    return {
+      dir,
+      files,
+      databaseIO,
+      certificate: certificateFor(
+        "parquet",
+        files,
+        fingerprint(data),
+        Object.fromEntries(files.map(({ name, rows }) => [name, rows])),
+      ),
+    };
   } catch (e) {
     endTable?.(true);
     try {
@@ -283,13 +424,15 @@ async function writeParquet(data, stage) {
   }
 }
 export function createParquetOPFSCandidate(options = {}) {
-  const stage = storageStages(options);
+  const stage = storageStages(options),
+    memoryBudget = persistedMemoryBudget(options.memoryBudget),
+    openParquetDatabase = () => openDatabase({ memoryBytes: memoryBudget.duckdbMemoryBytes });
   const cleanup = (dir) => () => stage("file-cleanup", () => fs.remove(dir));
-  async function read(owned) {
+  async function read(owned, validatedData = null) {
     let db;
     try {
-      db = await openDatabase();
-      const data = {},
+      db = await openParquetDatabase();
+      const data = validatedData ?? {},
         verification = [];
       for (const f of owned.files) {
         await stage(
@@ -322,33 +465,87 @@ export function createParquetOPFSCandidate(options = {}) {
               protocol: "BROWSER_FSACCESS",
               registeredHandle: true,
             });
-            if (!f.auxiliary) {
-              const rows = [];
-              for (let i = 0; i < n; i += 2048) {
-                const t = await db.query(
-                  `SELECT payload FROM "${f.name}" WHERE ordinal >= ${i} AND ordinal < ${i + 2048} ORDER BY ordinal`,
-                );
-                rows.push(...Array.from(t.getChild("payload"), decode));
-              }
-              data[f.name] = f.collection ? rows : rows[0];
-            }
           },
           f.name,
         );
       }
-      const valid = checked(data);
-      if (!valid.ok) throw new Error("Invalid persisted canonical payload");
-      for (const b of canonicalTableBatches(valid.value)) {
-        if (b.rows !== owned.files.find((f) => f.name === b.name).rows)
-          throw new Error("Persisted mapping row count mismatch");
-        assertTableMapping(
-          b.name,
-          b.table,
-          await db.query(
-            `SELECT * FROM "${b.name}" WHERE ordinal >= ${b.offset} AND ordinal < ${b.offset + b.table.numRows} ORDER BY ordinal`,
-          ),
-          true,
-        );
+      let valid;
+      if (validatedData) {
+        valid = success(validatedData);
+        for (const b of canonicalTableBatches(valid.value)) {
+          if (b.rows !== owned.files.find((f) => f.name === b.name).rows)
+            throw new Error("Persisted mapping row count mismatch");
+          assertTableMapping(
+            b.name,
+            b.table,
+            await db.query(
+              `SELECT * FROM "${b.name}" WHERE ordinal >= ${b.offset} AND ordinal < ${b.offset + b.table.numRows} ORDER BY ordinal`,
+            ),
+            true,
+          );
+        }
+      } else {
+        const certificate = assertCertificate(owned, owned.files),
+          fingerprintStream = createCanonicalFingerprintStream();
+        for (const name of fingerprintStream.names) {
+          const file = owned.files.find((entry) => entry.name === name);
+          fingerprintStream.begin(name, file.collection);
+          for (let offset = 0; offset < file.rows; offset += 2048) {
+            const rows = await db.query(
+              `SELECT * FROM "${name}" WHERE ordinal >= ${offset} AND ordinal < ${offset + 2048} ORDER BY ordinal`,
+            );
+            for (const row of rows) {
+              const plain = row.toJSON(),
+                value = validatePersistedRow(name, Number(plain.ordinal), plain.payload, plain);
+              fingerprintStream.row(value);
+              if (!file.collection) data[name] = value;
+              else if (name === "sequences") (data.sequences ??= []).push(value);
+            }
+          }
+          fingerprintStream.end();
+        }
+        if (fingerprintStream.digest() !== certificate.canonicalFingerprint)
+          throw new Error("Persisted canonical fingerprint mismatch");
+        const ranges = {
+          anchorPairs: [
+            "queryOrdinal",
+            "subjectOrdinal",
+            owned.files.find((f) => f.name === "features").rows,
+          ],
+          observations: [
+            "pairOrdinal",
+            null,
+            owned.files.find((f) => f.name === "anchorPairs").rows,
+          ],
+          memberships: ["pairOrdinal", "blockOrdinal", null],
+          citations: ["membershipOrdinal", "observationOrdinal", null],
+        };
+        const identifier = (name) => `"${name.replaceAll('"', '""')}"`;
+        for (const [name, [first, second, cap]] of Object.entries(ranges)) {
+          const clauses = [];
+          if (cap !== null) clauses.push(`${identifier(first)} >= ${cap}`);
+          if (name === "memberships")
+            clauses.push(
+              `${identifier(first)} >= ${owned.files.find((f) => f.name === "anchorPairs").rows}`,
+              `${identifier(second)} >= ${owned.files.find((f) => f.name === "blocks").rows}`,
+            );
+          if (name === "citations")
+            clauses.push(
+              `${identifier(first)} >= ${owned.files.find((f) => f.name === "memberships").rows}`,
+              `${identifier(second)} >= ${owned.files.find((f) => f.name === "observations").rows}`,
+            );
+          if (second && cap !== null) clauses.push(`${identifier(second)} >= ${cap}`);
+          if (
+            clauses.length &&
+            Number(
+              (await db.query(`SELECT count(*) AS n FROM "${name}" WHERE ${clauses.join(" OR ")}`))
+                .getChild("n")
+                .get(0),
+            )
+          )
+            throw new Error(`Persisted mapping mismatch: ${name}`);
+        }
+        valid = success(data);
       }
       owned.databaseIO ??= {
         writes: [],
@@ -367,6 +564,7 @@ export function createParquetOPFSCandidate(options = {}) {
         artifacts: owned.files,
         storage: inventory("parquet", owned, verification),
         cleanup: cleanup(owned.dir),
+        certificate: owned.certificate,
       };
     } catch (e) {
       try {
@@ -377,14 +575,24 @@ export function createParquetOPFSCandidate(options = {}) {
       throw e;
     }
   }
-  return createParquetCandidate(openDatabase, {
+  return createParquetCandidate(openParquetDatabase, {
+    memoryBudget,
+    spill: {
+      enabled: false,
+      qualification: "deferred",
+      reason: "browser OPFS spill belongs to later production implementation",
+    },
     prepare: async (data) => {
-      const owned = await stage("file-encode-compress-write", () => writeParquet(data, stage));
-      return stage("file-reopen-read-decode", () => read(owned));
+      const owned = await stage("file-encode-compress-write", () =>
+        writeParquet(data, stage, memoryBudget),
+      );
+      return stage("file-reopen-read-decode", () => read(owned, data));
     },
     persist: async (data) => {
-      const o = await stage("file-encode-compress-write", () => writeParquet(data, stage));
-      return fs.manifest("parquet", o.dir, o.files);
+      const o = await stage("file-encode-compress-write", () =>
+        writeParquet(data, stage, memoryBudget),
+      );
+      return fs.manifest("parquet", o.dir, o.files, o.certificate);
     },
     load: async (m) => {
       const owned = await stage("file-borrow-copy-hash", () => fs.borrow(m, "parquet", stage));

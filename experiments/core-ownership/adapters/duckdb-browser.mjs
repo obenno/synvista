@@ -1,7 +1,7 @@
 import { AsyncDuckDB, ConsoleLogger, LogLevel, DuckDBDataProtocol } from "@duckdb/duckdb-wasm";
 
 // Browser EH variant: one worker, one compute thread, locally served extension.
-export async function openDatabase() {
+export async function openDatabase(options = {}) {
   const root = new URL("/node_modules/@duckdb/duckdb-wasm/dist/", location.href);
   const worker = new Worker(new URL("duckdb-browser-eh.worker.js", root));
   const db = new AsyncDuckDB(new ConsoleLogger(LogLevel.ERROR), worker);
@@ -29,13 +29,20 @@ export async function openDatabase() {
     await bounded(() => db.instantiate(new URL("duckdb-eh.wasm", root).href));
     await bounded(() => db.open({ maximumThreads: 1 }));
     const conn = await bounded(() => db.connect());
+    const memoryBytes = options.memoryBytes ?? 300 * 1024 * 1024;
+    if (!Number.isSafeInteger(memoryBytes) || memoryBytes < 1)
+      throw new RangeError("Invalid DuckDB memory budget");
     await bounded(() =>
       conn.query(
-        `SET threads=1; SET memory_limit='512MB'; SET temp_directory=''; SET custom_extension_repository='${new URL("/extensions", location.href).href}'; LOAD parquet; SET autoload_known_extensions=false;`,
+        `SET threads=1; SET memory_limit='${memoryBytes}B'; SET temp_directory=''; SET custom_extension_repository='${new URL("/extensions", location.href).href}'; LOAD parquet; SET autoload_known_extensions=false;`,
       ),
     );
     return {
       query: (sql) => bounded(() => conn.query(sql)),
+      stream: async (sql, onBatch) => {
+        const reader = await bounded(() => conn.send(sql, true));
+        for await (const batch of reader) await onBatch(batch);
+      },
       insert: (table, name, create = true) =>
         bounded(() => conn.insertArrowTable(table, { name, create })),
       registerHandle: async (name, handle) => {

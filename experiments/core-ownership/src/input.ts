@@ -9,7 +9,8 @@ export function detachJson(
   construction: "descriptor" | "dense" = "descriptor",
 ): { value: unknown; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
-  const ancestors = new Set<object>();
+  const ancestors = new Set<object>(),
+    copies = new WeakMap<object, unknown>();
   let nodes = 0,
     units = 0,
     bytes = 0,
@@ -62,7 +63,10 @@ export function detachJson(
       if (length > resourceLimits.collectionRows || records > resourceLimits.totalRecords)
         return reject(path, "Canonical collection/total record limit exceeded.", "resource-limit");
     }
-    const result: unknown[] | Record<string, unknown> = array ? [] : {};
+    const existing = copies.get(value),
+      result: unknown[] | Record<string, unknown> =
+        (existing as unknown[] | Record<string, unknown> | undefined) ?? (array ? [] : {});
+    if (existing === undefined) copies.set(value, result);
     ancestors.add(value);
     for (const key of Reflect.ownKeys(value)) {
       if (array && key === "length") continue;

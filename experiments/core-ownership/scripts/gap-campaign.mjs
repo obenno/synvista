@@ -143,7 +143,7 @@ try {
   );
   must(
     (await sha(join(root, "adapters/arrow-ipc.mjs"))) ===
-      "b45f0de80b218c1d5e438059eff656d87230db4422b38bc9645ec783d2e6a110",
+      "fcd84875f8294d92041dab9ecb60a1c5995da1a2d989d6ad6bdc8dcea65b4a91",
     "IPC safety validator identity",
   );
   await save("freeze.json", {

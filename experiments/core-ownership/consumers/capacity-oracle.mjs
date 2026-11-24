@@ -30,18 +30,54 @@ export function verifyRetained(actual, input, request) {
 export function verifyCapacitySummaryCounts(summary, counts, input, requests) {
   equal(summary, oracleSummary(input), "capacity summary");
   equal(counts.length, requests.length, "capacity request count");
-  for (let i = 0; i < requests.length; i++) {
-    const expected = oracleRegions(input, requests[i]);
-    equal(
-      counts[i],
-      Object.fromEntries(
-        ["queryFeatures", "subjectFeatures", "pairs", "observations"].map((k) => [
-          k,
-          expected[k].length,
-        ]),
-      ),
-      `capacity counts ${i}`,
+  const observationsPerPair = new Map();
+  for (const observation of input.observations)
+    observationsPerPair.set(
+      observation.pairId,
+      (observationsPerPair.get(observation.pairId) ?? 0) + 1,
     );
+  const featureOrdinals = { query: new Map(), subject: new Map() },
+    selected = {
+      query: new Uint32Array(input.features.length),
+      subject: new Uint32Array(input.features.length),
+    };
+  input.features.forEach((feature, ordinal) => {
+    for (const side of ["query", "subject"])
+      if (feature.annotationSetId === input.comparison[side].annotationSetId)
+        featureOrdinals[side].set(feature.id, ordinal);
+  });
+  for (let i = 0; i < requests.length; i++) {
+    const request = requests[i],
+      mark = i + 1,
+      expected = { queryFeatures: 0, subjectFeatures: 0, pairs: 0, observations: 0 };
+    for (const side of ["query", "subject"]) {
+      const region = request[side],
+        mode = request[`${side}Mode`] ?? "contained",
+        annotationSetId = input.comparison[side].annotationSetId;
+      for (const feature of input.features)
+        if (
+          feature.annotationSetId === annotationSetId &&
+          feature.sequence.assemblyId === region.sequence.assemblyId &&
+          feature.sequence.sequenceId === region.sequence.sequenceId &&
+          (mode === "overlap"
+            ? Math.max(feature.start, region.start) < Math.min(feature.end, region.end)
+            : region.start <= feature.start && feature.end <= region.end)
+        ) {
+          selected[side][featureOrdinals[side].get(feature.id)] = mark;
+          expected[`${side}Features`]++;
+        }
+    }
+    for (const pair of input.anchorPairs)
+      if (
+        pair.query.annotationSetId === input.comparison.query.annotationSetId &&
+        pair.subject.annotationSetId === input.comparison.subject.annotationSetId &&
+        selected.query[featureOrdinals.query.get(pair.query.featureId)] === mark &&
+        selected.subject[featureOrdinals.subject.get(pair.subject.featureId)] === mark
+      ) {
+        expected.pairs++;
+        expected.observations += observationsPerPair.get(pair.id) ?? 0;
+      }
+    equal(counts[i], expected, `capacity counts ${i}`);
   }
   return { summary: true, countRequests: requests.length };
 }
