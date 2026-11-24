@@ -105,6 +105,27 @@
   `b45f...` identity because it describes their original measured source and must
   not be retrofitted. A new strict campaign must use a fresh evidence root and an
   explicit clean committed HEAD.
+- Clean committed campaign: commit
+  `4bae00304269e16d1813346b8d294161e587e3c2` reran the strict frozen 60-case,
+  five-candidate campaign once per cell, sequentially and with zero retries. All
+  300/300 cells passed under the unchanged 6 GiB root-RSS ceiling, 3 GiB host
+  reserve, 100 ms sampling and 300-second timeout. Suite:
+  `/data/tmp/opencode/synvista-co-a-full-benchmark-2026-11-24-clean-v1/suite.json`,
+  SHA-256 `0966101c06f71909285efb8c220d0f6388048fa142c41ee68ee4e9d3f96adbba`.
+  The largest sampled root RSS was 5,006,086,144 bytes in Bun Arrow 200k
+  evidence-heavy seed 23, leaving 1,436,364,800 bytes of headroom. The longest
+  cell was Bun Parquet 200k evidence-heavy seed 37 at 216.712 seconds; total suite
+  wall time was 7,897.965 seconds. All 300 receipt hashes, source/build/runtime
+  before-and-after identities, complete phase records, empty successful residual
+  stores and 60 within-case five-candidate output identities were independently
+  checked. This is a new campaign bound to the corrected commit; it does not
+  alter the historical 251-pass/49-fail campaign.
+- Clean-campaign evidence seal: `all-evidence.json` covers 1,088 regular files
+  with manifest SHA-256
+  `8d35bc013af853db43345c6fc284c9bb26710b24c5f4c5575c584d6519298ef6`;
+  `SHA256SUMS` has SHA-256
+  `8ccb27f6f2ef0b697f07f54ed4d6c8976df4122186c2b708131e1130f4dbc852`.
+  The independent v2 verifier rehashed the complete inventory and passed.
 - Validation after the final source change: experiment build and both TypeScript
   configurations passed; the final focused correction suite passed 81/81; the
   complete private experiment suite passed 189/189. Root workspace build and
