@@ -19,6 +19,8 @@ fixtures/reference/*/source/**
 experiments/core-ownership/consumers/literals-async.mjs
 # Local experiment receipts preserve original bytes.
 experiments/**/.local/**
+# Rust/Cargo build output contains generated JSON not owned by Prettier.
+experiments/**/target/**
 .local/**
 # Machine-governed AOCI runtime state and exact governance receipts.
 .aoci/**

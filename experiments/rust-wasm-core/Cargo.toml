@@ -1,0 +1,29 @@
+[package]
+name = "synvista-rust-wasm-core"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "rust/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "native-core-check"
+path = "rust/native.rs"
+
+[dependencies]
+ryu = "=1.0.23"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = { version = "=1.0.149", features = ["preserve_order"] }
+sha2 = "=0.10.9"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+libc = "=0.2.191"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
