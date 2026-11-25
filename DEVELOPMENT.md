@@ -1,5 +1,57 @@
 # Development records
 
+## 2026-11-25 — Close CO-A and select the v1 core backend in CO-D
+
+- Scope: close CO-A as the completed qualification/evidence stage and close CO-D
+  with one v1 core storage decision. The decision uses the strict clean committed
+  300-cell campaign as primary evidence and preserves the historical 251-pass,
+  49-fail campaign unchanged.
+- Decision: select `TS-row-optimized` for the single v1 core backend. Its frozen
+  configuration is dense construction over owned immutable canonical rows with
+  typed coordinates, indexes, adjacency, and selections; configuration SHA-256
+  `a99ba8cf6aeaeed0d953882648ae3824c44b1496fbb9986cbe21fa1af9bdea45`.
+  ADR 0006 records the architectural decision. Production work must implement
+  this design in `packages/core`; it must not import the private experiment as a
+  production dependency.
+- Primary campaign evidence: commit
+  `4bae00304269e16d1813346b8d294161e587e3c2`, 60 cases × five candidates,
+  sequential execution, one attempt per cell, zero retries, and 300/300 passes.
+  `TS-row-optimized` recorded mean preparation 6.964 seconds, mean query bundle
+  45.2 milliseconds, mean total candidate processing 7.804 seconds, and a
+  200,000-feature mean 120-count batch of 71.1 milliseconds. Its campaign peak
+  sampled root-process RSS was 3.436 GiB, lower than `TS-reference` 3.464 GiB,
+  `TS-store-optimized` 4.125 GiB, `TS-parquet-db` 4.506 GiB, and `TS-arrow`
+  4.662 GiB.
+- Trade-off: `TS-reference` retained slightly faster complete snapshot and retained
+  materialization phases, but `TS-row-optimized` had the best overall preparation,
+  query, and total processing result. Compact ownership, Arrow, and Parquet did not
+  provide a general-purpose speed or campaign-memory advantage sufficient to
+  displace it.
+- Persisted boundary: isolated certified-open/query evidence remains valid but does
+  not add a second v1 backend. At 200,000 evidence-heavy features,
+  Parquet-relational recorded 0.614 GiB sampled RSS versus 2.094 GiB for the
+  resident selected design, while five exact counts took 552.9 milliseconds versus
+  12.0 milliseconds. General persisted adoption was therefore rejected; canonical
+  preparation, full snapshots, and materialized results remain resident or
+  output-sized.
+- Measurement limits: all RSS figures are sampled process observations, not exact
+  peak, retained, backend-owned, or exclusive-host memory. The full campaign's
+  Parquet memory includes resident input, complete snapshot materialization,
+  equality verification, and hashing and is not its steady-state persisted-query
+  requirement.
+- Evidence identities: strict suite SHA-256
+  `0966101c06f71909285efb8c220d0f6388048fa142c41ee68ee4e9d3f96adbba`;
+  evidence manifest SHA-256
+  `8d35bc013af853db43345c6fc284c9bb26710b24c5f4c5575c584d6519298ef6`;
+  `SHA256SUMS` SHA-256
+  `8ccb27f6f2ef0b697f07f54ed4d6c8976df4122186c2b708131e1130f4dbc852`.
+- Operational effect: CO-A #34 and CO-D #38 close with this evidence-bound v1
+  decision. The decision unblocks the matching implementation/comparison work; it
+  does not claim native Safari qualification, exact retained/peak memory, an
+  end-to-end out-of-core path, or production implementation completion.
+- Files: `docs/adr/0006-select-row-optimized-core-storage-for-v1.md`,
+  `docs/architecture.md`, and `DEVELOPMENT.md`.
+
 ## 2026-11-24 — CO-A failed-cell correction and bounded-memory verification
 
 - Scope: diagnose and correct the 49 failures from the completed 300-cell CO-A

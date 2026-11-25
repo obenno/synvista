@@ -30,6 +30,12 @@ BED / anchors / lifted anchors
 
 Create additional workspace packages when they have an implementation. The scaffold uses npm workspaces, ESM exports, and TypeScript compilation. Add Vite's browser bundling/demo workflow with the first renderer.
 
+## V1 core storage decision
+
+The v1 core will implement the CO-A `TS-row-optimized` design: owned immutable row-oriented canonical records, dense construction, typed coordinate and interval-index backing, and typed adjacency and selection backing. `docs/adr/0006-select-row-optimized-core-storage-for-v1.md` records the CO-D decision and evidence boundary. The private experiment remains qualification evidence rather than a production package dependency.
+
+V1 has one core backend. Compact ownership, Arrow, and Parquet/DuckDB are not release alternatives or automatic fallbacks. Persisted execution may be reconsidered in a later contract when memory-constrained workloads justify its latency and API trade-offs; the current canonical-object preparation and complete materialization operations are not end-to-end bounded-memory paths.
+
 The agreed rendering boundary keeps geometry and biological selections in core while browser adapters own rendering resources and visual hit testing. The alpha targets desktop Chrome, Firefox, and Safari, including Linux Chrome/Firefox, without experimental GPU flags; exact test versions remain open. Canvas/GPU graphics may use HTML controls and a synchronized accessible block list. Alpha navigation covers fit-to-container and resizing. If a GPU backend is selected, Canvas fallback is required on initialization failure or runtime context/device loss, preserving dataset and selection and reporting the backend transition. If Canvas also fails, expose a rendering error and retain semantic selection controls. See `docs/research/rendering-backends.md` for the source review, approved candidates, workload and latency targets, and benchmark gate. No backend has been selected and no performance target has been demonstrated.
 
 ## Data contract decisions
@@ -68,7 +74,7 @@ The agreed rendering boundary keeps geometry and biological selections in core w
 
 ### Specification and evidence gates
 
-The objective/contract interview decisions through Q57 and consolidated plan are confirmed. Published specifications #2–#5 define concrete conversion, API, measurement, package-consumer and environment-matrix details; `docs/planning/alpha/` retains their approved snapshot. Reversible API naming, file organization, diagnostic codes, and test mechanics remain delegated implementation choices within those contracts; substantive conflicts must return to the user. Backend selection remains dependent on the agreed benchmark, and source capture/conversion conclusions require actual evidence.
+The objective/contract interview decisions through Q57 and consolidated plan are confirmed. Published specifications #2–#5 define concrete conversion, API, measurement, package-consumer and environment-matrix details; `docs/planning/alpha/` retains their approved snapshot. Reversible API naming, file organization, diagnostic codes, and test mechanics remain delegated implementation choices within those contracts; substantive conflicts must return to the user. The v1 core storage decision is recorded in ADR 0006; browser-renderer selection remains dependent on its agreed benchmark, and source capture/conversion conclusions require actual evidence.
 
 Public interfaces accept concrete data/options, return structured results, and expose typed events. Alpha renderers return instance handles with update, selection, subscription, status, resizing, and disposal behavior. Preserve geometry for later headless/vector reuse; downloadable PNG/SVG export and one-best-hit reduction are later milestones.
 

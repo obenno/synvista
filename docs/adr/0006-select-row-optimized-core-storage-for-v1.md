@@ -1,0 +1,5 @@
+# Select row-owned typed-index core storage for v1
+
+SynVista v1 will use the CO-A `TS-row-optimized` design: owned immutable row-oriented canonical records, dense construction, typed coordinate and interval-index backing, and typed adjacency and selection backing (`a99ba8cf6aeaeed0d953882648ae3824c44b1496fbb9986cbe21fa1af9bdea45`). CO-D selected it from the clean committed 300-cell campaign because it had the best aggregate preparation, query, and total processing times while also recording the lowest campaign sampled root-process RSS among the five qualified general-purpose candidates.
+
+This selects the storage and indexing design, not the private experiment package as a production dependency. V1 will expose one core backend; Arrow, compact ownership, and Parquet/DuckDB remain research candidates rather than fallback or alternate release backends. Persisted Arrow and Parquet showed lower sampled RSS for some large or evidence-heavy open/query workloads, but their exact counts were substantially slower, canonical-object preparation and full materialization remained resident or output-sized, and the measurements do not establish exact peak or retained memory.

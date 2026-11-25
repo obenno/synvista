@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-11-24T17:12:28Z",
+  "updated_at": "2026-11-25T02:53:59Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -44,9 +44,9 @@
       "normalized_sha256": "1a47f38dfd696382dc7ec9271e231a821b2fea3471be758f245b0bdf390db7df"
     },
     "DEVELOPMENT.md": {
-      "sha256": "089bee03f25e7b1177a0e1b2513b0fca220aebb21b59b8c919f82ab9781cd9d8",
-      "size": 185589,
-      "normalized_sha256": "089bee03f25e7b1177a0e1b2513b0fca220aebb21b59b8c919f82ab9781cd9d8"
+      "sha256": "e7aeb9e06af6bf9d1da8ad2d87239bee3c2ce05d4fbba3b7b23aa006b25240e3",
+      "size": 188909,
+      "normalized_sha256": "e7aeb9e06af6bf9d1da8ad2d87239bee3c2ce05d4fbba3b7b23aa006b25240e3"
     },
     "GLOSSARY.md": {
       "sha256": "83738db6919eeaa0f291e52b452b8f3ec563a637c214d9a4cc0616989d2811c0",
@@ -64,9 +64,9 @@
       "normalized_sha256": "6df2607e7ae1c4e87ec41b145e08670b2588b7ea0729f43e5a86dd66574613ca"
     },
     "aoci.code.txt": {
-      "sha256": "088625105d980aff1b7f56b81c0622dd4e680f38a88f7956f89edd445e9b64a1",
-      "size": 222646,
-      "normalized_sha256": "088625105d980aff1b7f56b81c0622dd4e680f38a88f7956f89edd445e9b64a1"
+      "sha256": "d889010f2511dad97be957b547ea8043611550920981cd7e5cd0daadd2d4fbc8",
+      "size": 223466,
+      "normalized_sha256": "d889010f2511dad97be957b547ea8043611550920981cd7e5cd0daadd2d4fbc8"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
@@ -103,10 +103,15 @@
       "size": 681,
       "normalized_sha256": "1f9697e38627a2cb2913d224cc0cf91b00c2711ad05c273b6eeef46e98e5c5fc"
     },
+    "docs/adr/0006-select-row-optimized-core-storage-for-v1.md": {
+      "sha256": "c25bdf1237b39313488169cb8f14e016f01ce85dca3a6378f7fa2af604340e9b",
+      "size": 1177,
+      "normalized_sha256": "c25bdf1237b39313488169cb8f14e016f01ce85dca3a6378f7fa2af604340e9b"
+    },
     "docs/architecture.md": {
-      "sha256": "8163cf25d96516514cdcd3aa71f9157a0dd2f0d317a0435490c433bece79fb4e",
-      "size": 19112,
-      "normalized_sha256": "8163cf25d96516514cdcd3aa71f9157a0dd2f0d317a0435490c433bece79fb4e"
+      "sha256": "ee8de10c8ae8c1a8b4e2b5a81803e54f0c90afdb30e7a62ddc7bb8120d14810c",
+      "size": 20012,
+      "normalized_sha256": "ee8de10c8ae8c1a8b4e2b5a81803e54f0c90afdb30e7a62ddc7bb8120d14810c"
     },
     "docs/name-check.md": {
       "sha256": "eb527a42081839c074289c05e636686842fd1796072adeaf18616f19ed38e2cb",
