@@ -59,12 +59,23 @@
   and Wasm SHA-256 `35aeadea587a7f7a2c2ae82953dcc9520cd7da93dd42b69586a180b1d5b8af49`.
   Packaged documentation and instrumentation changed afterward, so that identity is
   retained only as preparation evidence; final source-stable installed qualification
-  must use a new exclusive directory. Its replacement path/hashes are recorded below
-  after the final run.
+  used a new exclusive directory after implementation commit
+  `ebba05c710159fe8a45492028dc48f19ee86a1f7`. Replacement receipt:
+  `/data/tmp/opencode/co-b-hosts-2026-11-25-source-stable-01/qualification.json`,
+  SHA-256 `49f5e77e3dd2b26a2999cc47798b8c31ef60a129dbdd1448b803a4d0855a4493`;
+  tarball SHA-256 `65c39723c7637e9d4c75322ef2fe2a0d75556cf4a15ee41f93941ba30ee6296e`;
+  packaged Wasm SHA-256
+  `86bee120e0b2be2d5b9b28edcc7a31eaef0aadc8d848a202a0a74d58652a3773`.
+  Node, Bun packed, Bun direct TS, Chrome, Firefox and all declaration lanes passed
+  from that one installed tarball.
 - Safari gate: no native macOS Safari host is available. Linux WebKit is explicitly
   not accepted as a substitute. `scripts/qualify-hosts.mjs` can create a hash-pinned
   Safari handoff manifest via `CO_SAFARI_HANDOFF`; full CO-B matrix acceptance and
-  final CO-C all-host conclusions remain blocked on that external run.
+  final CO-C all-host conclusions remain blocked on that external run. Final handoff:
+  `/data/tmp/opencode/co-b-safari-handoff-2026-11-25-source-stable-01/safari-handoff.json`,
+  SHA-256 `da903e96979d8d38a597f4f55ee18bbc6d099e317c538c24acb30637d6caaf0b`,
+  binding the same tarball SHA-256 above. Completed native Safari evidence can be
+  validated/imported with `CO_SAFARI_RECEIPT_INPUT`.
 - CO-C freeze status: the earlier file
   `/data/tmp/opencode/co-c-freeze-b-2026-11-25.json`, SHA-256
   `7b49c59c7e8d2b29f26595a6f5f955d2a68a72ae92abc4e3f7da4864d99f1b8f`,
