@@ -1,6 +1,6 @@
 # Development records
 
-## 2026-11-26 — CO-B review hardening and Wasm32 scale infeasibility checkpoint
+## 2026-11-26 — CO-B review hardening and clean scale qualification
 
 - Scope: address CO-B/CO-C review findings on
   `feat/co-b-review-fixes-2026-11-25` while preserving the private
@@ -103,23 +103,22 @@
   the unshortened reproduction command; it explicitly denies parity success, native
   substitution, Freeze B and production migration. Timeout and generic verification
   failures do not qualify as Wasm32 infeasibility.
-- 200k retained-history diagnostic: the latest exact
-  `200000:evidence-heavy:11:revisions10-retained` Wasm cell ran from
-  `2026-11-25T20:09:25.913Z` through `2026-11-25T20:28:34.185Z` and completed the
-  unshortened workload successfully. It reported ten caller copies, at most five
-  unique revision owners and seven aggregate retained revision copies, zero
-  persistent JavaScript canonical row mirrors, and complete logical disposal. The
-  Rust allocator peak was 3,096,035,155 bytes and committed Wasm memory reached
-  4,107,468,800 bytes. Its receipt SHA-256 is
-  `7333809e56f033c4099090ad1c6be698289583833372f118288c82b25060846f`. This
-  supersedes the earlier current-code trap and Wasm32-infeasibility conclusion.
-  However, tracked source changed after launch, so the receipt remains diagnostic:
-  its source, build, and Wasm bindings are stale and final integrity correctly keeps
-  it out of qualification. The recorded 8,329,654,272-byte process RSS is explicitly
-  unqualified `process.memoryUsage()` telemetry, not an admitted peak-memory method.
-  A decisive result requires rerunning this exact cell from the final unchanged clean
-  commit. No parity success, Freeze B, CO-C campaign, performance verdict, or Rust
-  recommendation follows from this diagnostic pass.
+- Clean evidence checkpoint: clean commit
+  `ddf604da0c8b05a0992e8cf6b1dc611c419aec81` generated a passing installed-host
+  receipt, selected-TypeScript comparator receipt, exact 200k retained-history
+  diagnostic, and complete 150-cell scale receipt before this ledger correction.
+  Those receipts proved the implementation and frozen workloads, but this tracked
+  documentation update changes the bound source tree and therefore makes those
+  particular receipt identities superseded preparation evidence. The next clean
+  commit must regenerate the complete chain once more. The completed diagnostic
+  itself ran the exact unshortened
+  `200000:evidence-heavy:11:revisions10-retained` workload, reported ten caller
+  copies, at most five unique revision owners and seven aggregate retained revision
+  copies, zero persistent JavaScript canonical row mirrors, and complete logical
+  disposal. Its `process.memoryUsage()` fields remain telemetry rather than an
+  admitted peak-memory method. Its successful result means a Wasm32 infeasibility
+  handoff is not applicable; it does not authorize Freeze B, CO-C timing, migration,
+  or a Rust recommendation.
 - Build provenance: `co-b-rust-build-provenance/v1` binds Cargo package metadata and
   registry source trees, Cargo environment/config, normalized cache-independent
   compiler/build-script messages, build-script outputs/environment, compiler
@@ -153,11 +152,19 @@
   input-specific policies, a pre-outcome effort estimate, and genuinely independent
   threshold approval. Consequently no admitted Freeze B, matched CO-C campaign, or
   TypeScript-versus-Rust recommendation is authorized.
-- Evidence discipline: all stale November 25 host/comparator/scale receipts and the
-  earlier Freeze B output are preparation evidence only. Final admissible receipts
-  must be regenerated after the tracked state and AOCI cognition are stable, from a
-  new clean commit, with no later tracked edits. Any correction after that commit
-  invalidates those receipts and requires regeneration.
+- Evidence discipline: all November 25 receipts, the clean
+  `ddf604da0c8b05a0992e8cf6b1dc611c419aec81` receipts superseded by this ledger
+  correction, and the earlier Freeze B output are preparation evidence only. Final
+  admissible receipts must be regenerated after the tracked state and AOCI cognition
+  are stable, from a new clean commit, with no later tracked edits. Any correction
+  after that commit invalidates those receipts and requires regeneration.
+- Final clean-chain locations are exclusive external directories under
+  `/data/tmp/opencode`: `co-b-final-hosts-2026-11-26`,
+  `co-b-final-typescript-2026-11-26`, `co-b-final-diagnostic-2026-11-26`,
+  `co-b-final-scale-2026-11-26`, and `co-b-final-safari-handoff-2026-11-26`.
+  `co-b-final-evidence-audit-2026-11-26.json` independently revalidates every cell
+  and cross-receipt source/Wasm/provenance binding. The receipts themselves are the
+  authority for exact timestamps, hashes, toolchains, runtimes, artifacts and lanes.
 
 Affected files: `experiments/rust-wasm-core/{rust/lib.rs,src/,scripts/,test/,README.md,
 BOUNDARY.md,QUALIFICATION.md,CO-C-FREEZE-B.md,package.json}` and this development

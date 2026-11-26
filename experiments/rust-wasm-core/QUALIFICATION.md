@@ -33,10 +33,10 @@ TypeScript-versus-Rust speed or memory verdict.
 
 ## Installed package and hosts
 
-Final Linux qualification receipt: generated in a new exclusive external directory
-after source and packaged-document stabilization. The exact path and hashes are
-recorded in root `DEVELOPMENT.md`; older qualification tarballs are preparation
-evidence only and are not the final package identity.
+Final Linux qualification receipts are generated in new exclusive external
+directories after source and packaged-document stabilization. Exact paths and hashes
+belong to the external receipts rather than this source-bound prose; any later tracked
+edit supersedes the earlier receipt and requires regeneration.
 The evidence directory is external/ignored and not a published package artifact.
 
 Passed from one independently installed tarball:

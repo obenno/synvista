@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-11-26T09:50:52Z",
+  "updated_at": "2026-11-26T15:19:46Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -44,9 +44,9 @@
       "normalized_sha256": "1a47f38dfd696382dc7ec9271e231a821b2fea3471be758f245b0bdf390db7df"
     },
     "DEVELOPMENT.md": {
-      "sha256": "1c2a6df2d2f52d227488613bbd91e161562df4a54b47d0adbee3d00c76796622",
-      "size": 201631,
-      "normalized_sha256": "1c2a6df2d2f52d227488613bbd91e161562df4a54b47d0adbee3d00c76796622"
+      "sha256": "8bf1904d83d13afee8b1ab9d20cac87ee925378a59eb60bf8a25c1a0aa1c6300",
+      "size": 202097,
+      "normalized_sha256": "8bf1904d83d13afee8b1ab9d20cac87ee925378a59eb60bf8a25c1a0aa1c6300"
     },
     "GLOSSARY.md": {
       "sha256": "83738db6919eeaa0f291e52b452b8f3ec563a637c214d9a4cc0616989d2811c0",
@@ -64,9 +64,9 @@
       "normalized_sha256": "6df2607e7ae1c4e87ec41b145e08670b2588b7ea0729f43e5a86dd66574613ca"
     },
     "aoci.code.txt": {
-      "sha256": "b7b13a03bf573059c7c74d9a4d65771cf51b525bf0b2f2704a32fb9a08ba2565",
-      "size": 246933,
-      "normalized_sha256": "b7b13a03bf573059c7c74d9a4d65771cf51b525bf0b2f2704a32fb9a08ba2565"
+      "sha256": "dfb63347612d5297bf502a54bd31e266a9f3adc49bbc20549d8bcd446fb81273",
+      "size": 247026,
+      "normalized_sha256": "dfb63347612d5297bf502a54bd31e266a9f3adc49bbc20549d8bcd446fb81273"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
@@ -1477,9 +1477,9 @@
       "normalized_sha256": "e2a31b666603b6272e4b57040a24371fa899f5715f48e7ad3cb164d735fbb391"
     },
     "experiments/rust-wasm-core/QUALIFICATION.md": {
-      "sha256": "d94a706abc402743f898dca82c00726188fea55328680c01537927ac6016ca96",
-      "size": 8459,
-      "normalized_sha256": "d94a706abc402743f898dca82c00726188fea55328680c01537927ac6016ca96"
+      "sha256": "44fc7668211ad960f8a8c9cf570083265b565e7c30fd8dac979b4e2772ca45c3",
+      "size": 8472,
+      "normalized_sha256": "44fc7668211ad960f8a8c9cf570083265b565e7c30fd8dac979b4e2772ca45c3"
     },
     "experiments/rust-wasm-core/README.md": {
       "sha256": "64d0e79cf06fd99b8ff8b1f5f23624a283cbb99943d7688025996cfa74e03d84",
