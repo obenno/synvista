@@ -1,8 +1,10 @@
+use hashbrown::HashMap as ProfiledHashMap;
+use hashbrown::hash_map::Entry as ProfiledEntry;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::RefCell;
-use std::collections::hash_map::Entry;
+use std::collections::hash_map::RandomState;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
@@ -13,6 +15,7 @@ static ALLOCATOR_LIVE_BYTES: AtomicU64 = AtomicU64::new(0);
 static ALLOCATOR_PEAK_BYTES: AtomicU64 = AtomicU64::new(0);
 static ALLOCATOR_ALLOCATION_CALLS: AtomicU64 = AtomicU64::new(0);
 static ALLOCATOR_CUMULATIVE_ALLOCATED_BYTES: AtomicU64 = AtomicU64::new(0);
+static ALLOCATOR_LAST_FAILURE_BYTES: AtomicU64 = AtomicU64::new(0);
 
 #[global_allocator]
 static GLOBAL_ALLOCATOR: TrackingAllocator = TrackingAllocator;
@@ -22,6 +25,8 @@ unsafe impl GlobalAlloc for TrackingAllocator {
         let pointer = unsafe { System.alloc(layout) };
         if !pointer.is_null() {
             allocator_add(layout.size());
+        } else {
+            allocator_failed(layout.size());
         }
         pointer
     }
@@ -30,6 +35,8 @@ unsafe impl GlobalAlloc for TrackingAllocator {
         let pointer = unsafe { System.alloc_zeroed(layout) };
         if !pointer.is_null() {
             allocator_add(layout.size());
+        } else {
+            allocator_failed(layout.size());
         }
         pointer
     }
@@ -48,9 +55,15 @@ unsafe impl GlobalAlloc for TrackingAllocator {
                 ALLOCATOR_LIVE_BYTES
                     .fetch_sub((layout.size() - new_size) as u64, AtomicOrdering::Relaxed);
             }
+        } else {
+            allocator_failed(new_size);
         }
         next
     }
+}
+
+fn allocator_failed(bytes: usize) {
+    ALLOCATOR_LAST_FAILURE_BYTES.store(bytes as u64, AtomicOrdering::Relaxed);
 }
 
 fn allocator_add(bytes: usize) {
@@ -90,11 +103,13 @@ enum Node {
     Number(f64),
     String(Vec<u16>),
     Array(Rc<Vec<Node>>),
-    Object(Rc<Vec<(Vec<u16>, Node)>>),
+    Object(Rc<Vec<(ObjectKey, Node)>>),
 }
 
+type ObjectKey = Rc<[u16]>;
+
 impl Node {
-    fn object(&self) -> Option<&[(Vec<u16>, Node)]> {
+    fn object(&self) -> Option<&[(ObjectKey, Node)]> {
         match self {
             Self::Object(value) => Some(value.as_slice()),
             _ => None,
@@ -130,7 +145,7 @@ impl Node {
     fn get_units(&self, key: &[u16]) -> Option<&Node> {
         self.object()?
             .iter()
-            .find_map(|(candidate, value)| (candidate.as_slice() == key).then_some(value))
+            .find_map(|(candidate, value)| (candidate.as_ref() == key).then_some(value))
     }
 }
 
@@ -138,6 +153,7 @@ struct Reader<'a> {
     bytes: &'a [u8],
     at: usize,
     references: Vec<Option<Node>>,
+    object_keys: HashSet<ObjectKey>,
     nodes: u64,
     string_code_units: u64,
     accounted_bytes: u64,
@@ -152,6 +168,7 @@ enum WireContext {
     Other,
 }
 
+#[derive(Clone)]
 struct WireError {
     code: &'static str,
     message: String,
@@ -258,6 +275,16 @@ impl<'a> Reader<'a> {
             self.at += 2;
             value.push(u16::from_le_bytes(bytes));
         }
+        Ok(value)
+    }
+
+    fn object_key(&mut self) -> Result<ObjectKey, WireError> {
+        let value = self.string()?;
+        if let Some(existing) = self.object_keys.get(value.as_slice()) {
+            return Ok(existing.clone());
+        }
+        let value = Rc::<[u16]>::from(value);
+        self.object_keys.insert(value.clone());
         Ok(value)
     }
 
@@ -381,11 +408,11 @@ impl<'a> Reader<'a> {
                 Self::reserve(&mut values, length)?;
                 let mut keys = HashSet::new();
                 for _ in 0..length {
-                    let key = self.string()?;
+                    let key = self.object_key()?;
                     if !keys.insert(key.clone()) {
                         return Err(WireError::invalid("Wire object contains a duplicate key."));
                     }
-                    let child_context = Self::collection_context(context, &key);
+                    let child_context = Self::collection_context(context, key.as_ref());
                     values.push((key, self.node_at(depth + 1, child_context)?));
                 }
                 let node = object_units(values);
@@ -407,7 +434,7 @@ impl<'a> Reader<'a> {
 
 #[derive(Clone)]
 struct Record {
-    collection: Vec<u16>,
+    collection: ObjectKey,
     index: usize,
     id: Option<Vec<u16>>,
 }
@@ -427,7 +454,6 @@ fn path(parts: &[PathPart<'_>]) -> Vec<Node> {
         .map(|part| match part {
             PathPart::Key(value) => string(value),
             PathPart::Index(value) => number(*value),
-            PathPart::Units(value) => Node::String(value.to_vec()),
         })
         .collect()
 }
@@ -435,7 +461,6 @@ fn path(parts: &[PathPart<'_>]) -> Vec<Node> {
 enum PathPart<'a> {
     Key(&'a str),
     Index(usize),
-    Units(&'a [u16]),
 }
 
 fn diagnostic(code: &str, path: Vec<Node>, message: &str, data: Option<&Node>) -> Diagnostic {
@@ -445,14 +470,14 @@ fn diagnostic(code: &str, path: Vec<Node>, message: &str, data: Option<&Node>) -
         {
             let index = *index as usize;
             let id = data
-                .and_then(|root| root.get_units(collection))
+                .and_then(|root| root.get_units(collection.as_ref()))
                 .and_then(Node::array)
                 .and_then(|rows| rows.get(index))
                 .and_then(|row| row.get("id"))
                 .and_then(Node::string)
                 .map(<[u16]>::to_vec);
             Some(Record {
-                collection: collection.clone(),
+                collection: Rc::from(collection.clone()),
                 index,
                 id,
             })
@@ -490,7 +515,10 @@ fn diagnostic_node(diagnostic: &Diagnostic) -> Node {
     ];
     if let Some(record) = &diagnostic.record {
         let mut record_entries = vec![
-            ("collection", Node::String(record.collection.clone())),
+            (
+                "collection",
+                Node::String(record.collection.as_ref().to_vec()),
+            ),
             ("index", number(record.index)),
         ];
         if let Some(id) = &record.id {
@@ -534,12 +562,190 @@ struct Store {
     selections: HandleTable<SelectionState>,
 }
 
+#[derive(Clone)]
+enum StagedInput {
+    Ready(Node),
+    Rejected(WireError),
+}
+
+enum PendingEffect {
+    CreatedPrepared(u32),
+    CreatedSelection(u32),
+    DisposePrepared {
+        handle: u32,
+        value: Rc<PreparedState>,
+    },
+    DisposeSelection {
+        handle: u32,
+        value: SelectionState,
+    },
+}
+
+struct StagedRequest {
+    input: StagedInput,
+    executed: bool,
+    pending_effect: Option<PendingEffect>,
+}
+
+struct StagedSlot {
+    generation: u32,
+    retired: bool,
+    value: Option<StagedRequest>,
+}
+
+impl Default for StagedSlot {
+    fn default() -> Self {
+        Self {
+            generation: 1,
+            retired: false,
+            value: None,
+        }
+    }
+}
+
+impl StagedSlot {
+    fn insert(&mut self, value: StagedInput) -> Option<u32> {
+        if self.retired || self.value.is_some() {
+            return None;
+        }
+        self.value = Some(StagedRequest {
+            input: value,
+            executed: false,
+            pending_effect: None,
+        });
+        Some(self.generation)
+    }
+
+    fn begin_execute(&mut self, handle: u32) -> Result<StagedInput, &'static str> {
+        if handle != self.generation {
+            return Err("Staged request is unknown or released.");
+        }
+        let request = self
+            .value
+            .as_mut()
+            .ok_or("Staged request is unknown or released.")?;
+        if request.executed {
+            return Err("Staged request was already executed.");
+        }
+        request.executed = true;
+        Ok(request.input.clone())
+    }
+
+    fn set_pending_effect(&mut self, handle: u32, effect: PendingEffect) -> bool {
+        if handle != self.generation {
+            return false;
+        }
+        let Some(request) = self.value.as_mut() else {
+            return false;
+        };
+        if !request.executed || request.pending_effect.is_some() {
+            return false;
+        }
+        request.pending_effect = Some(effect);
+        true
+    }
+
+    fn commit(&mut self, handle: u32) -> bool {
+        if handle != self.generation || !self.value.as_ref().is_some_and(|request| request.executed)
+        {
+            return false;
+        }
+        self.remove(handle).is_some()
+    }
+
+    fn remove(&mut self, handle: u32) -> Option<StagedRequest> {
+        if handle != self.generation {
+            return None;
+        }
+        let value = self.value.take()?;
+        if self.generation == u32::MAX {
+            self.retired = true;
+        } else {
+            self.generation += 1;
+        }
+        Some(value)
+    }
+}
+
+const RESPONSE_ALLOCATION_LIMIT: usize = 16;
+
+struct ResponseAllocation {
+    staged_handle: u32,
+    bytes: Box<[u8]>,
+}
+
+struct ResponseAllocations {
+    slots: Vec<Option<ResponseAllocation>>,
+    next: usize,
+}
+
+impl Default for ResponseAllocations {
+    fn default() -> Self {
+        Self {
+            slots: (0..RESPONSE_ALLOCATION_LIMIT).map(|_| None).collect(),
+            next: 0,
+        }
+    }
+}
+
+impl ResponseAllocations {
+    fn insert(&mut self, staged_handle: u32, bytes: Vec<u8>) -> Option<(usize, usize)> {
+        let offset = (0..self.slots.len())
+            .find(|offset| self.slots[(self.next + offset) % self.slots.len()].is_none())?;
+        let index = (self.next + offset) % self.slots.len();
+        self.next = (index + 1) % self.slots.len();
+        let bytes = bytes.into_boxed_slice();
+        let pointer = bytes.as_ptr() as usize;
+        let length = bytes.len();
+        if length > u32::MAX as usize {
+            return None;
+        }
+        self.slots[index] = Some(ResponseAllocation {
+            staged_handle,
+            bytes,
+        });
+        Some((pointer, length))
+    }
+
+    fn release(&mut self, pointer: *const u8, length: usize) -> bool {
+        let Some(slot) = self.slots.iter_mut().find(|slot| {
+            slot.as_ref().is_some_and(|allocation| {
+                std::ptr::eq(allocation.bytes.as_ptr(), pointer) && allocation.bytes.len() == length
+            })
+        }) else {
+            return false;
+        };
+        slot.take();
+        true
+    }
+
+    fn has_for_stage(&self, staged_handle: u32) -> bool {
+        self.slots
+            .iter()
+            .flatten()
+            .any(|allocation| allocation.staged_handle == staged_handle)
+    }
+
+    fn release_for_stage(&mut self, staged_handle: u32) {
+        for slot in &mut self.slots {
+            if slot
+                .as_ref()
+                .is_some_and(|allocation| allocation.staged_handle == staged_handle)
+            {
+                slot.take();
+            }
+        }
+    }
+}
+
 const HANDLE_SLOT_BITS: u32 = 16;
 const HANDLE_SLOT_MASK: u32 = (1 << HANDLE_SLOT_BITS) - 1;
+const HANDLE_GENERATION_MAX: u16 = u16::MAX;
 
 struct HandleSlot<T> {
     generation: u16,
     value: Option<T>,
+    retired: bool,
 }
 
 struct HandleTable<T> {
@@ -567,10 +773,12 @@ impl<T> HandleTable<T> {
             self.slots.push(HandleSlot {
                 generation: 1,
                 value: None,
+                retired: false,
             });
             self.slots.len() - 1
         };
         let slot = &mut self.slots[index];
+        debug_assert!(!slot.retired);
         slot.value = Some(value);
         Some((u32::from(slot.generation) << HANDLE_SLOT_BITS) | index as u32)
     }
@@ -592,12 +800,45 @@ impl<T> HandleTable<T> {
             return None;
         }
         let value = slot.value.take()?;
-        slot.generation = slot.generation.wrapping_add(1);
-        if slot.generation == 0 {
-            slot.generation = 1;
+        if slot.generation == HANDLE_GENERATION_MAX {
+            slot.retired = true;
+        } else {
+            slot.generation += 1;
+            self.free.push(index as u16);
         }
-        self.free.push(index as u16);
         Some(value)
+    }
+
+    fn restore(&mut self, handle: u32, value: T) -> bool {
+        let index = (handle & HANDLE_SLOT_MASK) as usize;
+        let generation = (handle >> HANDLE_SLOT_BITS) as u16;
+        let Some(slot) = self.slots.get_mut(index) else {
+            return false;
+        };
+        if slot.value.is_some() {
+            return false;
+        }
+        if slot.retired {
+            if generation != HANDLE_GENERATION_MAX {
+                return false;
+            }
+            slot.retired = false;
+        } else {
+            if generation == HANDLE_GENERATION_MAX || slot.generation != generation + 1 {
+                return false;
+            }
+            let Some(position) = self
+                .free
+                .iter()
+                .position(|candidate| *candidate as usize == index)
+            else {
+                return false;
+            };
+            self.free.swap_remove(position);
+        }
+        slot.generation = generation;
+        slot.value = Some(value);
+        true
     }
 
     fn len(&self) -> usize {
@@ -610,6 +851,37 @@ impl<T> HandleTable<T> {
     fn values(&self) -> impl Iterator<Item = &T> {
         self.slots.iter().filter_map(|slot| slot.value.as_ref())
     }
+}
+
+fn record_pending_effect(staged_handle: Option<u32>, effect: PendingEffect) -> bool {
+    match staged_handle {
+        Some(staged_handle) => {
+            STAGED_INPUT.with(|input| input.borrow_mut().set_pending_effect(staged_handle, effect))
+        }
+        None => true,
+    }
+}
+
+fn rollback_effect(effect: PendingEffect) {
+    STORE.with(|store| {
+        let mut store = store.borrow_mut();
+        match effect {
+            PendingEffect::CreatedPrepared(handle) => {
+                store.datasets.remove(handle);
+            }
+            PendingEffect::CreatedSelection(handle) => {
+                store.selections.remove(handle);
+            }
+            PendingEffect::DisposePrepared { handle, value } => {
+                let restored = store.datasets.restore(handle, value);
+                debug_assert!(restored);
+            }
+            PendingEffect::DisposeSelection { handle, value } => {
+                let restored = store.selections.restore(handle, value);
+                debug_assert!(restored);
+            }
+        }
+    });
 }
 
 type RegionOrdinals = (Node, Vec<u32>, Vec<u32>, Vec<u32>, Vec<u32>);
@@ -673,9 +945,12 @@ impl Adjacency {
 struct PreparedState {
     data: Rc<Node>,
     canonical_wire_bytes: usize,
+    canonical_owned_bytes: usize,
+    lookup_index_key_bytes: usize,
+    lookup_index_map_bytes: usize,
     canonical_graph_stats: CanonicalGraphStats,
-    feature_index: Rc<HashMap<Vec<u16>, usize>>,
-    block_index: Rc<HashMap<Vec<u16>, usize>>,
+    feature_index: Rc<ProfiledHashMap<Vec<u16>, usize, RandomState>>,
+    block_index: Rc<ProfiledHashMap<Vec<u16>, usize, RandomState>>,
     coordinates: Rc<Coordinates>,
     intervals: Rc<HashMap<&'static str, HashMap<Vec<u16>, IntervalIndex>>>,
     pair_query_typed: Rc<Vec<u32>>,
@@ -709,6 +984,8 @@ enum SelectionState {
 
 thread_local! {
     static STORE: RefCell<Store> = RefCell::new(Store::default());
+    static STAGED_INPUT: RefCell<StagedSlot> = RefCell::new(StagedSlot::default());
+    static RESPONSE_ALLOCATIONS: RefCell<ResponseAllocations> = RefCell::new(ResponseAllocations::default());
 }
 
 #[unsafe(no_mangle)]
@@ -720,7 +997,14 @@ pub extern "C" fn alloc(length: usize) -> *mut u8 {
 }
 
 #[unsafe(no_mangle)]
-/// Releases a byte allocation previously returned by [`alloc`] or a packed response.
+/// Returns and clears the byte size of the latest failed Rust allocation attempt.
+/// A zero result means no allocation failure has been observed since the previous call.
+pub extern "C" fn take_allocation_failure_bytes() -> u64 {
+    ALLOCATOR_LAST_FAILURE_BYTES.swap(0, AtomicOrdering::Relaxed)
+}
+
+#[unsafe(no_mangle)]
+/// Releases a byte allocation previously returned by [`alloc`].
 ///
 /// # Safety
 /// `pointer` and `length` must identify exactly one live allocation created by this module,
@@ -733,11 +1017,40 @@ pub unsafe extern "C" fn dealloc(pointer: *mut u8, length: usize) {
     }
 }
 
-fn pack(bytes: Vec<u8>) -> u64 {
-    let length = bytes.len();
-    let bytes = bytes.into_boxed_slice();
-    let pointer = Box::into_raw(bytes) as *mut u8;
-    ((pointer as u64) << 32) | length as u64
+fn pack(staged_handle: u32, bytes: Vec<u8>) -> u64 {
+    let allocation = RESPONSE_ALLOCATIONS
+        .with(|allocations| allocations.borrow_mut().insert(staged_handle, bytes));
+    let Some((pointer, length)) = allocation else {
+        return 0;
+    };
+    let Ok(wasm_pointer) = u32::try_from(pointer) else {
+        RESPONSE_ALLOCATIONS.with(|allocations| {
+            allocations
+                .borrow_mut()
+                .release(pointer as *const u8, length);
+        });
+        return 0;
+    };
+    (u64::from(wasm_pointer) << 32) | length as u64
+}
+
+#[unsafe(no_mangle)]
+/// Releases exactly one live packed response allocation.
+/// Returns one only when `pointer` and `length` match the original allocation exactly.
+pub extern "C" fn release_response(pointer: *const u8, length: usize) -> u32 {
+    u32::from(
+        RESPONSE_ALLOCATIONS.with(|allocations| allocations.borrow_mut().release(pointer, length)),
+    )
+}
+
+#[unsafe(no_mangle)]
+/// Commits one executed staged request after its response was decoded and released.
+/// Returns one only when no live response allocation remains for the request.
+pub extern "C" fn commit_staged(staged_handle: u32) -> u32 {
+    if RESPONSE_ALLOCATIONS.with(|allocations| allocations.borrow().has_for_stage(staged_handle)) {
+        return 0;
+    }
+    STAGED_INPUT.with(|input| u32::from(input.borrow_mut().commit(staged_handle)))
 }
 
 fn wire_error(code: &str, message: &str) -> Vec<u8> {
@@ -745,20 +1058,59 @@ fn wire_error(code: &str, message: &str) -> Vec<u8> {
 }
 
 #[unsafe(no_mangle)]
-/// Executes one wire operation over a caller-owned input allocation.
+/// Decodes a caller-owned wire request into a staged Rust value.
 ///
 /// # Safety
-/// `pointer..pointer + length` must be readable for the duration of this call and must refer
-/// to a valid allocation in this module's linear memory. The caller retains input ownership.
-pub unsafe extern "C" fn process(operation: u32, pointer: *const u8, length: usize) -> u64 {
-    if length > WASM32_WIRE_BYTE_LIMIT || (pointer.is_null() && length != 0) {
-        return pack(wire_error(
-            "resource-limit",
+/// `pointer..pointer + length` must remain readable for this call. The allocation remains
+/// caller-owned regardless of success or trap, so the caller may release it after this call
+/// returns or traps. A nonzero return is an opaque staged-request handle.
+pub unsafe extern "C" fn stage(pointer: *const u8, length: usize) -> u32 {
+    let staged = if pointer.is_null() && length != 0 {
+        StagedInput::Rejected(WireError::invalid("Wire allocation pointer is null."))
+    } else if length > WASM32_WIRE_BYTE_LIMIT {
+        StagedInput::Rejected(WireError::resource(
             "Lossless wire exceeds Wasm32 transfer capacity.",
-        ));
+        ))
+    } else {
+        let bytes = if pointer.is_null() {
+            &[]
+        } else {
+            unsafe { std::slice::from_raw_parts(pointer, length) }
+        };
+        match decode_bytes(bytes) {
+            Ok(input) => StagedInput::Ready(input),
+            Err(error) => StagedInput::Rejected(error),
+        }
+    };
+    STAGED_INPUT.with(|input| input.borrow_mut().insert(staged).unwrap_or(0))
+}
+
+#[unsafe(no_mangle)]
+/// Executes an operation over a staged request without consuming the staged handle.
+/// The caller must invoke [`discard_staged`] after every normal return or trap.
+pub extern "C" fn execute(operation: u32, staged_handle: u32) -> u64 {
+    let staged = STAGED_INPUT.with(|input| input.borrow_mut().begin_execute(staged_handle));
+    let response = match staged {
+        Ok(StagedInput::Ready(input)) => process_input(operation, input, Some(staged_handle)),
+        Ok(StagedInput::Rejected(error)) => wire_error(error.code, &error.message),
+        Err(message) => wire_error("invalid-shape", message),
+    };
+    pack(staged_handle, response)
+}
+
+#[unsafe(no_mangle)]
+/// Releases one staged request. Returns one when a live handle was released and zero otherwise.
+pub extern "C" fn discard_staged(staged_handle: u32) -> u32 {
+    let request = STAGED_INPUT.with(|input| input.borrow_mut().remove(staged_handle));
+    let Some(request) = request else {
+        return 0;
+    };
+    if let Some(effect) = request.pending_effect {
+        rollback_effect(effect);
     }
-    let bytes = unsafe { std::slice::from_raw_parts(pointer, length) };
-    pack(process_bytes(operation, bytes))
+    RESPONSE_ALLOCATIONS
+        .with(|allocations| allocations.borrow_mut().release_for_stage(staged_handle));
+    1
 }
 
 /// Executes the same lossless core wire protocol without the Wasm pointer ABI.
@@ -770,36 +1122,47 @@ pub fn process_bytes(operation: u32, bytes: &[u8]) -> Vec<u8> {
             "Lossless wire exceeds Wasm32 transfer capacity.",
         );
     }
+    match decode_bytes(bytes) {
+        Ok(input) => process_input(operation, input, None),
+        Err(error) => wire_error(error.code, &error.message),
+    }
+}
+
+fn decode_bytes(bytes: &[u8]) -> Result<Node, WireError> {
     let mut reader = Reader {
         bytes,
         at: 0,
         references: Vec::new(),
+        object_keys: HashSet::new(),
         nodes: 0,
         string_code_units: 0,
         accounted_bytes: 0,
         records: 0,
     };
-    let input = match reader.node() {
-        Ok(input) if reader.at == bytes.len() => input,
-        Ok(_) => return wire_error("invalid-shape", "Wire has trailing bytes."),
-        Err(error) => return wire_error(error.code, &error.message),
-    };
+    match reader.node() {
+        Ok(input) if reader.at == bytes.len() => Ok(input),
+        Ok(_) => Err(WireError::invalid("Wire has trailing bytes.")),
+        Err(error) => Err(error),
+    }
+}
+
+fn process_input(operation: u32, input: Node, staged_handle: Option<u32>) -> Vec<u8> {
     match operation {
         0 => validate_response(&input),
-        1 => prepare_response(input),
+        1 => prepare_response(input, staged_handle),
         2 => export_response(&input),
-        3 => dispose_response(&input),
+        3 => dispose_response(&input, staged_handle),
         4 => prepared_argument_response(&input, lookup_feature),
         5 => prepared_argument_response(&input, summarize),
         6 => prepared_argument_response(&input, select_regions),
         7 => prepared_argument_response(&input, count_regions),
         8 => prepared_argument_response(&input, select_block),
-        9 => prepared_selection_response(&input, acquire_region_selection),
-        10 => prepared_selection_response(&input, acquire_block_selection),
+        9 => prepared_selection_response(&input, staged_handle, acquire_region_selection),
+        10 => prepared_selection_response(&input, staged_handle, acquire_block_selection),
         11 => selection_response(&input, selection_counts),
         12 => selection_response(&input, materialize_region_selection),
         13 => selection_response(&input, materialize_block_selection),
-        14 => dispose_selection_response(&input),
+        14 => dispose_selection_response(&input, staged_handle),
         15 => selection_response(&input, inspect_region_selection),
         16 => prepared_argument_response(&input, build_detail_table),
         17 => prepared_argument_response(&input, layout_parallel),
@@ -818,7 +1181,7 @@ fn validate_response(input: &Node) -> Vec<u8> {
     }
 }
 
-fn prepare_response(input: Node) -> Vec<u8> {
+fn prepare_response(input: Node, staged_handle: Option<u32>) -> Vec<u8> {
     let (input, options) =
         if let (Some(data), Some(options)) = (input.get("input"), input.get("options")) {
             (data.clone(), options.clone())
@@ -829,17 +1192,15 @@ fn prepare_response(input: Node) -> Vec<u8> {
     if !option_diagnostics.is_empty() {
         return encode_failure(option_diagnostics);
     }
-    let diagnostics = validate(&input);
-    if !diagnostics.is_empty() {
-        return encode_failure(diagnostics);
-    }
+    let semantic_indexes = match validate_for_preparation(&input) {
+        Ok(indexes) => indexes,
+        Err(diagnostics) => return encode_failure(diagnostics),
+    };
     let dataset_id = input.get("datasetId").unwrap().clone();
     let revision = input.get("revision").unwrap().clone();
     let fingerprint = fingerprint(&input);
-    let handle = STORE.with(|store| {
-        let mut store = store.borrow_mut();
-        store.datasets.insert(Rc::new(build_prepared(input)))
-    });
+    let prepared = build_prepared(input, semantic_indexes);
+    let handle = STORE.with(|store| store.borrow_mut().datasets.insert(Rc::new(prepared)));
     let Some(handle) = handle else {
         return encode_failure(vec![diagnostic(
             "resource-limit",
@@ -848,6 +1209,15 @@ fn prepare_response(input: Node) -> Vec<u8> {
             None,
         )]);
     };
+    if !record_pending_effect(staged_handle, PendingEffect::CreatedPrepared(handle)) {
+        STORE.with(|store| {
+            store.borrow_mut().datasets.remove(handle);
+        });
+        return wire_error(
+            "resource-limit",
+            "Prepared handle could not be bound to the staged request.",
+        );
+    }
     encode_success(object(vec![
         ("handle", Node::Number(handle as f64)),
         ("datasetId", dataset_id),
@@ -857,141 +1227,7 @@ fn prepare_response(input: Node) -> Vec<u8> {
 }
 
 fn validate_prepare_options(options: &Node) -> Vec<Diagnostic> {
-    let Some(entries) = options.object() else {
-        return vec![diagnostic(
-            "invalid-shape",
-            vec![],
-            "Expected preparation options.",
-            None,
-        )];
-    };
-    let mut errors = Vec::new();
-    for (key, value) in entries {
-        if utf16_eq(key, "construction") {
-            if !value
-                .string()
-                .is_some_and(|value| utf16_eq(value, "descriptor") || utf16_eq(value, "dense"))
-            {
-                errors.push(diagnostic(
-                    "invalid-shape",
-                    path(&[PathPart::Key("construction")]),
-                    "Unexpected enum value.",
-                    None,
-                ));
-            }
-        } else if utf16_eq(key, "ownership") {
-            if !value
-                .string()
-                .is_some_and(|value| utf16_eq(value, "rows") || utf16_eq(value, "compact"))
-            {
-                errors.push(diagnostic(
-                    "invalid-shape",
-                    path(&[PathPart::Key("ownership")]),
-                    "Unexpected enum value.",
-                    None,
-                ));
-            }
-        } else if utf16_eq(key, "stores") {
-            let Some(stores) = value.object() else {
-                errors.push(diagnostic(
-                    "invalid-shape",
-                    path(&[PathPart::Key("stores")]),
-                    "Unexpected value type.",
-                    None,
-                ));
-                continue;
-            };
-            for (store_key, backing) in stores {
-                if !["coordinates", "indexes", "adjacency", "selections"]
-                    .iter()
-                    .any(|candidate| utf16_eq(store_key, candidate))
-                {
-                    errors.push(diagnostic(
-                        "invalid-shape",
-                        path(&[PathPart::Key("stores"), PathPart::Units(store_key)]),
-                        "Unknown field.",
-                        None,
-                    ));
-                } else if !backing
-                    .string()
-                    .is_some_and(|value| utf16_eq(value, "ordinary") || utf16_eq(value, "typed"))
-                {
-                    errors.push(diagnostic(
-                        "invalid-shape",
-                        path(&[PathPart::Key("stores"), PathPart::Units(store_key)]),
-                        "Unexpected enum value.",
-                        None,
-                    ));
-                }
-            }
-        } else if utf16_eq(key, "detail") {
-            let Some(detail) = value.object() else {
-                errors.push(diagnostic(
-                    "invalid-shape",
-                    path(&[PathPart::Key("detail")]),
-                    "Unexpected value type.",
-                    None,
-                ));
-                continue;
-            };
-            for required in ["coordinates", "keys"] {
-                if !detail
-                    .iter()
-                    .any(|(candidate, _)| utf16_eq(candidate, required))
-                {
-                    errors.push(diagnostic(
-                        "invalid-shape",
-                        path(&[PathPart::Key("detail"), PathPart::Key(required)]),
-                        "Required field is absent.",
-                        None,
-                    ));
-                }
-            }
-            for (detail_key, detail_value) in detail {
-                if utf16_eq(detail_key, "coordinates") {
-                    if !detail_value.string().is_some_and(|value| {
-                        utf16_eq(value, "rows")
-                            || utf16_eq(value, "ordinary")
-                            || utf16_eq(value, "typed")
-                    }) {
-                        errors.push(diagnostic(
-                            "invalid-shape",
-                            path(&[PathPart::Key("detail"), PathPart::Key("coordinates")]),
-                            "Unexpected enum value.",
-                            None,
-                        ));
-                    }
-                } else if utf16_eq(detail_key, "keys") {
-                    if !detail_value.string().is_some_and(|value| {
-                        utf16_eq(value, "serialized")
-                            || utf16_eq(value, "cached")
-                            || utf16_eq(value, "ordinal")
-                    }) {
-                        errors.push(diagnostic(
-                            "invalid-shape",
-                            path(&[PathPart::Key("detail"), PathPart::Key("keys")]),
-                            "Unexpected enum value.",
-                            None,
-                        ));
-                    }
-                } else {
-                    errors.push(diagnostic(
-                        "invalid-shape",
-                        path(&[PathPart::Key("detail"), PathPart::Units(detail_key)]),
-                        "Unknown field.",
-                        None,
-                    ));
-                }
-            }
-        } else {
-            errors.push(diagnostic(
-                "invalid-shape",
-                path(&[PathPart::Units(key)]),
-                "Unknown field.",
-                None,
-            ));
-        }
-    }
+    let mut errors = validate_named_shape(options, "PrepareOptionsData");
     if !errors.is_empty() {
         return errors;
     }
@@ -1075,13 +1311,26 @@ fn export_response(input: &Node) -> Vec<u8> {
     })
 }
 
-fn dispose_response(input: &Node) -> Vec<u8> {
+fn dispose_response(input: &Node, staged_handle: Option<u32>) -> Vec<u8> {
     let Some(handle) = handle(input) else {
         return invalid_prepared();
     };
-    STORE.with(|store| {
-        store.borrow_mut().datasets.remove(handle);
-    });
+    let removed = STORE.with(|store| store.borrow_mut().datasets.remove(handle));
+    if let Some(value) = removed {
+        let fallback = Rc::clone(&value);
+        if !record_pending_effect(
+            staged_handle,
+            PendingEffect::DisposePrepared { handle, value },
+        ) {
+            let restored =
+                STORE.with(|store| store.borrow_mut().datasets.restore(handle, fallback));
+            debug_assert!(restored);
+            return wire_error(
+                "resource-limit",
+                "Prepared disposal could not be bound to the staged request.",
+            );
+        }
+    }
     encode_success(Node::Null)
 }
 
@@ -1108,9 +1357,13 @@ fn prepared_argument_response(
     })
 }
 
+type PreparedSelectionOperation =
+    fn(Rc<PreparedState>, &Node) -> Result<(Node, u32), Vec<Diagnostic>>;
+
 fn prepared_selection_response(
     input: &Node,
-    operation: fn(Rc<PreparedState>, &Node) -> Result<Node, Vec<Diagnostic>>,
+    staged_handle: Option<u32>,
+    operation: PreparedSelectionOperation,
 ) -> Vec<u8> {
     let Some(handle) = input.get("handle").and_then(handle) else {
         return invalid_prepared();
@@ -1125,7 +1378,20 @@ fn prepared_selection_response(
             return invalid_prepared();
         };
         match operation(state, argument) {
-            Ok(value) => encode_node_response(&value),
+            Ok((value, selection_handle)) => {
+                if record_pending_effect(
+                    staged_handle,
+                    PendingEffect::CreatedSelection(selection_handle),
+                ) {
+                    encode_node_response(&value)
+                } else {
+                    store.borrow_mut().selections.remove(selection_handle);
+                    wire_error(
+                        "resource-limit",
+                        "Selection handle could not be bound to the staged request.",
+                    )
+                }
+            }
             Err(diagnostics) => encode_failure(diagnostics),
         }
     })
@@ -1159,46 +1425,41 @@ fn invalid_selection() -> Vec<u8> {
     )])
 }
 
-fn dispose_selection_response(input: &Node) -> Vec<u8> {
+fn dispose_selection_response(input: &Node, staged_handle: Option<u32>) -> Vec<u8> {
     let Some(handle) = handle(input) else {
         return invalid_selection();
     };
-    STORE.with(|store| {
-        store.borrow_mut().selections.remove(handle);
-    });
+    let removed = STORE.with(|store| store.borrow_mut().selections.remove(handle));
+    if let Some(value) = removed {
+        let fallback = value.clone();
+        if !record_pending_effect(
+            staged_handle,
+            PendingEffect::DisposeSelection { handle, value },
+        ) {
+            let restored =
+                STORE.with(|store| store.borrow_mut().selections.restore(handle, fallback));
+            debug_assert!(restored);
+            return wire_error(
+                "resource-limit",
+                "Selection disposal could not be bound to the staged request.",
+            );
+        }
+    }
     encode_success(Node::Null)
 }
 
-fn build_prepared(data: Node) -> PreparedState {
+fn build_prepared(data: Node, semantic_indexes: SemanticIndexes) -> PreparedState {
     let canonical_wire_bytes = encoded_wire_len(&data);
-    let feature_index = rows(&data, "features")
-        .iter()
-        .enumerate()
-        .map(|(index, row)| {
-            (
-                key(&[
-                    text(row, "annotationSetId").unwrap(),
-                    text(row, "id").unwrap(),
-                ]),
-                index,
-            )
-        })
-        .collect::<HashMap<_, _>>();
-    let block_index = rows(&data, "blocks")
-        .iter()
-        .enumerate()
-        .map(|(index, row)| (text(row, "id").unwrap().to_vec(), index))
-        .collect::<HashMap<_, _>>();
-    let pair_index = rows(&data, "anchorPairs")
-        .iter()
-        .enumerate()
-        .map(|(index, row)| (text(row, "id").unwrap().to_vec(), index))
-        .collect::<HashMap<_, _>>();
-    let observation_index = rows(&data, "observations")
-        .iter()
-        .enumerate()
-        .map(|(index, row)| (text(row, "id").unwrap().to_vec(), index))
-        .collect::<HashMap<_, _>>();
+    let canonical_owned_bytes = canonical_owned_bytes(&data);
+    let SemanticIndexes {
+        feature_index,
+        block_index,
+        pair_index,
+        observation_index,
+    } = semantic_indexes;
+    let lookup_index_key_bytes =
+        hash_map_key_bytes(&feature_index) + hash_map_key_bytes(&block_index);
+    let lookup_index_map_bytes = feature_index.allocation_size() + block_index.allocation_size();
     let coordinates = Coordinates {
         feature_start: rows(&data, "features")
             .iter()
@@ -1351,6 +1612,9 @@ fn build_prepared(data: Node) -> PreparedState {
     PreparedState {
         data: Rc::new(data),
         canonical_wire_bytes,
+        canonical_owned_bytes,
+        lookup_index_key_bytes,
+        lookup_index_map_bytes,
         canonical_graph_stats,
         feature_index: Rc::new(feature_index),
         block_index: Rc::new(block_index),
@@ -1383,8 +1647,8 @@ fn compare_features(state: &Node, left: usize, right: usize) -> std::cmp::Orderi
         .then_with(|| text(left, "id").unwrap().cmp(text(right, "id").unwrap()))
 }
 
-fn property(name: &str, value: Node) -> (Vec<u16>, Node) {
-    (name.encode_utf16().collect(), value)
+fn property(name: &str, value: Node) -> (ObjectKey, Node) {
+    (Rc::from(name.encode_utf16().collect::<Vec<_>>()), value)
 }
 
 fn schema_property<'a>(
@@ -1405,7 +1669,7 @@ fn object(entries: Vec<(&str, Node)>) -> Node {
     )
 }
 
-fn object_units(entries: Vec<(Vec<u16>, Node)>) -> Node {
+fn object_units(entries: Vec<(ObjectKey, Node)>) -> Node {
     Node::Object(Rc::new(entries))
 }
 
@@ -1422,6 +1686,10 @@ fn number(value: usize) -> Node {
 }
 
 fn lookup_feature(state: &PreparedState, reference: &Node) -> Result<Node, Vec<Diagnostic>> {
+    let diagnostics = validate_named_shape(reference, "FeatureRef");
+    if !diagnostics.is_empty() {
+        return Err(diagnostics);
+    }
     let Some(annotation) = text(reference, "annotationSetId") else {
         return Err(vec![diagnostic(
             "invalid-shape",
@@ -1649,38 +1917,9 @@ fn extent_node(extent: Option<(f64, f64)>) -> Node {
 }
 
 fn validate_request(state: &PreparedState, request: &Node) -> Result<Node, Vec<Diagnostic>> {
-    let Some(entries) = request.object() else {
-        return Err(vec![diagnostic(
-            "invalid-shape",
-            vec![],
-            "Expected region request.",
-            None,
-        )]);
-    };
-    let allowed = ["query", "subject", "queryMode", "subjectMode"];
-    for (key, _) in entries {
-        if !allowed.iter().any(|candidate| utf16_eq(key, candidate)) {
-            return Err(vec![diagnostic(
-                "invalid-shape",
-                path(&[PathPart::Units(key)]),
-                "Unknown field.",
-                None,
-            )]);
-        }
-    }
-    for mode in ["queryMode", "subjectMode"] {
-        if let Some(value) = request.get(mode)
-            && !value
-                .string()
-                .is_some_and(|value| utf16_eq(value, "contained") || utf16_eq(value, "overlap"))
-        {
-            return Err(vec![diagnostic(
-                "invalid-shape",
-                path(&[PathPart::Key(mode)]),
-                "Unexpected enum value.",
-                None,
-            )]);
-        }
+    let diagnostics = validate_named_shape(request, "RegionRequestData");
+    if !diagnostics.is_empty() {
+        return Err(diagnostics);
     }
     let comparison = state.data.get("comparison").unwrap();
     for side in ["query", "subject"] {
@@ -2094,7 +2333,7 @@ fn block_node(
 fn acquire_region_selection(
     state: Rc<PreparedState>,
     request: &Node,
-) -> Result<Node, Vec<Diagnostic>> {
+) -> Result<(Node, u32), Vec<Diagnostic>> {
     let (request, query, subject, pairs, observations) = selected_region(&state, request)?;
     let handle = STORE.with(|store| {
         let mut store = store.borrow_mut();
@@ -2115,13 +2354,13 @@ fn acquire_region_selection(
             None,
         )]
     })?;
-    Ok(selection_reference(&state, handle))
+    Ok((selection_reference(&state, handle), handle))
 }
 
 fn acquire_block_selection(
     state: Rc<PreparedState>,
     block_id: &Node,
-) -> Result<Node, Vec<Diagnostic>> {
+) -> Result<(Node, u32), Vec<Diagnostic>> {
     let Some(block_id) = block_id.string() else {
         return Err(vec![diagnostic(
             "invalid-shape",
@@ -2149,7 +2388,7 @@ fn acquire_block_selection(
             None,
         )]
     })?;
-    Ok(selection_reference(&state, handle))
+    Ok((selection_reference(&state, handle), handle))
 }
 
 fn selection_reference(state: &PreparedState, handle: u32) -> Node {
@@ -2405,6 +2644,7 @@ fn allocation_inventory(state: &PreparedState, _argument: &Node) -> Result<Node,
         + state.pair_observation_adjacency.length()
         + state.block_membership_adjacency.length()
         + state.membership_observation_adjacency.length();
+    let lookup_index_bytes = state.lookup_index_key_bytes + state.lookup_index_map_bytes;
     Ok(object(vec![
         ("canonicalOwner", string("rust-rows")),
         ("canonicalRowMirror", Node::Bool(false)),
@@ -2440,6 +2680,26 @@ fn allocation_inventory(state: &PreparedState, _argument: &Node) -> Result<Node,
                         (
                             "consumers",
                             array(["P", "Q", "I", "R"].into_iter().map(string).collect()),
+                        ),
+                    ]),
+                ),
+                (
+                    "lookups",
+                    object(vec![
+                        ("backing", string("hash-map")),
+                        ("keyType", string("utf16")),
+                        ("entryType", string("usize")),
+                        (
+                            "entries",
+                            number(state.feature_index.len() + state.block_index.len()),
+                        ),
+                        ("keyBytes", number(state.lookup_index_key_bytes)),
+                        ("mapBytes", number(state.lookup_index_map_bytes)),
+                        ("ownedBytes", number(lookup_index_bytes)),
+                        ("owner", string("prepared")),
+                        (
+                            "consumers",
+                            array(["P", "lookup", "I", "B"].into_iter().map(string).collect()),
                         ),
                     ]),
                 ),
@@ -2538,6 +2798,19 @@ fn memory_stats_response() -> Vec<u8> {
             .values()
             .map(|state| state.canonical_wire_bytes)
             .sum::<usize>();
+        let canonical_owned_bytes = owners
+            .values()
+            .map(|state| state.canonical_owned_bytes)
+            .sum::<usize>();
+        let lookup_index_key_bytes = owners
+            .values()
+            .map(|state| state.lookup_index_key_bytes)
+            .sum::<usize>();
+        let lookup_index_map_bytes = owners
+            .values()
+            .map(|state| state.lookup_index_map_bytes)
+            .sum::<usize>();
+        let lookup_index_bytes = lookup_index_key_bytes + lookup_index_map_bytes;
         let canonical_unique_container_nodes = owners
             .values()
             .map(|state| state.canonical_graph_stats.unique_container_nodes)
@@ -2566,6 +2839,10 @@ fn memory_stats_response() -> Vec<u8> {
             ("uniqueRevisionOwners", number(owners.len())),
             ("aggregateRetainedRevisionCopies", number(aggregate_copies)),
             ("liveCanonicalWireBytes", number(canonical_wire_bytes)),
+            ("liveCanonicalOwnedBytes", number(canonical_owned_bytes)),
+            ("liveLookupIndexKeyBytes", number(lookup_index_key_bytes)),
+            ("liveLookupIndexMapBytes", number(lookup_index_map_bytes)),
+            ("liveLookupIndexBytes", number(lookup_index_bytes)),
             (
                 "liveCanonicalUniqueContainerNodes",
                 number(canonical_unique_container_nodes),
@@ -2590,7 +2867,12 @@ fn memory_stats_response() -> Vec<u8> {
             ("liveSelectionOrdinalBytes", number(selection_ordinal_bytes)),
             (
                 "estimatedLiveRustOwnedBytes",
-                number(canonical_wire_bytes + typed_store_bytes + selection_ordinal_bytes),
+                number(
+                    canonical_owned_bytes
+                        + lookup_index_bytes
+                        + typed_store_bytes
+                        + selection_ordinal_bytes,
+                ),
             ),
             (
                 "rustAllocatorLiveBytes",
@@ -2747,32 +3029,9 @@ fn wasm_committed_bytes() -> usize {
 }
 
 fn layout_parallel(state: &PreparedState, options: &Node) -> Result<Node, Vec<Diagnostic>> {
-    let entries = options.object().ok_or_else(|| {
-        vec![diagnostic(
-            "invalid-shape",
-            vec![],
-            "Expected layout options.",
-            None,
-        )]
-    })?;
-    let allowed = [
-        "width",
-        "height",
-        "horizontalPadding",
-        "verticalPadding",
-        "gap",
-        "trackHeight",
-        "visibleBlockIds",
-    ];
-    for (key, _) in entries {
-        if !allowed.iter().any(|candidate| utf16_eq(key, candidate)) {
-            return Err(vec![diagnostic(
-                "invalid-shape",
-                path(&[PathPart::Units(key)]),
-                "Unknown field.",
-                None,
-            )]);
-        }
+    let diagnostics = validate_named_shape(options, "LayoutOptionsData");
+    if !diagnostics.is_empty() {
+        return Err(diagnostics);
     }
     let numeric = |name: &str, default: Option<f64>| -> Result<f64, Vec<Diagnostic>> {
         let value = options
@@ -3099,8 +3358,57 @@ fn validate(input: &Node) -> Vec<Diagnostic> {
         &mut diagnostics,
     );
     if diagnostics.is_empty() {
-        validate_semantics(input, &mut diagnostics);
+        let _ = validate_semantics(input, &mut diagnostics);
     }
+    bounded(diagnostics)
+}
+
+struct SemanticIndexes {
+    feature_index: ProfiledHashMap<Vec<u16>, usize, RandomState>,
+    block_index: ProfiledHashMap<Vec<u16>, usize, RandomState>,
+    pair_index: ProfiledHashMap<Vec<u16>, usize, RandomState>,
+    observation_index: ProfiledHashMap<Vec<u16>, usize, RandomState>,
+}
+
+fn validate_for_preparation(input: &Node) -> Result<SemanticIndexes, Vec<Diagnostic>> {
+    if let Some(version) = input.get("schemaVersion").and_then(Node::string)
+        && !utf16_eq(version, "0.1.0")
+    {
+        return Err(vec![diagnostic(
+            "unsupported-schema",
+            path(&[PathPart::Key("schemaVersion")]),
+            "Only schemaVersion 0.1.0 is supported.",
+            None,
+        )]);
+    }
+    let authority = authority();
+    let mut diagnostics = Vec::new();
+    validate_shape(
+        input,
+        authority.get("SyntenyDataset").unwrap(),
+        authority.get("SyntenyDataset").unwrap(),
+        &mut vec![],
+        input,
+        &mut diagnostics,
+    );
+    if !diagnostics.is_empty() {
+        return Err(bounded(diagnostics));
+    }
+    let indexes = validate_semantics(input, &mut diagnostics);
+    if diagnostics.is_empty() {
+        Ok(indexes)
+    } else {
+        Err(bounded(diagnostics))
+    }
+}
+
+fn validate_named_shape(input: &Node, name: &str) -> Vec<Diagnostic> {
+    let authority = authority();
+    let schema = authority
+        .get(name)
+        .unwrap_or_else(|| panic!("generated authority is missing {name}"));
+    let mut diagnostics = Vec::new();
+    validate_shape(input, schema, schema, &mut vec![], input, &mut diagnostics);
     bounded(diagnostics)
 }
 
@@ -3244,7 +3552,32 @@ fn validate_shape(
                 ));
                 return;
             }
-            if let Some(item_schema) = schema.get("items") {
+            if schema
+                .get("maxItems")
+                .and_then(Value::as_u64)
+                .is_some_and(|maximum| items.len() > maximum as usize)
+            {
+                errors.push(diagnostic(
+                    "invalid-shape",
+                    path_parts.clone(),
+                    "Array has too many members.",
+                    Some(data),
+                ));
+                return;
+            }
+            if let Some(prefix_items) = schema.get("prefixItems").and_then(Value::as_array) {
+                for (index, (item, item_schema)) in
+                    items.iter().zip(prefix_items.iter()).enumerate()
+                {
+                    path_parts.push(number(index));
+                    validate_shape(item, item_schema, root, path_parts, data, errors);
+                    path_parts.pop();
+                    if errors.len() > DIAGNOSTIC_LIMIT {
+                        break;
+                    }
+                }
+            }
+            if let Some(item_schema) = schema.get("items").filter(|value| value.is_object()) {
                 for (index, item) in items.iter().enumerate() {
                     path_parts.push(number(index));
                     validate_shape(item, item_schema, root, path_parts, data, errors);
@@ -3277,7 +3610,7 @@ fn validate_shape(
             let mut sorted: Vec<_> = entries.iter().collect();
             sorted.sort_by(|left, right| left.0.cmp(&right.0));
             for (key, child) in sorted {
-                path_parts.push(Node::String(key.clone()));
+                path_parts.push(Node::String(key.to_vec()));
                 if let Some(property_schema) =
                     properties.and_then(|value| schema_property(value, key))
                 {
@@ -3333,7 +3666,11 @@ fn utf16_eq(left: &[u16], right: &str) -> bool {
 }
 
 fn key(parts: &[&[u16]]) -> Vec<u16> {
-    let mut result = Vec::new();
+    let length = parts
+        .iter()
+        .map(|part| std::mem::size_of::<u32>() + part.len())
+        .sum();
+    let mut result = Vec::with_capacity(length);
     for part in parts {
         result.extend_from_slice(&(part.len() as u32).to_le_bytes().map(u16::from));
         result.extend_from_slice(part);
@@ -3365,7 +3702,7 @@ fn text<'a>(node: &'a Node, name: &str) -> Option<&'a [u16]> {
 }
 
 fn resolve_index(
-    index: &HashMap<Vec<u16>, usize>,
+    index: &ProfiledHashMap<Vec<u16>, usize, RandomState>,
     identity: Vec<u16>,
     parts: &[PathPart<'_>],
     data: &Node,
@@ -3410,7 +3747,7 @@ fn validate_unique_strings(
 fn validate_source_refs(
     values: &[Node],
     base: &[PathPart<'_>],
-    sources: &HashMap<Vec<u16>, usize>,
+    sources: &ProfiledHashMap<Vec<u16>, usize, RandomState>,
     data: &Node,
     errors: &mut Vec<Diagnostic>,
 ) {
@@ -3429,18 +3766,18 @@ fn validate_source_refs(
     }
 }
 
-fn validate_semantics(data: &Node, errors: &mut Vec<Diagnostic>) {
-    type Index = HashMap<Vec<u16>, usize>;
+fn validate_semantics(data: &Node, errors: &mut Vec<Diagnostic>) -> SemanticIndexes {
+    type Index = ProfiledHashMap<Vec<u16>, usize, RandomState>;
     let mut make_index =
         |collection: &str, key_of: &dyn Fn(&Node) -> Vec<u16>, field: &str| -> Index {
-            let mut index = HashMap::new();
+            let mut index = ProfiledHashMap::with_hasher(RandomState::new());
             for (ordinal, row) in rows(data, collection).iter().enumerate() {
                 let identity = key_of(row);
                 match index.entry(identity) {
-                    Entry::Vacant(entry) => {
+                    ProfiledEntry::Vacant(entry) => {
                         entry.insert(ordinal);
                     }
-                    Entry::Occupied(_) => errors.push(diagnostic(
+                    ProfiledEntry::Occupied(_) => errors.push(diagnostic(
                         "duplicate-id",
                         path(&[
                             PathPart::Key(collection),
@@ -4257,12 +4594,19 @@ fn validate_semantics(data: &Node, errors: &mut Vec<Diagnostic>) {
             }
         }
     }
+
+    SemanticIndexes {
+        feature_index: features,
+        block_index: blocks,
+        pair_index: pairs,
+        observation_index: observations,
+    }
 }
 
 fn validate_interval(
     data: &Node,
     interval: &Node,
-    sequences: &HashMap<Vec<u16>, usize>,
+    sequences: &ProfiledHashMap<Vec<u16>, usize, RandomState>,
     base_path: Vec<Node>,
     errors: &mut Vec<Diagnostic>,
 ) {
@@ -4349,6 +4693,55 @@ fn encoded_wire_len(node: &Node) -> usize {
     encoded_wire_len_with_references(node, &mut references)
 }
 
+fn canonical_owned_bytes(node: &Node) -> usize {
+    let mut references = HashSet::new();
+    std::mem::size_of::<Node>() + canonical_dynamic_bytes(node, &mut references)
+}
+
+fn hash_map_key_bytes(index: &ProfiledHashMap<Vec<u16>, usize, RandomState>) -> usize {
+    index
+        .keys()
+        .map(|key| key.capacity() * std::mem::size_of::<u16>())
+        .sum()
+}
+
+fn canonical_dynamic_bytes(node: &Node, references: &mut HashSet<usize>) -> usize {
+    match node {
+        Node::Null | Node::Bool(_) | Node::Number(_) => 0,
+        Node::String(value) => value.capacity() * std::mem::size_of::<u16>(),
+        Node::Array(values) => {
+            let identity = Rc::as_ptr(values) as usize;
+            if !references.insert(identity) {
+                return 0;
+            }
+            values.capacity() * std::mem::size_of::<Node>()
+                + values
+                    .iter()
+                    .map(|value| canonical_dynamic_bytes(value, references))
+                    .sum::<usize>()
+        }
+        Node::Object(entries) => {
+            let identity = Rc::as_ptr(entries) as usize;
+            if !references.insert(identity) {
+                return 0;
+            }
+            entries.capacity() * std::mem::size_of::<(ObjectKey, Node)>()
+                + entries
+                    .iter()
+                    .map(|(key, value)| {
+                        let identity = Rc::as_ptr(key) as *const u16 as usize;
+                        let key_bytes = if references.insert(identity) {
+                            key.len() * std::mem::size_of::<u16>()
+                        } else {
+                            0
+                        };
+                        key_bytes + canonical_dynamic_bytes(value, references)
+                    })
+                    .sum::<usize>()
+        }
+    }
+}
+
 fn encoded_wire_len_with_references(node: &Node, references: &mut HashSet<usize>) -> usize {
     match node {
         Node::Null | Node::Bool(_) => 1,
@@ -4432,52 +4825,52 @@ fn write_wire_string(value: &[u16], output: &mut Vec<u8>) {
 }
 
 fn fingerprint(node: &Node) -> String {
-    let mut bytes = Vec::new();
-    canonical(node, &mut bytes);
-    format!("{:x}", Sha256::digest(bytes))
+    let mut digest = Sha256::new();
+    canonical(node, &mut digest);
+    format!("{digest:x}", digest = digest.finalize())
 }
 
-fn canonical(node: &Node, output: &mut Vec<u8>) {
+fn canonical(node: &Node, output: &mut Sha256) {
     match node {
-        Node::Null => output.extend_from_slice(b"null"),
-        Node::Bool(false) => output.extend_from_slice(b"false"),
-        Node::Bool(true) => output.extend_from_slice(b"true"),
+        Node::Null => output.update(b"null"),
+        Node::Bool(false) => output.update(b"false"),
+        Node::Bool(true) => output.update(b"true"),
         Node::Number(value) => {
             if *value == 0.0 {
-                output.push(b'0');
+                output.update(b"0");
             } else {
                 write_ecmascript_number(*value, output);
             }
         }
         Node::String(value) => write_string(value, output),
         Node::Array(values) => {
-            output.push(b'[');
+            output.update(b"[");
             for (index, value) in values.iter().enumerate() {
                 if index > 0 {
-                    output.push(b',');
+                    output.update(b",");
                 }
                 canonical(value, output);
             }
-            output.push(b']');
+            output.update(b"]");
         }
         Node::Object(entries) => {
-            output.push(b'{');
+            output.update(b"{");
             let mut sorted: Vec<_> = entries.iter().collect();
             sorted.sort_by(|left, right| left.0.cmp(&right.0));
             for (index, (key, value)) in sorted.iter().enumerate() {
                 if index > 0 {
-                    output.push(b',');
+                    output.update(b",");
                 }
                 write_string(key, output);
-                output.push(b':');
+                output.update(b":");
                 canonical(value, output);
             }
-            output.push(b'}');
+            output.update(b"}");
         }
     }
 }
 
-fn write_ecmascript_number(value: f64, output: &mut Vec<u8>) {
+fn write_ecmascript_number(value: f64, output: &mut Sha256) {
     let mut buffer = ryu::Buffer::new();
     let raw = buffer.format(value);
     let (negative, unsigned) = raw
@@ -4498,51 +4891,62 @@ fn write_ecmascript_number(value: f64, output: &mut Vec<u8>) {
         digits.pop();
     }
     if negative {
-        output.push(b'-');
+        output.update(b"-");
     }
     if (-6..21).contains(&decimal_exponent) {
         let decimal_position = decimal_exponent + 1;
         if decimal_position <= 0 {
-            output.extend_from_slice(b"0.");
-            output.extend(std::iter::repeat_n(b'0', (-decimal_position) as usize));
-            output.extend_from_slice(&digits);
+            output.update(b"0.");
+            write_repeated_byte(output, b'0', (-decimal_position) as usize);
+            output.update(&digits);
         } else if decimal_position as usize >= digits.len() {
-            output.extend_from_slice(&digits);
-            output.extend(std::iter::repeat_n(
-                b'0',
-                decimal_position as usize - digits.len(),
-            ));
+            output.update(&digits);
+            write_repeated_byte(output, b'0', decimal_position as usize - digits.len());
         } else {
             let split = decimal_position as usize;
-            output.extend_from_slice(&digits[..split]);
-            output.push(b'.');
-            output.extend_from_slice(&digits[split..]);
+            output.update(&digits[..split]);
+            output.update(b".");
+            output.update(&digits[split..]);
         }
         return;
     }
-    output.push(digits[0]);
+    output.update(&digits[..1]);
     if digits.len() > 1 {
-        output.push(b'.');
-        output.extend_from_slice(&digits[1..]);
+        output.update(b".");
+        output.update(&digits[1..]);
     }
-    output.push(b'e');
-    output.push(if decimal_exponent >= 0 { b'+' } else { b'-' });
-    output.extend_from_slice(decimal_exponent.unsigned_abs().to_string().as_bytes());
+    output.update(b"e");
+    output.update(if decimal_exponent >= 0 { b"+" } else { b"-" });
+    output.update(decimal_exponent.unsigned_abs().to_string().as_bytes());
 }
 
-fn write_string(value: &[u16], output: &mut Vec<u8>) {
-    output.push(b'"');
+fn write_repeated_byte(output: &mut Sha256, byte: u8, mut count: usize) {
+    const ZEROES: [u8; 64] = [0; 64];
+    while count > 0 {
+        let length = count.min(ZEROES.len());
+        if byte == 0 {
+            output.update(&ZEROES[..length]);
+        } else {
+            let bytes = [byte; 64];
+            output.update(&bytes[..length]);
+        }
+        count -= length;
+    }
+}
+
+fn write_string(value: &[u16], output: &mut Sha256) {
+    output.update(b"\"");
     let mut index = 0;
     while index < value.len() {
         let unit = value[index];
         match unit {
-            0x22 => output.extend_from_slice(br#"\""#),
-            0x5c => output.extend_from_slice(br#"\\"#),
-            0x08 => output.extend_from_slice(br#"\b"#),
-            0x0c => output.extend_from_slice(br#"\f"#),
-            0x0a => output.extend_from_slice(br#"\n"#),
-            0x0d => output.extend_from_slice(br#"\r"#),
-            0x09 => output.extend_from_slice(br#"\t"#),
+            0x22 => output.update(br#"\""#),
+            0x5c => output.update(br#"\\"#),
+            0x08 => output.update(br#"\b"#),
+            0x0c => output.update(br#"\f"#),
+            0x0a => output.update(br#"\n"#),
+            0x0d => output.update(br#"\r"#),
+            0x09 => output.update(br#"\t"#),
             0x00..=0x1f => write_escape(unit, output),
             0xd800..=0xdbff
                 if index + 1 < value.len() && (0xdc00..=0xdfff).contains(&value[index + 1]) =>
@@ -4550,7 +4954,7 @@ fn write_string(value: &[u16], output: &mut Vec<u8>) {
                 let codepoint =
                     0x10000 + (((unit - 0xd800) as u32) << 10) + (value[index + 1] - 0xdc00) as u32;
                 let mut bytes = [0; 4];
-                output.extend_from_slice(
+                output.update(
                     char::from_u32(codepoint)
                         .unwrap()
                         .encode_utf8(&mut bytes)
@@ -4561,7 +4965,7 @@ fn write_string(value: &[u16], output: &mut Vec<u8>) {
             0xd800..=0xdfff => write_escape(unit, output),
             _ => {
                 let mut bytes = [0; 3];
-                output.extend_from_slice(
+                output.update(
                     char::from_u32(unit as u32)
                         .unwrap()
                         .encode_utf8(&mut bytes)
@@ -4571,14 +4975,16 @@ fn write_string(value: &[u16], output: &mut Vec<u8>) {
         }
         index += 1;
     }
-    output.push(b'"');
+    output.update(b"\"");
 }
 
-fn write_escape(unit: u16, output: &mut Vec<u8>) {
-    output.extend_from_slice(br#"\u"#);
-    for shift in [12, 8, 4, 0] {
-        output.push(b"0123456789abcdef"[((unit >> shift) & 0xf) as usize]);
+fn write_escape(unit: u16, output: &mut Sha256) {
+    output.update(br#"\u"#);
+    let mut escaped = [0; 4];
+    for (index, shift) in [12, 8, 4, 0].into_iter().enumerate() {
+        escaped[index] = b"0123456789abcdef"[((unit >> shift) & 0xf) as usize];
     }
+    output.update(escaped);
 }
 
 #[cfg(test)]
@@ -4586,16 +4992,100 @@ mod tests {
     use super::*;
 
     #[test]
+    fn handle_table_never_reissues_a_retired_identity() {
+        let mut table = HandleTable::default();
+        let first = table.insert(0_u8).expect("first handle");
+        assert_eq!(table.remove(first), Some(0));
+        for value in 1..=u16::MAX as u32 + 1 {
+            let handle = table.insert((value & 0xff) as u8).expect("reused handle");
+            assert_ne!(handle, first);
+            assert_eq!(table.remove(handle), Some((value & 0xff) as u8));
+            assert!(table.get(first).is_none());
+        }
+    }
+
+    #[test]
+    fn response_release_requires_the_exact_live_allocation() {
+        let mut allocations = ResponseAllocations::default();
+        let (pointer, length) = allocations.insert(7, vec![1, 2, 3, 4]).unwrap();
+        assert!(!allocations.release((pointer + 1) as *const u8, length - 1));
+        assert!(allocations.has_for_stage(7));
+        assert!(allocations.release(pointer as *const u8, length));
+        assert!(!allocations.release(pointer as *const u8, length));
+        assert!(!allocations.has_for_stage(7));
+    }
+
+    #[test]
+    fn staged_discard_rolls_back_created_and_disposed_handles() {
+        let prepared = Rc::new(PreparedState {
+            data: Rc::new(Node::Null),
+            canonical_wire_bytes: 0,
+            canonical_owned_bytes: 0,
+            lookup_index_key_bytes: 0,
+            lookup_index_map_bytes: 0,
+            canonical_graph_stats: CanonicalGraphStats::default(),
+            feature_index: Rc::new(ProfiledHashMap::with_hasher(RandomState::new())),
+            block_index: Rc::new(ProfiledHashMap::with_hasher(RandomState::new())),
+            coordinates: Rc::new(Coordinates::default()),
+            intervals: Rc::new(HashMap::new()),
+            pair_query_typed: Rc::new(Vec::new()),
+            pair_subject_typed: Rc::new(Vec::new()),
+            observation_pairs: Rc::new(Vec::new()),
+            membership_pairs: Rc::new(Vec::new()),
+            pair_adjacency: Rc::new(Adjacency::default()),
+            pair_observation_adjacency: Rc::new(Adjacency::default()),
+            block_membership_adjacency: Rc::new(Adjacency::default()),
+            membership_observation_adjacency: Rc::new(Adjacency::default()),
+        });
+        let mut table = HandleTable::default();
+        let created = table.insert(Rc::clone(&prepared)).unwrap();
+        assert!(table.remove(created).is_some());
+        let disposed = table.insert(Rc::clone(&prepared)).unwrap();
+        let value = table.remove(disposed).unwrap();
+        assert!(table.restore(disposed, value));
+        assert!(table.get(disposed).is_some());
+    }
+
+    #[test]
+    fn generated_tuple_rules_enforce_prefix_items_and_max_items() {
+        let valid = array(vec![string("M"), Node::Number(1.0), Node::Number(2.0)]);
+        assert!(validate_named_shape(&valid, "GeometryPathCommand").is_empty());
+
+        let wrong_prefix = array(vec![string("Z"), Node::Number(1.0), Node::Number(2.0)]);
+        let diagnostics = validate_named_shape(&wrong_prefix, "GeometryPathCommand");
+        assert_eq!(
+            diagnostics[0].message,
+            "Value does not match an allowed shape."
+        );
+
+        let too_long = array(vec![
+            string("M"),
+            Node::Number(1.0),
+            Node::Number(2.0),
+            Node::Number(3.0),
+        ]);
+        let diagnostics = validate_named_shape(&too_long, "GeometryPathCommand");
+        assert_eq!(
+            diagnostics[0].message,
+            "Value does not match an allowed shape."
+        );
+    }
+
+    #[test]
     fn canonical_lone_surrogate_and_negative_zero() {
         let node = object_units(vec![
-            ("lone".encode_utf16().collect(), Node::String(vec![0xd800])),
-            ("z".encode_utf16().collect(), Node::Number(-0.0)),
+            (
+                Rc::from("lone".encode_utf16().collect::<Vec<_>>()),
+                Node::String(vec![0xd800]),
+            ),
+            (
+                Rc::from("z".encode_utf16().collect::<Vec<_>>()),
+                Node::Number(-0.0),
+            ),
         ]);
-        let mut output = Vec::new();
-        canonical(&node, &mut output);
         assert_eq!(
-            String::from_utf8(output).unwrap(),
-            r#"{"lone":"\ud800","z":0}"#
+            fingerprint(&node),
+            format!("{:x}", Sha256::digest(br#"{"lone":"\ud800","z":0}"#))
         );
     }
 }

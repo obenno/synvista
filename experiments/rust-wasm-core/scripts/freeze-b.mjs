@@ -1,8 +1,25 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { basename, join, relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import {
+  FREEZE_SCHEMA_VERSION,
+  assertArtifactUnchanged,
+  assertArtifactsUnchanged,
+  assertEffortEstimateReceipt,
+  assertHostPolicyReceipt,
+  assertMemoryMethodsReceipt,
+  assertRepresentativeEvidence,
+  assertScaleBuildReceipt,
+  assertScaleCellReceipt,
+  assertScaleQualificationReceipt,
+  assertThresholdPolicyReceipt,
+  assertTypeScriptComparatorReceipt,
+  writeFreezeBReceipt,
+} from "./freeze-contract.mjs";
+import { assertQualificationReceipt, assertSafariReceipt } from "./qualification-contract.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const repository = resolve(root, "../..");
@@ -25,6 +42,15 @@ const memoryMethodsPath = process.env.CO_C_MEMORY_METHODS
 const hostPolicyPath = process.env.CO_C_HOST_POLICY ? resolve(process.env.CO_C_HOST_POLICY) : null;
 const effortEstimatePath = process.env.CO_C_EFFORT_ESTIMATE
   ? resolve(process.env.CO_C_EFFORT_ESTIMATE)
+  : null;
+const typeScriptComparatorPath = process.env.CO_C_TYPESCRIPT_COMPARATOR
+  ? resolve(process.env.CO_C_TYPESCRIPT_COMPARATOR)
+  : null;
+const thresholdPolicyPath = process.env.CO_C_THRESHOLD_POLICY
+  ? resolve(process.env.CO_C_THRESHOLD_POLICY)
+  : null;
+const scaleQualificationPath = process.env.CO_B_SCALE_QUALIFICATION
+  ? resolve(process.env.CO_B_SCALE_QUALIFICATION)
   : null;
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -49,15 +75,20 @@ const externalArtifact = async (path) => {
   const bytes = await readFile(path);
   return { path, bytes: bytes.byteLength, sha256: sha256(bytes) };
 };
-const artifactFromGit = (commit, path) => {
-  const result = spawnSync("git", ["--no-replace-objects", "show", `${commit}:${path}`], {
-    cwd: repository,
-    encoding: null,
-  });
-  requireCondition(result.status === 0, result.stderr?.toString() || `Missing ${commit}:${path}`);
-  return { commit, path, bytes: result.stdout.byteLength, sha256: sha256(result.stdout) };
+const requireBoundReceipt = async (path, receipt, schemaVersion, label) => {
+  const absolute = await realpath(path);
+  requireCondition((await lstat(absolute)).isFile(), `${label} is not a regular file.`);
+  const bytes = await readFile(absolute);
+  requireCondition(
+    receipt?.schemaVersion === schemaVersion &&
+      receipt.ok === true &&
+      receipt.preOutcome === true &&
+      receipt.outcomeBlind === true &&
+      receipt.implementationCommit === implementationCommit,
+    `${label} is not an exact, successful, outcome-blind receipt bound to this implementation.`,
+  );
+  return { path: absolute, bytes: bytes.byteLength, sha256: sha256(bytes) };
 };
-
 const implementationCommit = git("rev-parse", "HEAD");
 requireCondition(
   git("status", "--porcelain=v1") === "",
@@ -85,42 +116,36 @@ requireCondition(
   effortEstimatePath,
   "Set CO_C_EFFORT_ESTIMATE to the pre-outcome effort estimate.",
 );
+requireCondition(
+  typeScriptComparatorPath,
+  "Set CO_C_TYPESCRIPT_COMPARATOR to the built/packed selected TypeScript comparator receipt.",
+);
+requireCondition(
+  thresholdPolicyPath,
+  "Set CO_C_THRESHOLD_POLICY to the independently approved pre-outcome threshold-policy receipt.",
+);
+requireCondition(
+  scaleQualificationPath,
+  "Set CO_B_SCALE_QUALIFICATION to the clean committed five-seed lifecycle receipt.",
+);
 
 const qualification = await readJson(qualificationPath);
 const safariReceipt = await readJson(safariReceiptPath);
 const memoryMethods = await readJson(memoryMethodsPath);
 const hostPolicy = await readJson(hostPolicyPath);
 const effortEstimate = await readJson(effortEstimatePath);
-const requiredHostKeys = [
-  "bunPacked",
-  "bunDirectTs",
-  "nodePacked",
-  "chrome",
-  "firefox",
-  "nativeSafari",
-];
-for (const key of requiredHostKeys) {
-  requireCondition(hostPolicy.hosts?.[key], `Host policy is missing ${key}.`);
-}
-for (const key of [
-  "balanced100k",
-  "evidenceHeavy100k",
-  "balanced200k",
-  "evidenceHeavy200k",
-  "representative",
-]) {
-  requireCondition(
-    Number.isSafeInteger(hostPolicy.memoryAdoptionAbsoluteFloorBytesByInput?.[key]) &&
-      hostPolicy.memoryAdoptionAbsoluteFloorBytesByInput[key] > 0,
-    `Host policy is missing a positive memory adoption floor for ${key}.`,
-  );
-}
-for (const key of ["capacityBudgets", "representativeBudgets", "balanced200kBudgets"]) {
-  requireCondition(hostPolicy[key], `Host policy is missing ${key}.`);
-}
-for (const key of ["processTreeRss", "managedMemory", "wasmAndRust", "nativeProcess"]) {
-  requireCondition(memoryMethods.methods?.[key], `Memory-method receipt is missing ${key}.`);
-}
+const typeScriptComparator = await readJson(typeScriptComparatorPath);
+const thresholdPolicy = await readJson(thresholdPolicyPath);
+const scaleQualification = await readJson(scaleQualificationPath);
+const qualificationArtifact = await externalArtifact(qualificationPath);
+const safariArtifact = await externalArtifact(safariReceiptPath);
+const comparatorArtifact = await externalArtifact(typeScriptComparatorPath);
+const comparatorTarballArtifact = await externalArtifact(typeScriptComparator.tarball);
+const thresholdArtifact = await externalArtifact(thresholdPolicyPath);
+const scaleArtifact = await externalArtifact(scaleQualificationPath);
+const thresholdApprovalEvidenceArtifact = await externalArtifact(
+  resolve(thresholdPolicy.approvalEvidencePath),
+);
 const expectedRepresentative = {
   dataset: {
     path: "dataset.json",
@@ -141,6 +166,13 @@ const expectedRepresentative = {
     sha256: "45b94a2be4d7a85ae26522e1d8b86f6b3b2f27896b31ae318f72b4d9a478bf7c",
   },
 };
+const representativeManifest = await readJson(
+  join(representativeDirectory, expectedRepresentative.manifest.path),
+);
+const representativeApproval = await readJson(representativeApprovalPath);
+const representativeManifestBytes = await readFile(
+  join(representativeDirectory, expectedRepresentative.manifest.path),
+);
 const representative = {};
 for (const [name, expected] of Object.entries(expectedRepresentative)) {
   const path = name === "approval" ? expected.path : join(representativeDirectory, expected.path);
@@ -153,225 +185,426 @@ for (const [name, expected] of Object.entries(expectedRepresentative)) {
     );
   representative[name] = actual;
 }
+requireCondition(
+  sha256(representativeManifestBytes) === expectedRepresentative.manifest.sha256,
+  "Representative manifest SHA-256 mismatch.",
+);
+assertRepresentativeEvidence(
+  representativeManifest,
+  representativeApproval,
+  expectedRepresentative,
+  representative,
+);
 
 const qualifiedTarball = await externalArtifact(qualification.tarball);
+assertQualificationReceipt(qualification);
 requireCondition(
   qualifiedTarball.sha256 === qualification.tarballSha256,
   "CO-B qualification tarball changed after qualification.",
 );
 const packagedWasmSha256 = qualification.installedWasmSha256;
+assertSafariReceipt(safariReceipt, qualification);
 requireCondition(
-  safariReceipt.tarballSha256 === qualification.tarballSha256,
-  "Native Safari did not use the final qualified CO-B tarball.",
+  safariReceipt.bindings.qualificationReceiptSha256 === qualificationArtifact.sha256,
+  "Native Safari receipt does not bind the exact CO-B qualification receipt file.",
 );
 requireCondition(
-  safariReceipt.wasmSha256 === packagedWasmSha256,
-  "Native Safari did not use the final qualified CO-B Wasm bytes.",
+  qualification.source.commit === implementationCommit,
+  "CO-B qualification does not bind the current clean implementation commit.",
+);
+assertTypeScriptComparatorReceipt(typeScriptComparator);
+assertThresholdPolicyReceipt(thresholdPolicy, implementationCommit);
+requireCondition(
+  thresholdApprovalEvidenceArtifact.sha256 === thresholdPolicy.approvalEvidenceSha256,
+  "Threshold policy approval evidence changed after approval.",
+);
+assertScaleQualificationReceipt(scaleQualification, implementationCommit, {
+  sourceTreeSha256: qualification.source.treeSha256,
+  wasmSha256: qualification.installedWasmSha256,
+  rustBuildProvenanceManifestSha256: qualification.rustBuildProvenance.manifestSha256,
+});
+const scaleBuildReceipt = await readJson(
+  resolve(scaleQualificationPath, "..", scaleQualification.build.receipt),
+);
+const scaleBuildReceiptArtifact = await externalArtifact(
+  resolve(scaleQualificationPath, "..", scaleQualification.build.receipt),
 );
 requireCondition(
-  safariReceipt.ok === true && safariReceipt.nativeSafari === true,
-  "Native Safari receipt does not record a passing actual Safari run.",
+  scaleQualification.build.receiptSha256 === scaleBuildReceiptArtifact.sha256,
+  "Scale qualification build receipt changed after qualification.",
 );
-requireCondition(memoryMethods.ok === true, "Memory-method receipt is not qualified.");
-requireCondition(hostPolicy.ok === true, "Host/machine policy receipt is not qualified.");
-requireCondition(effortEstimate.preOutcome === true, "Effort estimate is not marked pre-outcome.");
+assertScaleBuildReceipt(scaleBuildReceipt, scaleQualification);
+const scaleBindings = {
+  ...scaleQualification.build.bindings,
+};
+const scaleCellArtifacts = [];
+for (const cell of scaleQualification.cells) {
+  const cellPath = resolve(scaleQualificationPath, "..", cell.receipt);
+  const cellBytes = await readFile(cellPath);
+  requireCondition(
+    sha256(cellBytes) === cell.receiptSha256,
+    `Scale qualification cell changed after qualification: ${cell.receipt}.`,
+  );
+  assertScaleCellReceipt(JSON.parse(cellBytes.toString("utf8")), cell.cell, scaleBindings);
+  scaleCellArtifacts.push({
+    path: cellPath,
+    bytes: cellBytes.byteLength,
+    sha256: cell.receiptSha256,
+  });
+}
+requireCondition(
+  typeScriptComparator.sourceCommit === implementationCommit,
+  "Selected TypeScript comparator does not bind the current implementation commit.",
+);
+requireCondition(
+  comparatorTarballArtifact.sha256 === typeScriptComparator.tarballSha256,
+  "Selected TypeScript comparator tarball changed after qualification.",
+);
+requireCondition(
+  comparatorArtifact.sha256 === sha256(await readFile(typeScriptComparatorPath)),
+  "Selected TypeScript comparator receipt changed during Freeze B validation.",
+);
+assertMemoryMethodsReceipt(memoryMethods, implementationCommit);
+const memoryMethodsArtifact = await requireBoundReceipt(
+  memoryMethodsPath,
+  memoryMethods,
+  "co-c-memory-methods/v1",
+  "Memory-method receipt",
+);
+assertHostPolicyReceipt(hostPolicy, implementationCommit);
+const hostPolicyArtifact = await requireBoundReceipt(
+  hostPolicyPath,
+  hostPolicy,
+  "co-c-host-policy/v1",
+  "Host/machine policy receipt",
+);
+requireCondition(
+  JSON.stringify(hostPolicy.memoryAdoptionAbsoluteFloorBytesByInput) ===
+    JSON.stringify(thresholdPolicy.policy.rustMemoryAdoption.absoluteFloorBytesByInput),
+  "Host policy memory floors do not match the independently approved threshold policy.",
+);
+assertEffortEstimateReceipt(effortEstimate, implementationCommit);
+const effortEstimateArtifact = await requireBoundReceipt(
+  effortEstimatePath,
+  effortEstimate,
+  "co-c-effort-estimate/v1",
+  "Effort estimate receipt",
+);
+requireCondition(
+  thresholdArtifact.sha256 === sha256(await readFile(thresholdPolicyPath)),
+  "Threshold-policy receipt changed during Freeze B validation.",
+);
+requireCondition(
+  scaleArtifact.sha256 === sha256(await readFile(scaleQualificationPath)),
+  "Scale qualification summary changed during Freeze B validation.",
+);
 
-const selectedTypeScriptPaths = [
-  "experiments/core-ownership/src/core.ts",
-  "experiments/core-ownership/src/numeric.ts",
-  "experiments/core-ownership/consumers/generate.mjs",
-  "experiments/core-ownership/consumers/corpus.mjs",
-  "experiments/core-ownership/consumers/sessions.mjs",
-  "experiments/core-ownership/consumers/literals.mjs",
-  "experiments/core-ownership/CONTRACT.md",
-  "experiments/core-ownership/STORES.md",
-];
-const selectedTypeScriptCommit = "4bae00304269e16d1813346b8d294161e587e3c2";
-const selectedTypeScriptArtifacts = selectedTypeScriptPaths.map((path) =>
-  artifactFromGit(selectedTypeScriptCommit, path),
+const recheckExternalArtifact = async (initial, label) =>
+  assertArtifactUnchanged(initial, await externalArtifact(initial.path), label);
+await recheckExternalArtifact(qualificationArtifact, "CO-B qualification receipt");
+await recheckExternalArtifact(safariArtifact, "Native Safari receipt");
+await recheckExternalArtifact(comparatorArtifact, "Selected TypeScript comparator receipt");
+await recheckExternalArtifact(thresholdArtifact, "Threshold-policy receipt");
+await recheckExternalArtifact(scaleArtifact, "Scale qualification summary");
+await recheckExternalArtifact(memoryMethodsArtifact, "Memory-method receipt");
+await recheckExternalArtifact(hostPolicyArtifact, "Host/machine policy receipt");
+await recheckExternalArtifact(effortEstimateArtifact, "Effort-estimate receipt");
+for (const [name, initial] of Object.entries(representative))
+  await recheckExternalArtifact(initial, `Representative ${name}`);
+
+const selectedTypeScriptArtifacts = typeScriptComparator.artifacts;
+requireCondition(
+  Array.isArray(selectedTypeScriptArtifacts) && selectedTypeScriptArtifacts.length > 0,
+  "TypeScript comparator receipt has no frozen artifacts.",
 );
 
-const artifacts = await Promise.all(
-  [
-    "experiments/rust-wasm-core/rust/lib.rs",
-    "experiments/rust-wasm-core/rust/native.rs",
-    "experiments/rust-wasm-core/src/index.ts",
-    "experiments/rust-wasm-core/src/types.ts",
-    "experiments/rust-wasm-core/src/wire.ts",
-    "experiments/rust-wasm-core/contract/authority.json",
-    "experiments/rust-wasm-core/dist/core.wasm",
-    "experiments/rust-wasm-core/target/release/native-core-check",
-    "experiments/rust-wasm-core/package-lock.json",
-    "experiments/rust-wasm-core/package.json",
-    "experiments/rust-wasm-core/BOUNDARY.md",
-    "experiments/rust-wasm-core/QUALIFICATION.md",
-  ].map(artifact),
-);
-const freeze = {
-  version: 2,
-  frozenAt: new Date().toISOString(),
-  scope: "CO-C Freeze B; frozen before any admitted comparative outcome",
-  implementation: {
-    commit: implementationCommit,
-    cleanCommittedTree: true,
-    integrationBase: "c698fd33bdd405177c962f97915445e523979f22",
-  },
-  selectedDesign: {
-    id: "TS-row-optimized",
-    stage1SelectedCommit: "c698fd33bdd405177c962f97915445e523979f22",
-    stage1MeasuredCommit: "4bae00304269e16d1813346b8d294161e587e3c2",
-    stage1SuiteSha256: "0966101c06f71909285efb8c220d0f6388048fa142c41ee68ee4e9d3f96adbba",
-    configurationSha256: "a99ba8cf6aeaeed0d953882648ae3824c44b1496fbb9986cbe21fa1af9bdea45",
-    options: {
-      construction: "dense",
-      ownership: "rows",
-      stores: {
-        coordinates: "typed",
-        indexes: "typed",
-        adjacency: "typed",
-        selections: "typed",
+const extractionDirectory = await mkdtemp(join(tmpdir(), "co-b-qualified-package-"));
+try {
+  const extract = spawnSync("tar", ["-xzf", qualifiedTarball.path, "-C", extractionDirectory], {
+    cwd: repository,
+    encoding: "utf8",
+  });
+  requireCondition(extract.status === 0, extract.stderr || "Qualified tarball extraction failed.");
+  const extractedPackage = join(extractionDirectory, "package");
+  const qualifiedPackageArtifacts = await Promise.all(
+    [
+      "dist/core.wasm",
+      "dist/src/index.js",
+      "dist/src/index.d.ts",
+      "dist/src/types.d.ts",
+      "dist/src/wire.js",
+      "contract/authority.json",
+      "contract/generated.ts",
+      "src/index.ts",
+      "src/types.ts",
+      "src/wire.ts",
+      "scripts/qualification-contract.mjs",
+      "scripts/freeze-development-source.mjs",
+      "scripts/freeze-contract.mjs",
+      "scripts/qualify-scale.mjs",
+      "scripts/freeze-typescript-comparator.mjs",
+      "scripts/freeze-b.mjs",
+      "package.json",
+    ].map(async (path) => {
+      const absolute = join(extractedPackage, path);
+      const bytes = await readFile(absolute);
+      return { packagePath: path, bytes: bytes.byteLength, sha256: sha256(bytes) };
+    }),
+  );
+  requireCondition(
+    qualifiedPackageArtifacts.find(({ packagePath }) => packagePath === "dist/core.wasm")
+      ?.sha256 === packagedWasmSha256,
+    "Qualified tarball Wasm does not match the qualification receipt.",
+  );
+
+  const artifacts = await Promise.all(
+    [
+      "experiments/rust-wasm-core/rust/lib.rs",
+      "experiments/rust-wasm-core/rust/native.rs",
+      "experiments/rust-wasm-core/src/index.ts",
+      "experiments/rust-wasm-core/src/types.ts",
+      "experiments/rust-wasm-core/src/wire.ts",
+      "experiments/rust-wasm-core/contract/authority.json",
+      "experiments/rust-wasm-core/package-lock.json",
+      "experiments/rust-wasm-core/package.json",
+      "experiments/rust-wasm-core/BOUNDARY.md",
+      "experiments/rust-wasm-core/QUALIFICATION.md",
+      "experiments/rust-wasm-core/CO-C-FREEZE-B.md",
+    ].map(artifact),
+  );
+  const finalArtifacts = await Promise.all(artifacts.map(({ path }) => artifact(path)));
+  assertArtifactsUnchanged(
+    artifacts,
+    finalArtifacts,
+    "Freeze B committed-source artifact inventory",
+  );
+  const finalQualifiedPackageArtifacts = await Promise.all(
+    qualifiedPackageArtifacts.map(async ({ packagePath }) => {
+      const bytes = await readFile(join(extractedPackage, packagePath));
+      return { packagePath, bytes: bytes.byteLength, sha256: sha256(bytes) };
+    }),
+  );
+  requireCondition(
+    JSON.stringify(finalQualifiedPackageArtifacts) === JSON.stringify(qualifiedPackageArtifacts),
+    "Freeze B extracted qualified-package artifact inventory changed during validation.",
+  );
+  requireCondition(
+    git("rev-parse", "HEAD") === implementationCommit && git("status", "--porcelain=v1") === "",
+    "Freeze B implementation source changed during validation.",
+  );
+  const freeze = {
+    schemaVersion: FREEZE_SCHEMA_VERSION,
+    frozenAt: new Date().toISOString(),
+    scope: "CO-C Freeze B; frozen before any admitted comparative outcome",
+    implementation: {
+      commit: implementationCommit,
+      cleanCommittedTree: true,
+      integrationBase: "c698fd33bdd405177c962f97915445e523979f22",
+    },
+    selectedDesign: {
+      id: "TS-row-optimized",
+      stage1SelectedCommit: "c698fd33bdd405177c962f97915445e523979f22",
+      stage1MeasuredCommit: "4bae00304269e16d1813346b8d294161e587e3c2",
+      stage1SuiteSha256: "0966101c06f71909285efb8c220d0f6388048fa142c41ee68ee4e9d3f96adbba",
+      configurationSha256: "a99ba8cf6aeaeed0d953882648ae3824c44b1496fbb9986cbe21fa1af9bdea45",
+      options: {
+        construction: "dense",
+        ownership: "rows",
+        stores: {
+          coordinates: "typed",
+          indexes: "typed",
+          adjacency: "typed",
+          selections: "typed",
+        },
       },
     },
-  },
-  selectedTypeScriptArtifacts,
-  artifacts,
-  qualification: {
-    receipt: await externalArtifact(qualificationPath),
-    tarball: qualifiedTarball,
-    packagedWasmSha256,
-    nativeSafariReceipt: await externalArtifact(safariReceiptPath),
-  },
-  cap: {
-    maximumFeaturesPerDatasetRevision: 200_000,
-    sharedSelfComparisonCountedOnce: true,
-    aggregateRetainedCopiesReportedSeparately: true,
-    overCapRequestsFailBeforeExecution: true,
-  },
-  inputs: {
-    synthetic: {
-      sizes: [10_000, 100_000, 200_000],
-      profiles: ["balanced", "evidence-heavy"],
-      seeds: [11, 23, 37, 51, 71],
-      generator: selectedTypeScriptArtifacts.find((entry) =>
-        entry.path.endsWith("consumers/generate.mjs"),
-      ),
+    selectedTypeScriptArtifacts,
+    selectedTypeScriptComparator: {
+      receipt: comparatorArtifact,
+      ...typeScriptComparator,
     },
-    representative: {
-      datasetId: "co-a-shinysyn-t03-full-local",
-      counts: { features: 58_489, blocks: 140, anchorPairs: 37_891, observations: 60_564 },
-      artifacts: representative,
-      permittedUse: "local study only; no public redistribution permission established",
-      subsetPolicy: "none; approved full representative is below the 200000-feature cap",
+    artifacts,
+    qualifiedPackageArtifacts,
+    rustBuildProvenance: {
+      hostQualification: qualification.rustBuildProvenance,
+      scaleQualification: scaleQualification.rustBuildProvenance,
     },
-    adversarial: "complete independent literal/oracle corpus plus direct malformed-wire corpus",
-  },
-  operations: ["V", "P", "S", "Q", "I", "B", "R", "L", "lookup", "detail"],
-  operationDefinitions:
-    "CO #33 completed-work table; useful output and independent oracle remain outside primary timers",
-  sessions: {
-    primary: "Interactive100",
-    Short: "fresh module/init + P + S + B + two L + release",
-    Interactive100: "setup then 40Q/25I/20B/10R/5L + release",
-    Reuse1000: "Interactive100 trace repeated ten times",
-    Revisions10:
-      "ten revisions, 20 actions/revision, two consumers, old revision live until commit",
-  },
-  hosts: hostPolicy,
-  runtimePolicy: {
-    concurrency: 1,
-    threads: 1,
-    samePortableCompiledBytesAcrossBunNode: true,
-    sameWasmBytesAcrossAllWasmHosts: true,
-    pairedFreshRuntimeBlocks: 10,
-    permittedIncreaseToBlocks: 20,
-    increaseOnlyFromNonDecisionPilot: true,
-    pairedOrders: "both TS→Rust and Rust→TS within each fixed-seed stratum",
-    syntheticSeedsReceiveEqualWeight: true,
-    warmCallsPerClass: 200,
-    distinctRegionRequests: 120,
-    startupAndBridgeCharged: true,
-  },
-  statistics: {
-    independentUnit: "paired fresh-runtime block",
-    resampling: "whole blocks within fixed-seed strata with equal seed weight",
-    family: "all predeclared primary speed, retained-memory and peak-memory contrasts",
-    adjustedFamilyAlpha: 0.05,
-    stopping: "no outcome-driven optional stopping; inadequate precision is inconclusive",
-    readback: "independent raw-sample readback recomputes every decision-bearing statistic",
-  },
-  budgets: {
-    balanced100k: {
-      initializationPreparationSummaryMedianMs: 2_000,
-      queryInspectionBlockLookupP95Ms: 100,
-      layoutP95Ms: 100,
-      broadRegionP95Ms: 500,
-      preparedRetainedIncrementBytes: 512 * 1024 * 1024,
-      preparationTwoRevisionPeakIncrementBytes: 1024 * 1024 * 1024,
+    executionTrees: {
+      selectedTypeScript: typeScriptComparator.executionTrees,
     },
-    machineCapacity: hostPolicy.capacityBudgets,
-    representative: hostPolicy.representativeBudgets,
-    balanced200k: hostPolicy.balanced200kBudgets,
-  },
-  thresholds: {
-    rustSpeedAdoption: {
-      adjustedLowerRelativeSaving: 0.2,
-      adjustedLowerAbsoluteSavingMs: 100,
-      session: "Interactive100",
+    qualification: {
+      receipt: qualificationArtifact,
+      tarball: qualifiedTarball,
+      packagedWasmSha256,
+      nativeSafariReceipt: safariArtifact,
+      scale: {
+        receipt: scaleArtifact,
+        ...scaleQualification,
+      },
     },
-    rustMemoryAdoption: {
-      adjustedLowerRelativeSaving: 0.25,
-      absoluteFloorBytesByInput: hostPolicy.memoryAdoptionAbsoluteFloorBytesByInput,
+    cap: {
+      maximumFeaturesPerDatasetRevision: 200_000,
+      sharedSelfComparisonCountedOnce: true,
+      aggregateRetainedCopiesReportedSeparately: true,
+      overCapRequestsFailBeforeExecution: true,
     },
-    preparationBenefit: { adjustedLowerRelativeSaving: 0.2, absoluteSavingMs: 100 },
-    taskBenefit: {
-      adjustedLowerRelativeSaving: 0.2,
-      absoluteSavingMs: 1,
-      approvedSessionRelativeSaving: 0.1,
-      approvedSessionAbsoluteSavingMs: 100,
+    inputs: {
+      synthetic: {
+        sizes: [10_000, 100_000, 200_000],
+        profiles: ["balanced", "evidence-heavy"],
+        seeds: [11, 23, 37, 51, 71],
+        generator:
+          selectedTypeScriptArtifacts.find((entry) =>
+            (entry.path ?? entry.packagePath ?? "").endsWith("consumers/generate.mjs"),
+          ) ?? typeScriptComparator.generator,
+      },
+      representative: {
+        datasetId: "co-a-shinysyn-t03-full-local",
+        counts: { features: 58_489, blocks: 140, anchorPairs: 37_891, observations: 60_564 },
+        artifacts: representative,
+        permittedUse: "local study only; no public redistribution permission established",
+        subsetPolicy: "none; approved full representative is below the 200000-feature cap",
+      },
+      adversarial: "complete independent literal/oracle corpus plus direct malformed-wire corpus",
     },
-    memoryBenefit100k: { adjustedLowerRelativeSaving: 0.2, absoluteSavingBytes: 32 * 1024 * 1024 },
-    speedChoiceMemoryNonRegression: {
-      relativeUpperRegression: 0.1,
-      absoluteBytes: 16 * 1024 * 1024,
+    operations: ["V", "P", "S", "Q", "I", "B", "R", "L", "lookup", "detail"],
+    operationDefinitions:
+      "CO #33 completed-work table; useful output and independent oracle remain outside primary timers",
+    sessions: {
+      primary: "Interactive100",
+      Short: "fresh module/init + P + S + B + two L + release",
+      Interactive100: "setup then 40Q/25I/20B/10R/5L + release",
+      Reuse1000: "Interactive100 trace repeated ten times",
+      Revisions10:
+        "ten revisions, 20 actions/revision, two consumers, old revision live until commit",
     },
-    memoryChoiceLatencyNonRegression: {
-      relativeUpperRegression: 0.1,
-      perActionAbsoluteMs: 1,
-      perSessionAbsoluteMs: 20,
+    hosts: hostPolicy,
+    hostPolicyReceipt: hostPolicyArtifact,
+    runtimePolicy: {
+      concurrency: 1,
+      threads: 1,
+      samePortableCompiledBytesAcrossBunNode: true,
+      sameWasmBytesAcrossAllWasmHosts: true,
+      pairedFreshRuntimeBlocks: 10,
+      permittedIncreaseToBlocks: 20,
+      increaseOnlyFromNonDecisionPilot: true,
+      pairedOrders: "both TS→Rust and Rust→TS within each fixed-seed stratum",
+      syntheticSeedsReceiveEqualWeight: true,
+      warmCallsPerClass: 200,
+      distinctRegionRequests: 120,
+      startupAndBridgeCharged: true,
     },
-  },
-  memory: memoryMethods,
-  effortEstimate,
-  excludedEvidence: {
-    developmentSmoke: {
-      status: "excluded",
-      reason: "unfrozen, uncontrolled, no admitted schedule/memory methods/readback",
-      observedAt: "2026-11-25",
-      mayEnterDecisionStatistics: false,
+    statistics: {
+      independentUnit: "paired fresh-runtime block",
+      resampling: "whole blocks within fixed-seed strata with equal seed weight",
+      family: "all predeclared primary speed, retained-memory and peak-memory contrasts",
+      adjustedFamilyAlpha: 0.05,
+      stopping: "no outcome-driven optional stopping; inadequate precision is inconclusive",
+      readback: "independent raw-sample readback recomputes every decision-bearing statistic",
     },
-    stage1Timings: {
-      status: "historical-context-only",
-      reason: "selected TypeScript is rerun in this same campaign",
-      mayReplaceStage2Control: false,
+    budgets: {
+      balanced100k: {
+        initializationPreparationSummaryMedianMs: 2_000,
+        queryInspectionBlockLookupP95Ms: 100,
+        layoutP95Ms: 100,
+        broadRegionP95Ms: 500,
+        preparedRetainedIncrementBytes: 512 * 1024 * 1024,
+        preparationTwoRevisionPeakIncrementBytes: 1024 * 1024 * 1024,
+      },
+      machineCapacity: hostPolicy.capacityBudgets,
+      representative: hostPolicy.representativeBudgets,
+      balanced200k: hostPolicy.balanced200kBudgets,
     },
-  },
-  finalOutcomePrerequisites: {
-    nativeSafari: true,
-    approvedRepresentative: true,
-    qualifiedMemoryMethods: true,
-    independentReadback: true,
-    allRequiredHosts: true,
-  },
-};
+    thresholds: {
+      provenance: {
+        receipt: thresholdArtifact,
+        ...thresholdPolicy,
+      },
+      ...thresholdPolicy.policy,
+    },
+    memory: { receipt: memoryMethodsArtifact, ...memoryMethods },
+    effortEstimate: { receipt: effortEstimateArtifact, ...effortEstimate },
+    excludedEvidence: {
+      developmentSmoke: {
+        status: "excluded",
+        reason: "unfrozen, uncontrolled, no admitted schedule/memory methods/readback",
+        observedAt: "2026-11-25",
+        mayEnterDecisionStatistics: false,
+      },
+      stage1Timings: {
+        status: "historical-context-only",
+        reason: "selected TypeScript is rerun in this same campaign",
+        mayReplaceStage2Control: false,
+      },
+    },
+    finalOutcomePrerequisites: {
+      nativeSafari: true,
+      approvedRepresentative: true,
+      qualifiedMemoryMethods: true,
+      independentReadback: true,
+      allRequiredHosts: true,
+    },
+  };
 
-await writeFile(output, JSON.stringify(freeze, null, 2) + "\n", { flag: "wx" });
-console.log(
-  JSON.stringify({
-    output,
-    relativeOutput: relative(repository, output),
-    file: basename(output),
-    sha256: sha256(await readFile(output)),
-    implementationCommit,
-    artifacts: artifacts.length,
-  }),
-);
+  const assertFreezeInputsUnchanged = async () => {
+    await recheckExternalArtifact(qualificationArtifact, "CO-B qualification receipt");
+    await recheckExternalArtifact(safariArtifact, "Native Safari receipt");
+    await recheckExternalArtifact(comparatorArtifact, "Selected TypeScript comparator receipt");
+    await recheckExternalArtifact(
+      comparatorTarballArtifact,
+      "Selected TypeScript comparator tarball",
+    );
+    await recheckExternalArtifact(thresholdArtifact, "Threshold-policy receipt");
+    await recheckExternalArtifact(scaleArtifact, "Scale qualification summary");
+    await recheckExternalArtifact(memoryMethodsArtifact, "Memory-method receipt");
+    await recheckExternalArtifact(hostPolicyArtifact, "Host/machine policy receipt");
+    await recheckExternalArtifact(effortEstimateArtifact, "Effort-estimate receipt");
+    await recheckExternalArtifact(qualifiedTarball, "CO-B qualified tarball");
+    await recheckExternalArtifact(
+      thresholdApprovalEvidenceArtifact,
+      "Threshold-policy approval evidence",
+    );
+    await recheckExternalArtifact(scaleBuildReceiptArtifact, "Scale qualification build receipt");
+    for (const [name, initial] of Object.entries(representative))
+      await recheckExternalArtifact(initial, `Representative ${name}`);
+    for (const [index, initial] of scaleCellArtifacts.entries())
+      await recheckExternalArtifact(
+        initial,
+        `Scale qualification cell ${scaleQualification.cells[index].receipt}`,
+      );
+    const currentArtifacts = await Promise.all(artifacts.map(({ path }) => artifact(path)));
+    assertArtifactsUnchanged(
+      artifacts,
+      currentArtifacts,
+      "Freeze B committed-source artifact inventory",
+    );
+    const currentQualifiedPackageArtifacts = await Promise.all(
+      qualifiedPackageArtifacts.map(async ({ packagePath }) => {
+        const bytes = await readFile(join(extractedPackage, packagePath));
+        return { packagePath, bytes: bytes.byteLength, sha256: sha256(bytes) };
+      }),
+    );
+    requireCondition(
+      JSON.stringify(currentQualifiedPackageArtifacts) ===
+        JSON.stringify(qualifiedPackageArtifacts),
+      "Freeze B extracted qualified-package artifact inventory changed during validation.",
+    );
+    requireCondition(
+      git("rev-parse", "HEAD") === implementationCommit && git("status", "--porcelain=v1") === "",
+      "Freeze B implementation source changed during validation.",
+    );
+  };
+  const written = await writeFreezeBReceipt(output, freeze, assertFreezeInputsUnchanged);
+  console.log(
+    JSON.stringify({
+      output,
+      relativeOutput: relative(repository, output),
+      file: basename(output),
+      sha256: written.sha256,
+      implementationCommit,
+      artifacts: artifacts.length,
+    }),
+  );
+} finally {
+  await rm(extractionDirectory, { recursive: true, force: true });
+}

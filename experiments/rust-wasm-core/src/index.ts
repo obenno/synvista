@@ -1,9 +1,13 @@
 import type { CompactSelection, Core, PreparedDataset, ReadonlyDataset, Result } from "./types.js";
-import { decodeWire, encodeJson } from "./wire.js";
+import { decodeWire, encodeJson, unpackWasmResponse, unsignedWasmPointer } from "./wire.js";
 export type * from "./types.js";
 
 export type WasmBytes = ArrayBuffer | ArrayBufferView<ArrayBufferLike>;
-export interface WasmModule {}
+/** Host-neutral nominal type for an already compiled `WebAssembly.Module`. */
+declare const wasmModuleBrand: unique symbol;
+export interface WasmModule {
+  readonly [wasmModuleBrand]: never;
+}
 export interface CoreRuntimeStats {
   readonly livePreparedHandles: number;
   readonly liveSelectionHandles: number;
@@ -11,6 +15,10 @@ export interface CoreRuntimeStats {
   readonly uniqueRevisionOwners: number;
   readonly aggregateRetainedRevisionCopies: number;
   readonly liveCanonicalWireBytes: number;
+  readonly liveCanonicalOwnedBytes: number;
+  readonly liveLookupIndexKeyBytes: number;
+  readonly liveLookupIndexMapBytes: number;
+  readonly liveLookupIndexBytes: number;
   readonly liveCanonicalUniqueContainerNodes: number;
   readonly liveCanonicalContainerReferences: number;
   readonly liveCanonicalSharedContainerNodes: number;
@@ -31,7 +39,10 @@ export interface CoreRuntimeStats {
 type WasmMemory = { buffer: ArrayBuffer };
 type WasmInstance = { exports: Record<string, unknown> };
 type WebAssemblyApi = {
-  Module: { new (bytes: WasmBytes): WasmModule; [Symbol.hasInstance](value: unknown): boolean };
+  Module: {
+    new (bytes: WasmBytes): WasmModule;
+    [Symbol.hasInstance](value: unknown): boolean;
+  };
   Instance: { [Symbol.hasInstance](value: unknown): boolean };
   instantiate(
     source: WasmBytes | WasmModule,
@@ -41,11 +52,21 @@ type WebAssemblyApi = {
 
 const wasm = (globalThis as typeof globalThis & { WebAssembly: WebAssemblyApi }).WebAssembly;
 
+/** Compiles bytes into the exact nominal module type accepted by `createCore()`. */
+export function compileCoreModule(bytes: WasmBytes): WasmModule {
+  return new wasm.Module(bytes);
+}
+
 type Exports = {
   memory: WasmMemory;
   alloc(length: number): number;
   dealloc(pointer: number, length: number): void;
-  process(operation: number, pointer: number, length: number): bigint;
+  stage(pointer: number, length: number): number;
+  execute(operation: number, stagedHandle: number): bigint;
+  commit_staged(stagedHandle: number): number;
+  discard_staged(stagedHandle: number): number;
+  release_response(pointer: number, length: number): number;
+  take_allocation_failure_bytes(): bigint;
 };
 
 const deepFreeze = <T>(value: T): T => {
@@ -72,10 +93,15 @@ const validatedExports = (instance: WasmInstance): Exports => {
     Object.prototype.toString.call(buffer) !== "[object ArrayBuffer]" ||
     typeof exports.alloc !== "function" ||
     typeof exports.dealloc !== "function" ||
-    typeof exports.process !== "function"
+    typeof exports.stage !== "function" ||
+    typeof exports.execute !== "function" ||
+    typeof exports.commit_staged !== "function" ||
+    typeof exports.discard_staged !== "function" ||
+    typeof exports.release_response !== "function" ||
+    typeof exports.take_allocation_failure_bytes !== "function"
   )
     throw new Error(
-      "Rust/Wasm module does not expose the required memory/alloc/dealloc/process ABI.",
+      "Rust/Wasm module does not expose the required memory/alloc/dealloc/stage/execute/commit_staged/discard_staged/release_response/take_allocation_failure_bytes ABI.",
     );
   return exports as unknown as Exports;
 };
@@ -91,6 +117,14 @@ async function instantiateCore(
   const exports = validatedExports(instance);
   const transportFailure = (message: string): Result<never> =>
     failure("transport-failure", message);
+  const takeAllocationFailure = (): string => {
+    try {
+      const bytes = exports.take_allocation_failure_bytes();
+      return bytes > 0n ? `; Rust allocator failed to reserve ${bytes} bytes` : "";
+    } catch {
+      return "";
+    }
+  };
   const release = (pointer: number, length: number): string | undefined => {
     try {
       exports.dealloc(pointer, length);
@@ -100,44 +134,83 @@ async function instantiateCore(
     }
   };
   const request = (operation: number, value: unknown): unknown => {
+    takeAllocationFailure();
     const encoded = encodeJson(value);
     if (encoded.diagnostics.length)
       return deepFreeze({ ok: false, diagnostics: encoded.diagnostics });
     const input = encoded.bytes!;
     let pointer: number | undefined;
     try {
-      pointer = exports.alloc(input.byteLength);
+      pointer = unsignedWasmPointer(exports.alloc(input.byteLength));
       new Uint8Array(exports.memory.buffer, pointer, input.byteLength).set(input);
     } catch (error) {
+      const allocationFailure = takeAllocationFailure();
       const releaseError = pointer === undefined ? undefined : release(pointer, input.byteLength);
       return transportFailure(
         `Wasm input allocation/copy failed: ${
           error instanceof Error ? error.message : String(error)
-        }${releaseError ? `; input release failed: ${releaseError}` : ""}`,
+        }${allocationFailure}${releaseError ? `; input release failed: ${releaseError}` : ""}`,
       );
     }
+    let stagedHandle: number | undefined;
+    let stageTrap: unknown;
+    try {
+      stagedHandle = unsignedWasmPointer(exports.stage(pointer, input.byteLength));
+    } catch (error) {
+      stageTrap = error;
+    }
+    const inputReleaseError = release(pointer, input.byteLength);
+    pointer = undefined;
+    if (stageTrap !== undefined)
+      return transportFailure(
+        `Rust/Wasm staging trapped: ${stageTrap instanceof Error ? stageTrap.message : String(stageTrap)}${takeAllocationFailure()}${
+          inputReleaseError ? `; input release failed: ${inputReleaseError}` : ""
+        }`,
+      );
+    if (inputReleaseError) {
+      let stagedReleaseError: string | undefined;
+      try {
+        if (stagedHandle !== 0 && exports.discard_staged(stagedHandle!) !== 1)
+          stagedReleaseError = "Rust/Wasm did not release the staged request.";
+      } catch (error) {
+        stagedReleaseError = error instanceof Error ? error.message : String(error);
+      }
+      return transportFailure(
+        `Wasm input release failed: ${inputReleaseError}${
+          stagedReleaseError ? `; staged request release failed: ${stagedReleaseError}` : ""
+        }`,
+      );
+    }
+    if (stagedHandle === 0)
+      return transportFailure("Rust/Wasm staging failed: staged request capacity is exhausted.");
+    if (stagedHandle === undefined)
+      return transportFailure("Rust/Wasm staging failed without returning a request handle.");
     let packed: bigint;
     let trapped: unknown;
     try {
-      packed = exports.process(operation, pointer, input.byteLength);
+      packed = exports.execute(operation, stagedHandle);
     } catch (error) {
       trapped = error;
       packed = 0n;
     }
-    const inputReleaseError = release(pointer, input.byteLength);
-    if (trapped !== undefined)
+    if (trapped !== undefined) {
+      let stagedReleaseError: string | undefined;
+      try {
+        if (exports.discard_staged(stagedHandle) !== 1)
+          stagedReleaseError = "Rust/Wasm did not release the staged request.";
+      } catch (error) {
+        stagedReleaseError = error instanceof Error ? error.message : String(error);
+      }
       return transportFailure(
-        `Rust/Wasm trapped: ${trapped instanceof Error ? trapped.message : String(trapped)}${
-          inputReleaseError ? `; input release failed: ${inputReleaseError}` : ""
+        `Rust/Wasm trapped: ${trapped instanceof Error ? trapped.message : String(trapped)}${takeAllocationFailure()}${
+          stagedReleaseError ? `; staged request release failed: ${stagedReleaseError}` : ""
         }`,
       );
-    const resultPointer = Number(packed >> 32n);
-    const resultLength = Number(packed & 0xffff_ffffn);
+    }
+    const { pointer: resultPointer, length: resultLength } = unpackWasmResponse(packed);
     let result: unknown;
-    const responseFailures = inputReleaseError
-      ? [`Wasm input release failed: ${inputReleaseError}`]
-      : [];
-    let responseOwned = false;
+    const responseFailures: string[] = [];
+    let responseInBounds = false;
     try {
       let invalidResponse = false;
       if (
@@ -150,19 +223,11 @@ async function instantiateCore(
         responseFailures.push("Rust/Wasm returned an invalid response allocation.");
         invalidResponse = true;
       }
-      const resultEnd = resultPointer + resultLength;
-      const inputEnd = pointer + input.byteLength;
-      if (!invalidResponse && resultLength > 0 && resultPointer < inputEnd && pointer < resultEnd) {
-        responseFailures.push("Rust/Wasm returned a response overlapping the input allocation.");
-        invalidResponse = true;
-      }
       if (!invalidResponse) {
-        responseOwned = resultLength > 0;
-        if (!inputReleaseError) {
-          const output = new Uint8Array(resultLength);
-          output.set(new Uint8Array(exports.memory.buffer, resultPointer, resultLength));
-          result = deepFreeze(decodeResponse(output));
-        }
+        responseInBounds = resultLength > 0;
+        const output = new Uint8Array(resultLength);
+        output.set(new Uint8Array(exports.memory.buffer, resultPointer, resultLength));
+        result = deepFreeze(decodeResponse(output));
       }
     } catch (error) {
       responseFailures.push(
@@ -171,10 +236,52 @@ async function instantiateCore(
         }`,
       );
     }
-    const responseReleaseError = responseOwned ? release(resultPointer, resultLength) : undefined;
-    if (responseReleaseError)
-      responseFailures.push(`Wasm response release failed: ${responseReleaseError}`);
-    return responseFailures.length ? transportFailure(responseFailures.join("; ")) : result;
+    if (responseInBounds) {
+      try {
+        if (exports.release_response(resultPointer, resultLength) !== 1)
+          responseFailures.push(
+            "Wasm response release failed: response is not a live Rust response allocation.",
+          );
+      } catch (error) {
+        responseFailures.push(
+          `Wasm response release failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    if (responseFailures.length) {
+      let stagedReleaseError: string | undefined;
+      try {
+        if (exports.discard_staged(stagedHandle) !== 1)
+          stagedReleaseError = "Rust/Wasm did not release the staged request.";
+      } catch (error) {
+        stagedReleaseError = error instanceof Error ? error.message : String(error);
+      }
+      if (stagedReleaseError)
+        responseFailures.push(`Wasm staged request release failed: ${stagedReleaseError}`);
+      return transportFailure(responseFailures.join("; "));
+    }
+    let commitError: string | undefined;
+    try {
+      if (exports.commit_staged(stagedHandle) !== 1)
+        commitError = "Rust/Wasm did not commit the staged request.";
+    } catch (error) {
+      commitError = error instanceof Error ? error.message : String(error);
+    }
+    if (commitError) {
+      let stagedReleaseError: string | undefined;
+      try {
+        if (exports.discard_staged(stagedHandle) !== 1)
+          stagedReleaseError = "Rust/Wasm did not release the staged request.";
+      } catch (error) {
+        stagedReleaseError = error instanceof Error ? error.message : String(error);
+      }
+      return transportFailure(
+        `Wasm staged request commit failed: ${commitError}${
+          stagedReleaseError ? `; staged request release failed: ${stagedReleaseError}` : ""
+        }`,
+      );
+    }
+    return result;
   };
   const handles = new WeakMap<PreparedDataset, number>();
   const known = new WeakSet<PreparedDataset>();
@@ -210,7 +317,7 @@ async function instantiateCore(
     const selection = Object.freeze({
       datasetId: result.value.datasetId,
       revision: result.value.revision,
-    });
+    }) as CompactSelection;
     selections.set(selection, result.value.handle);
     selectionKnown.add(selection);
     return deepFreeze({ ok: true, value: selection, diagnostics: [] });
@@ -235,7 +342,7 @@ async function instantiateCore(
         datasetId: result.value.datasetId,
         revision: result.value.revision,
         fingerprint: result.value.fingerprint,
-      });
+      }) as PreparedDataset;
       handles.set(handle, result.value.handle);
       known.add(handle);
       return deepFreeze({ ok: true, value: handle, diagnostics: [] });
@@ -294,7 +401,8 @@ async function instantiateCore(
       if (!known.has(handle)) return failure("invalid-prepared", "Handle is not known.");
       const ordinal = handles.get(handle);
       const result = ordinal === undefined ? null : (request(3, ordinal) as Result<null>);
-      handles.delete(handle);
+      if (result?.ok !== false || result.diagnostics[0]?.code !== "transport-failure")
+        handles.delete(handle);
       return result ?? deepFreeze({ ok: true, value: null, diagnostics: [] });
     },
     disposeSelection(handle) {
@@ -302,7 +410,8 @@ async function instantiateCore(
         return failure("invalid-selection", "Selection is unknown or disposed.");
       const ordinal = selections.get(handle);
       const result = ordinal === undefined ? null : (request(14, ordinal) as Result<null>);
-      selections.delete(handle);
+      if (result?.ok !== false || result.diagnostics[0]?.code !== "transport-failure")
+        selections.delete(handle);
       return result ?? deepFreeze({ ok: true, value: null, diagnostics: [] });
     },
   };

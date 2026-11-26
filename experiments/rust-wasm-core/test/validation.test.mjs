@@ -391,6 +391,158 @@ test("Rust region requests enforce safe-integer and known-length bounds", async 
   core.disposePrepared(prepared);
 });
 
+test("Rust public operation inputs use the generated structural authority before semantics", async () => {
+  const core = await load();
+  const prepared = unwrap(core.prepareDataset(tiny()));
+  const cases = [
+    [
+      () => core.lookupFeature(prepared, { annotationSetId: "", featureId: "a" }),
+      ["annotationSetId"],
+      "String does not satisfy its constraints.",
+    ],
+    [
+      () =>
+        core.lookupFeature(prepared, {
+          annotationSetId: "q",
+          featureId: "a",
+          nested: true,
+        }),
+      ["nested"],
+      "Unknown field.",
+    ],
+    [
+      () =>
+        core.selectRegions(prepared, {
+          query: { start: 0, end: 10 },
+          subject: {
+            sequence: { assemblyId: "a", sequenceId: "chr" },
+            start: 20,
+            end: 40,
+          },
+        }),
+      ["query", "sequence"],
+      "Required field is absent.",
+    ],
+    [
+      () =>
+        core.selectRegions(prepared, {
+          query: {
+            sequence: { assemblyId: "a", sequenceId: "chr", nested: true },
+            start: 0,
+            end: 10,
+          },
+          subject: {
+            sequence: { assemblyId: "a", sequenceId: "chr" },
+            start: 20,
+            end: 40,
+          },
+        }),
+      ["query", "sequence", "nested"],
+      "Unknown field.",
+    ],
+    [
+      () =>
+        core.layoutParallel(prepared, {
+          width: 100,
+          height: 100,
+          gap: "12",
+        }),
+      ["gap"],
+      "Unexpected value type.",
+    ],
+    [
+      () =>
+        core.layoutParallel(prepared, {
+          width: 100,
+          height: 100,
+          visibleBlockIds: [""],
+        }),
+      ["visibleBlockIds"],
+      "Value does not match an allowed shape.",
+    ],
+  ];
+  for (const [operation, path, message] of cases) {
+    const result = operation();
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.diagnostics[0], {
+      code: "invalid-shape",
+      severity: "error",
+      path,
+      message,
+    });
+  }
+  core.disposePrepared(prepared);
+});
+
+test("selected TypeScript, Wasm and native release reject public inputs identically", async (context) => {
+  const selected = await import("../../core-ownership/dist/index.js");
+  const { createNativeCore } = await import("./support/native-core.mjs");
+  const native = await createNativeCore();
+  const wasm = await load();
+  const options = {
+    construction: "dense",
+    ownership: "rows",
+    stores: {
+      coordinates: "typed",
+      indexes: "typed",
+      adjacency: "typed",
+      selections: "typed",
+    },
+  };
+  const selectedPrepared = unwrap(selected.prepareDataset(tiny(), options));
+  const wasmPrepared = unwrap(wasm.prepareDataset(tiny(), options));
+  const nativePrepared = unwrap(native.core.prepareDataset(tiny(), options));
+  context.after(() => {
+    selected.disposePrepared(selectedPrepared);
+    wasm.disposePrepared(wasmPrepared);
+    native.core.disposePrepared(nativePrepared);
+    native.close();
+  });
+
+  const cases = [
+    ["lookupFeature", { annotationSetId: "", featureId: "a" }],
+    ["lookupFeature", { annotationSetId: "q", featureId: "a", nested: true }],
+    [
+      "selectRegions",
+      {
+        query: { start: 0, end: 10 },
+        subject: {
+          sequence: { assemblyId: "a", sequenceId: "chr" },
+          start: 20,
+          end: 40,
+        },
+      },
+    ],
+    [
+      "selectRegions",
+      {
+        query: {
+          sequence: { assemblyId: "a", sequenceId: "chr", nested: true },
+          start: 0,
+          end: 10,
+        },
+        subject: {
+          sequence: { assemblyId: "a", sequenceId: "chr" },
+          start: 20,
+          end: 40,
+        },
+      },
+    ],
+    ["selectRegions", { ["\udfff"]: true }],
+    ["layoutParallel", { width: 100, height: 100, gap: "12" }],
+    ["layoutParallel", { width: 100, height: 100, visibleBlockIds: [""] }],
+  ];
+
+  for (const [operation, argument] of cases) {
+    const expected = selected[operation](selectedPrepared, argument);
+    const wasmResult = wasm[operation](wasmPrepared, argument);
+    const nativeResult = native.core[operation](nativePrepared, argument);
+    assert.equal(expected.ok, false, `${operation} selected TypeScript unexpectedly passed`);
+    assert.deepEqual(wasmResult, expected, `${operation} Wasm diagnostics diverged`);
+    assert.deepEqual(nativeResult, expected, `${operation} native diagnostics diverged`);
+  }
+});
+
 test("all Rust response paths preserve lone UTF-16 surrogates", async () => {
   const core = await load();
   const invalid = tiny();
@@ -408,7 +560,10 @@ test("all Rust response paths preserve lone UTF-16 surrogates", async () => {
     ["\udfff"]: true,
   });
   assert.equal(invalidRequest.ok, false);
-  assert.equal(invalidRequest.diagnostics[0].path[0], "\udfff");
+  assert.equal(
+    invalidRequest.diagnostics.some((diagnostic) => diagnostic.path[0] === "\udfff"),
+    true,
+  );
   core.disposePrepared(preparedTiny);
 
   const input = tiny();
@@ -423,21 +578,26 @@ test("all Rust response paths preserve lone UTF-16 surrogates", async () => {
 test("direct Wasm admission enforces feature caps and rejects malformed wire without trapping", async () => {
   const bytes = await readFile(new URL("../dist/core.wasm", import.meta.url));
   const { instance } = await WebAssembly.instantiate(bytes, {});
-  const { alloc, dealloc, memory, process } = instance.exports;
+  const { alloc, commit_staged, dealloc, execute, memory, release_response, stage } =
+    instance.exports;
   const call = (operation, input) => {
     const pointer = alloc(input.byteLength);
     new Uint8Array(memory.buffer, pointer, input.byteLength).set(input);
-    let packed;
+    let stagedHandle;
     try {
-      packed = process(operation, pointer, input.byteLength);
+      stagedHandle = stage(pointer, input.byteLength);
     } finally {
       dealloc(pointer, input.byteLength);
     }
+    assert.notEqual(stagedHandle, 0);
+    let packed;
+    packed = execute(operation, stagedHandle);
     const outputPointer = Number(packed >> 32n);
     const outputLength = Number(packed & 0xffff_ffffn);
     const output = new Uint8Array(outputLength);
     output.set(new Uint8Array(memory.buffer, outputPointer, outputLength));
-    dealloc(outputPointer, outputLength);
+    assert.equal(release_response(outputPointer, outputLength), 1);
+    assert.equal(commit_staged(stagedHandle), 1);
     return decodeWire(output);
   };
 
@@ -465,19 +625,36 @@ test("direct Wasm admission enforces feature caps and rejects malformed wire wit
 test("direct handles are generation checked after slot reuse", async () => {
   const bytes = await readFile(new URL("../dist/core.wasm", import.meta.url));
   const { instance } = await WebAssembly.instantiate(bytes, {});
-  const { alloc, dealloc, memory, process } = instance.exports;
+  const {
+    alloc,
+    commit_staged,
+    dealloc,
+    discard_staged,
+    execute,
+    memory,
+    release_response,
+    stage,
+  } = instance.exports;
   const call = (operation, value) => {
     const encoded = encodeJson(value);
     assert.equal(encoded.diagnostics.length, 0);
     const pointer = alloc(encoded.bytes.byteLength);
     new Uint8Array(memory.buffer, pointer, encoded.bytes.byteLength).set(encoded.bytes);
-    const packed = process(operation, pointer, encoded.bytes.byteLength);
-    dealloc(pointer, encoded.bytes.byteLength);
+    let stagedHandle;
+    try {
+      stagedHandle = stage(pointer, encoded.bytes.byteLength);
+    } finally {
+      dealloc(pointer, encoded.bytes.byteLength);
+    }
+    assert.notEqual(stagedHandle, 0);
+    let packed;
+    packed = execute(operation, stagedHandle);
     const outputPointer = Number(packed >> 32n);
     const outputLength = Number(packed & 0xffff_ffffn);
     const output = new Uint8Array(outputLength);
     output.set(new Uint8Array(memory.buffer, outputPointer, outputLength));
-    dealloc(outputPointer, outputLength);
+    assert.equal(release_response(outputPointer, outputLength), 1);
+    assert.equal(commit_staged(stagedHandle), 1);
     return decodeWire(output);
   };
 
@@ -489,4 +666,28 @@ test("direct handles are generation checked after slot reuse", async () => {
   assert.notEqual(second.value.handle, first.value.handle);
   assert.equal(call(2, first.value.handle).diagnostics[0].code, "invalid-prepared");
   assert.equal(call(2, second.value.handle).ok, true);
+
+  const replay = encodeJson(second.value.handle);
+  const pointer = alloc(replay.bytes.byteLength);
+  new Uint8Array(memory.buffer, pointer, replay.bytes.byteLength).set(replay.bytes);
+  const stagedHandle = stage(pointer, replay.bytes.byteLength);
+  dealloc(pointer, replay.bytes.byteLength);
+  const packed = execute(2, stagedHandle);
+  assert.notEqual(packed, 0n);
+  const replayPacked = execute(2, stagedHandle);
+  assert.notEqual(replayPacked, 0n);
+  const replayPointer = Number(replayPacked >> 32n);
+  const replayLength = Number(replayPacked & 0xffff_ffffn);
+  const replayOutput = new Uint8Array(replayLength);
+  replayOutput.set(new Uint8Array(memory.buffer, replayPointer, replayLength));
+  const replayResult = decodeWire(replayOutput);
+  assert.equal(replayResult.ok, false);
+  assert.match(replayResult.diagnostics[0].message, /already executed/);
+  assert.equal(release_response(replayPointer, replayLength), 1);
+  const outputPointer = Number(packed >> 32n);
+  const outputLength = Number(packed & 0xffff_ffffn);
+  assert.equal(commit_staged(stagedHandle), 0);
+  assert.equal(discard_staged(stagedHandle), 1);
+  assert.equal(release_response(outputPointer, outputLength), 0);
+  assert.equal(discard_staged(stagedHandle), 0);
 });

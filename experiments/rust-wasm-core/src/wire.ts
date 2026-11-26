@@ -1,5 +1,17 @@
 import type { Diagnostic } from "./types.js";
 
+export const unsignedWasmPointer = (pointer: number): number => pointer >>> 0;
+
+export const unpackWasmResponse = (
+  packed: bigint,
+): Readonly<{ pointer: number; length: number }> => {
+  const packedUnsigned = BigInt.asUintN(64, packed);
+  return Object.freeze({
+    pointer: Number((packedUnsigned >> 32n) & 0xffff_ffffn),
+    length: Number(packedUnsigned & 0xffff_ffffn),
+  });
+};
+
 export const resourceLimits = Object.freeze({
   depth: 128,
   nodes: 300_000_000,

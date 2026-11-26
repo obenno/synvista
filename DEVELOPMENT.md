@@ -1,125 +1,169 @@
 # Development records
 
-## 2026-11-25 — CO-B selected-design Rust/Wasm implementation and CO-C preparation
+## 2026-11-26 — CO-B review hardening and Wasm32 scale infeasibility checkpoint
 
-- Scope: implement CO-B (#35) against CO-D's accepted `TS-row-optimized` storage
-  decision on `feat/co-b-rust-wasm-2026-11-25`, preserving the private experiment
-  boundary. The selected configuration remains dense owned immutable rows with
-  typed coordinates, indexes, adjacency and selections; configuration SHA-256
+- Scope: address CO-B/CO-C review findings on
+  `feat/co-b-review-fixes-2026-11-25` while preserving the private
+  `experiments/rust-wasm-core` boundary. The selected CO-D configuration is still
+  dense owned immutable rows with typed coordinates, indexes, adjacency, and
+  selections; configuration SHA-256
   `a99ba8cf6aeaeed0d953882648ae3824c44b1496fbb9986cbe21fa1af9bdea45`.
-  No `packages/core` production dependency or API migration was introduced.
-- Rust ownership: `experiments/rust-wasm-core/rust/lib.rs` independently owns the
-  complete generated structural authority, eleven-group semantic validation,
-  deterministic diagnostics, canonical UTF-16 row data, ECMAScript-compatible
-  SHA-256 fingerprints, lookup tables, Float64 coordinate/prefix stores, Uint32
-  interval/CSR/selection ordinals, summaries, region/block evidence, bounded
-  inspection, detail tables and parallel layout. Selection handles share one exact
-  revision owner through `Rc`; they do not clone the canonical dataset/index graph.
-- Lossless boundary: the host bridge uses descriptor-safe plain-object/array
-  inspection, exact-size tagged UTF-16/f64 encoding, DAG backreferences and one
-  opaque handle per prepared/selection object. Rust rechecks direct-wire limits,
-  finite numbers, duplicate keys/references, depth/nodes/string/accounted bytes,
-  collection totals and the 200,000-feature admission ceiling before reserving
-  untrusted lengths. Malformed forged wire now returns structured diagnostics
-  instead of trapping. Bridge allocation, trap and response-decode failures are
-  distinguished as `transport-failure`; no persistent full JS row mirror remains.
-- Handles/lifetimes: prepared and selection handles are generation-checked slot
-  IDs, preventing stale-handle aliasing after reuse. Disposals are idempotent at
-  the public wrapper, permanent, and tested in both orders. Returned values are
-  detached/deeply frozen and survive owner release. Two Wasm instances remain
-  isolated; 100 prepare/select/dispose cycles end with zero logical live owners.
-  Runtime instrumentation is intentionally separate (`createCoreWithStats`) and
-  reports prepared/selection counts, unique revision owners, aggregate retained
-  handle copies, canonical DAG sharing, logical store/selection bytes, global Rust
-  allocator live/peak/cumulative allocation activity, native process RSS/peak RSS,
-  and Wasm committed pages. The DAG regression now proves shared ingress retains
-  fewer unique Rust containers and fewer lossless wire-equivalent bytes than an
-  otherwise equal duplicated input while public snapshots remain detached. Logical
-  bytes and wire-equivalent bytes are not total heap/RSS, and logical free does not
-  claim allocator-capacity or OS shrinkage.
-- Native correctness: `native-core-check` is a persistent release runner over the
-  same Rust `process_bytes` wire/validation/operation implementation used by Wasm,
-  not a separate numeric kernel or performance substitute. The complete independent
-  CO literal/oracle corpus passes through native release and Wasm; native and Wasm
-  fingerprints match on the common JSON-safe corpus. Lone surrogates remain a Wasm
-  wire-specific test because standard JSON text cannot represent them losslessly.
-- Package/declarations: public source/declarations now compile with ES2022 only,
-  `types: []`, strict, exact optional properties, unchecked indexes and no DOM/Node
-  globals. The packed package includes the bridge source, compiled distribution,
-  generated TS contract, README/LICENSE and boundary/qualification ledgers; Rust
-  source, tests, Cargo target and evidence receipts remain excluded. Installed
-  positive declarations pass, expected negative errors remain unsuppressed, and
-  installed direct-source declarations pass.
-- Host qualification: one independent installed preparation tarball passed the
-  complete public literal corpus on Node 24.19.0, Bun 1.4.0 packed ESM, Bun direct
-  installed TS, Chrome 156.0.8078.47 and Firefox 158.0.1. Its receipt
-  `/data/tmp/opencode/co-b-hosts-2026-11-25-final/qualification.json` had SHA-256
-  `1c6a1cfeb4b9b9810781fc01f5510059ea7e16db82422d35e449bb96a987f4dd`,
-  tarball SHA-256 `71f14eb5102ccd75b8a0272ac2f061edd900288279015cc8651cc7a162be1d3b`,
-  and Wasm SHA-256 `35aeadea587a7f7a2c2ae82953dcc9520cd7da93dd42b69586a180b1d5b8af49`.
-  Packaged documentation and instrumentation changed afterward, so that identity is
-  retained only as preparation evidence; final source-stable installed qualification
-  used a new exclusive directory after implementation commit
-  `ebba05c710159fe8a45492028dc48f19ee86a1f7`. Replacement receipt:
-  `/data/tmp/opencode/co-b-hosts-2026-11-25-source-stable-01/qualification.json`,
-  SHA-256 `49f5e77e3dd2b26a2999cc47798b8c31ef60a129dbdd1448b803a4d0855a4493`;
-  tarball SHA-256 `65c39723c7637e9d4c75322ef2fe2a0d75556cf4a15ee41f93941ba30ee6296e`;
-  packaged Wasm SHA-256
-  `86bee120e0b2be2d5b9b28edcc7a31eaef0aadc8d848a202a0a74d58652a3773`.
-  Node, Bun packed, Bun direct TS, Chrome, Firefox and all declaration lanes passed
-  from that one installed tarball.
-- Safari gate: no native macOS Safari host is available. Linux WebKit is explicitly
-  not accepted as a substitute. `scripts/qualify-hosts.mjs` can create a hash-pinned
-  Safari handoff manifest via `CO_SAFARI_HANDOFF`; full CO-B matrix acceptance and
-  final CO-C all-host conclusions remain blocked on that external run. Final handoff:
-  `/data/tmp/opencode/co-b-safari-handoff-2026-11-25-source-stable-01/safari-handoff.json`,
-  SHA-256 `da903e96979d8d38a597f4f55ee18bbc6d099e317c538c24acb30637d6caaf0b`,
-  binding the same tarball SHA-256 above. Completed native Safari evidence can be
-  validated/imported with `CO_SAFARI_RECEIPT_INPUT`.
-- CO-C freeze status: the earlier file
-  `/data/tmp/opencode/co-c-freeze-b-2026-11-25.json`, SHA-256
-  `7b49c59c7e8d2b29f26595a6f5f955d2a68a72ae92abc4e3f7da4864d99f1b8f`,
-  is stale preparation output and must never be reused or overwritten. It preceded
-  final commit/package identities, omitted exact representative identities, host/
-  machine budgets and qualified memory methods, and was followed by source changes.
-  `scripts/freeze-b.mjs` is being hardened to fail closed until final commit,
-  qualification receipt, native Safari and the approved representative artifacts
-  are available. No admitted Freeze B, comparative sample or recommendation exists.
-- Excluded smoke data: uncontrolled, unfrozen November 25 development probes used
-  `Interactive100` and observed TS/Rust about 0.265/0.463 s at balanced10k,
-  2.121/10.639 s at balanced100k, 7.977/60.984 s at evidence-heavy100k, and
-  16.498/221.758 s at evidence-heavy200k. Additional later spot checks were also
-  development-only. These probes lacked the frozen schedule, host controls,
-  qualified memory methods and independent readback, and are categorically excluded
-  from CO-C evidence and decisions.
-- Representative reacquisition: exact-identity search on November 25 found 97/121
-  historical targets but not the approved dataset SHA-256
-  `eba678ff692fec58daf8b4523b5f6e7409fb1ba3b782cfbd4f26c336be40f9b7`,
-  report `cbafd4e330488efeb73b41b4528ec70289f45f7378ca12aca55f8a58a76c9079`,
-  output manifest `76547443b6e6d0aec4444ea0e757c3dead259bdc5b6ad58cc53b4bb448d2f584`,
-  or approval `45b94a2be4d7a85ae26522e1d8b86f6b3b2f27896b31ae318f72b4d9a478bf7c`.
-  Receipt: `/data/tmp/opencode/co-b-history-reacquire-2026-11-25/receipt.json`.
-  No substitute, regenerated approval or silently different subset is admitted.
-- Validation performed in the experiment: after source stabilization, the Rust/Wasm
-  package passed `npm run build`, `npm run contract:check`, `npm run typecheck`, and
-  **27/27** Node tests;
-  `cargo fmt --all -- --check`, release `cargo check`, release `cargo test` (**1/1**),
-  and release `cargo clippy -- -D warnings` passed. The selected TypeScript
-  comparator passed build/typecheck and **189/189** tests after restoring its exact
-  ignored DuckDB Parquet extension (SHA-256
-  `22765c8f7dc741cda2b571a66ac7bb355295d7d69a6c37e5315b265672984f55`). Root
-  `npm run check`, build, **61/61** Vitest tests, and workspace package dry-run
-  inventory passed. The Rust/Wasm package dry-run inventory contains only the 18
-  intended files; source, tests, Cargo target and external receipts are excluded.
-  Detailed boundary, qualification and freeze records are
-  `experiments/rust-wasm-core/{BOUNDARY.md,QUALIFICATION.md,CO-C-FREEZE-B.md}`.
+  No `packages/core` dependency or production ownership migration was introduced.
+- Core and ABI corrections: Rust now retires exhausted generation slots instead of
+  wrapping handle identities; ambiguous disposal transport failures keep the Rust
+  mapping available for an explicit retry. Public lookup, region, layout, and
+  preparation arguments use the generated structural authority before semantic
+  processing, including generated `maxItems` and positional `prefixItems` tuple
+  rules. The Wasm ABI now stages decoded requests separately: JS retains and
+  releases the raw input allocation after staging, before semantic execution,
+  fingerprinting, or prepared-index construction. Each staged request is
+  single-execution and transactional. Rust authenticates packed response ownership;
+  JS copies and decodes only an in-bounds response, releases the exact live response
+  allocation through `release_response`, then commits through `commit_staged`.
+  Traps, invalid/forged or undecodable responses, response-release failures,
+  commit failures, and input-release failures discard the staged request; discard
+  rolls back newly created prepared/selection handles and restores disposals before
+  returning a transport failure. A raw response is never released through unsafe
+  generic `dealloc`, and a repeated execution cannot repeat an operation effect.
+  This avoids the former preparation-time input overlap, trap-unsafe ownership
+  transfer, interior-pointer deallocation, and post-effect handle leaks. The bridge
+  treats Wasm `i32` allocation pointers and packed `i64` response pointers as
+  unsigned addresses, including addresses above 2 GiB. Public declarations expose
+  nominal prepared/selection handles, a nominal compiled-Wasm type through
+  `compileCoreModule()`, and a precise allocation inventory.
+- Preparation transient reduction: the same semantic-validation pass now returns
+  its feature, block, pair, and observation maps to prepared construction. Pair and
+  observation maps are consumed while adjacency is built; feature and block maps
+  become the retained lookup indexes. This removes the prior second map-construction
+  pass without changing the selected row-owned design, diagnostics, order, or
+  operations. Runtime inventory reports retained lookup-map entries/bytes separately.
+- Ownership and memory reporting: Rust remains the independent owner of validation,
+  canonical UTF-16 DAG data, fingerprints, indexes, summaries, lookup, selections,
+  evidence, details, layout, and lifecycle. `liveCanonicalOwnedBytes` now reports
+  the unique retained `Node`/UTF-16/key/container-capacity inventory separately from
+  lossless wire size, typed stores, selections, allocator requested bytes, Wasm
+  committed pages, and native RSS. Retained feature/block lookup keys remain
+  independent exact-size UTF-16 allocations: qualified feature identities encode
+  two length-delimited components, while block identities are owned hash keys. The
+  retained maps use the pinned `hashbrown` table only to expose its exact internal
+  allocation size; `liveLookupIndexKeyBytes` reports key allocations,
+  `liveLookupIndexMapBytes` reports entries/control bytes/padding, and
+  `liveLookupIndexBytes` is their non-duplicative sum included in
+  `estimatedLiveRustOwnedBytes`. Focused regressions reconcile per-prepared inventory
+  with runtime totals and require all three lookup counters to return to zero after
+  final disposal. Caller JSON UTF-16 code units and UTF-8 bytes are distinct, and
+  caller copies are reported as one normally, two for overlap, and ten for retained
+  ten-revision history. No persistent full JavaScript row mirror is retained.
+- Evidence contracts: shared fail-closed validators now bind exact source, package,
+  dependency, harness, runtime, browser executable, scale-build, cell, threshold,
+  representative, host-policy, memory-method, and effort identities. Freeze B
+  rechecks every external receipt/artifact, representative artifact, committed
+  source artifact, extracted qualified-package artifact, HEAD, and clean status
+  before writing. Exact host/memory inventories and self-consistent digests are
+  mandatory; threshold floors include `evidenceHeavy10k`. Representative approval
+  must bind the exact approved dataset/report/manifest identities.
+- Development-run immutability: `freeze:development-source` records the implementation
+  commit, every scale source, the governing ownership/qualification documentation,
+  this development record, the complete tracked selected-TypeScript comparator tree,
+  and the exact dirty-path inventory, then rechecks all of them before writing.
+  Dirty host/comparator runs and partial scale probes require that manifest and fail
+  if source or dirty paths change. The partial-scale preflight and final integrity
+  check use that same full inventory rather than incorrectly comparing the complete
+  manifest digest with the scale-only source subset. Git status parsing preserves
+  the two leading porcelain status columns before extracting paths, including a root
+  path whose first character must not be trimmed. This documentation inclusion also
+  closes the gap exposed when documentation changed during a prior long-running cell:
+  that run remains diagnostic and must not be admitted. Scale cells assign their initial
+  failure classification before self-verification, then recompute it if verification
+  rejects an otherwise successful process; final integrity compares canonical values
+  rather than JavaScript object insertion order. Partial scale output is
+  `development-partial-pass` at best and can never satisfy Freeze B. Clean evidence
+  still requires a final unchanged committed source tree. Evidence writers now
+  recheck inputs immediately before and after their final receipt write and remove
+  the just-written receipt if the post-write recheck fails; the exact packed-file
+  contract includes `scripts/freeze-development-source.mjs`.
+- Scale matrix: the frozen qualifier is exactly 150 cells: 3 sizes × 2 profiles × 5
+  seeds × 5 lifecycle/sharing/history/disposal modes. Each cell has a 2,700,000 ms
+  timeout, worker-side source/build/Wasm/Node checks, parent-side final rechecks, and
+  classified failure receipts. Timeout remains failure; cells are never shortened or
+  replaced. All November 25 partial matrices, timings, memory observations, and dirty
+  receipts remain development-only and excluded from decisions.
+- Reproducible infeasibility boundary: failed-cell receipts now validate their exact
+  process envelope and preserve `spawnSync` error codes, so `ETIMEDOUT` cannot be
+  collapsed into a generic execution failure. A targeted scale run requires a
+  development-source manifest only when the tree is dirty; the exact clean-commit
+  200k evidence-heavy retained-history diagnostic is therefore independently
+  executable and reports `diagnostic-pass` on success without claiming the full
+  matrix. It emits `wasm32-infeasibility.json` only for an authenticated Wasm
+  allocation/capacity trap. Rust's allocator records the failed byte request in a
+  read-and-clear ABI marker; the bridge appends that witness to a trap diagnostic,
+  so a bare `unreachable` remains a generic execution failure. Explicit host
+  `memory.grow` failures are also capacity evidence. The handoff binds source,
+  commit tree, build provenance, runtime, failed-cell and artifact identities plus
+  the unshortened reproduction command; it explicitly denies parity success, native
+  substitution, Freeze B and production migration. Timeout and generic verification
+  failures do not qualify as Wasm32 infeasibility.
+- 200k retained-history diagnostic: the latest exact
+  `200000:evidence-heavy:11:revisions10-retained` Wasm cell ran from
+  `2026-11-25T20:09:25.913Z` through `2026-11-25T20:28:34.185Z` and completed the
+  unshortened workload successfully. It reported ten caller copies, at most five
+  unique revision owners and seven aggregate retained revision copies, zero
+  persistent JavaScript canonical row mirrors, and complete logical disposal. The
+  Rust allocator peak was 3,096,035,155 bytes and committed Wasm memory reached
+  4,107,468,800 bytes. Its receipt SHA-256 is
+  `7333809e56f033c4099090ad1c6be698289583833372f118288c82b25060846f`. This
+  supersedes the earlier current-code trap and Wasm32-infeasibility conclusion.
+  However, tracked source changed after launch, so the receipt remains diagnostic:
+  its source, build, and Wasm bindings are stale and final integrity correctly keeps
+  it out of qualification. The recorded 8,329,654,272-byte process RSS is explicitly
+  unqualified `process.memoryUsage()` telemetry, not an admitted peak-memory method.
+  A decisive result requires rerunning this exact cell from the final unchanged clean
+  commit. No parity success, Freeze B, CO-C campaign, performance verdict, or Rust
+  recommendation follows from this diagnostic pass.
+- Build provenance: `co-b-rust-build-provenance/v1` binds Cargo package metadata and
+  registry source trees, Cargo environment/config, normalized cache-independent
+  compiler/build-script messages, build-script outputs/environment, compiler
+  products, the complete `dist` tree, and the effective Linux native link. The link
+  probe verifies a `cargo rustc -C save-temps --print link-args` relink is byte-equal
+  to Cargo's binary, normalizes probe-local rustc paths, hashes actual resolved/opened
+  CRT, archive, shared-library, interpreter, linker, and compiler inputs before probe
+  cleanup, and binds the exact `strace` executable plus its runtime libraries. The
+  dedicated recapture regression passed repeatedly after warm builds, after Cargo
+  test/Clippy, and inside the full suite; Cargo's `fresh` cache-state field is
+  deliberately excluded from identity.
+- Validation completed on the current tracked implementation: Rust/Wasm fresh
+  `npm run build -- --fresh`, contract synchronization, strict TypeScript typecheck,
+  Prettier, and **65/65** Node tests passed; the focused evidence-contract subset
+  passed **26/26**. `cargo fmt --all -- --check`, release Cargo tests (**5/5**), and
+  release Clippy over all targets with warnings denied passed. The selected
+  TypeScript comparator passed build, authoring/source typechecks, and **189/189**
+  tests. Root formatting/typechecks and workspace build passed; root Vitest passed
+  **61/61**; fixture integrity reported **0 errors** with 18 known unavailable
+  external artifacts; workspace package dry-runs passed. Playwright harness smoke
+  passed on Chromium 158.0.8127.18 and Firefox 159.0. Linux WebKit could not launch
+  because `libavif16` and `gstreamer1.0-libav` are absent; that engine-only lane would
+  not substitute for native Safari even if installed.
+- Package validation: the Rust/Wasm package dry-run contains the exact frozen
+  **27-file** inventory, including the compiled bridge/Wasm, source declarations,
+  contract authorities, evidence validators/runners, and documentation while
+  excluding Rust source, tests, Cargo target output, and generated receipts.
+- External gates: full CO-B acceptance still requires an actual macOS/native Safari
+  run. Freeze B also lacks the approved representative dataset/report/manifest/
+  approval artifacts, qualified process-tree/browser memory methods, frozen host and
+  input-specific policies, a pre-outcome effort estimate, and genuinely independent
+  threshold approval. Consequently no admitted Freeze B, matched CO-C campaign, or
+  TypeScript-versus-Rust recommendation is authorized.
+- Evidence discipline: all stale November 25 host/comparator/scale receipts and the
+  earlier Freeze B output are preparation evidence only. Final admissible receipts
+  must be regenerated after the tracked state and AOCI cognition are stable, from a
+  new clean commit, with no later tracked edits. Any correction after that commit
+  invalidates those receipts and requires regeneration.
 
-Affected files: the new `experiments/rust-wasm-core/` package/experiment and this
-root development record. Recheck contract synchronization, raw Wasm identity,
-installed package consumers, native full-corpus parity and Safari evidence whenever
-the Rust core, wire, generated authority, package contents or selected TS artifact
-changes. Any post-freeze correction requires a new Freeze B identity and rerunning
-affected CO-C cells; never combine results across unidentified revisions.
+Affected files: `experiments/rust-wasm-core/{rust/lib.rs,src/,scripts/,test/,README.md,
+BOUNDARY.md,QUALIFICATION.md,CO-C-FREEZE-B.md,package.json}` and this development
+record. Recheck the complete source/build/package/runtime binding chain and all 150
+scale cells after any Rust, bridge, contract, harness, package, or evidence-script
+change.
 
 ## 2026-11-25 — Close CO-A and select the v1 core backend in CO-D
 

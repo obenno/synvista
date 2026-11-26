@@ -8,8 +8,17 @@
     "dist",
     "src",
     "contract/generated.ts",
+    "contract/authority.json",
+    "scripts/freeze-development-source.mjs",
+    "scripts/qualification-contract.mjs",
+    "scripts/freeze-contract.mjs",
+    "scripts/qualify-scale.mjs",
+    "scripts/rust-build-provenance.mjs",
+    "scripts/freeze-typescript-comparator.mjs",
+    "scripts/freeze-b.mjs",
     "BOUNDARY.md",
     "QUALIFICATION.md",
+    "CO-C-FREEZE-B.md",
     "README.md",
     "LICENSE"
   ],
@@ -17,7 +26,8 @@
     ".": {
       "types": "./dist/src/index.d.ts",
       "import": "./dist/src/index.js"
-    }
+    },
+    "./core.wasm": "./dist/core.wasm"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -26,6 +36,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "qualify:hosts": "node scripts/qualify-hosts.mjs",
+    "qualify:scale": "node scripts/qualify-scale.mjs",
+    "freeze:development-source": "node scripts/freeze-development-source.mjs",
+    "freeze:typescript": "node scripts/freeze-typescript-comparator.mjs",
     "freeze:co-c": "node scripts/freeze-b.mjs"
   },
   "engines": {

@@ -190,6 +190,7 @@ dependencies = [
 name = "synvista-rust-wasm-core"
 version = "0.0.0"
 dependencies = [
+ "hashbrown",
  "libc",
  "ryu",
  "serde",

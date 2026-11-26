@@ -69,8 +69,9 @@ test("Rust selections pin their exact revision through both disposal orders", as
 test("Rust reports factual typed store inventory and retained owners", async () => {
   const { core, memoryStats } = await loadInstrumented();
   const before = unwrap(memoryStats());
+  const input = tiny();
   const prepared = unwrap(
-    core.prepareDataset(tiny(), {
+    core.prepareDataset(input, {
       construction: "dense",
       stores: {
         coordinates: "typed",
@@ -87,6 +88,26 @@ test("Rust reports factual typed store inventory and retained owners", async () 
   assert.equal(inventory.stores.coordinates.length, 18);
   assert.equal(inventory.stores.indexes.backing, "typed");
   assert.equal(inventory.stores.indexes.length, 10);
+  assert.equal(inventory.stores.lookups.backing, "hash-map");
+  assert.equal(inventory.stores.lookups.entries, input.features.length + input.blocks.length);
+  const expectedLookupKeyBytes =
+    input.features.reduce(
+      (bytes, feature) =>
+        bytes +
+        Uint16Array.BYTES_PER_ELEMENT *
+          (Uint32Array.BYTES_PER_ELEMENT * 2 + feature.annotationSetId.length + feature.id.length),
+      0,
+    ) +
+    input.blocks.reduce(
+      (bytes, block) => bytes + Uint16Array.BYTES_PER_ELEMENT * block.id.length,
+      0,
+    );
+  assert.equal(inventory.stores.lookups.keyBytes, expectedLookupKeyBytes);
+  assert.equal(inventory.stores.lookups.mapBytes > 0, true);
+  assert.equal(
+    inventory.stores.lookups.ownedBytes,
+    inventory.stores.lookups.keyBytes + inventory.stores.lookups.mapBytes,
+  );
   assert.equal(inventory.stores.adjacency.backing, "typed");
   assert.equal(inventory.stores.adjacency.membershipCitationOrdinals, 4);
   const selection = unwrap(core.selectRegionHandle(prepared, broad));
@@ -99,10 +120,19 @@ test("Rust reports factual typed store inventory and retained owners", async () 
   assert.equal(retained.liveSelectionOrdinalElements, 18);
   assert.equal(retained.liveSelectionOrdinalBytes, 18 * Uint32Array.BYTES_PER_ELEMENT);
   assert.equal(retained.liveCanonicalWireBytes > 0, true);
+  assert.equal(retained.liveCanonicalOwnedBytes >= retained.liveCanonicalWireBytes, true);
+  assert.equal(retained.liveLookupIndexKeyBytes, inventory.stores.lookups.keyBytes);
+  assert.equal(retained.liveLookupIndexMapBytes, inventory.stores.lookups.mapBytes);
+  assert.equal(
+    retained.liveLookupIndexBytes,
+    retained.liveLookupIndexKeyBytes + retained.liveLookupIndexMapBytes,
+  );
+  assert.equal(retained.liveLookupIndexBytes, inventory.stores.lookups.ownedBytes);
   assert.equal(retained.liveTypedStoreBytes > 0, true);
   assert.equal(
     retained.estimatedLiveRustOwnedBytes,
-    retained.liveCanonicalWireBytes +
+    retained.liveCanonicalOwnedBytes +
+      retained.liveLookupIndexBytes +
       retained.liveTypedStoreBytes +
       retained.liveSelectionOrdinalBytes,
   );
@@ -118,9 +148,13 @@ test("Rust reports factual typed store inventory and retained owners", async () 
   assert.equal(unwrap(memoryStats()).uniqueRevisionOwners, 1);
   core.disposeSelection(selection);
   core.disposeSelection(blockSelection);
-  assert.equal(unwrap(memoryStats()).uniqueRevisionOwners, 0);
-  assert.equal(unwrap(memoryStats()).estimatedLiveRustOwnedBytes, 0);
-  assert.equal(unwrap(memoryStats()).rustAllocatorLiveBytes > 0, true);
+  const disposed = unwrap(memoryStats());
+  assert.equal(disposed.uniqueRevisionOwners, 0);
+  assert.equal(disposed.liveLookupIndexKeyBytes, 0);
+  assert.equal(disposed.liveLookupIndexMapBytes, 0);
+  assert.equal(disposed.liveLookupIndexBytes, 0);
+  assert.equal(disposed.estimatedLiveRustOwnedBytes, 0);
+  assert.equal(disposed.rustAllocatorLiveBytes > 0, true);
 });
 
 test("multiple cores and repeated lifecycle cycles remain isolated and reclaim logical owners", async () => {
