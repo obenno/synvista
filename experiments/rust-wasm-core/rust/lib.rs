@@ -2007,6 +2007,7 @@ fn validate_request(state: &PreparedState, request: &Node) -> Result<Node, Vec<D
 fn selected_region(
     state: &PreparedState,
     request: &Node,
+    order_observations: bool,
 ) -> Result<RegionOrdinals, Vec<Diagnostic>> {
     let request = validate_request(state, request)?;
     let select = |side: &'static str| {
@@ -2061,11 +2062,15 @@ fn selected_region(
         .map(ordinal)
         .collect::<Vec<_>>();
     pairs.sort_unstable();
-    let observations = pairs
+    let mut observations = pairs
         .iter()
         .flat_map(|pair| state.pair_observation_adjacency.row(*pair as usize))
         .map(ordinal)
         .collect::<Vec<_>>();
+    if order_observations {
+        // Pair adjacency groups observations by pair, not by canonical row order.
+        observations.sort_unstable();
+    }
     Ok((request, query, subject, pairs, observations))
 }
 
@@ -2122,7 +2127,7 @@ fn region_node(
 }
 
 fn select_regions(state: &PreparedState, request: &Node) -> Result<Node, Vec<Diagnostic>> {
-    let (request, query, subject, pairs, observations) = selected_region(state, request)?;
+    let (request, query, subject, pairs, observations) = selected_region(state, request, true)?;
     Ok(region_node(
         state,
         &request,
@@ -2134,7 +2139,7 @@ fn select_regions(state: &PreparedState, request: &Node) -> Result<Node, Vec<Dia
 }
 
 fn count_regions(state: &PreparedState, request: &Node) -> Result<Node, Vec<Diagnostic>> {
-    let (_, query, subject, pairs, observations) = selected_region(state, request)?;
+    let (_, query, subject, pairs, observations) = selected_region(state, request, false)?;
     Ok(count_node(
         query.len(),
         subject.len(),
@@ -2334,7 +2339,7 @@ fn acquire_region_selection(
     state: Rc<PreparedState>,
     request: &Node,
 ) -> Result<(Node, u32), Vec<Diagnostic>> {
-    let (request, query, subject, pairs, observations) = selected_region(&state, request)?;
+    let (request, query, subject, pairs, observations) = selected_region(&state, request, true)?;
     let handle = STORE.with(|store| {
         let mut store = store.borrow_mut();
         store.selections.insert(SelectionState::Region {
@@ -2547,7 +2552,7 @@ fn detail_feature(feature: &Node) -> Node {
 }
 
 fn build_detail_table(state: &PreparedState, request: &Node) -> Result<Node, Vec<Diagnostic>> {
-    let (_request, query, subject, pairs, observations) = selected_region(state, request)?;
+    let (_request, query, subject, pairs, observations) = selected_region(state, request, true)?;
     let table = object(vec![
         ("datasetId", state.data.get("datasetId").unwrap().clone()),
         ("revision", state.data.get("revision").unwrap().clone()),
