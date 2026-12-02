@@ -1,21 +1,19 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { availableParallelism, cpus, loadavg, platform, release, tmpdir, totalmem } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-import { browserIdentity } from "../../core-ownership/consumers/browser-identity.mjs";
 import {
   generateDataset,
   generateRequests,
   inventory,
 } from "../../core-ownership/consumers/generate.mjs";
 import { expectedFingerprint } from "../../core-ownership/consumers/replay.mjs";
-import { actionSequence, viewports } from "../../core-ownership/consumers/sessions.mjs";
 import { chromeOptions, checkpoints, intervalMs, runBrowser } from "./chrome-brief-browser.mjs";
 import { packedInputs, fileSha256, sha256 } from "./chrome-brief-inputs.mjs";
-import { pairSchedule, readLatencyPairs } from "./chrome-brief-plan.mjs";
+import { pairSchedule, readLatencyPairs, workloadPlan } from "./chrome-brief-plan.mjs";
 
 const [receiptArg, receiptHash, outputArg, mode] = process.argv.slice(2);
 assert(
@@ -28,13 +26,12 @@ assert(
 );
 assert.equal(platform(), "linux");
 const smoke = mode === "--smoke";
-const output = resolve(outputArg);
 const receiptPath = resolve(receiptArg);
-const repo = fileURLToPath(new URL("../../../", import.meta.url));
+const repo = await realpath(fileURLToPath(new URL("../../../", import.meta.url)));
 const git = (...args) =>
   execFileSync("git", ["--no-replace-objects", ...args], { cwd: repo, encoding: "utf8" }).trim();
 const source = git("rev-parse", "HEAD");
-const integration = git("rev-parse", "feat/co-33-integration");
+const integration = "bb777cfa576b05e307f740d64ea93d56b409353e"; // #35 qualification merge
 git("merge-base", "--is-ancestor", integration, source);
 const assertClean = () => {
   assert.equal(git("rev-parse", "HEAD"), source, "Harness source changed mid-run");
@@ -42,6 +39,17 @@ const assertClean = () => {
     assert.equal(git("status", "--porcelain"), "", "Use a clean harness commit for comparison");
 };
 assertClean();
+const destination = resolve(outputArg);
+const output = join(await realpath(dirname(destination)), basename(destination));
+const repoPath = relative(repo, output);
+if (repoPath && repoPath !== ".." && !repoPath.startsWith("../")) {
+  try {
+    git("check-ignore", "--quiet", "--", `${repoPath}/`);
+  } catch (error) {
+    if (error.status !== 1) throw error;
+    throw new Error("Evidence destination must be outside the checkout or Git-ignored");
+  }
+}
 const playwright = JSON.parse(
   await readFile(new URL("../../../node_modules/playwright/package.json", import.meta.url), "utf8"),
 ).version;
@@ -72,6 +80,7 @@ const json = (value) => JSON.stringify(value, null, 2) + "\n";
 
 await mkdir(output);
 const scratch = await mkdtemp(join(tmpdir(), "synvista-co36-"));
+let complete = false;
 try {
   const { chrome, qualification, installCommand, archives } = await packedInputs(
     receiptPath,
@@ -103,7 +112,8 @@ try {
     common.set(`/${path}`, await readFile(join(repo, "experiments", path)));
   const latency = smoke ? pairSchedule().slice(0, 1) : pairSchedule();
   const rss = latency.slice(0, 5);
-  const features = smoke ? 200 : 100_000;
+  const workload = workloadPlan(smoke);
+  const { features } = workload;
   const identity = (value) => {
     const text = JSON.stringify(value);
     return { sha256: sha256(text), bytes: Buffer.byteLength(text) };
@@ -152,16 +162,7 @@ try {
       Object.entries(archives).map(([id, archive]) => [id, archive.identity]),
     ),
     commonAssets: assetInventory(common),
-    workload: {
-      features,
-      profile: "balanced",
-      session: "Interactive100",
-      setup: ["P", "S", "B", "L"],
-      actions: actionSequence.join(""),
-      viewports,
-      maxVisibleBlocks: 1000,
-      heldResults: "all completed public DTOs, until verified after timer",
-    },
+    workload,
     latency,
     rss,
     inputs,
@@ -200,6 +201,7 @@ try {
           const result = await runBrowser({
             chrome,
             scenario,
+            scratch,
             assets: new Map([...common, ...assets]),
             qualifiedPaths: assets.keys(),
             lane: {
@@ -225,7 +227,7 @@ try {
             join(output, "runs.jsonl"),
             JSON.stringify({ ...meta, endedMs: performance.now(), ok: false, error: error.stack }) +
               "\n",
-          );
+          ).catch((writeError) => console.error("Could not record failed lane", writeError));
           throw error;
         }
         await appendFile(join(output, "runs.jsonl"), JSON.stringify(row) + "\n");
@@ -250,6 +252,10 @@ try {
     }),
     { flag: "wx" },
   );
+  complete = true;
 } finally {
-  await rm(scratch, { recursive: true, force: true });
+  await rm(scratch, { recursive: true, force: true }).catch((error) => {
+    if (complete) throw error;
+    console.error("Could not remove benchmark scratch directory", error);
+  });
 }

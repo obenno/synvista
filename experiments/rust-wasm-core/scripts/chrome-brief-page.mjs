@@ -6,7 +6,7 @@ import {
 import { browserIdentity } from "../../core-ownership/consumers/browser-identity.mjs";
 import { check, equal, unwrap } from "../../core-ownership/consumers/assert.mjs";
 import { measureInteractive } from "./chrome-brief-session.mjs";
-import { verifyMeasuredOutputs } from "./chrome-brief-verify.mjs";
+import { verifyMeasuredOutputs, verifyReleasedHandle } from "./chrome-brief-verify.mjs";
 
 const now = () => Math.round(performance.now() * 1000); // integer microseconds
 async function loadCore({ module, wasm }) {
@@ -34,7 +34,7 @@ async function observePreparation(lane) {
   await settle();
   await globalThis.sampleBrowser("released-settled");
   equal(prepared.fingerprint, lane.input.fingerprint, "RSS lane input fingerprint");
-  check(!core.summarizeDataset(prepared).ok, "RSS lane prepared handle still live");
+  verifyReleasedHandle(core.summarizeDataset(prepared), "invalid-prepared");
   return { fingerprint: prepared.fingerprint };
 }
 

@@ -16,7 +16,7 @@ export const chromeOptions = {
 export const checkpoints = ["module-ready", "input-ready", "prepared-settled", "released-settled"];
 export const intervalMs = 100;
 
-export async function runBrowser({ chrome, scenario, lane, assets, qualifiedPaths }) {
+export async function runBrowser({ chrome, scenario, lane, assets, qualifiedPaths, scratch }) {
   const requested = new Set();
   const server = createServer((request, response) => {
     const path = request.url;
@@ -36,23 +36,45 @@ export async function runBrowser({ chrome, scenario, lane, assets, qualifiedPath
     });
     response.end(assets.get(path));
   });
-  server.listen(0, "127.0.0.1");
-  let chromeServer, timeout, stopSampling;
+  const controller = new AbortController();
+  const { signal } = controller;
+  let chromeServer, stopSampling, forcedClose, completed;
+  const cleanup = async (action) => {
+    try {
+      await action();
+    } catch (error) {
+      controller.abort(error);
+    }
+  };
+  const killChrome = () => (forcedClose ??= cleanup(() => chromeServer.kill()));
+  const timeout = setTimeout(() => {
+    controller.abort(new Error("Browser lane timed out after 120 seconds"));
+    // Disconnect in-flight Playwright calls so the lane can await them and unwind.
+    if (chromeServer) void killChrome();
+  }, 120_000);
   try {
-    await once(server, "listening");
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening", { signal });
     const url = `http://127.0.0.1:${server.address().port}/`;
+    // Launch has its own 30 s timeout. Keep ownership if it completes after abort.
     chromeServer = await chromium.launchServer({
       ...chromeOptions,
       executablePath: chrome.executable,
+      env: { ...process.env, TMPDIR: scratch }, // The runner removes Chrome's temporary files too.
     });
+    signal.throwIfAborted();
     const child = chromeServer.process();
     const pid = child.pid;
     const executable = await readlink(`/proc/${pid}/exe`);
     assert.equal(await realpath(executable), chrome.executable);
-    const command = (await readFile(`/proc/${pid}/cmdline`, "utf8")).split("\0").filter(Boolean);
+    const command = (await readFile(`/proc/${pid}/cmdline`, { encoding: "utf8", signal }))
+      .split("\0")
+      .filter(Boolean);
     const profile = command.find((part) => part.startsWith("--user-data-dir="))?.split("=")[1];
     assert(profile, "Browser missing fresh-profile argument");
-    const browser = await chromium.connect(chromeServer.wsEndpoint());
+    const browser = await chromium.connect(chromeServer.wsEndpoint(), {
+      timeout: chromeOptions.timeout,
+    });
     const version = browser.version();
     assert.equal(version, chrome.version);
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
@@ -82,11 +104,11 @@ export async function runBrowser({ chrome, scenario, lane, assets, qualifiedPath
         return pending;
       };
       let finished = false;
-      let periodic;
+      let periodic, periodicError;
       const samplePeriodically = async () => {
-        while (!finished) {
+        while (!finished && !signal.aborted) {
           await delay(intervalMs);
-          if (!finished) await enqueue("periodic");
+          if (!finished && !signal.aborted) await enqueue("periodic");
         }
       };
       // Checkpoint calls come only from the benchmark page in this fresh browser.
@@ -95,12 +117,17 @@ export async function runBrowser({ chrome, scenario, lane, assets, qualifiedPath
         finished = true;
         await periodic;
         await timerChain;
+        if (periodicError) throw periodicError;
       };
       await page.exposeFunction("sampleBrowser", async (label) => {
+        signal.throwIfAborted();
         assert.equal(label, checkpoints[next++], "Unexpected memory boundary");
         if (label === "prepared-settled") finished = true;
         await enqueue(label, true);
-        if (label === "input-ready") periodic = samplePeriodically();
+        if (label === "input-ready" && !finished && !signal.aborted)
+          periodic = samplePeriodically().catch((error) => {
+            periodicError = error;
+          });
       });
     }
     await page.goto(url, { timeout: 20_000 });
@@ -110,15 +137,7 @@ export async function runBrowser({ chrome, scenario, lane, assets, qualifiedPath
     );
     const userAgent = await page.evaluate(() => navigator.userAgent);
     assert.match(userAgent, /Linux .*HeadlessChrome\//);
-    const result = await Promise.race([
-      page.evaluate((args) => globalThis.runBrief(args), { ...lane, scenario }),
-      new Promise((_, reject) => {
-        timeout = setTimeout(
-          () => reject(new Error("Browser lane timed out after 120 seconds")),
-          120_000,
-        );
-      }),
-    ]);
+    const result = await page.evaluate((args) => globalThis.runBrief(args), { ...lane, scenario });
     if (stopSampling) {
       await stopSampling();
       assert.deepEqual(
@@ -128,23 +147,34 @@ export async function runBrowser({ chrome, scenario, lane, assets, qualifiedPath
     }
     for (const path of qualifiedPaths)
       assert(requested.has(path), `Qualified asset was not requested: ${path}`);
-    return {
+    completed = {
       browser: { pid, version, executable, profile, userAgent, command },
       requested: [...requested].sort(),
       ...result,
       ...(stopSampling && { samples }),
     };
+  } catch (error) {
+    // Abort keeps the first failure (including the deadline if it fired first).
+    controller.abort(error);
   } finally {
-    clearTimeout(timeout);
-    try {
-      if (stopSampling) await stopSampling();
-    } finally {
-      try {
-        if (chromeServer) await chromeServer.close();
-      } finally {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-      }
+    if (stopSampling) await cleanup(stopSampling);
+    if (chromeServer) {
+      if (!signal.aborted) await cleanup(() => chromeServer.close());
+      if (signal.aborted) await killChrome();
     }
+    await cleanup(
+      () =>
+        new Promise((resolve, reject) => {
+          server.close((error) => {
+            if (error && error.code !== "ERR_SERVER_NOT_RUNNING") reject(error);
+            else resolve();
+          });
+          server.closeAllConnections();
+        }),
+    );
+    clearTimeout(timeout);
+    await forcedClose;
   }
+  signal.throwIfAborted();
+  return completed;
 }
