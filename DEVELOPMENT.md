@@ -14,17 +14,22 @@
 
 ## STATE
 
-- Integration: `feat/co-33-integration`, recorded HEAD `ce43993`. CO-A (#34) and CO-D (#38) closed: ADR 0006 selects `TS-row-optimized` for v1. CO-B qualifies a matching private Rust/Wasm implementation; matched CO-C timing and production ownership migration remain gated.
+- Integration: `feat/co-33-integration`; CO-A (#34) and CO-D (#38) closed. ADR 0006 selects `TS-row-optimized` for v1. CO-B qualifies a matching private Rust/Wasm implementation; production ownership migration remains gated.
+- Chrome/Linux: CO-B's [#36 prerequisite](experiments/rust-wasm-core/CHROME-QUALIFICATION.md) passed on packed `TS-row-optimized` and the replacement Rust/Wasm build (`b4fc471`). Region results preserve canonical observation order across pairs. The pass is limited to the recorded Chrome host and synthetic corpus.
 - Product: `packages/core` and `packages/browser` are private ESM scaffolds at `0.0.0`. Implement the selected design in core; do not depend on either experiment. Core is host-neutral; browser owns rendering and picking. Renderer selection awaits its own benchmark.
 - Data: experimental `SyntenyDataset.schemaVersion` = `0.1.0`, JSON Schema draft 2020-12 (`experiments/rust-wasm-core/contract/authority.json`). Use zero-based half-open coordinates; dataset revision is separate from schema and package version. Invalid updates preserve valid state. Fixture and alpha planning manifests each use `manifestVersion: 1`.
 - Storage: `synvista-persisted-validator/1` and `synvista-persisted-index/2` (`experiments/core-ownership/adapters/persisted-contract.mjs`). Certified persisted input is a separate experimental lane; full snapshots/results cost at least their output size.
 - Evidence: `co-b-qualification/v2`, `co-b-scale-qualification/v2`, `co-b-rust-build-provenance/v1`, `co-c-typescript-comparator/v1`, `co-c-freeze-b/v4`; authorities: `experiments/rust-wasm-core/scripts/{qualification-contract,freeze-contract}.mjs`.
 - Tooling: `.nvmrc` selects Node 24 (engine floor 22.12.0); `package.json` pins npm 11.17.0, TypeScript 7.0.2, Prettier 3.9.10, Vite 8.3.7, Vitest 5.1.0, Playwright 1.65.0, Zod 4.6.7. `pixi.toml`/`pixi.lock`: linux-64, Pixi 0.77.1, R 4.4.3, Shiny 1.14.0, Python 3.12.16. Private Rust crate: edition 2024, dependencies in `Cargo.lock`.
-- Open: regenerate the clean host/comparator/diagnostic/scale chain after tracked edits stabilize. Native macOS Safari, approved representative dataset/report/manifest, qualified process-tree/browser memory methods, frozen host/input policies, pre-outcome effort estimate and independent threshold approval are outstanding. No admitted Freeze B or language recommendation.
+- Full-matrix open: the replacement Rust/Wasm build has no refreshed whole-host/scale evidence. Native Safari memory, representative inputs, and controlled measurement policy are outside the Chrome brief. No admitted Freeze B or language recommendation.
 - Test limits: Linux WebKit startup was blocked by `libavif16` and `gstreamer1.0-libav`; engine smoke cannot qualify native Safari. The routine root fixture check last reported 18 unavailable external artifacts and zero errors; unavailable does not mean verified.
 - History: [alpha contracts and bootstrap](docs/dev-log/alpha-foundation.md) · [T01–T03 fixtures and reference capture](docs/dev-log/alpha-evidence.md) · [CO-A qualification and CO-D decision](docs/dev-log/co-a-co-d.md) · [untouched pre-AOCI original](docs/dev-log/archive-2026-12-pre-aoci.md).
 
 ## LOG
+
+2026-12-02T14:37Z CO-B-CHROME[AQG]: D:Qualify exact Chrome packages before #36. | C:Reuse frozen TS; qualify replacement Wasm against unchanged independent literals and supplemental row cases. | F:RW/CHROME-QUALIFICATION.md | V:11 literal groups and 240 region oracle requests per candidate, installed Chrome 156 @b4fc471 #35 | L:No latency, memory, or full-matrix acceptance.
+
+2026-12-02T14:32Z CO-B-REGION[AWB]: D:Restore canonical order when observations from multiple pairs interleave. | C:Sort selected observation ordinals in Rust; count-only path skips observation ordering. | F:RW/{rust/lib.rs,test/operations.test.mjs} | V:Frozen artifact failed F witness; replacement passes @b4fc471 #35 | L:Older Rust packages cannot substitute for #36.
 
 2026-12-02T07:06Z LOG-ROTATE[ATD]: D:Keep current qualification decisions at root so agents need not load 2,721 lines of history. | C:Preserve the original bytes and the evidence status of every run; rotate closed periods separately. | F:DEVELOPMENT.md, AGENTS.md, docs/dev-log/ | V:archive compared with HEAD:DEVELOPMENT.md @ce43993 | L:-
 
