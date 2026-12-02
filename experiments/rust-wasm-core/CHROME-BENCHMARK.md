@@ -1,6 +1,6 @@
 # CO-C (#36): TypeScript versus Rust/Wasm in Chrome on Linux
 
-**December 2, 2026.** For `balanced100k` with `Interactive100`, `TS-row-optimized` completed the full core session in **1.87 s** versus **3.80 s** for Rust/Wasm, and the 100 interactions in **69 ms** versus **587 ms**. TypeScript was faster on startup, actions, and total session time in all ten pairs. Rust/Wasm had a slightly lower median for module initialization alone, with both directions observed. TypeScript also had lower sampled browser-tree RSS at the post-prepare checkpoint in all five memory pairs. This run gives no reason to migrate this workload to the current Rust/Wasm implementation for speed or footprint.
+**December 2, 2026.** On `balanced100k` with the `Interactive100` operation trace and all outputs held through release, `TS-row-optimized` completed the full core session in **1.87 s** versus **3.80 s** for Rust/Wasm, and the 100 interactions in **69 ms** versus **587 ms**. TypeScript was faster on startup, actions, and total session time in all ten pairs. Rust/Wasm had a slightly lower median for module initialization alone, with both directions observed. TypeScript also had lower sampled browser-tree RSS at the post-prepare checkpoint in all five memory pairs. This run gives no reason to migrate this workload to the current Rust/Wasm implementation for speed or footprint.
 
 ## Latency
 
@@ -38,15 +38,15 @@ The page waited 250 ms before each settled module, prepared, and released scan. 
 
 ## Recompute or rerun
 
-- **Audit from Git.** The pre-timing [plan](evidence/chrome-brief-2026-12-02/plan.json), [raw lanes](evidence/chrome-brief-2026-12-02/runs.jsonl), and [completion record](evidence/chrome-brief-2026-12-02/complete.json) are about 135 KiB total. Each row binds the plan, input, executed order, browser profile, and requested assets. Raw action end markers use integer microseconds in repository trace order. RSS rows carry tagged clocked scans. Readback checks both file hashes, phase boundaries, serial order, freshness, asset paths, and completion before tabulating paired values. Python readback independently reproduced the medians and paired ranges from the raw rows.
-- **Rerun on the qualified host.** The plan binds measurement source `69402c8`, integration `bb777cf`, and the [ADR 0006 design](../../docs/adr/0006-select-row-optimized-core-storage-for-v1.md): frozen TS from `ce43993` and replacement Rust/Wasm from `b4fc471`. The [#35 handoff](CHROME-QUALIFICATION.md) explains the observation-order correction and qualified bytes. Use the exact replay receipt and frozen tarball/lock pairs from the retained evidence directory. The runner installs them offline, checks installed file hashes and the actual served tree, generates the same objects from the inputs in the plan, and writes to a new directory. Root-installed Playwright `1.65.0` is the driver; no bundled Chromium substitution.
+- **Audit from Git.** The pre-timing [plan](evidence/chrome-brief-2026-12-02/plan.json), [raw lanes](evidence/chrome-brief-2026-12-02/runs.jsonl), and [completion record](evidence/chrome-brief-2026-12-02/complete.json) are about 135 KiB total. Each row binds the plan, input, executed order, browser profile, and requested assets. Readback checks both file hashes, the fixed operation schedule, phase boundaries, serial order, freshness, asset paths, and completion. Latency pairs must have matching exact receipts and a well-formed geometry receipt per lane. The geometry receipts record the browser's tolerance-based verification; their digests need not match. Python readback independently reproduced the medians and paired ranges from the raw rows.
+- **Rerun on the qualified host.** The recorded plan binds measurement source `69402c8`, integration `bb777cf`, and the [ADR 0006 design](../../docs/adr/0006-select-row-optimized-core-storage-for-v1.md): frozen TS from `ce43993` and replacement Rust/Wasm from `b4fc471`. Use the reviewed runner from this clean checkout with root-installed Playwright `1.65.0`, the exact [#35 replay receipt](CHROME-QUALIFICATION.md#exact-36-inputs), and the frozen tarball/lock pairs. The runner pins `bb777cf`, records the current checkout as the new run's source, installs the packages offline, and checks the installed and served files. The 120-second lane watchdog covers setup and evaluation; disposal diagnostics are checked outside the timing and RSS boundaries. Use the recorded Chrome executable and a new destination with an existing parent, outside the checkout or at a Git-ignored path.
 
 ```sh
 # Audit the recorded run; only Node and the checked-in files are needed.
 node experiments/rust-wasm-core/scripts/chrome-brief-readback.mjs \
   experiments/rust-wasm-core/evidence/chrome-brief-2026-12-02
 
-# Reproduce with the same local #35 handoff and executable (use a new directory).
+# Run a new comparison with the reviewed launcher and the same local #35 handoff.
 E=/home/xzx/.cache/synvista-brief-33.ree5Cw/evidence
 TMPDIR=/dev/shm node experiments/rust-wasm-core/scripts/chrome-brief.mjs \
   "$E/co35/handoff-replay/qualification.json" \
@@ -54,4 +54,4 @@ TMPDIR=/dev/shm node experiments/rust-wasm-core/scripts/chrome-brief.mjs \
   "$E/co36/chrome-brief-repeat"
 ```
 
-Validation: five harness regressions, the separate balanced200 Chrome smoke, four generator/observer tests, and all 61 root tests passed. Root `check`, `build`, `pack:check`, and `fixtures:check` passed (`fixtures:check`: 3 manifests, 0 errors, 18 external artifacts unavailable in this worktree). Commands used `TMPDIR=/dev/shm`. The brief covers one synthetic workload and one host; it does not establish results for other browsers, production rendering, larger datasets, or the historical full-matrix campaign.
+Original validation: five harness regressions, a separate `balanced200` Chrome smoke, four generator/observer tests, and all 61 root tests passed. The review added fail-closed readback and disposal regressions and checked the revised launcher with a separate `balanced200` smoke. Root `check`, `build`, `pack:check`, and `fixtures:check` passed (`fixtures:check`: 3 manifests, 0 errors, 18 external artifacts unavailable in this worktree). Commands used `TMPDIR=/dev/shm`. The brief covers one synthetic workload and one host; it does not establish results for other browsers, production rendering, larger datasets, or the historical full-matrix campaign.

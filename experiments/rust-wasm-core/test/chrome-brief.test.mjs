@@ -1,8 +1,50 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { generateDataset, generateRequests } from "../../core-ownership/consumers/generate.mjs";
 import { oracleSessionLayout } from "../../core-ownership/test/session-oracle.mjs";
 import { pairSchedule } from "../scripts/chrome-brief-plan.mjs";
+
+const evidence = new URL("../evidence/chrome-brief-2026-12-02/", import.meta.url);
+const readbackScript = fileURLToPath(
+  new URL("../scripts/chrome-brief-readback.mjs", import.meta.url),
+);
+const readback = (directory) =>
+  spawnSync(process.execPath, [readbackScript, directory], { encoding: "utf8" });
+
+async function readbackCopy(t, edit) {
+  const dir = await mkdtemp(join(tmpdir(), "synvista-chrome-readback-"));
+  t.after(() => rm(dir, { recursive: true }));
+  const [planBytes, runsBytes, sealBytes] = await Promise.all(
+    ["plan.json", "runs.jsonl", "complete.json"].map((file) =>
+      readFile(new URL(file, evidence), "utf8"),
+    ),
+  );
+  const plan = JSON.parse(planBytes);
+  const rows = runsBytes
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  edit(plan, rows);
+
+  // Keep the outer seal valid so rejection depends on the evidence contract.
+  const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+  const planText = JSON.stringify(plan) + "\n";
+  const planSha256 = sha256(planText);
+  const runsText = rows.map((row) => JSON.stringify({ ...row, planSha256 }) + "\n").join("");
+  const seal = { ...JSON.parse(sealBytes), planSha256, runsSha256: sha256(runsText) };
+  await Promise.all([
+    writeFile(join(dir, "plan.json"), planText),
+    writeFile(join(dir, "runs.jsonl"), runsText),
+    writeFile(join(dir, "complete.json"), JSON.stringify(seal) + "\n"),
+  ]);
+  return readback(dir);
+}
 
 test("each fixed seed runs once in each order, with ten serial pair slots", () => {
   assert.deepEqual(
@@ -72,6 +114,44 @@ test("the full-output verifier accepts contract-sized pixel noise and rejects ch
   );
 });
 
+test("post-release verification rejects transport errors as disposal evidence", async () => {
+  const { verifyMeasuredOutputs } = await import("../scripts/chrome-brief-verify.mjs");
+  const data = generateDataset({ features: 200 });
+  const fingerprint = "fixture-fingerprint";
+  const measured = {
+    prepared: { datasetId: data.datasetId, revision: data.revision, fingerprint },
+    outputs: [],
+    releasedSelections: Array.from({ length: 25 }, (_, id) => ({ id })),
+  };
+  const failure = (code) => () => ({ ok: false, diagnostics: [{ code }] });
+  const core = {
+    summarizeDataset: failure("invalid-prepared"),
+    inspectSelection: failure("invalid-selection"),
+  };
+  assert.throws(
+    () =>
+      verifyMeasuredOutputs(
+        { ...core, summarizeDataset: failure("transport-error") },
+        data,
+        [],
+        measured,
+        fingerprint,
+      ),
+    /Expected invalid-prepared after release/,
+  );
+  assert.throws(
+    () =>
+      verifyMeasuredOutputs(
+        { ...core, inspectSelection: failure("transport-error") },
+        data,
+        [],
+        measured,
+        fingerprint,
+      ),
+    /Expected invalid-selection after release/,
+  );
+});
+
 test("raw readback requires the planned order and the same verified exact public results", async () => {
   const { readLatencyPairs } = await import("../scripts/chrome-brief-plan.mjs");
   const plan = [{ block: 1, seed: 11, order: ["rust", "ts"] }];
@@ -79,7 +159,11 @@ test("raw readback requires the planned order and the same verified exact public
     block: 1,
     seed: 11,
     ok: true,
-    verification: { fingerprint: "same-input", exact: { sha256: "same-values", bytes: 500 } },
+    verification: {
+      fingerprint: "same-input",
+      exact: { sha256: "a".repeat(64), bytes: 500 },
+      geometry: { sha256: "c".repeat(64), bytes: 300 },
+    },
   };
   const rust = { ...common, candidate: "rust" };
   const ts = { ...common, candidate: "ts" };
@@ -92,10 +176,66 @@ test("raw readback requires the planned order and the same verified exact public
     () =>
       readLatencyPairs(plan, [
         rust,
-        { ...ts, verification: { ...ts.verification, exact: { sha256: "different" } } },
+        {
+          ...ts,
+          verification: { ...ts.verification, exact: { sha256: "b".repeat(64), bytes: 500 } },
+        },
       ]),
     /exact results/,
   );
+});
+
+test("Git-only readback rejects matching but missing or malformed exact receipts", async (t) => {
+  for (const receipt of [
+    undefined,
+    { sha256: "bad", bytes: 500 },
+    { sha256: "a".repeat(64), bytes: 0 },
+  ]) {
+    const { status, stderr } = await readbackCopy(t, (_plan, rows) => {
+      for (const row of rows.slice(0, 2)) row.verification.exact = receipt;
+    });
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, /Invalid exact output receipt/);
+  }
+});
+
+test("Git-only readback requires a well-formed geometry receipt for each lane", async (t) => {
+  for (const receipt of [
+    undefined,
+    { sha256: "bad", bytes: 500 },
+    { sha256: "a".repeat(64), bytes: 0 },
+  ]) {
+    const { status, stderr } = await readbackCopy(t, (_plan, rows) => {
+      rows[1].verification.geometry = receipt;
+    });
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, /Invalid geometry output receipt/);
+  }
+
+  // Readback consumes the receipt of the browser's tolerance check, not exact equality.
+  const { status, stderr } = await readbackCopy(t, (_plan, rows) => {
+    rows[1].verification.geometry = { sha256: "b".repeat(64), bytes: 6_000_000 };
+  });
+  assert.equal(status, 0, stderr);
+});
+
+test("Git-only readback rejects a changed operation order even with the same action mix", async (t) => {
+  const { status, stderr } = await readbackCopy(t, (plan) => {
+    plan.workload.actions = [...plan.workload.actions].reverse().join("");
+  });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /Unexpected Interactive100 workload plan/);
+});
+
+test("Git-only readback reproduces the committed run's pair counts and headline medians", () => {
+  const { status, stderr, stdout } = readback(fileURLToPath(evidence));
+  assert.equal(status, 0, stderr);
+  const result = JSON.parse(stdout);
+  assert.equal(result.laneCount, 30);
+  assert.equal(result.latencyPairs.length, 10);
+  assert.equal(result.rssPairs.length, 5);
+  assert.equal(result.latencyMs.total.tsMedian, 1867.23);
+  assert.equal(result.latencyMs.total.rustMedian, 3802.3225);
 });
 
 test("readback distinguishes cold setup from completed actions and includes release in total", async () => {

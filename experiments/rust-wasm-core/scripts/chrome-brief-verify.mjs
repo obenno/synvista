@@ -4,6 +4,16 @@ import { browserIdentity } from "../../core-ownership/consumers/browser-identity
 import { oracleBlock, oracleRegions, oracleSummary } from "../../core-ownership/test/oracle.mjs";
 import { actionSequence, viewports } from "../../core-ownership/consumers/sessions.mjs";
 
+export function verifyReleasedHandle(result, code) {
+  const label = `Expected ${code} after release`;
+  equal(result?.ok, false, label);
+  equal(
+    result.diagnostics?.map((diagnostic) => diagnostic.code),
+    [code],
+    label,
+  );
+}
+
 // Use the existing independent input-side oracles on the actual measured DTOs.
 export function verifyUsefulOutput(data, task, argument, value) {
   if (task === "L") {
@@ -58,10 +68,10 @@ export function verifyMeasuredOutputs(core, data, requests, measured, fingerprin
   equal(prepared.datasetId, data.datasetId, "prepared dataset ID");
   equal(prepared.revision, data.revision, "prepared revision");
   equal(prepared.fingerprint, fingerprint, "independent canonical fingerprint");
-  check(!core.summarizeDataset(prepared).ok, "Prepared handle still works after release");
+  verifyReleasedHandle(core.summarizeDataset(prepared), "invalid-prepared");
   equal(releasedSelections.length, 25, "Interactive100 compact selection releases");
   for (const selection of releasedSelections)
-    check(!core.inspectSelection(selection).ok, "Selection handle still works after release");
+    verifyReleasedHandle(core.inspectSelection(selection), "invalid-selection");
   const schedule = ["S", "B", "L", ...actionSequence];
   equal(
     outputs.map(({ task }) => task),

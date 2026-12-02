@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { sha256 } from "./chrome-brief-inputs.mjs";
-import { latencyMs, pairSchedule, readLatencyPairs } from "./chrome-brief-plan.mjs";
+import { latencyMs, pairSchedule, readLatencyPairs, workloadPlan } from "./chrome-brief-plan.mjs";
 
 const [dir] = process.argv.slice(2);
 assert(dir && process.argv.length === 3, "Usage: chrome-brief-readback.mjs <evidence directory>");
@@ -20,8 +20,12 @@ assert.equal(plan.schema, "synvista-co-c-chrome-brief/1");
 assert.equal(sha256(planBytes), seal.planSha256);
 assert.equal(sha256(rawBytes), seal.runsSha256);
 assert.equal(plan.source, seal.source);
-assert.equal(plan.workload.features, plan.smoke ? 200 : 100_000);
-assert.equal(plan.workload.session, "Interactive100");
+assert.equal(typeof plan.smoke, "boolean");
+assert.deepEqual(
+  plan.workload,
+  workloadPlan(plan.smoke),
+  "Unexpected Interactive100 workload plan",
+);
 const schedule = plan.smoke ? pairSchedule().slice(0, 1) : pairSchedule();
 assert.deepEqual(plan.latency, schedule);
 assert.deepEqual(plan.rss, schedule.slice(0, 5));

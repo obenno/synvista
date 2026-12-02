@@ -38,6 +38,7 @@ Resolve the paths below against:
 | `rust-fixed/core.wasm` (extracted copy; use the installed export) | `165a308277637b39ba951c1927957a7d8f1a70252b26115ae1ecb116f4d6c9ba` |
 | `rust-fixed/build-identity.json`                                  | `4adccfcd2982d385e043201c9b228c3d526fcc66fbbe9b6d2c3816273e8bd4ad` |
 | `chrome-corpus/qualification.json`                                | `30b6d1db7d7e75e01163d94bf694411def4b159a3d4dd4750732c82d63aa24f3` |
+| `handoff-replay/qualification.json` (#36 runner input)            | `908378ee4c98dcd08c9445265b2e995f03da98b1afe76d15185596ee8932ba3e` |
 
 Install each tarball with its colocated `package.json` and `package-lock.json` using
 offline `npm ci --ignore-scripts --omit=dev`. Serve the packed `.` entries from
@@ -57,15 +58,24 @@ are source references only; no historical timings or freeze receipts are applica
 
 ## Reproduce and verify
 
-From the repository root, with the tarballs, locks, and scripts above available:
+Replay **qualification** from a clean checkout of `8380026ab0cc518d21b0425794d18310e001565f`.
+The source guard rejects the later #36 integration tree. The local Git object
+`108a0630354214d8bb06bba4f9552110cef7d1d7` must be available for the off-branch
+`.github/ts-packed-qualification/{browser,inputs}.mjs` helpers. Use the recorded Linux
+Chrome, the retained `replay.sh` and `qualify-chrome.mjs`, the tarballs and consumer
+manifests/locks in `ts/` and `rust-fixed/`, the references above, and the original
+`rust/qualification.json`. The offline npm cache must contain the locked dependency.
 
 ```sh
 E=/home/xzx/.cache/synvista-brief-33.ree5Cw/evidence/co35
-bash "$E/replay.sh" /tmp/co35-chrome-replay  # new directory
+git worktree add --detach "$E/qualification-checkout" 8380026ab0cc518d21b0425794d18310e001565f
+cd "$E/qualification-checkout"
+CO35_RUST_INPUT=rust-fixed bash "$E/replay.sh" "$E/qualification-repeat"  # new directory
 ```
 
-This reuses the prior installed-TS Chrome process/receipt capture from `108a063` and
-the same packed Wasm loader pattern as `scripts/qualify-hosts.mjs`. Build commands:
+For the benchmark rerun and the Git-only audit of existing measurements, see
+[CHROME-BENCHMARK.md](CHROME-BENCHMARK.md#recompute-or-rerun). The qualification replay
+uses the same packed Wasm loader pattern as `scripts/qualify-hosts.mjs`. Build commands:
 from `experiments/rust-wasm-core`, `RUSTUP_TOOLCHAIN=1.98.1 npm run build`, then
 `npm pack --json --pack-destination <external-directory>`. The host uses Node 24.19.0
 and npm 11.17.0. `/data` failed with `ENOSPC`; the worktree and raw receipts are on
