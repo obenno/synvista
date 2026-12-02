@@ -40,6 +40,29 @@ test("Rust indexes provide exact lookup, summary, region and block evidence", as
   assert.deepEqual(unwrap(core.selectBlock(prepared, "b")), oracleBlock(input, "b"));
 });
 
+test("region results preserve canonical observation order across interleaved pairs", async () => {
+  const core = await load();
+  const input = tiny();
+  const [first, second, extra, alternative] = input.observations;
+  input.observations = [first, second, alternative, extra];
+  const prepared = unwrap(core.prepareDataset(input));
+  const selection = unwrap(core.selectRegionHandle(prepared, broad));
+  for (const [operation, result] of [
+    ["full region", unwrap(core.selectRegions(prepared, broad))],
+    ["materialized region", unwrap(core.materializeSelection(selection))],
+    ["inspected region", unwrap(core.inspectSelection(selection))],
+    ["detail table", unwrap(core.buildRegionDetailTable(prepared, broad)).table],
+  ]) {
+    assert.deepEqual(
+      result.observations.map(({ id }) => id),
+      ["o2", "o1", "alternative", "extra"],
+      operation,
+    );
+  }
+  unwrap(core.disposeSelection(selection));
+  unwrap(core.disposePrepared(prepared));
+});
+
 test("Rust selections pin their exact revision through both disposal orders", async () => {
   const core = await load();
   const input = tiny();
