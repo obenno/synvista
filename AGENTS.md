@@ -5,7 +5,7 @@
 - Derive schemas, runtime validation, and TypeScript types from one agreed contract. Decide coordinate and identifier semantics before implementing parsers.
 - For extraction work, use the source map in `docs/architecture.md` and add behavior fixtures before changing semantics.
 - Create feature branches from `dev`; target PRs at `dev`. Promote tested work from `dev` to `main`.
-- Record substantive decisions, affected files, and validation in root `DEVELOPMENT.md` in the same change.
+- Read root `DEVELOPMENT.md` (`## STATE` and recent `## LOG`) first. For a specific historical decision or regression, use `rg` on `docs/dev-log/`; never load archives in full. In the same change, update `## STATE` and prepend AOCI log entries per `## META`.
 - Before completion, run the relevant scripts in root `package.json`; report actual checks and implementation limits. Add behavioral tests as real functionality is introduced.
 
 <!-- aoci:begin -->
