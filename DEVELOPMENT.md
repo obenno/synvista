@@ -16,6 +16,7 @@
 
 - Integration: `feat/co-33-integration`; CO-A (#34) and CO-D (#38) closed. ADR 0006 selects `TS-row-optimized` for v1. CO-B qualifies a matching private Rust/Wasm implementation; production ownership migration remains gated.
 - Chrome/Linux: CO-B's [#36 prerequisite](experiments/rust-wasm-core/CHROME-QUALIFICATION.md) passed on packed `TS-row-optimized` and the replacement Rust/Wasm build (`b4fc471`). Region results preserve canonical observation order across pairs. The pass is limited to the recorded Chrome host and synthetic corpus.
+- CO-C Chrome/Linux: the [brief comparison](experiments/rust-wasm-core/CHROME-BENCHMARK.md) found lower `balanced100k` startup, action, and full-session times for TS in all ten pairs; separately sampled browser-tree RSS also favored TS at the prepared checkpoint. Scope is one workload and host; no production migration.
 - Product: `packages/core` and `packages/browser` are private ESM scaffolds at `0.0.0`. Implement the selected design in core; do not depend on either experiment. Core is host-neutral; browser owns rendering and picking. Renderer selection awaits its own benchmark.
 - Data: experimental `SyntenyDataset.schemaVersion` = `0.1.0`, JSON Schema draft 2020-12 (`experiments/rust-wasm-core/contract/authority.json`). Use zero-based half-open coordinates; dataset revision is separate from schema and package version. Invalid updates preserve valid state. Fixture and alpha planning manifests each use `manifestVersion: 1`.
 - Storage: `synvista-persisted-validator/1` and `synvista-persisted-index/2` (`experiments/core-ownership/adapters/persisted-contract.mjs`). Certified persisted input is a separate experimental lane; full snapshots/results cost at least their output size.
@@ -26,6 +27,10 @@
 - History: [alpha contracts and bootstrap](docs/dev-log/alpha-foundation.md) · [T01–T03 fixtures and reference capture](docs/dev-log/alpha-evidence.md) · [CO-A qualification and CO-D decision](docs/dev-log/co-a-co-d.md) · [untouched pre-AOCI original](docs/dev-log/archive-2026-12-pre-aoci.md).
 
 ## LOG
+
+2026-12-02T15:25Z CO-C-CHROME[AQG]: D:TS completes the tested session faster than Rust/Wasm; no measured action payback. | C:Ten paired latency blocks; five separate RSS pairs. Keep raw lanes and plan for readback. | F:RW/{CHROME-BENCHMARK.md,evidence/} | V:30 Chrome lanes verified and medians independently recomputed @69402c8 #36 | L:Single workload and host; sampled RSS is not retained/peak ownership.
+
+2026-12-02T15:17Z CO-C-CHROME-RUNNER[AQF]: D:Compare installed core costs in one Chrome/Linux trace. | C:Five fixed seeds in both orders; check actual timed DTOs after release; RSS in fresh separate processes. | F:RW/{scripts/chrome-brief*,test/chrome-brief.test.mjs} | V:5 harness regressions and balanced200 Chrome smoke @69402c8 #36 | L:-
 
 2026-12-02T14:37Z CO-B-CHROME[AQG]: D:Qualify exact Chrome packages before #36. | C:Reuse frozen TS; qualify replacement Wasm against unchanged independent literals and supplemental row cases. | F:RW/CHROME-QUALIFICATION.md | V:11 literal groups and 240 region oracle requests per candidate, installed Chrome 156 @b4fc471 #35 | L:No latency, memory, or full-matrix acceptance.
 

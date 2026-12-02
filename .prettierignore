@@ -19,6 +19,8 @@ fixtures/reference/*/source/**
 experiments/core-ownership/consumers/literals-async.mjs
 # Local experiment receipts preserve original bytes.
 experiments/**/.local/**
+# Preserve the exact plan and completion bytes for paired Chrome readback.
+experiments/rust-wasm-core/evidence/chrome-brief-2026-12-02/**
 # Rust/Cargo build output contains generated JSON not owned by Prettier.
 experiments/**/target/**
 .local/**
