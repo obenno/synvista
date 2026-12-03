@@ -12,10 +12,13 @@
 - S1 branches from the accepted T01 tooling at `e03a52a` (`origin/dev` ancestor). [Pre-S1 history through T01](docs/dev-log/archive-2026-11-t01.md) is preserved verbatim.
 - Core: canonical schema `0.1.0` (zero-based half-open safe-integer intervals), immutable owned rows, SHA-256 fingerprints, and indexed summaries, qualified lookup, and block/region selection. [ADR 0006](docs/adr/0006-select-row-optimized-core-storage-for-v1.md) selects row-owned typed indexes. The chart revision registry belongs to T11.
 - S1 review: JSON ingest accepts plain cross-realm data; optionals use omission. Shared-pairs targets need matching sequence evidence or an explicit link from a cited remote group. Core checks declared evidence; T05 owns mapping inference.
+- T03 (`92e4e17`): accepted pinned R and served-browser reference evidence. Compact assertions are tracked; full artifacts require explicit retrieval. [T03 history](docs/dev-log/archive-2026-11-t03.md) is preserved verbatim. T05 owns canonical conversion.
 - Tooling: Node 24 (minimum 22.12), npm 11.17.0, TS 7.0.2, Zod 4.6.7 for authoring only, `@noble/hashes` 2.4.0 for core SHA-256. Core production declarations and installed consumers are ES2022, `types: []`, `skipLibCheck: false`.
 - Browser remains a scaffold; the T01 Playwright harness tests engine startup only. Synthetic T04 fixtures do not establish converter, renderer, native-browser, or benchmark acceptance.
 
 ## LOG
+
+2026-12-03T11:33Z S2-T03[ARD]: D:Merge accepted T03 into S1 and archive its history. | C:Keep S1 contracts and recorded T03 artifacts intact. | F:fixtures/reference, tools/reference, docs/dev-log/archive-2026-11-t03.md | V:Merged tree: npm ci, root check/build, 227 tests, diff check #9 | L:18 externals not retrieved; no fresh R/browser capture; T05 owns conversion.
 
 2026-12-03T11:06Z S1-REVIEW[RMB]: D:Align JSON ingress and public types; fail on schema inventory drift. | C:Plain cross-realm records, omission, readonly results, role sets, split mapping evidence. | F:packages/core, scripts/core-consumer, tests/schema-cli.test.ts | V:223 tests, root gates, strict tarball, packed Chromium/Firefox, Node floor, frozen replay @3c7e85d #2 | L:T05 owns inference; no benchmark rerun.
 

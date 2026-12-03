@@ -1,0 +1,16 @@
+[
+  {
+    "action": "navigate",
+    "url": "http://127.0.0.1:48311"
+  },
+  {
+    "action": "controlled-served-handler-replay",
+    "caseId": "scores-overlap",
+    "note": "Unmodified served handler receives actual captured R payload; not an app round trip"
+  },
+  {
+    "action": "controlled-served-handler-replay",
+    "caseId": "eligible-reverse-unequal",
+    "note": "Unmodified served handler receives actual captured R payload; not an app round trip"
+  }
+]

@@ -1,0 +1,863 @@
+[
+  {
+    "caseId": "scores-overlap",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "seed.anchors",
+        "size": 31,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/seed.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "lifted.anchors",
+        "size": 102,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/lifted.anchors"
+      },
+      "synteny_query_chr": [
+        "Q2",
+        "Q1"
+      ],
+      "synteny_subject_chr": [
+        "S2",
+        "S1"
+      ],
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "scores-overlap",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "scores-overlap",
+    "action": "selected_macroRegion",
+    "stepId": "all-off",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 0,
+      "macroQueryEnd": 60,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 0,
+      "macroSubjectEnd": 120
+    }
+  },
+  {
+    "caseId": "scores-overlap",
+    "action": "selected_macroRegion",
+    "stepId": "all-on",
+    "oneBestSubject": true,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 0,
+      "macroQueryEnd": 60,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 0,
+      "macroSubjectEnd": 120
+    }
+  },
+  {
+    "caseId": "scores-overlap",
+    "action": "selected_macroRegion",
+    "stepId": "boundary",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 10,
+      "macroQueryEnd": 40,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 20,
+      "macroSubjectEnd": 80
+    }
+  },
+  {
+    "caseId": "scores-overlap",
+    "action": "selected_macroRegion",
+    "stepId": "tiny",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 40,
+      "macroQueryEnd": 41,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 80,
+      "macroSubjectEnd": 81
+    }
+  },
+  {
+    "caseId": "scores-overlap",
+    "action": "selected_macroRegion",
+    "stepId": "empty",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 41,
+      "macroQueryEnd": 50,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 81,
+      "macroSubjectEnd": 100
+    }
+  },
+  {
+    "caseId": "scores-overlap",
+    "action": "selected_macroRegion",
+    "stepId": "zero-width",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 40,
+      "macroQueryEnd": 40,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 80,
+      "macroSubjectEnd": 80
+    }
+  },
+  {
+    "caseId": "numeric-ties",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "seed.anchors",
+        "size": 31,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/seed.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "numeric.anchors",
+        "size": 52,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/numeric.anchors"
+      },
+      "synteny_query_chr": [
+        "Q1",
+        "Q2"
+      ],
+      "synteny_subject_chr": [
+        "S1",
+        "S2"
+      ],
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "numeric-ties",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "numeric-ties",
+    "action": "selected_macroRegion",
+    "stepId": "numeric-off",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 0,
+      "macroQueryEnd": 60,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 0,
+      "macroSubjectEnd": 120
+    }
+  },
+  {
+    "caseId": "numeric-ties",
+    "action": "selected_macroRegion",
+    "stepId": "numeric-on",
+    "oneBestSubject": true,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 0,
+      "macroQueryEnd": 60,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 0,
+      "macroSubjectEnd": 120
+    }
+  },
+  {
+    "caseId": "missing-references",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "missing.anchors",
+        "size": 43,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/missing.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "missing.anchors",
+        "size": 43,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/missing.anchors"
+      },
+      "synteny_query_chr": [
+        "Q1",
+        "Q2"
+      ],
+      "synteny_subject_chr": [
+        "S1",
+        "S2"
+      ],
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "missing-references",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "missing-references",
+    "action": "selected_macroRegion",
+    "stepId": "missing-off",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 0,
+      "macroQueryEnd": 60,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 0,
+      "macroSubjectEnd": 120
+    }
+  },
+  {
+    "caseId": "duplicate-identifiers",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "duplicate.bed",
+        "size": 62,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/duplicate.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "seed.anchors",
+        "size": 31,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/seed.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "lifted.anchors",
+        "size": 102,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/lifted.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": [
+        "S1",
+        "S2"
+      ],
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "duplicate-identifiers",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "duplicate-identifiers",
+    "action": "selected_macroRegion",
+    "stepId": "duplicate-off",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 0,
+      "macroQueryEnd": 60,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 0,
+      "macroSubjectEnd": 120
+    }
+  },
+  {
+    "caseId": "invalid-coordinates",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "invalid.bed",
+        "size": 69,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/invalid.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "seed.anchors",
+        "size": 31,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/seed.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "lifted.anchors",
+        "size": 102,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/lifted.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": [
+        "S1",
+        "S2"
+      ],
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "invalid-coordinates",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "invalid-coordinates",
+    "action": "selected_macroRegion",
+    "stepId": "invalid-off",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": -1,
+      "macroQueryEnd": 60,
+      "macroSubjectChr": "S1",
+      "macroSubjectStart": 0,
+      "macroSubjectEnd": 120
+    }
+  },
+  {
+    "caseId": "insufficient-orientation",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "single.anchors",
+        "size": 12,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/single.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "single.anchors",
+        "size": 12,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/single.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": "S1",
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "insufficient-orientation",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "zero-query-variance",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "zero-variance.anchors",
+        "size": 20,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/zero-variance.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "zero-variance.anchors",
+        "size": 20,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/zero-variance.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": "S1",
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "zero-query-variance",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "zero-covariance",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "zero-covariance.anchors",
+        "size": 36,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/zero-covariance.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "zero-covariance.anchors",
+        "size": 36,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/zero-covariance.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": "S1",
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "zero-covariance",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "empty-anchors",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "empty.anchors",
+        "size": 4,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/empty.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "empty.anchors",
+        "size": 4,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/empty.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": "S1",
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "empty-anchors",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "self-comparison",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "subjectBED": {
+        "name": "query.bed",
+        "size": 134,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/query.bed"
+      },
+      "anchorFile": {
+        "name": "self.anchors",
+        "size": 20,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/self.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "self.anchors",
+        "size": 20,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/self.anchors"
+      },
+      "synteny_query_chr": [
+        "Q2",
+        "Q1"
+      ],
+      "synteny_subject_chr": [
+        "Q1",
+        "Q2"
+      ],
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "self-comparison",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "self-comparison",
+    "action": "selected_macroRegion",
+    "stepId": "self-off",
+    "oneBestSubject": false,
+    "value": {
+      "macroQueryChr": "Q1",
+      "macroQueryStart": 0,
+      "macroQueryEnd": 60,
+      "macroSubjectChr": "Q1",
+      "macroSubjectStart": 0,
+      "macroSubjectEnd": 60
+    }
+  },
+  {
+    "caseId": "eligible-zero-covariance",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "eligible-query.bed",
+        "size": 548,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/eligible-query.bed"
+      },
+      "subjectBED": {
+        "name": "eligible-subject.bed",
+        "size": 558,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/eligible-subject.bed"
+      },
+      "anchorFile": {
+        "name": "eligible-zero-covariance.anchors",
+        "size": 44,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/eligible-zero-covariance.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "eligible-zero-covariance.anchors",
+        "size": 44,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/eligible-zero-covariance.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": "S1",
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "eligible-zero-covariance",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "eligible-reverse-unequal",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "eligible-query.bed",
+        "size": 548,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/eligible-query.bed"
+      },
+      "subjectBED": {
+        "name": "eligible-subject.bed",
+        "size": 558,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/eligible-subject.bed"
+      },
+      "anchorFile": {
+        "name": "eligible-reverse.anchors",
+        "size": 24,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/eligible-reverse.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "eligible-reverse.anchors",
+        "size": 24,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/eligible-reverse.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": "S1",
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "eligible-reverse-unequal",
+    "action": "macroSynteny",
+    "value": 1
+  },
+  {
+    "caseId": "missing-coordinate",
+    "action": "setInputs",
+    "inputs": {
+      "use_mcscan": false,
+      "hide_setting": false,
+      "query_species_main": "Self-authored query",
+      "subject_species_main": "Self-authored subject",
+      "queryBED": {
+        "name": "missing-value.bed",
+        "size": 48,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/missing-value.bed"
+      },
+      "subjectBED": {
+        "name": "subject.bed",
+        "size": 136,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/subject.bed"
+      },
+      "anchorFile": {
+        "name": "seed.anchors",
+        "size": 31,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/seed.anchors"
+      },
+      "anchorLiftedFile": {
+        "name": "lifted.anchors",
+        "size": 102,
+        "type": "text/plain",
+        "datapath": "/data/tmp/opencode/synvista-alpha/t03/tools/reference/inputs/lifted.anchors"
+      },
+      "synteny_query_chr": "Q1",
+      "synteny_subject_chr": "S1",
+      "macroPlotMode": "Parallel",
+      "macroQueryColor": "#69a3b2",
+      "macroSubjectColor": "#B27869",
+      "macroRibbonColor": "#808080",
+      "macroChrFontSize": "1rem",
+      "generateDotPlot": false,
+      "oneBestSubject": false,
+      "forwardGeneColor": "#af8dc3",
+      "reverseGeneColor": "#7fbf7b",
+      "microRibbonColor": "#10218b"
+    }
+  },
+  {
+    "caseId": "missing-coordinate",
+    "action": "macroSynteny",
+    "value": 1
+  }
+]

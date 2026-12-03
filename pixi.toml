@@ -30,3 +30,4 @@ coreutils = "==9.12"
 reference-prepare = "python tools/reference/reference.py prepare"
 reference-smoke = { cmd = "python tools/reference/reference.py smoke", depends-on = ["reference-prepare"] }
 reference-test = { cmd = "python -m unittest discover -s tools/reference -p 'test_*.py'", depends-on = ["reference-prepare"] }
+capture-reference = { cmd = "python tools/reference/capture.py capture", depends-on = ["reference-prepare"] }

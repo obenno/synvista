@@ -1,10 +1,10 @@
-# Pinned R/Shiny reference environment (T02)
+# Pinned R/Shiny reference environment and capture
 
 This is **Pixi environment management**, unrelated to the PixiJS renderer. It
 executes ShinySyn at `0d48d7b9778084a5c3ec5488926e4b49c33c7e8b`, not a reconstruction
-of its transformations. T02 proves dependency/app/session execution only. T03
-still owns biological capture, browser JavaScript execution, instrumentation and
-the macro-click-to-micro round trip.
+of its transformations. T02 proves dependency/app/session execution. T03 adds
+actual biological capture, browser execution and the macro-click-to-micro round
+trip. See [CAPTURE.md](CAPTURE.md) for commands, coverage and evidence limits.
 
 ## Reproduce
 
