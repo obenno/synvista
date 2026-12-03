@@ -13,6 +13,33 @@ type Frame = {
   errorsBefore: number;
 };
 
+const functionSource = Function.prototype.toString;
+const objectSource = functionSource.call(Object);
+const arraySource = functionSource.call(Array);
+
+function hasIntrinsicConstructor(prototype: object, source: string): boolean {
+  // Read descriptors, not caller-supplied constructor or toString properties.
+  const constructor: unknown = Object.getOwnPropertyDescriptor(prototype, "constructor")?.value;
+  return (
+    typeof constructor === "function" &&
+    Object.getOwnPropertyDescriptor(constructor, "prototype")?.value === prototype &&
+    functionSource.call(constructor) === source
+  );
+}
+
+function isJsonPrototype(prototype: object | null, array: boolean): boolean {
+  if (array)
+    return (
+      prototype === Array.prototype ||
+      (Array.isArray(prototype) && hasIntrinsicConstructor(prototype, arraySource))
+    );
+  return (
+    prototype === null ||
+    prototype === Object.prototype ||
+    (Object.getPrototypeOf(prototype) === null && hasIntrinsicConstructor(prototype, objectSource))
+  );
+}
+
 /** Copy only own enumerable JSON data; never use getters, toJSON, or input iterators. */
 export function detachJson(input: unknown): { value: unknown; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
@@ -38,10 +65,7 @@ export function detachJson(input: unknown): { value: unknown; diagnostics: Diagn
     let frame: Frame;
     try {
       const array = Array.isArray(value);
-      const prototype: unknown = Object.getPrototypeOf(value);
-      if (
-        array ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null
-      )
+      if (!isJsonPrototype(Object.getPrototypeOf(value), array))
         return reject("Only plain objects and ordinary arrays are accepted.");
       const length: unknown = array
         ? Object.getOwnPropertyDescriptor(value, "length")?.value

@@ -1,4 +1,4 @@
-// Generated bidirectional checks against Zod inference.
+// Generated bidirectional checks against Zod inference at the JSON boundary.
 import type { z } from "zod";
 import type { authorities } from "./dataset.ts";
 import type { resultAuthorities } from "./results.ts";
@@ -7,8 +7,19 @@ import type * as Public from "../index.js";
 import type * as Generated from "../generated.js";
 type Assert<T extends true> = T;
 type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+// Preserve optional keys, removing undefined from their values. The recursive
+// JSON-value authority has no optional fields; don't expand it indefinitely.
+type JsonValue = z.infer<typeof authorities.JsonValue>;
+type JsonBoundary<T> = DefinedJson<Exclude<T, undefined>>;
+type DefinedJson<T> = [JsonValue] extends [T]
+  ? T
+  : T extends object
+    ? {
+        [K in keyof T]: JsonBoundary<T[K]>;
+      }
+    : T;
 type Matches<P, S extends z.ZodType> =
-  Equal<P, z.infer<S>> extends true ? Equal<P, z.input<S>> : false;
+  Equal<P, JsonBoundary<z.infer<S>>> extends true ? Equal<P, JsonBoundary<z.input<S>>> : false;
 type SyntenyDatasetMatches = Assert<
   Matches<Public.SyntenyDataset, typeof authorities.SyntenyDataset>
 >;

@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { expect, test } from "vitest";
 import {
   lookupFeature,
@@ -350,6 +351,30 @@ test("operation arguments are runtime-checked without reading accessors or coerc
   expect(selectBlock(prepared, "B")).toMatchObject({
     ok: false,
     diagnostics: [{ code: "unresolved-reference", path: ["blockId"] }],
+  });
+});
+
+test("lookup and region selection accept plain requests parsed in another realm", () => {
+  const data = evidenceDataset();
+  const prepared = unwrap(prepareDataset(data));
+  const json = JSON.stringify({
+    ref: { annotationSetId: "nq", featureId: "same" },
+    request: {
+      query: data.blocks[0]!.query,
+      subject: data.blocks[0]!.subject,
+      queryMode: "overlap",
+    },
+  });
+  const { ref, request }: { ref: FeatureRef; request: RegionRequest } = runInNewContext(
+    "JSON.parse(json)",
+    { json },
+  );
+  expect(unwrap(lookupFeature(prepared, ref))).toEqual(data.features[0]);
+  expect(unwrap(selectRegions(prepared, request))).toMatchObject({
+    queryMode: "overlap",
+    subjectMode: "contained",
+    pairs: [{ id: "p" }],
+    observations: [{ id: "o" }],
   });
 });
 

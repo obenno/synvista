@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -124,8 +124,8 @@ function guard(schema, seen = new Set()) {
   }
 }
 
-// Emit plain TS from Zod nodes. The generated agreement checks the projection
-// against Zod's actual input/output inference, including optional fields.
+// Emit plain TS from Zod nodes. The generated agreement checks it against
+// Zod input/output inference with JSON omission semantics.
 function typeOf(schema, defining, ancestors = new Set()) {
   if (names.has(schema) && names.get(schema) !== defining) return names.get(schema);
   const def = schema._zod.def;
@@ -149,7 +149,7 @@ function typeOf(schema, defining, ancestors = new Set()) {
         .map((v) => JSON.stringify(v))
         .join(" | ");
     case "optional":
-      return `(${child(def.innerType)} | undefined)`;
+      throw new Error("Optional authority nodes must be direct object fields");
     case "nullable":
       return `(${child(def.innerType)} | null)`;
     case "array":
@@ -162,10 +162,13 @@ function typeOf(schema, defining, ancestors = new Set()) {
       return typeOf(def._cachedInner ?? def.getter(), defining, next);
     case "object":
       return `{ ${Object.entries(def.shape)
-        .map(
-          ([key, value]) =>
-            `${JSON.stringify(key)}${value._zod.optout === "optional" ? "?" : ""}: ${child(value)}`,
-        )
+        .map(([key, value]) => {
+          const field = value._zod.def;
+          const optional = value._zod.optout === "optional";
+          if (optional !== (field.type === "optional"))
+            throw new Error(`Unrepresentable JSON omission for field: ${key}`);
+          return `${JSON.stringify(key)}${optional ? "?" : ""}: ${child(optional ? field.innerType : value)}`;
+        })
         .join("; ")} }`;
     default:
       throw new Error(`No precise type generator for ${def.type}`);
@@ -252,9 +255,25 @@ const version = dataset.properties?.schemaVersion?.const;
 if (typeof version !== "string") throw new Error("Expected a single supported schema version");
 const runtimeShapes = Object.fromEntries([...runtimeNames].map((name) => [name, schemas[name]]));
 const generated = `// Generated from src/schema. Do not edit.\n${types.join("\n")}\nexport const schemaVersion = ${JSON.stringify(version)};\nexport const shapes = ${JSON.stringify(runtimeShapes)} as const;\n`;
-const agreement = `// Generated bidirectional checks against Zod inference.\nimport type { z } from "zod";\nimport type { authorities } from "./dataset.ts";\nimport type { resultAuthorities } from "./results.ts";\nimport type { operationAuthorities } from "./operations.ts";\nimport type * as Public from "../index.js";\nimport type * as Generated from "../generated.js";\ntype Assert<T extends true> = T;\ntype Equal<A,B> = [A] extends [B] ? [B] extends [A] ? true : false : false;\ntype Matches<P, S extends z.ZodType> = Equal<P, z.infer<S>> extends true ? Equal<P, z.input<S>> : false;\n${Object.keys(
-  authorities,
-)
+const agreement = `// Generated bidirectional checks against Zod inference at the JSON boundary.
+import type { z } from "zod";
+import type { authorities } from "./dataset.ts";
+import type { resultAuthorities } from "./results.ts";
+import type { operationAuthorities } from "./operations.ts";
+import type * as Public from "../index.js";
+import type * as Generated from "../generated.js";
+type Assert<T extends true> = T;
+type Equal<A,B> = [A] extends [B] ? [B] extends [A] ? true : false : false;
+// Preserve optional keys, removing undefined from their values. The recursive
+// JSON-value authority has no optional fields; don't expand it indefinitely.
+type JsonValue = z.infer<typeof authorities.JsonValue>;
+type JsonBoundary<T> = DefinedJson<Exclude<T, undefined>>;
+type DefinedJson<T> = [JsonValue] extends [T] ? T : T extends object ? {
+  [K in keyof T]: JsonBoundary<T[K]>;
+} : T;
+type Matches<P, S extends z.ZodType> = Equal<P, JsonBoundary<z.infer<S>>> extends true
+  ? Equal<P, JsonBoundary<z.input<S>>> : false;
+${Object.keys(authorities)
   .map((name) => {
     const isCanonical = Object.hasOwn(canonical, name);
     const plain = `${isCanonical ? "Public" : "Generated"}.${name}`;
@@ -280,14 +299,29 @@ const assets = {
   "block-id": schemas.BlockId,
   "block-selection": schemas.BlockSelection,
 };
+const schemaOutputs = Object.entries(assets).map(([name, schema]) => [
+  `schemas/${name}.schema.json`,
+  JSON.stringify(schema),
+  "json",
+]);
+// npm packs the whole directory. Check every entry, including subdirectories
+// and symlinks, before reading or writing any generated output.
+const pending = new Set(schemaOutputs.map(([path]) => path));
+const schemaDirectory = resolve(root, "schemas");
+if (mode === "--write") await mkdir(schemaDirectory, { recursive: true });
+if (!(await lstat(schemaDirectory)).isDirectory())
+  throw new Error("Expected a real schema directory: schemas");
+for (const entry of await readdir(schemaDirectory, { withFileTypes: true })) {
+  const path = `schemas/${entry.name}`;
+  if (!entry.isFile() || !pending.delete(path)) throw new Error(`Unexpected schema asset: ${path}`);
+}
+if (mode === "--check" && pending.size)
+  throw new Error(`Missing schema asset: ${[...pending].join(", ")}`);
+
 const outputs = [
   ["src/generated.ts", generated, "typescript"],
   ["src/schema/agreement.ts", agreement, "typescript"],
-  ...Object.entries(assets).map(([name, schema]) => [
-    `schemas/${name}.schema.json`,
-    JSON.stringify(schema),
-    "json",
-  ]),
+  ...schemaOutputs,
 ];
 for (const [path, content, parser] of outputs) {
   const destination = resolve(root, path);

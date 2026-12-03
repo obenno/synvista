@@ -8,8 +8,7 @@ import type {
   BlockSelection as BlockSelectionShape,
   DatasetReferenceData,
   DiagnosticRecord,
-  OperationFailure,
-  ValidationSuccess,
+  ValidationResult as ValidationResultShape,
 } from "./generated.js";
 export type * from "./generated.js";
 
@@ -31,11 +30,8 @@ export type RegionSelection = DeepReadonly<RegionSelectionShape>;
 export type BlockSelection = DeepReadonly<BlockSelectionShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
+export type ValidationResult = DeepReadonly<ValidationResultShape>;
+export type ValidationSuccess = Extract<ValidationResult, { ok: true }>;
+export type OperationFailure = Extract<ValidationResult, { ok: false }>;
 export type Result<T> =
-  | Readonly<
-      Omit<ValidationSuccess, "value" | "diagnostics"> & {
-        value: DeepReadonly<T>;
-        diagnostics: readonly Diagnostic[];
-      }
-    >
-  | DeepReadonly<OperationFailure>;
+  (Omit<ValidationSuccess, "value"> & { readonly value: DeepReadonly<T> }) | OperationFailure;
