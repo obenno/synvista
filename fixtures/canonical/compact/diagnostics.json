@@ -1,0 +1,3977 @@
+{
+  "scores-overlap": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q2",
+          "Q1"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S2",
+          "S1"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-seed.anchors",
+            "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+            "scope": "all"
+          },
+          {
+            "artifactId": "input-lifted.anchors",
+            "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "kind": "file",
+        "label": "query.bed",
+        "uri": null,
+        "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "kind": "file",
+        "label": "seed.anchors",
+        "uri": null,
+        "sha256": "cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "kind": "file",
+        "label": "lifted.anchors",
+        "uri": null,
+        "sha256": "84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "qOther"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "qOverlap"
+          ],
+          [
+            5,
+            "q3"
+          ],
+          [
+            6,
+            "qTiny"
+          ],
+          [
+            7,
+            "qUnmatched"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]",
+        "row": 1
+      },
+      {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+          "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 4,
+        "subjectCount": 4,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1]\",\"block:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+          "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",2]",
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",3]",
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",4]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      },
+      {
+        "id": "mapping:[\"group:[\\\"input-lifted.anchors\\\",\\\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\\\",1]\",\"block:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+          "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "shared-pairs",
+          "observationIds": [
+            "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",2]",
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",2]",
+            "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",5]",
+            "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",6]",
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",4]"
+          ],
+          "description": "exclusive shared-pairs v1: local sequence witness"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": [
+        {
+          "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+            "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+          },
+          "seedOrdinal": 1,
+          "querySequenceId": "Q1",
+          "subjectSequenceId": "S1",
+          "queryCount": 4,
+          "subjectCount": 4,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        }
+      ]
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q2",
+        "Q1"
+      ],
+      "subject": [
+        "S2",
+        "S1"
+      ]
+    }
+  },
+  "numeric-ties": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1",
+          "Q2"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-seed.anchors",
+            "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+            "scope": "all"
+          },
+          {
+            "artifactId": "input-numeric.anchors",
+            "sourceId": "source:[\"input-numeric.anchors\",\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "kind": "file",
+        "label": "query.bed",
+        "uri": null,
+        "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "kind": "file",
+        "label": "seed.anchors",
+        "uri": null,
+        "sha256": "cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-numeric.anchors\",\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\"]",
+        "kind": "file",
+        "label": "numeric.anchors",
+        "uri": null,
+        "sha256": "58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "qOther"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "qOverlap"
+          ],
+          [
+            5,
+            "q3"
+          ],
+          [
+            6,
+            "qTiny"
+          ],
+          [
+            7,
+            "qUnmatched"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]",
+        "row": 1
+      },
+      {
+        "sourceId": "source:[\"input-numeric.anchors\",\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\"]",
+        "groupId": "group:[\"input-numeric.anchors\",\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+          "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 4,
+        "subjectCount": 4,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1]\",\"block:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+          "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",2]",
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",3]",
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",4]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      },
+      {
+        "id": "mapping:[\"group:[\\\"input-numeric.anchors\\\",\\\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\\\",1]\",\"block:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-numeric.anchors\",\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\"]",
+          "groupId": "group:[\"input-numeric.anchors\",\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "shared-pairs",
+          "observationIds": [
+            "observation:[\"input-numeric.anchors\",\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\",2]",
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",2]",
+            "observation:[\"input-numeric.anchors\",\"58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3\",6]",
+            "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",4]"
+          ],
+          "description": "exclusive shared-pairs v1: local sequence witness"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": [
+        {
+          "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+            "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+          },
+          "seedOrdinal": 1,
+          "querySequenceId": "Q1",
+          "subjectSequenceId": "S1",
+          "queryCount": 4,
+          "subjectCount": 4,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        }
+      ]
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1",
+        "Q2"
+      ],
+      "subject": [
+        "S1",
+        "S2"
+      ]
+    }
+  },
+  "missing-references": {
+    "outcome": "rejected",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1",
+          "Q2"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-missing.anchors",
+            "sourceId": "source:[\"input-missing.anchors\",\"c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "kind": "file",
+        "label": "query.bed",
+        "uri": null,
+        "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-missing.anchors\",\"c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2\"]",
+        "kind": "file",
+        "label": "missing.anchors",
+        "uri": null,
+        "sha256": "c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "qOther"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "qOverlap"
+          ],
+          [
+            5,
+            "q3"
+          ],
+          [
+            6,
+            "qTiny"
+          ],
+          [
+            7,
+            "qUnmatched"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-missing.anchors\",\"c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2\"]",
+        "groupId": "group:[\"input-missing.anchors\",\"c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2\",1]",
+        "row": 1
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-missing.anchors\",\"c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2\"]",
+        "row": 4,
+        "raw": "qMissing\tsMissing\t1",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-missing.anchors\",\"c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2\"]",
+        "row": 4,
+        "raw": "qMissing\tsMissing\t1",
+        "field": "subject",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      }
+    ],
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1",
+        "Q2"
+      ],
+      "subject": [
+        "S1",
+        "S2"
+      ]
+    }
+  },
+  "duplicate-identifiers": {
+    "outcome": "rejected",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1"
+        ],
+        "bedSourceId": "source:[\"input-duplicate.bed\",\"4bd555ff67498043038e0472ef5ba8ea256c9befc84bda02da00d6585d555860\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-seed.anchors",
+            "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+            "scope": "all"
+          },
+          {
+            "artifactId": "input-lifted.anchors",
+            "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-duplicate.bed\",\"4bd555ff67498043038e0472ef5ba8ea256c9befc84bda02da00d6585d555860\"]",
+        "kind": "file",
+        "label": "duplicate.bed",
+        "uri": null,
+        "sha256": "4bd555ff67498043038e0472ef5ba8ea256c9befc84bda02da00d6585d555860",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "kind": "file",
+        "label": "seed.anchors",
+        "uri": null,
+        "sha256": "cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "kind": "file",
+        "label": "lifted.anchors",
+        "uri": null,
+        "sha256": "84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-duplicate.bed\",\"4bd555ff67498043038e0472ef5ba8ea256c9befc84bda02da00d6585d555860\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "q1"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "q3"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]",
+        "row": 1
+      },
+      {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]",
+        "row": 1
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "duplicate-id",
+        "message": "Duplicate feature identity.",
+        "sourceId": "source:[\"input-duplicate.bed\",\"4bd555ff67498043038e0472ef5ba8ea256c9befc84bda02da00d6585d555860\"]",
+        "row": 2,
+        "field": "id",
+        "raw": "Q1\t5\t15\tq1\t0\t+"
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 8,
+        "raw": "qOverlap\tsOverlap\t10L",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 9,
+        "raw": "qTiny\tsTiny\t5L",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      }
+    ],
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1",
+        "S2"
+      ]
+    }
+  },
+  "invalid-coordinates": {
+    "outcome": "rejected",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1"
+        ],
+        "bedSourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-seed.anchors",
+            "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+            "scope": "all"
+          },
+          {
+            "artifactId": "input-lifted.anchors",
+            "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+        "kind": "file",
+        "label": "invalid.bed",
+        "uri": null,
+        "sha256": "eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "kind": "file",
+        "label": "seed.anchors",
+        "uri": null,
+        "sha256": "cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "kind": "file",
+        "label": "lifted.anchors",
+        "uri": null,
+        "sha256": "84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": []
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]",
+        "row": 1
+      },
+      {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]",
+        "row": 1
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "invalid-interval",
+        "message": "Expected ascending nonnegative safe-integer BED bounds.",
+        "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+        "row": 1,
+        "field": "bounds",
+        "raw": "Q1\t-1\t10\tq1\t0\t+"
+      },
+      {
+        "severity": "error",
+        "code": "invalid-interval",
+        "message": "Expected ascending nonnegative safe-integer BED bounds.",
+        "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+        "row": 2,
+        "field": "bounds",
+        "raw": "Q1\t10.5\t20\tq2\t0\t-"
+      },
+      {
+        "severity": "error",
+        "code": "invalid-interval",
+        "message": "Expected ascending nonnegative safe-integer BED bounds.",
+        "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+        "row": 3,
+        "field": "bounds",
+        "raw": "Q1\t40\t30\tq3\t0\t+"
+      },
+      {
+        "severity": "error",
+        "code": "invalid-interval",
+        "message": "Expected ascending nonnegative safe-integer BED bounds.",
+        "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+        "row": 4,
+        "field": "bounds",
+        "raw": "Q1\t50\t50\tqZero\t0\t+"
+      },
+      {
+        "severity": "error",
+        "code": "invalid-options",
+        "field": "query.sequenceOrder",
+        "message": "Role order must list each annotated sequence and may include known sequences, without duplicates."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "row": 2,
+        "raw": "q1\ts1\t100",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "row": 3,
+        "raw": "q3\ts3\t20",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "row": 4,
+        "raw": "q2\ts2\t7",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 2,
+        "raw": "q1\ts1\t99",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 3,
+        "raw": "q1\ts2\t100",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 4,
+        "raw": "q1\tsOverlap\t99",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 5,
+        "raw": "q1\ts1\t99",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 6,
+        "raw": "q2\ts2\t7L",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 7,
+        "raw": "q2\ts1\t7L",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 8,
+        "raw": "qOverlap\tsOverlap\t10L",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 9,
+        "raw": "qTiny\tsTiny\t5L",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      }
+    ],
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1",
+        "S2"
+      ]
+    }
+  },
+  "insufficient-orientation": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1",
+          "Q2"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-single.anchors",
+            "sourceId": "source:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "kind": "file",
+        "label": "query.bed",
+        "uri": null,
+        "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\"]",
+        "kind": "file",
+        "label": "single.anchors",
+        "uri": null,
+        "sha256": "0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "qOther"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "qOverlap"
+          ],
+          [
+            5,
+            "q3"
+          ],
+          [
+            6,
+            "qTiny"
+          ],
+          [
+            7,
+            "qUnmatched"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\"]",
+        "groupId": "group:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\"]",
+          "groupId": "group:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 1,
+        "subjectCount": 1,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"input-single.anchors\\\",\\\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\\\",1]\",\"block:[\\\"input-single.anchors\\\",\\\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\"]",
+          "groupId": "group:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",2]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unknown-orientation",
+        "message": "insufficient-pairs",
+        "sourceId": "source:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\"]",
+        "groupId": "group:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1]",
+        "blockIds": [
+          "block:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ]
+      }
+    ],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": [
+        {
+          "blockId": "block:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\"]",
+            "groupId": "group:[\"input-single.anchors\",\"0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a\",1]"
+          },
+          "seedOrdinal": 1,
+          "querySequenceId": "Q1",
+          "subjectSequenceId": "S1",
+          "queryCount": 1,
+          "subjectCount": 1,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        }
+      ]
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1"
+      ]
+    }
+  },
+  "zero-query-variance": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1",
+          "Q2"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-zero-variance.anchors",
+            "sourceId": "source:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "kind": "file",
+        "label": "query.bed",
+        "uri": null,
+        "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\"]",
+        "kind": "file",
+        "label": "zero-variance.anchors",
+        "uri": null,
+        "sha256": "5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "qOther"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "qOverlap"
+          ],
+          [
+            5,
+            "q3"
+          ],
+          [
+            6,
+            "qTiny"
+          ],
+          [
+            7,
+            "qUnmatched"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\"]",
+        "groupId": "group:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\"]",
+          "groupId": "group:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 1,
+        "subjectCount": 2,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"input-zero-variance.anchors\\\",\\\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\\\",1]\",\"block:[\\\"input-zero-variance.anchors\\\",\\\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\"]",
+          "groupId": "group:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",2]",
+            "observation:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",3]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unknown-orientation",
+        "message": "zero-query-variance",
+        "sourceId": "source:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\"]",
+        "groupId": "group:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1]",
+        "blockIds": [
+          "block:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ]
+      }
+    ],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": [
+        {
+          "blockId": "block:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\"]",
+            "groupId": "group:[\"input-zero-variance.anchors\",\"5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d\",1]"
+          },
+          "seedOrdinal": 1,
+          "querySequenceId": "Q1",
+          "subjectSequenceId": "S1",
+          "queryCount": 1,
+          "subjectCount": 2,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        }
+      ]
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1"
+      ]
+    }
+  },
+  "zero-covariance": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1",
+          "Q2"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-zero-covariance.anchors",
+            "sourceId": "source:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "kind": "file",
+        "label": "query.bed",
+        "uri": null,
+        "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\"]",
+        "kind": "file",
+        "label": "zero-covariance.anchors",
+        "uri": null,
+        "sha256": "fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "qOther"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "qOverlap"
+          ],
+          [
+            5,
+            "q3"
+          ],
+          [
+            6,
+            "qTiny"
+          ],
+          [
+            7,
+            "qUnmatched"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\"]",
+        "groupId": "group:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\"]",
+          "groupId": "group:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 2,
+        "subjectCount": 2,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"input-zero-covariance.anchors\\\",\\\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\\\",1]\",\"block:[\\\"input-zero-covariance.anchors\\\",\\\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\"]",
+          "groupId": "group:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",2]",
+            "observation:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",3]",
+            "observation:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",4]",
+            "observation:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",5]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unknown-orientation",
+        "message": "zero-covariance",
+        "sourceId": "source:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\"]",
+        "groupId": "group:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1]",
+        "blockIds": [
+          "block:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ]
+      }
+    ],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": [
+        {
+          "blockId": "block:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\"]",
+            "groupId": "group:[\"input-zero-covariance.anchors\",\"fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c\",1]"
+          },
+          "seedOrdinal": 1,
+          "querySequenceId": "Q1",
+          "subjectSequenceId": "S1",
+          "queryCount": 2,
+          "subjectCount": 2,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        }
+      ]
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1"
+      ]
+    }
+  },
+  "empty-anchors": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1",
+          "Q2"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-empty.anchors",
+            "sourceId": "source:[\"input-empty.anchors\",\"f420823e85933e30a6da90bcb765758b4219ae4f5ab3961a5c3a1667f8e3aed5\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "kind": "file",
+        "label": "query.bed",
+        "uri": null,
+        "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-empty.anchors\",\"f420823e85933e30a6da90bcb765758b4219ae4f5ab3961a5c3a1667f8e3aed5\"]",
+        "kind": "file",
+        "label": "empty.anchors",
+        "uri": null,
+        "sha256": "f420823e85933e30a6da90bcb765758b4219ae4f5ab3961a5c3a1667f8e3aed5",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "qOther"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "qOverlap"
+          ],
+          [
+            5,
+            "q3"
+          ],
+          [
+            6,
+            "qTiny"
+          ],
+          [
+            7,
+            "qUnmatched"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-empty.anchors\",\"f420823e85933e30a6da90bcb765758b4219ae4f5ab3961a5c3a1667f8e3aed5\"]",
+        "groupId": "group:[\"input-empty.anchors\",\"f420823e85933e30a6da90bcb765758b4219ae4f5ab3961a5c3a1667f8e3aed5\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [],
+    "splitSeedGroups": [],
+    "sourceMappings": [],
+    "unassignedObservationIds": [],
+    "diagnostics": [],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": []
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1"
+      ]
+    }
+  },
+  "self-comparison": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q2",
+          "Q1"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1",
+          "Q2"
+        ],
+        "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-self.anchors",
+            "sourceId": "source:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "kind": "file",
+        "label": "query.bed",
+        "uri": null,
+        "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\"]",
+        "kind": "file",
+        "label": "self.anchors",
+        "uri": null,
+        "sha256": "27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "qOther"
+          ],
+          [
+            2,
+            "q1"
+          ],
+          [
+            3,
+            "q2"
+          ],
+          [
+            4,
+            "qOverlap"
+          ],
+          [
+            5,
+            "q3"
+          ],
+          [
+            6,
+            "qTiny"
+          ],
+          [
+            7,
+            "qUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\"]",
+        "groupId": "group:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",1,\"fixture-query\",\"Q1\",\"fixture-query\",\"Q1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\"]",
+          "groupId": "group:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "Q1",
+        "queryCount": 4,
+        "subjectCount": 4,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"input-self.anchors\\\",\\\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\\\",1]\",\"block:[\\\"input-self.anchors\\\",\\\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-query\\\",\\\"Q1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\"]",
+          "groupId": "group:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",1,\"fixture-query\",\"Q1\",\"fixture-query\",\"Q1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",2]",
+            "observation:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",3]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": [
+        {
+          "blockId": "block:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",1,\"fixture-query\",\"Q1\",\"fixture-query\",\"Q1\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\"]",
+            "groupId": "group:[\"input-self.anchors\",\"27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738\",1]"
+          },
+          "seedOrdinal": 1,
+          "querySequenceId": "Q1",
+          "subjectSequenceId": "Q1",
+          "queryCount": 4,
+          "subjectCount": 4,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        }
+      ]
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q2",
+        "Q1"
+      ],
+      "subject": [
+        "Q1",
+        "Q2"
+      ]
+    }
+  },
+  "eligible-zero-covariance": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1"
+        ],
+        "bedSourceId": "source:[\"input-eligible-query.bed\",\"22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1"
+        ],
+        "bedSourceId": "source:[\"input-eligible-subject.bed\",\"59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-eligible-zero-covariance.anchors",
+            "sourceId": "source:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-eligible-query.bed\",\"22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262\"]",
+        "kind": "file",
+        "label": "eligible-query.bed",
+        "uri": null,
+        "sha256": "22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-eligible-subject.bed\",\"59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133\"]",
+        "kind": "file",
+        "label": "eligible-subject.bed",
+        "uri": null,
+        "sha256": "59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\"]",
+        "kind": "file",
+        "label": "eligible-zero-covariance.anchors",
+        "uri": null,
+        "sha256": "a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-eligible-query.bed\",\"22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "q01"
+          ],
+          [
+            2,
+            "q02"
+          ],
+          [
+            3,
+            "q03"
+          ],
+          [
+            4,
+            "q04"
+          ],
+          [
+            5,
+            "q05"
+          ],
+          [
+            6,
+            "q06"
+          ],
+          [
+            7,
+            "q07"
+          ],
+          [
+            8,
+            "q08"
+          ],
+          [
+            9,
+            "q09"
+          ],
+          [
+            10,
+            "q10"
+          ],
+          [
+            11,
+            "q11"
+          ],
+          [
+            12,
+            "q12"
+          ],
+          [
+            13,
+            "q13"
+          ],
+          [
+            14,
+            "q14"
+          ],
+          [
+            15,
+            "q15"
+          ],
+          [
+            16,
+            "q16"
+          ],
+          [
+            17,
+            "q17"
+          ],
+          [
+            18,
+            "q18"
+          ],
+          [
+            19,
+            "q19"
+          ],
+          [
+            20,
+            "q20"
+          ],
+          [
+            21,
+            "q21"
+          ],
+          [
+            22,
+            "q22"
+          ],
+          [
+            23,
+            "q23"
+          ],
+          [
+            24,
+            "q24"
+          ],
+          [
+            25,
+            "q25"
+          ],
+          [
+            26,
+            "q26"
+          ],
+          [
+            27,
+            "q27"
+          ],
+          [
+            28,
+            "q28"
+          ],
+          [
+            29,
+            "q29"
+          ],
+          [
+            30,
+            "q30"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-eligible-subject.bed\",\"59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "s01"
+          ],
+          [
+            2,
+            "s02"
+          ],
+          [
+            3,
+            "s03"
+          ],
+          [
+            4,
+            "s04"
+          ],
+          [
+            5,
+            "s05"
+          ],
+          [
+            6,
+            "s06"
+          ],
+          [
+            7,
+            "s07"
+          ],
+          [
+            8,
+            "s08"
+          ],
+          [
+            9,
+            "s09"
+          ],
+          [
+            10,
+            "s10"
+          ],
+          [
+            11,
+            "s11"
+          ],
+          [
+            12,
+            "s12"
+          ],
+          [
+            13,
+            "s13"
+          ],
+          [
+            14,
+            "s14"
+          ],
+          [
+            15,
+            "s15"
+          ],
+          [
+            16,
+            "s16"
+          ],
+          [
+            17,
+            "s17"
+          ],
+          [
+            18,
+            "s18"
+          ],
+          [
+            19,
+            "s19"
+          ],
+          [
+            20,
+            "s20"
+          ],
+          [
+            21,
+            "s21"
+          ],
+          [
+            22,
+            "s22"
+          ],
+          [
+            23,
+            "s23"
+          ],
+          [
+            24,
+            "s24"
+          ],
+          [
+            25,
+            "s25"
+          ],
+          [
+            26,
+            "s26"
+          ],
+          [
+            27,
+            "s27"
+          ],
+          [
+            28,
+            "s28"
+          ],
+          [
+            29,
+            "s29"
+          ],
+          [
+            30,
+            "s30"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\"]",
+        "groupId": "group:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\"]",
+          "groupId": "group:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 30,
+        "subjectCount": 30,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"input-eligible-zero-covariance.anchors\\\",\\\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\\\",1]\",\"block:[\\\"input-eligible-zero-covariance.anchors\\\",\\\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\"]",
+          "groupId": "group:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",2]",
+            "observation:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",3]",
+            "observation:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",4]",
+            "observation:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",5]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unknown-orientation",
+        "message": "zero-covariance",
+        "sourceId": "source:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\"]",
+        "groupId": "group:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",1]",
+        "blockIds": [
+          "block:[\"input-eligible-zero-covariance.anchors\",\"a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ]
+      }
+    ],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": []
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1"
+      ]
+    }
+  },
+  "eligible-reverse-unequal": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1"
+        ],
+        "bedSourceId": "source:[\"input-eligible-query.bed\",\"22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1"
+        ],
+        "bedSourceId": "source:[\"input-eligible-subject.bed\",\"59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-eligible-reverse.anchors",
+            "sourceId": "source:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-eligible-query.bed\",\"22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262\"]",
+        "kind": "file",
+        "label": "eligible-query.bed",
+        "uri": null,
+        "sha256": "22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-eligible-subject.bed\",\"59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133\"]",
+        "kind": "file",
+        "label": "eligible-subject.bed",
+        "uri": null,
+        "sha256": "59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\"]",
+        "kind": "file",
+        "label": "eligible-reverse.anchors",
+        "uri": null,
+        "sha256": "af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-eligible-query.bed\",\"22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            1,
+            "q01"
+          ],
+          [
+            2,
+            "q02"
+          ],
+          [
+            3,
+            "q03"
+          ],
+          [
+            4,
+            "q04"
+          ],
+          [
+            5,
+            "q05"
+          ],
+          [
+            6,
+            "q06"
+          ],
+          [
+            7,
+            "q07"
+          ],
+          [
+            8,
+            "q08"
+          ],
+          [
+            9,
+            "q09"
+          ],
+          [
+            10,
+            "q10"
+          ],
+          [
+            11,
+            "q11"
+          ],
+          [
+            12,
+            "q12"
+          ],
+          [
+            13,
+            "q13"
+          ],
+          [
+            14,
+            "q14"
+          ],
+          [
+            15,
+            "q15"
+          ],
+          [
+            16,
+            "q16"
+          ],
+          [
+            17,
+            "q17"
+          ],
+          [
+            18,
+            "q18"
+          ],
+          [
+            19,
+            "q19"
+          ],
+          [
+            20,
+            "q20"
+          ],
+          [
+            21,
+            "q21"
+          ],
+          [
+            22,
+            "q22"
+          ],
+          [
+            23,
+            "q23"
+          ],
+          [
+            24,
+            "q24"
+          ],
+          [
+            25,
+            "q25"
+          ],
+          [
+            26,
+            "q26"
+          ],
+          [
+            27,
+            "q27"
+          ],
+          [
+            28,
+            "q28"
+          ],
+          [
+            29,
+            "q29"
+          ],
+          [
+            30,
+            "q30"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-eligible-subject.bed\",\"59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "s01"
+          ],
+          [
+            2,
+            "s02"
+          ],
+          [
+            3,
+            "s03"
+          ],
+          [
+            4,
+            "s04"
+          ],
+          [
+            5,
+            "s05"
+          ],
+          [
+            6,
+            "s06"
+          ],
+          [
+            7,
+            "s07"
+          ],
+          [
+            8,
+            "s08"
+          ],
+          [
+            9,
+            "s09"
+          ],
+          [
+            10,
+            "s10"
+          ],
+          [
+            11,
+            "s11"
+          ],
+          [
+            12,
+            "s12"
+          ],
+          [
+            13,
+            "s13"
+          ],
+          [
+            14,
+            "s14"
+          ],
+          [
+            15,
+            "s15"
+          ],
+          [
+            16,
+            "s16"
+          ],
+          [
+            17,
+            "s17"
+          ],
+          [
+            18,
+            "s18"
+          ],
+          [
+            19,
+            "s19"
+          ],
+          [
+            20,
+            "s20"
+          ],
+          [
+            21,
+            "s21"
+          ],
+          [
+            22,
+            "s22"
+          ],
+          [
+            23,
+            "s23"
+          ],
+          [
+            24,
+            "s24"
+          ],
+          [
+            25,
+            "s25"
+          ],
+          [
+            26,
+            "s26"
+          ],
+          [
+            27,
+            "s27"
+          ],
+          [
+            28,
+            "s28"
+          ],
+          [
+            29,
+            "s29"
+          ],
+          [
+            30,
+            "s30"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\"]",
+        "groupId": "group:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\"]",
+          "groupId": "group:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 30,
+        "subjectCount": 30,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"input-eligible-reverse.anchors\\\",\\\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\\\",1]\",\"block:[\\\"input-eligible-reverse.anchors\\\",\\\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\"]",
+          "groupId": "group:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\",1]"
+        },
+        "blockIds": [
+          "block:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\",2]",
+            "observation:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\",3]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": []
+    },
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1"
+      ]
+    }
+  },
+  "missing-coordinate": {
+    "outcome": "rejected",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-query",
+        "annotationSetId": "fixture-query-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "Q1"
+        ],
+        "bedSourceId": "source:[\"input-missing-value.bed\",\"c06003e8e547c5d66226733ded38035b87562869d6dc115b508fab2f1d468409\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-subject",
+        "annotationSetId": "fixture-subject-bed",
+        "featureKind": "unknown",
+        "sequenceOrder": [
+          "S1",
+          "S2"
+        ],
+        "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "input-seed.anchors",
+            "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+            "scope": "all"
+          },
+          {
+            "artifactId": "input-lifted.anchors",
+            "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"input-missing-value.bed\",\"c06003e8e547c5d66226733ded38035b87562869d6dc115b508fab2f1d468409\"]",
+        "kind": "file",
+        "label": "missing-value.bed",
+        "uri": null,
+        "sha256": "c06003e8e547c5d66226733ded38035b87562869d6dc115b508fab2f1d468409",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "kind": "file",
+        "label": "subject.bed",
+        "uri": null,
+        "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "kind": "file",
+        "label": "seed.anchors",
+        "uri": null,
+        "sha256": "cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      },
+      {
+        "id": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "kind": "file",
+        "label": "lifted.anchors",
+        "uri": null,
+        "sha256": "84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"input-missing-value.bed\",\"c06003e8e547c5d66226733ded38035b87562869d6dc115b508fab2f1d468409\"]",
+        "annotationSetId": "fixture-query-bed",
+        "rows": [
+          [
+            2,
+            "q2"
+          ],
+          [
+            3,
+            "q3"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "annotationSetId": "fixture-subject-bed",
+        "rows": [
+          [
+            1,
+            "sOther"
+          ],
+          [
+            2,
+            "s1"
+          ],
+          [
+            3,
+            "s2"
+          ],
+          [
+            4,
+            "sOverlap"
+          ],
+          [
+            5,
+            "s3"
+          ],
+          [
+            6,
+            "sTiny"
+          ],
+          [
+            7,
+            "sUnmatched"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]",
+        "row": 1
+      },
+      {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]",
+        "row": 1
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "invalid-interval",
+        "message": "Expected ascending nonnegative safe-integer BED bounds.",
+        "sourceId": "source:[\"input-missing-value.bed\",\"c06003e8e547c5d66226733ded38035b87562869d6dc115b508fab2f1d468409\"]",
+        "row": 1,
+        "field": "bounds",
+        "raw": "Q1\tNA\t10\tq1\t0\t+"
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "row": 2,
+        "raw": "q1\ts1\t100",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 2,
+        "raw": "q1\ts1\t99",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 3,
+        "raw": "q1\ts2\t100",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 4,
+        "raw": "q1\tsOverlap\t99",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 5,
+        "raw": "q1\ts1\t99",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 8,
+        "raw": "qOverlap\tsOverlap\t10L",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      },
+      {
+        "severity": "error",
+        "code": "unresolved-endpoint",
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "row": 9,
+        "raw": "qTiny\tsTiny\t5L",
+        "field": "query",
+        "message": "Anchor endpoint does not resolve in its BED annotation set."
+      }
+    ],
+    "capturedSequenceOrder": {
+      "query": [
+        "Q1"
+      ],
+      "subject": [
+        "S1"
+      ]
+    }
+  },
+  "scope-mapping": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "synthetic-q",
+        "annotationSetId": "synthetic-q-annotation",
+        "featureKind": "unknown",
+        "sequenceOrder": null,
+        "bedSourceId": "source:[\"scope-mapping/query\",\"9c3ab109c2464a4bd7e09a341548a6d8cc48ac2f7a7df684e3aa486f7553a1ac\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "synthetic-s",
+        "annotationSetId": "synthetic-s-annotation",
+        "featureKind": "unknown",
+        "sequenceOrder": null,
+        "bedSourceId": "source:[\"scope-mapping/subject\",\"5d4e2b0ed4840197fc20421f60820b5c9ebb0b6f05d6703221d5e7d0c9782773\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "scope-mapping/seed",
+            "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+            "scope": "all"
+          },
+          {
+            "artifactId": "scope-mapping/lifted",
+            "sourceId": "source:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": [
+          {
+            "label": "supplement",
+            "scope": [
+              {
+                "seedOrdinal": 4,
+                "querySequenceId": "Q2",
+                "subjectSequenceId": "S2"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"scope-mapping/query\",\"9c3ab109c2464a4bd7e09a341548a6d8cc48ac2f7a7df684e3aa486f7553a1ac\"]",
+        "kind": "synthetic",
+        "label": "query",
+        "uri": "fixtures/canonical/synthetic-inputs.json#scope-mapping/query",
+        "sha256": "9c3ab109c2464a4bd7e09a341548a6d8cc48ac2f7a7df684e3aa486f7553a1ac",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      },
+      {
+        "id": "source:[\"scope-mapping/subject\",\"5d4e2b0ed4840197fc20421f60820b5c9ebb0b6f05d6703221d5e7d0c9782773\"]",
+        "kind": "synthetic",
+        "label": "subject",
+        "uri": "fixtures/canonical/synthetic-inputs.json#scope-mapping/subject",
+        "sha256": "5d4e2b0ed4840197fc20421f60820b5c9ebb0b6f05d6703221d5e7d0c9782773",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      },
+      {
+        "id": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+        "kind": "synthetic",
+        "label": "seed",
+        "uri": "fixtures/canonical/synthetic-inputs.json#scope-mapping/seed",
+        "sha256": "81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      },
+      {
+        "id": "source:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\"]",
+        "kind": "synthetic",
+        "label": "lifted",
+        "uri": "fixtures/canonical/synthetic-inputs.json#scope-mapping/lifted",
+        "sha256": "589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"scope-mapping/query\",\"9c3ab109c2464a4bd7e09a341548a6d8cc48ac2f7a7df684e3aa486f7553a1ac\"]",
+        "annotationSetId": "synthetic-q-annotation",
+        "rows": [
+          [
+            1,
+            "a"
+          ],
+          [
+            2,
+            "b"
+          ],
+          [
+            3,
+            "c"
+          ],
+          [
+            4,
+            "d"
+          ],
+          [
+            5,
+            "e"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"scope-mapping/subject\",\"5d4e2b0ed4840197fc20421f60820b5c9ebb0b6f05d6703221d5e7d0c9782773\"]",
+        "annotationSetId": "synthetic-s-annotation",
+        "rows": [
+          [
+            1,
+            "x"
+          ],
+          [
+            2,
+            "y"
+          ],
+          [
+            3,
+            "u"
+          ],
+          [
+            4,
+            "v"
+          ],
+          [
+            5,
+            "w"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+        "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",1]",
+        "row": 1
+      },
+      {
+        "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+        "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]",
+        "row": 2
+      },
+      {
+        "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+        "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3]",
+        "row": 6
+      },
+      {
+        "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+        "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4]",
+        "row": 8
+      },
+      {
+        "sourceId": "source:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\"]",
+        "groupId": "group:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",1]",
+        "row": 1
+      },
+      {
+        "sourceId": "source:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\"]",
+        "groupId": "group:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",2]",
+        "row": 5
+      },
+      {
+        "sourceId": "source:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\"]",
+        "groupId": "group:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",3]",
+        "row": 8
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]"
+        },
+        "seedOrdinal": 2,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 2,
+        "subjectCount": 2,
+        "eligible": true,
+        "reason": null
+      },
+      {
+        "blockId": "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]"
+        },
+        "seedOrdinal": 2,
+        "querySequenceId": "Q2",
+        "subjectSequenceId": "S2",
+        "queryCount": 1,
+        "subjectCount": 1,
+        "eligible": true,
+        "reason": null
+      },
+      {
+        "blockId": "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3]"
+        },
+        "seedOrdinal": 3,
+        "querySequenceId": "Q1",
+        "subjectSequenceId": "S1",
+        "queryCount": 1,
+        "subjectCount": 1,
+        "eligible": true,
+        "reason": null
+      },
+      {
+        "blockId": "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4]"
+        },
+        "seedOrdinal": 4,
+        "querySequenceId": "Q2",
+        "subjectSequenceId": "S2",
+        "queryCount": 1,
+        "subjectCount": 1,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [
+      {
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]"
+        },
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]",
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]"
+        ]
+      }
+    ],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",2]\",\"block:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",2,\\\"synthetic-q\\\",\\\"Q1\\\",\\\"synthetic-s\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]"
+        },
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3]",
+            "observation:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      },
+      {
+        "id": "mapping:[\"group:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",2]\",\"block:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",2,\\\"synthetic-q\\\",\\\"Q2\\\",\\\"synthetic-s\\\",\\\"S2\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]"
+        },
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",5]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      },
+      {
+        "id": "mapping:[\"group:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",3]\",\"block:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",3,\\\"synthetic-q\\\",\\\"Q1\\\",\\\"synthetic-s\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3]"
+        },
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",7]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      },
+      {
+        "id": "mapping:[\"group:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",4]\",\"block:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",4,\\\"synthetic-q\\\",\\\"Q2\\\",\\\"synthetic-s\\\",\\\"S2\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+          "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4]"
+        },
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",9]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      },
+      {
+        "id": "mapping:[\"group:[\\\"scope-mapping/lifted\\\",\\\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\\\",2]\",\"block:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",2,\\\"synthetic-q\\\",\\\"Q1\\\",\\\"synthetic-s\\\",\\\"S1\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\"]",
+          "groupId": "group:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",2]"
+        },
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]"
+        ],
+        "basis": {
+          "kind": "shared-pairs",
+          "observationIds": [
+            "observation:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",6]",
+            "observation:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4]"
+          ],
+          "description": "exclusive shared-pairs v1: local sequence witness"
+        }
+      },
+      {
+        "id": "mapping:[\"group:[\\\"scope-mapping/lifted\\\",\\\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\\\",2]\",\"block:[\\\"scope-mapping/seed\\\",\\\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\\\",2,\\\"synthetic-q\\\",\\\"Q2\\\",\\\"synthetic-s\\\",\\\"S2\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\"]",
+          "groupId": "group:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",2]"
+        },
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]"
+        ],
+        "basis": {
+          "kind": "shared-pairs",
+          "observationIds": [
+            "observation:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",6]",
+            "observation:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4]"
+          ],
+          "description": "exclusive shared-pairs v1: verified group linked by the seed's explicit sequence-partition mapping"
+        }
+      }
+    ],
+    "unassignedObservationIds": [
+      "observation:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",2]",
+      "observation:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",3]",
+      "observation:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",4]"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unknown-orientation",
+        "message": "insufficient-pairs",
+        "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+        "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]",
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]"
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "unknown-orientation",
+        "message": "insufficient-pairs",
+        "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+        "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3]",
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]"
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "unknown-orientation",
+        "message": "insufficient-pairs",
+        "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+        "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4]",
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]"
+        ]
+      },
+      {
+        "severity": "warning",
+        "code": "missing-evidence",
+        "field": "supplement",
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]"
+        ],
+        "message": "Designated source is unavailable in its declared scope."
+      },
+      {
+        "severity": "warning",
+        "code": "ambiguous-lifted-group",
+        "sourceId": "source:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\"]",
+        "groupId": "group:[\"scope-mapping/lifted\",\"589984285c6343163cc5948f960efb4fa6a0c21d1123e460ca3c90cfe8e5eed8\",1]",
+        "blockIds": [
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]",
+          "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]"
+        ],
+        "message": "Conflicting or non-exclusive seed evidence."
+      }
+    ],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": [
+        {
+          "blockId": "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+            "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]"
+          },
+          "seedOrdinal": 2,
+          "querySequenceId": "Q1",
+          "subjectSequenceId": "S1",
+          "queryCount": 2,
+          "subjectCount": 2,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        },
+        {
+          "blockId": "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+            "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",2]"
+          },
+          "seedOrdinal": 2,
+          "querySequenceId": "Q2",
+          "subjectSequenceId": "S2",
+          "queryCount": 1,
+          "subjectCount": 1,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        },
+        {
+          "blockId": "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3,\"synthetic-q\",\"Q1\",\"synthetic-s\",\"S1\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+            "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",3]"
+          },
+          "seedOrdinal": 3,
+          "querySequenceId": "Q1",
+          "subjectSequenceId": "S1",
+          "queryCount": 1,
+          "subjectCount": 1,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        },
+        {
+          "blockId": "block:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4,\"synthetic-q\",\"Q2\",\"synthetic-s\",\"S2\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\"]",
+            "groupId": "group:[\"scope-mapping/seed\",\"81061d7fca40486e3211848023cf9c7eb40e78648b227522d4fb6b9d25af5764\",4]"
+          },
+          "seedOrdinal": 4,
+          "querySequenceId": "Q2",
+          "subjectSequenceId": "S2",
+          "queryCount": 1,
+          "subjectCount": 1,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        }
+      ]
+    }
+  },
+  "different-annotations-self": {
+    "outcome": "converted",
+    "options": {
+      "query": {
+        "assemblyId": "fixture-self",
+        "annotationSetId": "genes",
+        "featureKind": "gene",
+        "sequenceOrder": null,
+        "bedSourceId": "source:[\"different-annotations-self/query\",\"0d42c813deb25b6c1dab3bb374edef02efb647519b6706dfb502c4f99eab462c\"]",
+        "fullLengths": []
+      },
+      "subject": {
+        "assemblyId": "fixture-self",
+        "annotationSetId": "transcripts",
+        "featureKind": "transcript",
+        "sequenceOrder": null,
+        "bedSourceId": "source:[\"different-annotations-self/subject\",\"c528af98570d8931aa6b1bdf684db4d24b840373307a0c3fe208c86235ec9f62\"]",
+        "fullLengths": []
+      },
+      "minimumContainedFeaturesPerSide": 0,
+      "explicitMappings": [],
+      "evidenceAccount": {
+        "available": [
+          {
+            "artifactId": "different-annotations-self/seed",
+            "sourceId": "source:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\"]",
+            "scope": "all"
+          },
+          {
+            "artifactId": "different-annotations-self/lifted",
+            "sourceId": "source:[\"different-annotations-self/lifted\",\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"]",
+            "scope": "all"
+          }
+        ],
+        "expectedMissing": []
+      }
+    },
+    "sourceArtifacts": [
+      {
+        "id": "source:[\"different-annotations-self/query\",\"0d42c813deb25b6c1dab3bb374edef02efb647519b6706dfb502c4f99eab462c\"]",
+        "kind": "synthetic",
+        "label": "query",
+        "uri": "fixtures/canonical/synthetic-inputs.json#different-annotations-self/query",
+        "sha256": "0d42c813deb25b6c1dab3bb374edef02efb647519b6706dfb502c4f99eab462c",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      },
+      {
+        "id": "source:[\"different-annotations-self/subject\",\"c528af98570d8931aa6b1bdf684db4d24b840373307a0c3fe208c86235ec9f62\"]",
+        "kind": "synthetic",
+        "label": "subject",
+        "uri": "fixtures/canonical/synthetic-inputs.json#different-annotations-self/subject",
+        "sha256": "c528af98570d8931aa6b1bdf684db4d24b840373307a0c3fe208c86235ec9f62",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      },
+      {
+        "id": "source:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\"]",
+        "kind": "synthetic",
+        "label": "seed",
+        "uri": "fixtures/canonical/synthetic-inputs.json#different-annotations-self/seed",
+        "sha256": "3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      },
+      {
+        "id": "source:[\"different-annotations-self/lifted\",\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"]",
+        "kind": "synthetic",
+        "label": "lifted",
+        "uri": "fixtures/canonical/synthetic-inputs.json#different-annotations-self/lifted",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      }
+    ],
+    "featureRecords": [
+      {
+        "sourceId": "source:[\"different-annotations-self/query\",\"0d42c813deb25b6c1dab3bb374edef02efb647519b6706dfb502c4f99eab462c\"]",
+        "annotationSetId": "genes",
+        "rows": [
+          [
+            1,
+            "same"
+          ],
+          [
+            2,
+            "gene-only"
+          ]
+        ]
+      },
+      {
+        "sourceId": "source:[\"different-annotations-self/subject\",\"c528af98570d8931aa6b1bdf684db4d24b840373307a0c3fe208c86235ec9f62\"]",
+        "annotationSetId": "transcripts",
+        "rows": [
+          [
+            1,
+            "same"
+          ],
+          [
+            2,
+            "transcript-only"
+          ]
+        ]
+      }
+    ],
+    "separators": [
+      {
+        "sourceId": "source:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\"]",
+        "groupId": "group:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1]",
+        "row": 1
+      }
+    ],
+    "partitions": [
+      {
+        "blockId": "block:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1,\"fixture-self\",\"Chr\",\"fixture-self\",\"Chr\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\"]",
+          "groupId": "group:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1]"
+        },
+        "seedOrdinal": 1,
+        "querySequenceId": "Chr",
+        "subjectSequenceId": "Chr",
+        "queryCount": 1,
+        "subjectCount": 1,
+        "eligible": true,
+        "reason": null
+      }
+    ],
+    "splitSeedGroups": [],
+    "sourceMappings": [
+      {
+        "id": "mapping:[\"group:[\\\"different-annotations-self/seed\\\",\\\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\\\",1]\",\"block:[\\\"different-annotations-self/seed\\\",\\\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\\\",1,\\\"fixture-self\\\",\\\"Chr\\\",\\\"fixture-self\\\",\\\"Chr\\\"]\"]",
+        "sourceGroup": {
+          "sourceId": "source:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\"]",
+          "groupId": "group:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1]"
+        },
+        "blockIds": [
+          "block:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1,\"fixture-self\",\"Chr\",\"fixture-self\",\"Chr\"]"
+        ],
+        "basis": {
+          "kind": "explicit",
+          "observationIds": [
+            "observation:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",2]"
+          ],
+          "description": "seed sequence partition v1"
+        }
+      }
+    ],
+    "unassignedObservationIds": [],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unknown-orientation",
+        "message": "insufficient-pairs",
+        "sourceId": "source:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\"]",
+        "groupId": "group:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1]",
+        "blockIds": [
+          "block:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1,\"fixture-self\",\"Chr\",\"fixture-self\",\"Chr\"]"
+        ]
+      }
+    ],
+    "filter": {
+      "minimumContainedFeaturesPerSide": 30,
+      "excluded": [
+        {
+          "blockId": "block:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1,\"fixture-self\",\"Chr\",\"fixture-self\",\"Chr\"]",
+          "sourceGroup": {
+            "sourceId": "source:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\"]",
+            "groupId": "group:[\"different-annotations-self/seed\",\"3a27690f77aeb5957f1841c485feac30aa21770b10bae53e0fef432ffb610e71\",1]"
+          },
+          "seedOrdinal": 1,
+          "querySequenceId": "Chr",
+          "subjectSequenceId": "Chr",
+          "queryCount": 1,
+          "subjectCount": 1,
+          "eligible": false,
+          "reason": "minimum-contained-features-per-side"
+        }
+      ]
+    }
+  },
+  "block-only": {
+    "sourceArtifacts": [
+      {
+        "id": "block-only/block-only",
+        "kind": "synthetic",
+        "label": "block-only",
+        "uri": "fixtures/canonical/synthetic-inputs.json#block-only/block-only",
+        "sha256": "4aa940ea27ee41acc43e193c4d8f6827fea2a80f9846c42962e8bdb59ab13972",
+        "producer": {
+          "name": null,
+          "version": null
+        },
+        "attribution": "Self-authored SynVista T05 synthetic evidence (repository MIT license)."
+      }
+    ],
+    "outcome": "supplied-canonical",
+    "diagnostics": []
+  }
+}

@@ -11,12 +11,15 @@
 
 - S1 branches from the accepted T01 tooling at `e03a52a` (`origin/dev` ancestor). [Pre-S1 history through T01](docs/dev-log/archive-2026-11-t01.md) is preserved verbatim.
 - Core: canonical schema `0.1.0` (zero-based half-open safe-integer intervals), immutable owned rows, SHA-256 fingerprints, and indexed summaries, qualified lookup, and block/region selection. [ADR 0006](docs/adr/0006-select-row-optimized-core-storage-for-v1.md) selects row-owned typed indexes. The chart revision registry belongs to T11.
-- S1 review: JSON ingest accepts plain cross-realm data; optionals use omission. Shared-pairs targets need matching sequence evidence or an explicit link from a cited remote group. Core checks declared evidence; T05 owns mapping inference.
-- T03 (`92e4e17`): accepted pinned R and served-browser reference evidence. Compact assertions are tracked; full artifacts require explicit retrieval. [T03 history](docs/dev-log/archive-2026-11-t03.md) is preserved verbatim. T05 owns canonical conversion.
+- S1 review: JSON ingest accepts plain cross-realm data; optionals use omission. Shared-pairs targets need matching sequence evidence or an explicit link from a cited remote group. Core validates declared evidence; the fixture converter owns inference.
+- T03 (`92e4e17`): accepted pinned R and served-browser reference evidence. Compact assertions are tracked; full artifacts require explicit retrieval. [T03 history](docs/dev-log/archive-2026-11-t03.md) is preserved verbatim.
+- T05: fixture-only converter `1.0.0`; compact canonical datasets, evidence account and correction ledger in `fixtures/canonical`. BED half-open, seed-partition bounds, exact rank orientation, scoped lifted evidence, explicit 30-feature comparison. Full audit publishes counts/hashes only; inputs and row-level outputs stay local. Layout and renderer gates are separate.
 - Tooling: Node 24 (minimum 22.12), npm 11.17.0, TS 7.0.2, Zod 4.6.7 for authoring only, `@noble/hashes` 2.4.0 for core SHA-256. Core production declarations and installed consumers are ES2022, `types: []`, `skipLibCheck: false`.
 - Browser remains a scaffold; the T01 Playwright harness tests engine startup only. Synthetic T04 fixtures do not establish converter, renderer, native-browser, or benchmark acceptance.
 
 ## LOG
+
+2026-12-03T13:42Z T05[WRF]: D:Regenerate canonical fixtures from hashed T03 and synthetic inputs. | C:Seed bounds, scoped mappings, exact rank sign, raw rows, explicit cutoff. | F:tools/fixtures, fixtures/canonical, tests/fixtures | V:244 tests; check/build/pack, 18 externals verified; compact/full reruns byte-identical, 72/140 blocks, 406 non-contained (402 outside); base @666f99e #11 | L:No general importer; layout uses these fixtures later.
 
 2026-12-03T11:33Z S2-T03[ARD]: D:Merge accepted T03 into S1 and archive its history. | C:Keep S1 contracts and recorded T03 artifacts intact. | F:fixtures/reference, tools/reference, docs/dev-log/archive-2026-11-t03.md | V:Merged tree: npm ci, root check/build, 227 tests, diff check #9 | L:18 externals not retrieved; no fresh R/browser capture; T05 owns conversion.
 

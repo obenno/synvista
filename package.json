@@ -27,6 +27,7 @@
     "test:packed-core": "node scripts/check-packed-core.mjs",
     "test": "vitest run",
     "fixtures:check": "node scripts/fixtures/check.mjs",
+    "fixtures:convert": "npm run build --workspace @synvista/core --silent && node --experimental-strip-types tools/fixtures/convert.mjs",
     "test:browser": "playwright test"
   },
   "devDependencies": {
