@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "unsupported-schema",
+        "invalid-shape",
+        "duplicate-id",
+        "duplicate-pair",
+        "unresolved-reference",
+        "role-mismatch",
+        "invalid-interval",
+        "out-of-bounds",
+        "invalid-membership",
+        "invalid-score",
+        "invalid-mapping"
+      ]
+    },
+    "severity": { "type": "string", "enum": ["error", "warning"] },
+    "path": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          { "type": "string" },
+          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        ]
+      }
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "collection": { "type": "string" },
+        "index": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "id": { "type": "string" }
+      },
+      "required": ["collection", "index"],
+      "additionalProperties": false
+    },
+    "message": { "type": "string" }
+  },
+  "required": ["code", "severity", "path", "message"],
+  "additionalProperties": false
+}
