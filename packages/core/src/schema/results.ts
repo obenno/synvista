@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { coordinateSchema, datasetSchema, idSchema } from "./dataset.ts";
 
-const reference = z.strictObject({ datasetId: idSchema, revision: idSchema });
+export const datasetReferenceSchema = z.strictObject({ datasetId: idSchema, revision: idSchema });
 const diagnostic = z.strictObject({
   code: z.enum([
     "unsupported-schema",
+    "invalid-prepared",
     "invalid-shape",
     "duplicate-id",
     "duplicate-pair",
@@ -31,7 +32,7 @@ const success = z.strictObject({
 });
 
 export const resultAuthorities = {
-  DatasetReferenceData: reference,
+  DatasetReferenceData: datasetReferenceSchema,
   DiagnosticRecord: diagnostic,
   OperationFailure: failure,
   ValidationSuccess: success,

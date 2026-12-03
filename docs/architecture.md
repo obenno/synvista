@@ -4,7 +4,7 @@
 
 Build a reusable TypeScript library around a typed synteny dataset. Human-facing renderers and agent-facing operations share the same data semantics. The first implementation milestone is a validated dataset and a vertical slice from block selection to rendering.
 
-`packages/core` implements canonical validation, immutable snapshots, and prepared dataset handles (T04). Indexed operations and layout are subsequent milestones; `packages/browser` is still a scaffold. The November 9–10, 2026 interview confirmed Q1–Q57; `DEVELOPMENT.md` points to that history. `docs/planning/alpha/README.md` indexes the frozen publication snapshot; GitHub Issues are the operational source of truth.
+`packages/core` implements canonical validation and immutable preparation (T04) plus indexed summaries, lookup, and selections (T06). Layout is a subsequent milestone; `packages/browser` is still a scaffold. The November 9–10, 2026 interview confirmed Q1–Q57; `DEVELOPMENT.md` points to that history. `docs/planning/alpha/README.md` indexes the frozen publication snapshot; GitHub Issues are the operational source of truth.
 
 ## Module responsibilities
 
@@ -22,7 +22,7 @@ BED / anchors / lifted anchors
  Shiny adapter          CLI / MCP adapters (planned)
 ```
 
-- **Core:** canonical rows, runtime validation, and immutable preparation; planned sequence summaries, region/block selection, and pure layout. Its production TypeScript configuration includes ECMAScript types only. [ADR 0006](adr/0006-select-row-optimized-core-storage-for-v1.md) records the selected row-owned backend design.
+- **Core:** canonical rows, runtime validation, immutable preparation, sequence summaries, qualified lookup, and region/block selection; pure layout is planned. Its production TypeScript configuration includes ECMAScript types only. [ADR 0006](adr/0006-select-row-optimized-core-storage-for-v1.md) records the selected row-owned backend design.
 - **Browser:** per-instance rendering, events, interaction state, sizing, accessible labels, and eventual browser export. Downloadable PNG/SVG export is outside alpha. The browser backend is undecided: investigate Canvas 2D, WebGL, WebGPU, and relevant hybrid approaches before implementation. Correctness, measured performance, accessibility, and supported environments must govern the choice. Use explicit D3 module imports when needed.
 - **MCscan adapter:** format parsing and ShinySyn-compatible block derivation. Keep file I/O separate from parsing text or records. Existing sequence alignment/pipeline orchestration remains a separate application concern.
 - **Shiny adapter:** column-oriented payload conversion and existing message/input names. This is the sole owner of Shiny integration.

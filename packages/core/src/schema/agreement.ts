@@ -2,6 +2,7 @@
 import type { z } from "zod";
 import type { authorities } from "./dataset.ts";
 import type { resultAuthorities } from "./results.ts";
+import type { operationAuthorities } from "./operations.ts";
 import type * as Public from "../index.js";
 import type * as Generated from "../generated.js";
 type Assert<T extends true> = T;
@@ -65,4 +66,26 @@ type ValidationSuccessMatches = Assert<
 >;
 type ValidationResultMatches = Assert<
   Matches<Generated.ValidationResult, typeof resultAuthorities.ValidationResult>
+>;
+type SequenceSummaryMatches = Assert<
+  Matches<Generated.SequenceSummary, typeof operationAuthorities.SequenceSummary>
+>;
+type DatasetSummaryMatches = Assert<
+  Matches<Generated.DatasetSummary, typeof operationAuthorities.DatasetSummary>
+>;
+type RegionModeMatches = Assert<
+  Matches<Generated.RegionMode, typeof operationAuthorities.RegionMode>
+>;
+type RegionRequestMatches = Assert<
+  Matches<Generated.RegionRequest, typeof operationAuthorities.RegionRequest>
+>;
+type RegionSelectionMatches = Assert<
+  Matches<Generated.RegionSelection, typeof operationAuthorities.RegionSelection>
+>;
+type BlockIdMatches = Assert<Matches<Generated.BlockId, typeof operationAuthorities.BlockId>>;
+type EndpointRelationMatches = Assert<
+  Matches<Generated.EndpointRelation, typeof operationAuthorities.EndpointRelation>
+>;
+type BlockSelectionMatches = Assert<
+  Matches<Generated.BlockSelection, typeof operationAuthorities.BlockSelection>
 >;

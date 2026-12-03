@@ -1,16 +1,31 @@
 import {
+  lookupFeature,
   prepareDataset,
+  selectBlock,
+  selectRegions,
+  summarizeDataset,
   validateDataset,
+  type BlockSelection,
   type DatasetReference,
+  type DatasetSummary,
   type Diagnostic,
+  type FeatureRef,
   type PreparedDataset,
   type ReadonlyDataset,
+  type ReadonlyFeature,
+  type RegionRequest,
+  type RegionSelection,
   type SyntenyDataset,
 } from "@synvista/core";
 // @ts-expect-error implementation modules are not exported
-import { getPreparedState } from "@synvista/core/dist/prepare.js";
+import { buildOperationIndexes } from "@synvista/core/dist/operation-indexes.js";
 
-export function consumer(input: SyntenyDataset) {
+export function consumer(
+  input: SyntenyDataset,
+  ref: FeatureRef,
+  blockId: string,
+  request: RegionRequest,
+) {
   const checked = validateDataset(input);
   const diagnostics: readonly Diagnostic[] = checked.diagnostics;
   if (checked.ok) {
@@ -31,7 +46,26 @@ export function consumer(input: SyntenyDataset) {
       handle.indexes;
       // @ts-expect-error fingerprint cannot be reassigned
       handle.fingerprint = "changed";
-      return { revision, diagnostics, forged };
+
+      const summary: DatasetSummary = summarizeDataset(handle);
+      // @ts-expect-error the summary is direct, not a Result
+      summary.ok;
+      // @ts-expect-error domains in the generated summary are readonly
+      summary.query[0]!.displayDomain!.end = 1;
+      const feature = lookupFeature(handle, ref);
+      const block = selectBlock(handle, blockId);
+      const regions = selectRegions(handle, request);
+      if (feature.ok && block.ok && regions.ok) {
+        const found: ReadonlyFeature = feature.value;
+        const selectedBlock: BlockSelection = block.value;
+        const selectedRegions: RegionSelection = regions.value;
+        // @ts-expect-error attached evidence keeps the readonly boundary
+        selectedBlock.memberships[0]!.observationIds.push("other");
+        // @ts-expect-error selected features are readonly
+        selectedRegions.queryFeatures[0]!.sequence.sequenceId = "changed";
+        return { revision, diagnostics, found, selectedBlock, selectedRegions, summary };
+      }
+      return { revision, diagnostics, forged, summary };
     }
   } else {
     // @ts-expect-error structured failures do not return a value

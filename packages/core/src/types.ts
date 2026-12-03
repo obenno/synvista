@@ -2,6 +2,10 @@ import type {
   JsonValue,
   SyntenyDataset,
   AnnotationFeature,
+  DatasetSummary as DatasetSummaryShape,
+  SequenceSummary as SequenceSummaryShape,
+  RegionSelection as RegionSelectionShape,
+  BlockSelection as BlockSelectionShape,
   DatasetReferenceData,
   DiagnosticRecord,
   OperationFailure,
@@ -21,6 +25,10 @@ export type DeepReadonly<T> = [JsonValue] extends [T]
     : T;
 export type ReadonlyDataset = DeepReadonly<SyntenyDataset>;
 export type ReadonlyFeature = DeepReadonly<AnnotationFeature>;
+export type DatasetSummary = DeepReadonly<DatasetSummaryShape>;
+export type SequenceSummary = DeepReadonly<SequenceSummaryShape>;
+export type RegionSelection = DeepReadonly<RegionSelectionShape>;
+export type BlockSelection = DeepReadonly<BlockSelectionShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
 export type Result<T> =

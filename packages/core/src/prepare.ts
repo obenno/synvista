@@ -1,7 +1,9 @@
 import { fingerprint } from "./fingerprint.js";
+import { buildOperationIndexes, type OperationIndexes } from "./operation-indexes.js";
 import { success } from "./ownership.js";
 import type { SemanticIndexes } from "./semantics.js";
-import type { DatasetReference, ReadonlyDataset, Result } from "./types.js";
+import { buildSummary } from "./summary.js";
+import type { DatasetReference, DatasetSummary, ReadonlyDataset, Result } from "./types.js";
 import { checkDataset } from "./validate.js";
 
 declare const preparedDatasetBrand: unique symbol;
@@ -12,13 +14,15 @@ export interface PreparedDataset extends DatasetReference {
 
 interface PreparedState {
   readonly data: ReadonlyDataset;
-  readonly indexes: SemanticIndexes;
+  readonly references: Pick<SemanticIndexes, "features" | "blocks">;
+  readonly operations: OperationIndexes;
+  readonly summary: DatasetSummary;
 }
 
 // State is keyed only by the live handle (no identity/revision registry).
 const states = new WeakMap<PreparedDataset, PreparedState>();
 
-/** Private lookup for core operations added by T06. */
+/** Package-private lookup; only handles created here have state. */
 export function getPreparedState(handle: PreparedDataset): PreparedState | undefined {
   return states.get(handle);
 }
@@ -32,6 +36,14 @@ export function prepareDataset(input: unknown): Result<PreparedDataset> {
     revision: data.revision,
     fingerprint: fingerprint(data),
   }) as PreparedDataset;
-  states.set(handle, { data, indexes });
+  const operations = buildOperationIndexes(data, indexes);
+  // The other reference maps have been resolved into operation indexes and need not be retained.
+  const { features, blocks } = indexes;
+  states.set(handle, {
+    data,
+    references: { features, blocks },
+    operations,
+    summary: buildSummary(data, operations.roles),
+  });
   return success(handle);
 }
