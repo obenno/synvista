@@ -3,11 +3,11 @@ import { detachJson } from "./input.js";
 import { diagnostic, failure, success } from "./ownership.js";
 import { validateSemantics, type SemanticIndexes } from "./semantics.js";
 import { structuralDiagnostics } from "./structure.js";
-import type { ReadonlyDataset, Result } from "./types.js";
+import type { OperationFailure, ReadonlyDataset, ValidationResult } from "./types.js";
 
 type CheckedDataset =
   | { readonly ok: true; readonly data: ReadonlyDataset; readonly indexes: SemanticIndexes }
-  | Extract<Result<never>, { ok: false }>;
+  | OperationFailure;
 
 /** Shared validation path: the semantic pass builds the reference indexes once. */
 export function checkDataset(input: unknown): CheckedDataset {
@@ -36,7 +36,7 @@ export function checkDataset(input: unknown): CheckedDataset {
   return { ok: true, data, indexes: semantic.indexes };
 }
 
-export function validateDataset(input: unknown): Result<ReadonlyDataset> {
+export function validateDataset(input: unknown): ValidationResult {
   const checked = checkDataset(input);
   return checked.ok ? success(checked.data) : checked;
 }

@@ -19,17 +19,17 @@ export type SyntenyDataset = {
   scoreDefinitions: Array<ScoreDefinition>;
   provenance: Provenance;
 };
-export type GenomeAssembly = { id: string; label?: string | undefined; accession: string | null };
+export type GenomeAssembly = { id: string; label?: string; accession: string | null };
 export type ReferenceSequence = {
   assemblyId: string;
   id: string;
-  label?: string | undefined;
+  label?: string;
   length: number | null;
 };
 export type AnnotationSet = {
   id: string;
   assemblyId: string;
-  label?: string | undefined;
+  label?: string;
   version: string | null;
 };
 export type ComparisonRole = {
@@ -49,7 +49,7 @@ export type AnnotationFeature = {
   end: number;
   kind: string;
   strand: "forward" | "reverse" | "unknown";
-  label?: string | undefined;
+  label?: string;
 };
 export type AnchorPair = { id: string; query: FeatureRef; subject: FeatureRef };
 export type AnchorObservation = {
@@ -136,7 +136,7 @@ export type DiagnosticRecord = {
     | "invalid-mapping";
   severity: "error" | "warning";
   path: Array<string | number>;
-  record?: { collection: string; index: number; id?: string | undefined } | undefined;
+  record?: { collection: string; index: number; id?: string };
   message: string;
 };
 export type OperationFailure = { ok: false; diagnostics: Array<DiagnosticRecord> };
@@ -174,8 +174,8 @@ export type RegionMode = "contained" | "overlap";
 export type RegionRequest = {
   query: Region;
   subject: Region;
-  queryMode?: RegionMode | undefined;
-  subjectMode?: RegionMode | undefined;
+  queryMode?: RegionMode;
+  subjectMode?: RegionMode;
 };
 export type RegionSelection = {
   datasetId: string;

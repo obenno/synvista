@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
@@ -49,6 +49,29 @@ test("schema check cannot turn into a write through an extra flag", () => {
   const result = check(process.cwd(), "--write");
   expect(result.status).toBe(1);
   expect(result.stderr).toContain("Usage:");
+});
+
+test("schema check rejects an orphan that would ship in the package", async () => {
+  await withExternalCopy(async (root) => {
+    const orphan = join(root, "packages/core/schemas/orphan.schema.json");
+    await writeFile(orphan, "{}\n");
+    const result = check(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Unexpected schema asset: schemas/orphan.schema.json");
+    expect(await readFile(orphan, "utf8")).toBe("{}\n");
+  });
+}, 15_000);
+
+test("schema check rejects a symlink in place of the package's schema directory", async () => {
+  await withExternalCopy(async (root) => {
+    const directory = join(root, "packages/core/schemas");
+    const moved = join(root, "schema-target");
+    await rename(directory, moved);
+    await symlink(moved, directory, "dir");
+    const result = check(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Expected a real schema directory: schemas");
+  });
 });
 
 test.each([

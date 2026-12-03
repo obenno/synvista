@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { expect, test } from "vitest";
 import { validateDataset } from "../src/index.js";
 import { emptyDataset, evidenceDataset } from "./datasets.js";
@@ -118,6 +119,12 @@ test("null is explicit, omission is not repaired and IDs/labels are not normaliz
   if (!good.ok) throw new Error("valid dataset rejected");
   expect(good.value.datasetId).toBe("  Case|𐀀  ");
   expect(Object.hasOwn(good.value.assemblies[1]!, "label")).toBe(false);
+  expect(
+    validateDataset({ ...input, assemblies: [{ ...input.assemblies[0]!, label: undefined }] }),
+  ).toMatchObject({
+    ok: false,
+    diagnostics: [{ code: "invalid-shape", path: ["assemblies", 0, "label"] }],
+  });
   Reflect.deleteProperty(input.assemblies[0]!, "accession");
   expect(validateDataset(input).ok).toBe(false);
 });
@@ -145,6 +152,67 @@ test("JSON extension keys including __proto__ are retained, detached and frozen"
   expect(() => Object.assign(nested, { nested: [] })).toThrow(TypeError);
   options["__proto__"].nested[1].x = 20;
   expect<unknown>(actual["__proto__"]).toEqual({ nested: [1, { x: 2 }] });
+});
+
+test("a dataset parsed in another realm retains ordinary rows and nested JSON options", () => {
+  const input = evidenceDataset();
+  input.provenance.transformations.push({
+    name: "x",
+    version: null,
+    inputSourceIds: [],
+    options: { items: [1, { constructor: "data", nested: [true, null] }] },
+    description: "foreign JSON",
+  });
+  const foreign: unknown = runInNewContext("JSON.parse(json)", { json: JSON.stringify(input) });
+  const result = validateDataset(foreign);
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  expect(result.value).toEqual(input);
+  expect(result.value).not.toBe(foreign);
+  expect(Object.isFrozen(result.value.provenance.transformations[0]!.options.items)).toBe(true);
+});
+
+test.each([
+  ["custom record", "new (class Object { x = 1 })()", []],
+  ["array subclass", "new (class extends Array {})(1, 2)", []],
+  ["sparse array", "[, 1]", []],
+  ["cyclic record", "const row = {}; row.self = row; row", ["self"]],
+] as const)("a foreign %s is still invalid JSON input", (_kind, expression, path) => {
+  const input = emptyDataset();
+  input.provenance.transformations.push({
+    name: "x",
+    version: null,
+    inputSourceIds: [],
+    options: { value: runInNewContext(expression) },
+    description: "foreign non-JSON value",
+  });
+  expect(validateDataset(input)).toMatchObject({
+    ok: false,
+    diagnostics: [
+      {
+        code: "invalid-shape",
+        path: ["provenance", "transformations", 0, "options", "value", ...path],
+      },
+    ],
+  });
+});
+
+test("checking a foreign prototype and own properties never reads caller getters", () => {
+  let calls = 0;
+  const hit = () => ++calls;
+  const withCustomPrototype: unknown = runInNewContext(
+    "Object.create(Object.defineProperty(Object.create(null), 'constructor', { get: hit }))",
+    { hit },
+  );
+  const withAccessor: unknown = runInNewContext("({ get datasetId() { return hit() } })", { hit });
+  expect(validateDataset(withCustomPrototype)).toMatchObject({
+    ok: false,
+    diagnostics: [{ code: "invalid-shape", path: [] }],
+  });
+  expect(validateDataset(withAccessor)).toMatchObject({
+    ok: false,
+    diagnostics: [{ code: "invalid-shape", path: ["datasetId"] }],
+  });
+  expect(calls).toBe(0);
 });
 
 test.each([0, -1, 0.5, Number.MAX_SAFE_INTEGER + 1])(

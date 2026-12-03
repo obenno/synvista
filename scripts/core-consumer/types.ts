@@ -10,12 +10,15 @@ import {
   type DatasetSummary,
   type Diagnostic,
   type FeatureRef,
+  type OperationFailure,
   type PreparedDataset,
   type ReadonlyDataset,
   type ReadonlyFeature,
   type RegionRequest,
   type RegionSelection,
   type SyntenyDataset,
+  type ValidationResult,
+  type ValidationSuccess,
 } from "@synvista/core";
 // @ts-expect-error implementation modules are not exported
 import { buildOperationIndexes } from "@synvista/core/dist/operation-indexes.js";
@@ -26,10 +29,24 @@ export function consumer(
   blockId: string,
   request: RegionRequest,
 ) {
-  const checked = validateDataset(input);
+  const omittedLabel: SyntenyDataset["assemblies"][number] = { id: "asm", accession: null };
+  const defaultModes: RegionRequest = { query: request.query, subject: request.subject };
+  // @ts-expect-error an absent label is omitted, not present with undefined
+  const undefinedLabel: SyntenyDataset["assemblies"][number] = {
+    ...omittedLabel,
+    label: undefined,
+  };
+  // @ts-expect-error an absent mode is omitted, not present with undefined
+  const undefinedMode: RegionRequest = { ...defaultModes, queryMode: undefined };
+  const checked: ValidationResult = validateDataset(input);
   const diagnostics: readonly Diagnostic[] = checked.diagnostics;
+  // @ts-expect-error the public result has immutable diagnostics
+  checked.diagnostics.length = 0;
   if (checked.ok) {
-    const snapshot: ReadonlyDataset = checked.value;
+    const success: ValidationSuccess = checked;
+    const snapshot: ReadonlyDataset = success.value;
+    // @ts-expect-error a successful validation exposes the readonly snapshot
+    success.value.features.pop();
     const prepared = prepareDataset(snapshot);
     // @ts-expect-error detached nested arrays are readonly
     snapshot.comparison.query.sequenceIds.push("different");
@@ -68,8 +85,9 @@ export function consumer(
       return { revision, diagnostics, forged, summary };
     }
   } else {
+    const failure: OperationFailure = checked;
     // @ts-expect-error structured failures do not return a value
-    checked.value;
+    failure.value;
   }
   // @ts-expect-error no DOM ambient type graph
   document;

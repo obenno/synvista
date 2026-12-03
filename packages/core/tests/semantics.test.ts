@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { validateDataset, type SyntenyDataset } from "../src/index.js";
+import { prepareDataset, validateDataset, type SyntenyDataset } from "../src/index.js";
 import { emptyDataset, evidenceDataset, mappedDataset } from "./datasets.js";
 
 test("empty, block-only, outside/overlapping, conflicting observations and unassigned pairs remain canonical", () => {
@@ -365,6 +365,30 @@ test.each(roles)("inconsistent %s fails, not auto-repaired", (_name, mutate, pat
   );
 });
 
+test("a registered sequence listed only by the other role cannot host a role's feature or block", () => {
+  const input = evidenceDataset();
+  input.sequences.push(
+    { assemblyId: "aq", id: "chr2", length: null },
+    { assemblyId: "as", id: "chr2", length: null },
+  );
+  input.comparison.query.sequenceIds.unshift("chr2");
+  const sequence = { assemblyId: "as", sequenceId: "chr2" };
+  input.features[1]!.sequence = sequence;
+  input.blocks[0]!.subject.sequence = sequence;
+  expect(validateDataset(input)).toMatchObject({
+    ok: false,
+    diagnostics: [
+      { code: "role-mismatch", path: ["features", 1, "sequence"] },
+      { code: "role-mismatch", path: ["blocks", 0, "subject", "sequence"] },
+    ],
+  });
+  input.comparison.subject.sequenceIds.push("chr2");
+  const result = validateDataset(input);
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  expect(result.value.comparison.query.sequenceIds).toEqual(["chr2", "chr1"]);
+  expect(result.value.comparison.subject.sequenceIds).toEqual(["chr1", "chr2"]);
+});
+
 test.each(["query", "subject"] as const)(
   "membership endpoints must use the block's %s sequence, but need not fit its bounds",
   (side) => {
@@ -417,19 +441,34 @@ test("observation group source must agree, even when both sources and groups res
   );
 });
 
-test("mapping evidence from the mapped source cannot cite a different group", () => {
+test("an explicit mapping may cite consistent ungrouped evidence from the same source", () => {
   const input = mappedDataset();
-  input.sourceGroups.push({ sourceId: "lifted", id: "other", rawHeader: null, ordinal: null });
-  input.sourceMappings[1]!.sourceGroup.groupId = "other";
+  input.observations.push({ ...input.observations[0]!, id: "ungrouped", sourceGroup: null });
+  input.sourceMappings[0]!.basis.observationIds.push("ungrouped");
   const result = validateDataset(input);
-  expect(result.ok).toBe(false);
-  expect(result.diagnostics).toContainEqual(
-    expect.objectContaining({
-      code: "invalid-mapping",
-      path: ["sourceMappings", 1, "basis", "observationIds", 1],
-    }),
-  );
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  expect(result.value.sourceMappings[0]!.basis.observationIds).toEqual(["o", "ungrouped"]);
 });
+
+test.each([
+  ["explicit", 0, "manual", 0],
+  ["shared-pairs", 1, "lifted", 1],
+] as const)(
+  "%s mapping evidence from the mapped source cannot cite a different group",
+  (_kind, index, sourceId, citation) => {
+    const input = mappedDataset();
+    input.sourceGroups.push({ sourceId, id: "other", rawHeader: null, ordinal: null });
+    input.sourceMappings[index]!.sourceGroup.groupId = "other";
+    const result = validateDataset(input);
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: "invalid-mapping",
+        path: ["sourceMappings", index, "basis", "observationIds", citation],
+      }),
+    );
+  },
+);
 
 test("shared-pairs proof cannot combine unrelated pairs from its two sources", () => {
   const input = mappedDataset();
@@ -450,6 +489,22 @@ test("shared-pairs proof cannot combine unrelated pairs from its two sources", (
   );
 });
 
+test("a shared-pairs mapping must name its derivation rule without rewriting the description", () => {
+  const input = mappedDataset();
+  const { basis } = input.sourceMappings[1]!;
+  basis.description = " \t\n ";
+  expect(validateDataset(input)).toMatchObject({
+    ok: false,
+    diagnostics: [{ code: "invalid-mapping", path: ["sourceMappings", 1, "basis", "description"] }],
+  });
+  basis.description = "  Qualified shared-pair correspondence v1.\n";
+  const result = validateDataset(input);
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  expect(result.value.sourceMappings[1]!.basis.description).toBe(
+    "  Qualified shared-pair correspondence v1.\n",
+  );
+});
+
 test("a mapping does not invent pair membership, even with valid shared evidence", () => {
   const input = mappedDataset();
   input.memberships = [];
@@ -458,6 +513,96 @@ test("a mapping does not invent pair membership, even with valid shared evidence
   expect(result.value.memberships).toEqual([]);
   expect(result.value.observations).toHaveLength(2);
 });
+
+function splitMappingDataset() {
+  const input = mappedDataset();
+  input.memberships = [];
+  input.sequences.push({ assemblyId: "aq", id: "chr2", length: null });
+  input.comparison.query.sequenceIds.push("chr2");
+  const block = input.blocks[0]!;
+  input.blocks.push({
+    ...block,
+    id: "split",
+    query: { ...block.query, sequence: { assemblyId: "aq", sequenceId: "chr2" } },
+  });
+  return input;
+}
+
+test.each([
+  { blockIds: ["split"], invalidTarget: 0 },
+  { blockIds: ["b", "split"], invalidTarget: 1 },
+])("shared-pairs targets $blockIds reject a block with no sequence witness", (example) => {
+  const input = splitMappingDataset();
+  input.sourceMappings[1]!.blockIds = example.blockIds;
+  input.sources.push({ ...input.sources[0]!, id: "external" });
+  input.sourceGroups.push({ ...input.sourceGroups[0]!, sourceId: "external" });
+  input.sourceMappings.push({
+    id: "external-split",
+    sourceGroup: { sourceId: "external", groupId: "g" },
+    blockIds: ["split"],
+    basis: { kind: "explicit", observationIds: [], description: "Independent provenance." },
+  });
+  expect(prepareDataset(input)).toMatchObject({
+    ok: false,
+    diagnostics: [
+      {
+        code: "invalid-mapping",
+        path: ["sourceMappings", 1, "blockIds", example.invalidTarget],
+        record: { id: "lift" },
+      },
+    ],
+  });
+});
+
+function addSeedObservationOnSplit(input: SyntenyDataset) {
+  input.features.push({
+    ...input.features[0]!,
+    id: "other-feature",
+    sequence: { assemblyId: "aq", sequenceId: "chr2" },
+    start: 20,
+    end: 21,
+  });
+  input.anchorPairs.push({
+    ...input.anchorPairs[0]!,
+    id: "other-pair",
+    query: { annotationSetId: "nq", featureId: "other-feature" },
+  });
+  input.observations.push({ ...input.observations[0]!, id: "seed-split", pairId: "other-pair" });
+}
+
+test("shared pairs can witness separate targets and need not be within their bounds or membership", () => {
+  const input = splitMappingDataset();
+  input.features[0]!.start = 10;
+  input.features[0]!.end = 11;
+  addSeedObservationOnSplit(input);
+  input.observations.push({ ...input.observations[1]!, id: "lifted-split", pairId: "other-pair" });
+  const lifted = input.sourceMappings[1]!;
+  lifted.blockIds.push("split");
+  lifted.basis.observationIds.push("seed-split", "lifted-split");
+  const result = validateDataset(input);
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  expect(result.value.sourceMappings[1]).toEqual(lifted);
+  expect(result.value.memberships).toEqual([]);
+});
+
+test.each([false, true])(
+  "a cited remote group's explicit mapping supports its split partition (filtered: %s)",
+  (filtered) => {
+    const input = splitMappingDataset();
+    addSeedObservationOnSplit(input);
+    const [seed, lifted] = input.sourceMappings;
+    seed!.basis.observationIds.push("seed-split");
+    for (const mapping of [seed!, lifted!])
+      mapping.blockIds = filtered ? ["split"] : ["b", "split"];
+    if (filtered) input.blocks.shift();
+    input.sourceMappings.reverse(); // The explicitly recorded connection may appear later.
+
+    const result = validateDataset(input);
+    if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+    expect(result.value.sourceMappings).toEqual([lifted, seed]);
+    expect(result.value.memberships).toEqual([]);
+  },
+);
 
 test.each<InvalidCase>([
   [
