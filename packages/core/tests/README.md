@@ -1,4 +1,4 @@
-# T04 synthetic fixture matrix
+# S1 synthetic fixture matrix
 
 The tests use hand-authored datasets and the public core interface. They do not require captured data or a reference installation.
 
@@ -11,3 +11,5 @@ The tests use hand-authored datasets and the public core interface. They do not 
 | 9 and 11: Scores, provenance, and mappings   | `shape.test.ts`, `semantics.test.ts`, `validation.test.ts`: finite interpretation with a definition, raw score retention, unique reference arrays, explicit empty citations, and contradictions across source groups and paired observations.                                                                  |
 | Ownership and canonical fingerprint          | `prepare.test.ts`, `shape.test.ts`: independent handles, detached and frozen rows/options, lossless `__proto__`, deep JSON, literal UTF-8 vectors checked with Node SHA-256, UTF-16 order, lone surrogates, safe integers, `-0`, and array order.                                                              |
 | Generated shape and strict host neutrality   | `tests/schema-cli.test.ts` checks read-only drift detection and fails on hidden transforms, refinements, normalization and coercion. The authoring build checks inference equality. `npm run test:packed-core` installs the real tarball and checks the ES2022-only declaration graph and runtime entry point. |
+| Summaries, lookup and selection (T06)        | `operations.test.ts`: nullable extent bases and distinct role vs. dataset counts, scoped lookup, declared/cited vs. regional evidence, global interleaving, ordered self-pairs, immutability, and runtime argument diagnostics.                                                                                |
+| Large and adversarial coordinates (T06)      | `operation-oracle.test.ts`: 196 independent mixed-mode scans across differently ordered roles, covering a long left-starting interval, both half-open touching edges, the first and last base, UTF-16 ID order, and requests beyond unknown data extent.                                                       |

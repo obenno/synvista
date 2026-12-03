@@ -6,6 +6,7 @@
       "type": "string",
       "enum": [
         "unsupported-schema",
+        "invalid-prepared",
         "invalid-shape",
         "duplicate-id",
         "duplicate-pair",

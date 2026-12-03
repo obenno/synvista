@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
 import { z } from "zod";
 import { authorities as canonical } from "../src/schema/dataset.ts";
+import { operationAuthorities } from "../src/schema/operations.ts";
 import { resultAuthorities } from "../src/schema/results.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -29,7 +30,8 @@ function assertInferredTypes() {
   if (run.status !== 0)
     throw new Error("Generated types do not compile against the authoring contract");
 }
-const authorities = { ...canonical, ...resultAuthorities };
+const authorities = { ...canonical, ...resultAuthorities, ...operationAuthorities };
+const runtimeNames = new Set(["SyntenyDataset", "FeatureRef", "RegionRequest", "BlockId"]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
 // These are the properties of the pinned Zod nodes we know how to translate.
 // In particular, a pipe, exclusive union, default, coercion or custom parser
@@ -242,32 +244,50 @@ for (const [name, schema] of Object.entries(authorities)) {
   schemas[name] = z.toJSONSchema(schema, { ...options, io: "input" });
   if (JSON.stringify(schemas[name]) !== JSON.stringify(z.toJSONSchema(schema, options)))
     throw new Error(`Input/output shape drift: ${name}`);
-  qualifyKeywords(schemas[name], name === "SyntenyDataset");
+  qualifyKeywords(schemas[name], runtimeNames.has(name));
   types.push(`export type ${name} = ${typeOf(schema, name)};`);
 }
 const { SyntenyDataset: dataset } = schemas;
 const version = dataset.properties?.schemaVersion?.const;
 if (typeof version !== "string") throw new Error("Expected a single supported schema version");
-const generated = `// Generated from src/schema. Do not edit.\n${types.join("\n")}\nexport const schemaVersion = ${JSON.stringify(version)};\nexport const shapes = ${JSON.stringify({ SyntenyDataset: dataset })} as const;\n`;
-const agreement = `// Generated bidirectional checks against Zod inference.\nimport type { z } from "zod";\nimport type { authorities } from "./dataset.ts";\nimport type { resultAuthorities } from "./results.ts";\nimport type * as Public from "../index.js";\nimport type * as Generated from "../generated.js";\ntype Assert<T extends true> = T;\ntype Equal<A,B> = [A] extends [B] ? [B] extends [A] ? true : false : false;\ntype Matches<P, S extends z.ZodType> = Equal<P, z.infer<S>> extends true ? Equal<P, z.input<S>> : false;\n${Object.keys(
+const runtimeShapes = Object.fromEntries([...runtimeNames].map((name) => [name, schemas[name]]));
+const generated = `// Generated from src/schema. Do not edit.\n${types.join("\n")}\nexport const schemaVersion = ${JSON.stringify(version)};\nexport const shapes = ${JSON.stringify(runtimeShapes)} as const;\n`;
+const agreement = `// Generated bidirectional checks against Zod inference.\nimport type { z } from "zod";\nimport type { authorities } from "./dataset.ts";\nimport type { resultAuthorities } from "./results.ts";\nimport type { operationAuthorities } from "./operations.ts";\nimport type * as Public from "../index.js";\nimport type * as Generated from "../generated.js";\ntype Assert<T extends true> = T;\ntype Equal<A,B> = [A] extends [B] ? [B] extends [A] ? true : false : false;\ntype Matches<P, S extends z.ZodType> = Equal<P, z.infer<S>> extends true ? Equal<P, z.input<S>> : false;\n${Object.keys(
   authorities,
 )
   .map((name) => {
     const isCanonical = Object.hasOwn(canonical, name);
     const plain = `${isCanonical ? "Public" : "Generated"}.${name}`;
-    const declaration = `typeof ${isCanonical ? "authorities" : "resultAuthorities"}.${name}`;
+    const group = isCanonical
+      ? "authorities"
+      : Object.hasOwn(resultAuthorities, name)
+        ? "resultAuthorities"
+        : "operationAuthorities";
+    const declaration = `typeof ${group}.${name}`;
     return `type ${name}Matches = Assert<Matches<${plain}, ${declaration}>>;`;
   })
   .join("\n")}\n`;
+const assets = {
+  dataset,
+  diagnostic: schemas.DiagnosticRecord,
+  "dataset-reference": schemas.DatasetReferenceData,
+  "validation-result": schemas.ValidationResult,
+  "feature-ref": schemas.FeatureRef,
+  "annotation-feature": schemas.AnnotationFeature,
+  "dataset-summary": schemas.DatasetSummary,
+  "region-request": schemas.RegionRequest,
+  "region-selection": schemas.RegionSelection,
+  "block-id": schemas.BlockId,
+  "block-selection": schemas.BlockSelection,
+};
 const outputs = [
   ["src/generated.ts", generated, "typescript"],
   ["src/schema/agreement.ts", agreement, "typescript"],
-  ...[
-    ["dataset", dataset],
-    ["diagnostic", schemas.DiagnosticRecord],
-    ["dataset-reference", schemas.DatasetReferenceData],
-    ["validation-result", schemas.ValidationResult],
-  ].map(([name, schema]) => [`schemas/${name}.schema.json`, JSON.stringify(schema), "json"]),
+  ...Object.entries(assets).map(([name, schema]) => [
+    `schemas/${name}.schema.json`,
+    JSON.stringify(schema),
+    "json",
+  ]),
 ];
 for (const [path, content, parser] of outputs) {
   const destination = resolve(root, path);
@@ -279,4 +299,6 @@ for (const [path, content, parser] of outputs) {
     throw new Error(`Generated drift: ${path}`);
 }
 assertInferredTypes();
-console.log(`Zod authority ${mode}: plain types and 4 structural Draft 2020-12 schemas`);
+console.log(
+  `Zod authority ${mode}: plain types and ${Object.keys(assets).length} structural Draft 2020-12 schemas`,
+);

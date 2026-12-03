@@ -42,7 +42,7 @@ async function withExternalCopy(run: (root: string) => Promise<void>) {
 test("schema check reports agreement with the current structural source", () => {
   const result = check(process.cwd());
   expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain("4 structural Draft 2020-12 schemas");
+  expect(result.stdout).toContain("11 structural Draft 2020-12 schemas");
 });
 
 test("schema check cannot turn into a write through an extra flag", () => {
@@ -51,20 +51,22 @@ test("schema check cannot turn into a write through an extra flag", () => {
   expect(result.stderr).toContain("Usage:");
 });
 
-test.each([asset, "packages/core/src/generated.ts", "packages/core/src/schema/agreement.ts"])(
-  "schema check detects drift in %s without rewriting it",
-  async (path) => {
-    await withExternalCopy(async (root) => {
-      const destination = join(root, path);
-      const drifted = "\n" + (await readFile(destination, "utf8"));
-      await writeFile(destination, drifted);
-      const result = check(root);
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain("Generated drift:");
-      expect(await readFile(destination, "utf8")).toBe(drifted);
-    });
-  },
-);
+test.each([
+  asset,
+  "packages/core/schemas/region-request.schema.json",
+  "packages/core/src/generated.ts",
+  "packages/core/src/schema/agreement.ts",
+])("schema check detects drift in %s without rewriting it", async (path) => {
+  await withExternalCopy(async (root) => {
+    const destination = join(root, path);
+    const drifted = "\n" + (await readFile(destination, "utf8"));
+    await writeFile(destination, drifted);
+    const result = check(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Generated drift:");
+    expect(await readFile(destination, "utf8")).toBe(drifted);
+  });
+});
 
 test.each([
   [

@@ -123,6 +123,7 @@ export type DatasetReferenceData = { datasetId: string; revision: string };
 export type DiagnosticRecord = {
   code:
     | "unsupported-schema"
+    | "invalid-prepared"
     | "invalid-shape"
     | "duplicate-id"
     | "duplicate-pair"
@@ -145,6 +146,61 @@ export type ValidationSuccess = {
   diagnostics: Array<DiagnosticRecord>;
 };
 export type ValidationResult = ValidationSuccess | OperationFailure;
+export type SequenceSummary = {
+  sequence: SequenceRef;
+  length: number | null;
+  observedExtent: { start: number; end: number } | null;
+  dataExtent: { start: number; end: number } | null;
+  displayDomain: { start: number; end: number } | null;
+  extentBasis: "full-length" | "data-extent" | "unavailable";
+  featureCount: number;
+};
+export type DatasetSummary = {
+  datasetId: string;
+  revision: string;
+  counts: {
+    features: number;
+    pairs: number;
+    observations: number;
+    blocks: number;
+    memberships: number;
+  };
+  orientationCounts: { forward: number; reverse: number; unknown: number };
+  coverageCounts: { complete: number; partial: number; unavailable: number };
+  query: Array<SequenceSummary>;
+  subject: Array<SequenceSummary>;
+};
+export type RegionMode = "contained" | "overlap";
+export type RegionRequest = {
+  query: Region;
+  subject: Region;
+  queryMode?: RegionMode | undefined;
+  subjectMode?: RegionMode | undefined;
+};
+export type RegionSelection = {
+  datasetId: string;
+  revision: string;
+  queryMode: RegionMode;
+  subjectMode: RegionMode;
+  queryFeatures: Array<AnnotationFeature>;
+  subjectFeatures: Array<AnnotationFeature>;
+  pairs: Array<AnchorPair>;
+  observations: Array<AnchorObservation>;
+};
+export type BlockId = string;
+export type EndpointRelation = "contained" | "overlapping" | "outside";
+export type BlockSelection = {
+  datasetId: string;
+  revision: string;
+  block: SyntenyBlock;
+  membershipCoverage: "complete" | "partial" | "unavailable";
+  memberships: Array<Membership>;
+  pairs: Array<AnchorPair>;
+  observations: Array<AnchorObservation>;
+  queryFeatures: Array<AnnotationFeature>;
+  subjectFeatures: Array<AnnotationFeature>;
+  relations: Array<{ pairId: string; query: EndpointRelation; subject: EndpointRelation }>;
+};
 export const schemaVersion = "0.1.0";
 export const shapes = {
   SyntenyDataset: {
@@ -558,5 +614,66 @@ export const shapes = {
         ],
       },
     },
+  },
+  FeatureRef: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      annotationSetId: { type: "string", minLength: 1 },
+      featureId: { type: "string", minLength: 1 },
+    },
+    required: ["annotationSetId", "featureId"],
+    additionalProperties: false,
+  },
+  RegionRequest: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      query: {
+        type: "object",
+        properties: {
+          sequence: {
+            type: "object",
+            properties: {
+              assemblyId: { type: "string", minLength: 1 },
+              sequenceId: { type: "string", minLength: 1 },
+            },
+            required: ["assemblyId", "sequenceId"],
+            additionalProperties: false,
+          },
+          start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+          end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        },
+        required: ["sequence", "start", "end"],
+        additionalProperties: false,
+      },
+      subject: {
+        type: "object",
+        properties: {
+          sequence: {
+            type: "object",
+            properties: {
+              assemblyId: { type: "string", minLength: 1 },
+              sequenceId: { type: "string", minLength: 1 },
+            },
+            required: ["assemblyId", "sequenceId"],
+            additionalProperties: false,
+          },
+          start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+          end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        },
+        required: ["sequence", "start", "end"],
+        additionalProperties: false,
+      },
+      queryMode: { type: "string", enum: ["contained", "overlap"] },
+      subjectMode: { type: "string", enum: ["contained", "overlap"] },
+    },
+    required: ["query", "subject"],
+    additionalProperties: false,
+  },
+  BlockId: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "string",
+    minLength: 1,
   },
 } as const;
