@@ -5,13 +5,14 @@
 Use Node 24 (`.nvmrc`; minimum supported project version 22.12) and `npm ci`.
 Direct test dependencies are exact pins in `package.json`/`package-lock.json`:
 Vitest 5.1.0, compatible Vite 8.3.7, Playwright Test 1.65.0, Node declarations
-22.20.5, and Zod 4.6.7 for tooling-only fixture validation. Zod here is not a
-canonical biological contract or a core runtime dependency.
+22.20.5, and Zod 4.6.7 for fixture tooling and core schema authoring. Zod is
+absent from the core runtime graph.
 
 ```sh
-npm run check             # formatting, package types, separate test/config types
+npm run check             # formatting, package/test types, schema agreement and drift
 npm run build
 npm run pack:check        # inventory only; not independent packed consumers
+npm run test:packed-core  # independent core tarball consumer (run build first)
 npm test                 # deterministic Vitest run, no watch or empty-test pass
 npm run fixtures:check   # committed manifest/hash/JSON integrity; never writes
 npm run test:browser     # all three configured engines; a failure is nonzero
@@ -72,15 +73,16 @@ CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
 - **Implemented:** fixture CLI behavior against disposable real files, including
   corrupt/missing/malformed artifacts, expectation/evidence consistency, path
   safety, and external retrieval status. No filesystem or runner mocks.
+- **Core:** [T04 fixture matrix](../packages/core/tests/README.md) covers
+  canonical shape and semantics, ownership, fingerprints, and schema drift.
+  The packed check verifies strict ECMAScript-only declarations and runtime import.
 - **Browser harness only:** `harness.spec.ts` starts each engine and executes
   JavaScript in a deliberately minimal semantic page. It does not import a
   SynVista package or simulate a product renderer. A green smoke proves only
   that the runner/engine/assertion path works.
-- **Later public seams:** add core validation/query/layout tests with independent
-  literal or brute-force oracles; browser lifecycle/selection/semantic DOM tests
-  against actual public instance behavior; independent tarball consumers when
-  their owning tickets implement those operations. Do not add passing TODO,
-  empty-module-import, schema, benchmark, or packed-consumer placeholders.
+- **Later public seams:** add query/layout tests with independent oracles, browser
+  lifecycle/selection tests against actual instance behavior, and the supported-host
+  consumer matrix. Do not add passing placeholders.
 - Playwright engine automation is complementary to the S4 native-browser matrix.
   Patched Firefox/WebKit results do not establish native Firefox/Safari support,
   keyboard acceptance, GPU rendering, or performance budgets.

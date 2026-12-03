@@ -1,0 +1,562 @@
+// Generated from src/schema. Do not edit.
+export type SyntenyDataset = {
+  schemaVersion: "0.1.0";
+  datasetId: string;
+  revision: string;
+  coordinateSystem: "zero-based-half-open";
+  comparison: { query: ComparisonRole; subject: ComparisonRole };
+  assemblies: Array<GenomeAssembly>;
+  sequences: Array<ReferenceSequence>;
+  annotationSets: Array<AnnotationSet>;
+  features: Array<AnnotationFeature>;
+  anchorPairs: Array<AnchorPair>;
+  observations: Array<AnchorObservation>;
+  blocks: Array<SyntenyBlock>;
+  memberships: Array<Membership>;
+  sources: Array<SourceArtifact>;
+  sourceGroups: Array<SourceGroup>;
+  sourceMappings: Array<SourceMapping>;
+  scoreDefinitions: Array<ScoreDefinition>;
+  provenance: Provenance;
+};
+export type GenomeAssembly = { id: string; label?: string | undefined; accession: string | null };
+export type ReferenceSequence = {
+  assemblyId: string;
+  id: string;
+  label?: string | undefined;
+  length: number | null;
+};
+export type AnnotationSet = {
+  id: string;
+  assemblyId: string;
+  label?: string | undefined;
+  version: string | null;
+};
+export type ComparisonRole = {
+  assemblyId: string;
+  annotationSetId: string;
+  sequenceIds: Array<string>;
+};
+export type SequenceRef = { assemblyId: string; sequenceId: string };
+export type FeatureRef = { annotationSetId: string; featureId: string };
+export type GroupRef = { sourceId: string; groupId: string };
+export type Region = { sequence: SequenceRef; start: number; end: number };
+export type AnnotationFeature = {
+  annotationSetId: string;
+  id: string;
+  sequence: SequenceRef;
+  start: number;
+  end: number;
+  kind: string;
+  strand: "forward" | "reverse" | "unknown";
+  label?: string | undefined;
+};
+export type AnchorPair = { id: string; query: FeatureRef; subject: FeatureRef };
+export type AnchorObservation = {
+  id: string;
+  pairId: string;
+  sourceId: string;
+  sourceGroup: GroupRef | null;
+  sourceRecord: string | null;
+  tags: Array<string>;
+  scores: Array<ObservationScore>;
+};
+export type SyntenyBlock = {
+  id: string;
+  query: Region;
+  subject: Region;
+  orientation: "forward" | "reverse" | "unknown";
+  membershipCoverage: "complete" | "partial" | "unavailable";
+  sourceIds: Array<string>;
+  metrics: Array<BlockMetric>;
+};
+export type Membership = { blockId: string; pairId: string; observationIds: Array<string> };
+export type SourceArtifact = {
+  id: string;
+  kind: "file" | "manual" | "synthetic";
+  label: string;
+  uri: string | null;
+  sha256: string | null;
+  producer: { name: string | null; version: string | null };
+};
+export type SourceGroup = {
+  sourceId: string;
+  id: string;
+  rawHeader: string | null;
+  ordinal: number | null;
+};
+export type SourceMapping = {
+  id: string;
+  sourceGroup: GroupRef;
+  blockIds: Array<string>;
+  basis: { kind: "shared-pairs" | "explicit"; observationIds: Array<string>; description: string };
+};
+export type ObservationScore = {
+  raw: string;
+  definitionId: string | null;
+  numericValue: number | null;
+};
+export type BlockMetric = {
+  name: string;
+  value: number;
+  description: string;
+  sourceIds: Array<string>;
+};
+export type ScoreDefinition = {
+  id: string;
+  name: string;
+  description: string;
+  units: string | null;
+  direction: "higher" | "lower" | "unspecified";
+};
+export type Transformation = {
+  name: string;
+  version: string | null;
+  inputSourceIds: Array<string>;
+  options: { [key: string]: JsonValue };
+  description: string;
+};
+export type Provenance = { sourceIds: Array<string>; transformations: Array<Transformation> };
+export type JsonValue =
+  string | number | boolean | null | Array<JsonValue> | { [key: string]: JsonValue };
+export type DatasetReferenceData = { datasetId: string; revision: string };
+export type DiagnosticRecord = {
+  code:
+    | "unsupported-schema"
+    | "invalid-shape"
+    | "duplicate-id"
+    | "duplicate-pair"
+    | "unresolved-reference"
+    | "role-mismatch"
+    | "invalid-interval"
+    | "out-of-bounds"
+    | "invalid-membership"
+    | "invalid-score"
+    | "invalid-mapping";
+  severity: "error" | "warning";
+  path: Array<string | number>;
+  record?: { collection: string; index: number; id?: string | undefined } | undefined;
+  message: string;
+};
+export type OperationFailure = { ok: false; diagnostics: Array<DiagnosticRecord> };
+export type ValidationSuccess = {
+  ok: true;
+  value: SyntenyDataset;
+  diagnostics: Array<DiagnosticRecord>;
+};
+export type ValidationResult = ValidationSuccess | OperationFailure;
+export const schemaVersion = "0.1.0";
+export const shapes = {
+  SyntenyDataset: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      schemaVersion: { type: "string", const: "0.1.0" },
+      datasetId: { type: "string", minLength: 1 },
+      revision: { type: "string", minLength: 1 },
+      coordinateSystem: { type: "string", const: "zero-based-half-open" },
+      comparison: {
+        type: "object",
+        properties: {
+          query: {
+            type: "object",
+            properties: {
+              assemblyId: { type: "string", minLength: 1 },
+              annotationSetId: { type: "string", minLength: 1 },
+              sequenceIds: { type: "array", items: { type: "string", minLength: 1 } },
+            },
+            required: ["assemblyId", "annotationSetId", "sequenceIds"],
+            additionalProperties: false,
+          },
+          subject: {
+            type: "object",
+            properties: {
+              assemblyId: { type: "string", minLength: 1 },
+              annotationSetId: { type: "string", minLength: 1 },
+              sequenceIds: { type: "array", items: { type: "string", minLength: 1 } },
+            },
+            required: ["assemblyId", "annotationSetId", "sequenceIds"],
+            additionalProperties: false,
+          },
+        },
+        required: ["query", "subject"],
+        additionalProperties: false,
+      },
+      assemblies: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1 },
+            label: { type: "string" },
+            accession: { type: ["string", "null"] },
+          },
+          required: ["id", "accession"],
+          additionalProperties: false,
+        },
+      },
+      sequences: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            assemblyId: { type: "string", minLength: 1 },
+            id: { type: "string", minLength: 1 },
+            label: { type: "string" },
+            length: {
+              anyOf: [{ type: "integer", minimum: 1, maximum: 9007199254740991 }, { type: "null" }],
+            },
+          },
+          required: ["assemblyId", "id", "length"],
+          additionalProperties: false,
+        },
+      },
+      annotationSets: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1 },
+            assemblyId: { type: "string", minLength: 1 },
+            label: { type: "string" },
+            version: { type: ["string", "null"] },
+          },
+          required: ["id", "assemblyId", "version"],
+          additionalProperties: false,
+        },
+      },
+      features: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            annotationSetId: { type: "string", minLength: 1 },
+            id: { type: "string", minLength: 1 },
+            sequence: {
+              type: "object",
+              properties: {
+                assemblyId: { type: "string", minLength: 1 },
+                sequenceId: { type: "string", minLength: 1 },
+              },
+              required: ["assemblyId", "sequenceId"],
+              additionalProperties: false,
+            },
+            start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            kind: { type: "string", minLength: 1 },
+            strand: { type: "string", enum: ["forward", "reverse", "unknown"] },
+            label: { type: "string" },
+          },
+          required: ["annotationSetId", "id", "sequence", "start", "end", "kind", "strand"],
+          additionalProperties: false,
+        },
+      },
+      anchorPairs: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1 },
+            query: {
+              type: "object",
+              properties: {
+                annotationSetId: { type: "string", minLength: 1 },
+                featureId: { type: "string", minLength: 1 },
+              },
+              required: ["annotationSetId", "featureId"],
+              additionalProperties: false,
+            },
+            subject: {
+              type: "object",
+              properties: {
+                annotationSetId: { type: "string", minLength: 1 },
+                featureId: { type: "string", minLength: 1 },
+              },
+              required: ["annotationSetId", "featureId"],
+              additionalProperties: false,
+            },
+          },
+          required: ["id", "query", "subject"],
+          additionalProperties: false,
+        },
+      },
+      observations: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1 },
+            pairId: { type: "string", minLength: 1 },
+            sourceId: { type: "string", minLength: 1 },
+            sourceGroup: {
+              anyOf: [
+                {
+                  type: "object",
+                  properties: {
+                    sourceId: { type: "string", minLength: 1 },
+                    groupId: { type: "string", minLength: 1 },
+                  },
+                  required: ["sourceId", "groupId"],
+                  additionalProperties: false,
+                },
+                { type: "null" },
+              ],
+            },
+            sourceRecord: { type: ["string", "null"] },
+            tags: { type: "array", items: { type: "string" } },
+            scores: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  raw: { type: "string" },
+                  definitionId: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
+                  numericValue: { type: ["number", "null"] },
+                },
+                required: ["raw", "definitionId", "numericValue"],
+                additionalProperties: false,
+              },
+            },
+          },
+          required: ["id", "pairId", "sourceId", "sourceGroup", "sourceRecord", "tags", "scores"],
+          additionalProperties: false,
+        },
+      },
+      blocks: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1 },
+            query: {
+              type: "object",
+              properties: {
+                sequence: {
+                  type: "object",
+                  properties: {
+                    assemblyId: { type: "string", minLength: 1 },
+                    sequenceId: { type: "string", minLength: 1 },
+                  },
+                  required: ["assemblyId", "sequenceId"],
+                  additionalProperties: false,
+                },
+                start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+                end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+              },
+              required: ["sequence", "start", "end"],
+              additionalProperties: false,
+            },
+            subject: {
+              type: "object",
+              properties: {
+                sequence: {
+                  type: "object",
+                  properties: {
+                    assemblyId: { type: "string", minLength: 1 },
+                    sequenceId: { type: "string", minLength: 1 },
+                  },
+                  required: ["assemblyId", "sequenceId"],
+                  additionalProperties: false,
+                },
+                start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+                end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+              },
+              required: ["sequence", "start", "end"],
+              additionalProperties: false,
+            },
+            orientation: { type: "string", enum: ["forward", "reverse", "unknown"] },
+            membershipCoverage: { type: "string", enum: ["complete", "partial", "unavailable"] },
+            sourceIds: { minItems: 1, type: "array", items: { type: "string", minLength: 1 } },
+            metrics: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: { type: "string", minLength: 1 },
+                  value: { type: "number" },
+                  description: { type: "string" },
+                  sourceIds: { type: "array", items: { type: "string", minLength: 1 } },
+                },
+                required: ["name", "value", "description", "sourceIds"],
+                additionalProperties: false,
+              },
+            },
+          },
+          required: [
+            "id",
+            "query",
+            "subject",
+            "orientation",
+            "membershipCoverage",
+            "sourceIds",
+            "metrics",
+          ],
+          additionalProperties: false,
+        },
+      },
+      memberships: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            blockId: { type: "string", minLength: 1 },
+            pairId: { type: "string", minLength: 1 },
+            observationIds: { minItems: 1, type: "array", items: { type: "string", minLength: 1 } },
+          },
+          required: ["blockId", "pairId", "observationIds"],
+          additionalProperties: false,
+        },
+      },
+      sources: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1 },
+            kind: { type: "string", enum: ["file", "manual", "synthetic"] },
+            label: { type: "string" },
+            uri: { type: ["string", "null"] },
+            sha256: { anyOf: [{ type: "string", pattern: "^[0-9a-fA-F]{64}$" }, { type: "null" }] },
+            producer: {
+              type: "object",
+              properties: {
+                name: { type: ["string", "null"] },
+                version: { type: ["string", "null"] },
+              },
+              required: ["name", "version"],
+              additionalProperties: false,
+            },
+          },
+          required: ["id", "kind", "label", "uri", "sha256", "producer"],
+          additionalProperties: false,
+        },
+      },
+      sourceGroups: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            sourceId: { type: "string", minLength: 1 },
+            id: { type: "string", minLength: 1 },
+            rawHeader: { type: ["string", "null"] },
+            ordinal: {
+              anyOf: [{ type: "integer", minimum: 1, maximum: 9007199254740991 }, { type: "null" }],
+            },
+          },
+          required: ["sourceId", "id", "rawHeader", "ordinal"],
+          additionalProperties: false,
+        },
+      },
+      sourceMappings: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1 },
+            sourceGroup: {
+              type: "object",
+              properties: {
+                sourceId: { type: "string", minLength: 1 },
+                groupId: { type: "string", minLength: 1 },
+              },
+              required: ["sourceId", "groupId"],
+              additionalProperties: false,
+            },
+            blockIds: { minItems: 1, type: "array", items: { type: "string", minLength: 1 } },
+            basis: {
+              type: "object",
+              properties: {
+                kind: { type: "string", enum: ["shared-pairs", "explicit"] },
+                observationIds: { type: "array", items: { type: "string", minLength: 1 } },
+                description: { type: "string", minLength: 1 },
+              },
+              required: ["kind", "observationIds", "description"],
+              additionalProperties: false,
+            },
+          },
+          required: ["id", "sourceGroup", "blockIds", "basis"],
+          additionalProperties: false,
+        },
+      },
+      scoreDefinitions: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1 },
+            name: { type: "string", minLength: 1 },
+            description: { type: "string" },
+            units: { type: ["string", "null"] },
+            direction: { type: "string", enum: ["higher", "lower", "unspecified"] },
+          },
+          required: ["id", "name", "description", "units", "direction"],
+          additionalProperties: false,
+        },
+      },
+      provenance: {
+        type: "object",
+        properties: {
+          sourceIds: { minItems: 1, type: "array", items: { type: "string", minLength: 1 } },
+          transformations: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string", minLength: 1 },
+                version: { type: ["string", "null"] },
+                inputSourceIds: { type: "array", items: { type: "string", minLength: 1 } },
+                options: {
+                  type: "object",
+                  propertyNames: { type: "string" },
+                  additionalProperties: { $ref: "#/$defs/__schema0" },
+                },
+                description: { type: "string" },
+              },
+              required: ["name", "version", "inputSourceIds", "options", "description"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["sourceIds", "transformations"],
+        additionalProperties: false,
+      },
+    },
+    required: [
+      "schemaVersion",
+      "datasetId",
+      "revision",
+      "coordinateSystem",
+      "comparison",
+      "assemblies",
+      "sequences",
+      "annotationSets",
+      "features",
+      "anchorPairs",
+      "observations",
+      "blocks",
+      "memberships",
+      "sources",
+      "sourceGroups",
+      "sourceMappings",
+      "scoreDefinitions",
+      "provenance",
+    ],
+    additionalProperties: false,
+    $defs: {
+      __schema0: {
+        anyOf: [
+          { type: "string" },
+          { type: "number" },
+          { type: "boolean" },
+          { type: "null" },
+          { type: "array", items: { $ref: "#/$defs/__schema0" } },
+          {
+            type: "object",
+            propertyNames: { type: "string" },
+            additionalProperties: { $ref: "#/$defs/__schema0" },
+          },
+        ],
+      },
+    },
+  },
+} as const;

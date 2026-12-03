@@ -1,0 +1,7 @@
+# ADR 0006 — Select row-owned typed-index core storage for v1
+
+SynVista v1 uses a single TypeScript backend based on `TS-row-optimized`: dense construction of detached immutable canonical rows, with typed coordinate, interval-index, adjacency, and selection backing. In the 300-cell Node/Bun campaign, the selected design had the lowest aggregate preparation, query, and total processing times and lowest sampled maximum root-process RSS among the five candidates. This measures the tested workloads and hosts, not exact peak or retained memory. Some persisted workloads used less memory but completed exact counts much more slowly.
+
+T04 ports the row ownership and validation path into `packages/core`. T06 adds the operation indexes; public rows are independent of that backing. The private experiment, compact ownership, Arrow, and Parquet/DuckDB are not production dependencies or alternate backends. Benchmark input limits are not part of the S1 contract.
+
+Evidence: [decision and campaign report (#38)](https://github.com/obenno/synvista/issues/38), [original ADR at `d46f8fa`](https://github.com/obenno/synvista/blob/d46f8fa708caec936b488339e401955f31fec8fd/docs/adr/0006-select-row-optimized-core-storage-for-v1.md), and [frozen TypeScript comparator source at `ce43993`](https://github.com/obenno/synvista/tree/ce43993f2281720039e7ddf9911156ca8c4fdc1b/experiments/core-ownership), byte-identical in that subtree through `d46f8fa`.
