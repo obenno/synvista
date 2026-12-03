@@ -17,6 +17,8 @@
 
 ## LOG
 
+2026-12-03T11:06Z S1-REVIEW[RMB]: D:Align JSON ingress and public types; fail on schema inventory drift. | C:Plain cross-realm records, omission, readonly results, role sets, split mapping evidence. | F:packages/core, scripts/core-consumer, tests/schema-cli.test.ts | V:223 tests, root gates, strict tarball, packed Chromium/Firefox, Node floor, frozen replay @3c7e85d #2 | L:T05 owns inference; no benchmark rerun.
+
 2026-12-03T07:58Z T06[WCF]: D:Port typed interval, adjacency and evidence indexes. | C:Direct summaries; safe offsets; globally ordered immutable block/region results. | F:core src/schemas/tests, scripts/core-consumer, docs/research/core-operations-timing.md | V:205 tests, strict tarball, 196 oracle cases, frozen replay @ea7b08c #12 | L:Local timing only; layout T07; revision registry T11. | P:ce43993
 
 2026-12-03T06:59Z T04[WCF]: D:Port dense row validation/preparation from frozen TS without benchmark caps. | C:Own frozen rows; retain private reference maps; hash canonical JSON as UTF-8 SHA-256. | F:packages/core/{src,tests}, docs/adr/0006*.md | V:194 tests; two snapshot/digest and 16 frozen replay checks @813d193 #10 | L:T06 operations; T11 revision conflicts. | P:ce43993
