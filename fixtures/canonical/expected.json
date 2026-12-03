@@ -1,0 +1,72 @@
+{
+  "reviewBasis": "Literal S1/S2 assertions chosen from the exact compact BED/anchor inputs, T03 checked results, and hand-worked synthetic cases. IDs here label assertions rather than generated block/observation IDs. The full audit uses a separate independent four-file and T03 reconciliation.",
+  "assertions": {
+    "half-open-widths": {
+      "legacy": {"queryWidths":[11,61],"subjectWidths":[31,121]},
+      "canonical": {"queryWidths":[10,60],"subjectWidths":[30,120],"lengths":[null,null,null,null]}
+    },
+    "shared-row-scale": {
+      "legacy": {"rWidths":[296,586],"svgWidths":[740,740]},
+      "canonical": {"spans":[295,585],"queryToSubjectWidthRatio":[295,585]}
+    },
+    "explicit-cutoff": {
+      "legacy": {"ribbons":0,"containedFeaturesPerSide":30},
+      "canonical": {"blocks":1,"comparisonBlocks":0,"allPairsRetained":8}
+    },
+    "ties-and-unmatched": {
+      "legacy": {"oneBestOn":[["q1","s2"],["q2","s1"]]},
+      "canonical": {
+        "pairs":[["q1","s1"],["q3","s3"],["q2","s2"],["q1","s2"],["q1","sOverlap"],["q2","s1"]],
+        "queryFeatures":["q1","q2","qOverlap","q3","qTiny","qUnmatched"],
+        "subjectFeatures":["s1","s2","sOverlap","s3","sTiny","sUnmatched"]
+      }
+    },
+    "source-scores": {
+      "legacy": {"type":["numeric"],"repeatedPairRows":2,"liftedScores":[99,100,99,99,7,7,10,5]},
+      "canonical": {"regionalPairs":8,"regionalObservations":11}
+    },
+    "boundary-selection": {
+      "canonical": {
+        "boundary":{"query":["q2","qOverlap","q3"],"subject":["s2","sOverlap","s3"],"pairs":[["q3","s3"],["q2","s2"],["qOverlap","sOverlap"]]},
+        "tiny":{"query":["qTiny"],"subject":["sTiny"],"pairs":[["qTiny","sTiny"]]},
+        "empty":{"query":[],"subject":[],"pairs":[]},
+        "zero-width":{"codes":["invalid-interval"]}
+      }
+    },
+    "unknown-orientation": {
+      "canonical": [
+        {"id":"insufficient-orientation","orientation":"unknown","reason":"insufficient-pairs"},
+        {"id":"zero-query-variance","orientation":"unknown","reason":"zero-query-variance"},
+        {"id":"zero-covariance","orientation":"unknown","reason":"zero-covariance"},
+        {"id":"eligible-zero-covariance","orientation":"unknown","reason":"zero-covariance"}
+      ]
+    },
+    "verified-reverse": {
+      "legacy": {"orientation":"-","blockID":1,"spans":[30,30]},
+      "canonical": {"orientation":"reverse","query":{"start":0,"end":295},"subject":{"start":0,"end":585},"metrics":[["query-contained-features",30],["subject-contained-features",30],["legacy-span-feature-geomean",30]]}
+    },
+    "invalid-input": {
+      "legacy": [{"id":"missing-references","outcome":"executed"},{"id":"duplicate-identifiers","outcome":"executed"},{"id":"invalid-coordinates","outcome":"executed"},{"id":"missing-coordinate","outcome":"legacy-error"}],
+      "canonical": [{"id":"missing-references","published":false},{"id":"duplicate-identifiers","published":false},{"id":"invalid-coordinates","published":false},{"id":"missing-coordinate","published":false}]
+    },
+    "outside-members": {
+      "canonical": {"pair":["qTiny","sTiny"],"relation":{"query":"outside","subject":"outside"},"coverage":"complete","block":{"query":{"start":0,"end":40},"subject":{"start":0,"end":80}}}
+    },
+    "block-versus-region": {
+      "evidenceClass":"synthetic","legacy":null,
+      "canonical":{"declared":[["a","x"],["b","y"]],"regional":[["a","x"],["b","y"],["b","x"]],"regionalOnly":[["b","x"]],"declaredOnly":[]}
+    },
+    "localized-evidence": {
+      "evidenceClass":"synthetic","legacy":null,
+      "canonical":{"partitions":[[2,"Q1","S1"],[2,"Q2","S2"],[3,"Q1","S1"],[4,"Q2","S2"]],"coverage":["partial","complete","partial","partial"],"unassignedObservations":3}
+    },
+    "different-annotations-self": {
+      "evidenceClass":"synthetic","legacy":null,
+      "canonical":{"pair":{"query":{"annotationSetId":"genes","featureId":"same"},"subject":{"annotationSetId":"transcripts","featureId":"same"}}}
+    },
+    "block-only": {
+      "evidenceClass":"synthetic","legacy":null,
+      "canonical":{"coverage":{"complete":1,"partial":0,"unavailable":1},"query":[{"observedExtent":null,"displayDomain":{"start":5,"end":11},"extentBasis":"data-extent"}],"subject":[{"observedExtent":null,"displayDomain":{"start":10,"end":22},"extentBasis":"data-extent"}]}
+    }
+  }
+}

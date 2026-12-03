@@ -4,6 +4,8 @@ T03 actual executed fixtures now live in [`reference/`](reference/README.md):
 compact self-authored input/R evidence and full app metadata with external raw
 biological captures. `node tools/reference/check-recorded.mjs` checks compact
 reviewed semantic assertions read-only; integrity alone still is not biology.
+[`canonical/`](canonical/README.md) contains T05's validated datasets, reviewed
+behavior assertions, correction ledger and reproducible full-sample audit totals.
 
 **Integrity is not biological truth.** The committed `synthetic/integrity`
 sentinel is hand-authored ASCII/JSON for testing the checker, not a canonical
@@ -27,8 +29,8 @@ No manifests, invalid/unsupported versions, duplicate fixture IDs, corruption,
 missing required files and malformed JSON fail with nonzero exit and a path,
 diagnostic code and corrective action. Hash mismatch includes expected/actual
 digests. Validation never fetches, executes recorded commands, refreshes hashes,
-rewrites expectations, or claims canonical dataset/semantic validity. T04/T05 own
-canonical validation and conversion assertions once their code exists.
+rewrites expectations, or claims canonical dataset/semantic validity. T05's
+conversion tests exercise S1 validation and the selection assertions separately.
 
 ## Manifest v1 conventions (T03/T05 handoff)
 
@@ -183,9 +185,9 @@ or retrieved by T01.
 
 1. `npm test`, `fixtures:check`, and CI are read-only. Unknown flags including
    `--update` fail; there is no snapshot/hash-refresh shortcut.
-2. Capture/conversion regeneration is explicit and separate. T03/T05 introduce
-   the actual locked capture and opt-in `fixtures:convert` commands; these are
-   intentionally absent until implemented. They must not run as install/test hooks.
+2. Capture/conversion regeneration is explicit and separate. Use the locked T03
+   capture or the T05 `fixtures:convert` command with a new output directory;
+   changing a checked-in expectation or hash requires explicit review.
 3. Preserve raw input/capture files, source/environment/instrumentation hashes,
    exact commands/options, producer unknowns, diagnostics and correction ledger.
 4. Review changed expected outputs **and** provenance/hash diffs together. Explain
