@@ -39,7 +39,8 @@ function blockOnly(config, inputHash) {
   const id = "block-only";
   const source = artifact(id, id, JSON.stringify(config));
   const { attribution: _attribution, ...origin } = source;
-  const { query, subject } = config;
+  const { query, subject, evidenceAccount, blockCoverage } = config;
+  const options = { sourceInputSha256: inputHash, evidenceAccount, blockCoverage };
   const sides = [query, subject];
   const block = { query, subject, orientation: "unknown", sourceIds: [source.id], metrics: [] };
   const unfiltered = {
@@ -48,7 +49,7 @@ function blockOnly(config, inputHash) {
     revision: `t05-synthetic-v1:${inputHash}`,
     coordinateSystem: "zero-based-half-open",
     comparison: Object.fromEntries(
-      Object.entries(config).map(([role, { sequence }]) => [
+      Object.entries({ query, subject }).map(([role, { sequence }]) => [
         role,
         {
           assemblyId: sequence.assemblyId,
@@ -73,10 +74,7 @@ function blockOnly(config, inputHash) {
     observations: [],
     memberships: [],
     scoreDefinitions: [],
-    blocks: [
-      { ...block, id: "explicit-unavailable", membershipCoverage: "unavailable" },
-      { ...block, id: "explicit-complete-empty", membershipCoverage: "complete" },
-    ],
+    blocks: blockCoverage.map((coverage) => ({ ...block, ...coverage })),
     sources: [origin],
     sourceGroups: [],
     sourceMappings: [],
@@ -87,7 +85,7 @@ function blockOnly(config, inputHash) {
           name: "explicit-synthetic-blocks",
           version: "1.0.0",
           inputSourceIds: [source.id],
-          options: { sourceInputSha256: inputHash },
+          options,
           description:
             "Preserve supplied intervals and two distinct evidence accounts; no BED/anchor inference.",
         },
@@ -96,7 +94,7 @@ function blockOnly(config, inputHash) {
   };
   return {
     dataset: unfiltered,
-    report: { sourceArtifacts: [source], outcome: "supplied-canonical", diagnostics: [] },
+    report: { options, sourceArtifacts: [source], outcome: "supplied-canonical", diagnostics: [] },
   };
 }
 

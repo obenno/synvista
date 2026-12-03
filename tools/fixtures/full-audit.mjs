@@ -1,18 +1,17 @@
 import { prepareDataset, selectBlock, selectRegions, summarizeDataset } from "@synvista/core";
-import { endpoints, executed, pairedRows, request, requireMatch, value } from "./ledger.mjs";
+import {
+  blockBounds,
+  capturedBounds,
+  endpoints,
+  executed,
+  pairedRows,
+  request,
+  requireMatch,
+  value,
+} from "./ledger.mjs";
 
 const signs = { forward: "+", reverse: "-", unknown: null };
 const key = (pair) => JSON.stringify(pair);
-const ribbonBounds = [
-  "queryChr",
-  "queryStart",
-  "queryEnd",
-  "subjectChr",
-  "subjectStart",
-  "subjectEnd",
-];
-const interval = ({ sequence, start, end }) => [sequence.sequenceId, start, end];
-const blockBounds = ({ query, subject }) => [...interval(query), ...interval(subject)];
 const evidence = (artifactId, ...assertions) => ({ recording: "full", artifactId, assertions });
 
 function verifyCapturedInput(dataset, source, capture, groups, observations) {
@@ -37,12 +36,7 @@ function verifyCapturedInput(dataset, source, capture, groups, observations) {
       join.blockID[i],
       join.queryGene[i],
       join.subjectGene[i],
-      join.queryChr[i],
-      join.queryStart[i],
-      join.queryEnd[i],
-      join.subjectChr[i],
-      join.subjectStart[i],
-      join.subjectEnd[i],
+      ...capturedBounds(join, i),
     ];
     requireMatch(
       `captured seed observation ${source.seed.label}:${observation.sourceRecord}`,
@@ -50,8 +44,7 @@ function verifyCapturedInput(dataset, source, capture, groups, observations) {
       [
         groups.get(observation.sourceGroup.groupId).ordinal,
         ...endpoints(pair),
-        ...interval(q),
-        ...interval(s),
+        ...blockBounds({ query: q, subject: s }),
       ],
     );
     verifiedRBlockIds.set(observation.sourceGroup.groupId, join.blockID[i]);
@@ -90,7 +83,7 @@ function verifyRibbons(filtered, partitions, captured, verifiedRBlockIds) {
     requireMatch(
       `R ribbon coordinates for verified block ${partition.seedOrdinal}`,
       blockBounds(block),
-      ribbonBounds.map((field) => ribbon[field][i]),
+      capturedBounds(ribbon, i),
     );
     requireMatch(
       `R feature-count metrics for block ${partition.seedOrdinal}`,
@@ -108,7 +101,7 @@ function verifyRibbons(filtered, partitions, captured, verifiedRBlockIds) {
 
 function summarizeOutside(blocks, prepared, groupByBlock, liftedSourceId, filtered) {
   const eligible = new Set(filtered.blocks.map(({ id }) => id));
-  const outside = new Map();
+  const notContainedRowsByLine = new Map();
   const groups = new Set();
   let strictOutside = 0;
   let filteredNotContained = 0;
@@ -124,7 +117,7 @@ function summarizeOutside(blocks, prepared, groupByBlock, liftedSourceId, filter
       const seedOrdinal = groupByBlock.get(block.id);
       const strict = relation.query === "outside" || relation.subject === "outside";
       const row = Number(observation.sourceRecord);
-      outside.set(row, {
+      notContainedRowsByLine.set(row, {
         seedOrdinal,
         relation,
         pair: endpoints(pairs.get(observation.pairId)),
@@ -139,7 +132,13 @@ function summarizeOutside(blocks, prepared, groupByBlock, liftedSourceId, filter
       }
     }
   }
-  return { outside, groups, strictOutside, filteredNotContained, filteredStrictOutside };
+  return {
+    notContainedRowsByLine,
+    groups,
+    strictOutside,
+    filteredNotContained,
+    filteredStrictOutside,
+  };
 }
 
 function compareClicks(
@@ -148,9 +147,8 @@ function compareClicks(
   dataset,
   prepared,
   blockByGroup,
-  observationsByPair,
+  liftedObservationsFor,
   groups,
-  liftedSourceId,
 ) {
   const compare = [];
   for (const click of app.clicks) {
@@ -172,9 +170,7 @@ function compareClicks(
 
     const selection = value(selectBlock(prepared, block.id));
     const regional = value(selectRegions(prepared, region));
-    const lifted = regional.pairs.filter((pair) =>
-      observationsByPair.get(pair.id)?.has(liftedSourceId),
-    );
+    const lifted = regional.pairs.filter(({ id }) => liftedObservationsFor(id).length > 0);
     const actual = pairedRows(result.microAnchors);
     const regionalLifted = lifted.map((pair) => key(endpoints(pair)));
     const regionalSet = new Set(regionalLifted);
@@ -198,11 +194,10 @@ function compareClicks(
 
     const inGroup23 = new Set(
       lifted
-        .filter((pair) =>
-          observationsByPair
-            .get(pair.id)
-            .get(liftedSourceId)
-            .some((observation) => groups.get(observation.sourceGroup.groupId).ordinal === 23),
+        .filter(({ id }) =>
+          liftedObservationsFor(id).some(
+            ({ sourceGroup }) => groups.get(sourceGroup.groupId).ordinal === 23,
+          ),
         )
         .map((pair) => key(endpoints(pair))),
     );
@@ -285,6 +280,7 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
     sources.set(observation.sourceId, rows);
     byPair.set(observation.pairId, sources);
   }
+  const liftedObservationsFor = (pairId) => byPair.get(pairId)?.get(liftedId) ?? [];
   const scores = (observations) => [...new Set(observations.map((o) => o.scores[0].raw))].sort();
   let sharedPairs = 0;
   let differingRawScorePairs = 0;
@@ -321,9 +317,10 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
     liftedId,
     referenceFiltered,
   );
+  const { notContainedRowsByLine } = outside;
   requireMatch(
     "physical rows of lifted members not fully contained",
-    [...outside.outside.keys()].sort((a, b) => a - b),
+    [...notContainedRowsByLine.keys()].sort((a, b) => a - b),
     reconciliation.outsideMembers.map(({ row }) => row).sort((a, b) => a - b),
   );
   for (const {
@@ -333,7 +330,7 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
     subjectNotContained,
     rawScore,
   } of reconciliation.outsideMembers) {
-    const canonical = outside.outside.get(row);
+    const canonical = notContainedRowsByLine.get(row);
     requireMatch(
       `outside physical row ${row}`,
       [
@@ -356,7 +353,7 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
     capturedRSeedJoinedRows: capture.seedJoined.blockID.length,
     capturedRSeedGroups: new Set(capture.seedJoined.blockID).size,
     verifiedLiftedGroups: mappings.length,
-    outsideLiftedRows: outside.outside.size,
+    outsideLiftedRows: notContainedRowsByLine.size,
     outsideGroups: outside.groups.size,
     actualMacroRibbons: ribbon.blockID.length,
   };
@@ -368,9 +365,8 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
     referenceFiltered,
     filtered,
     blockByGroup,
-    byPair,
+    liftedObservationsFor,
     groups,
-    liftedId,
   );
   const off = clicks.find(({ label }) => label === "block22-off");
   const on = clicks.find(({ label }) => label === "block22-on");
@@ -447,13 +443,10 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
     ),
     "full-block-versus-region": executed(
       "full-block-versus-region",
-      evidence(
-        "reconciliation",
-        "block22-group23-off",
-        "block22-group23-on",
-        "block22-off-joined-count",
-        "block22-on-joined-count",
-      ),
+      {
+        ...evidence("reconciliation", "block22-group23-off", "block22-group23-on"),
+        browser: evidence("raw-results", "block22-off-joined-count", "block22-on-joined-count"),
+      },
       {
         blockID: off.blockID,
         off: { joinedRows: off.joinedRows, pairedRows: off.pairedRows, group23: off.group23Legacy },
@@ -477,12 +470,16 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
         firstClickPairPresent: reconciliation.regional.find(({ blockID }) => blockID === 1)
           .outsideRecruitedPairPresent,
       },
-      { ...audit.outside, row120: outside.outside.get(120), row38026: outside.outside.get(38026) },
+      {
+        ...audit.outside,
+        row120: notContainedRowsByLine.get(120),
+        row38026: notContainedRowsByLine.get(38026),
+      },
       "The historical 406 counts lifted rows with either endpoint not fully contained. Four still overlap on both sides; no seed bounds are widened.",
     ),
     "full-source-scores": executed(
       "full-source-scores",
-      evidence("r-results", "full-sample-actual-score-type", "captured-and-source-counts"),
+      evidence("reconciliation", "full-sample-actual-score-type", "captured-and-source-counts"),
       {
         type: capture.scoreType,
         seedJoined: capture.seedJoined.blockID.length,
