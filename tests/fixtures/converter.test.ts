@@ -198,15 +198,33 @@ test("a supplied length has provenance, while a same-annotation self-comparison 
   });
 });
 
-test("documented external evidence can resolve an otherwise ambiguous lifted group", () => {
+function groupCorrespondence(config: FixtureInput, liftedRow: number, seedRow: number) {
+  const witness = ({ id, sha256 }: FixtureInput["seed"], row: number) => ({
+    artifactId: id,
+    sha256,
+    row,
+  });
+  return text(
+    "producer-lineage.jsonl",
+    `${JSON.stringify({
+      lifted: witness(config.lifted![0]!, liftedRow),
+      seed: witness(config.seed, seedRow),
+    })}\n`,
+  );
+}
+
+test("independent artifact and row evidence resolves an otherwise ambiguous lifted group", () => {
   const config = input("### a\na\tx\t1\n### a again\na\tx\t2\n", "###\na\tx\t11\nb\ty\t5L\n");
+  const mappingEvidence = groupCorrespondence(config, 2, 4);
   const result = converted({
     ...config,
+    mappingEvidence,
     explicitMappings: [
       {
         artifactId: "lifted",
         liftedOrdinal: 1,
         seedOrdinal: 2,
+        evidenceLine: 1,
         justification: "Synthetic producer's independently supplied group lineage.",
       },
     ],
@@ -214,10 +232,133 @@ test("documented external evidence can resolve an otherwise ambiguous lifted gro
   expect(result.dataset.blocks.map((b) => b.membershipCoverage)).toEqual(["complete", "complete"]);
   expect(result.dataset.sourceMappings.at(-1)).toMatchObject({
     blockIds: [result.dataset.blocks[1]?.id],
-    basis: { kind: "explicit", description: expect.stringContaining("independently supplied") },
+    basis: { kind: "explicit", description: expect.stringContaining("producer-lineage.jsonl") },
   });
-  expect(result.dataset.memberships.map((m) => m.observationIds.length)).toEqual([1, 2, 1]);
+  const proof = new Set(result.dataset.sourceMappings.at(-1)?.basis.observationIds);
+  expect(
+    result.dataset.observations.filter(({ id }) => proof.has(id)).map((o) => o.scores[0]?.raw),
+  ).toEqual(["2", "11"]);
+  const source = result.dataset.sources.find(({ label }) => label === mappingEvidence.label);
+  expect(source?.sha256).toBe(mappingEvidence.sha256);
+  expect(result.report.options.mappingEvidenceSourceId).toBe(source?.id);
+  for (const [i, block] of result.dataset.blocks.entries()) {
+    const selection = selectBlock(result.prepared, block.id);
+    if (!selection.ok) throw new Error(JSON.stringify(selection.diagnostics));
+    expect(selection.value.pairs.map((p) => [p.query.featureId, p.subject.featureId])).toEqual(
+      i === 0
+        ? [["a", "x"]]
+        : [
+            ["a", "x"],
+            ["b", "y"],
+          ],
+    );
+  }
 });
+
+test("matching separator ordinals and free text cannot justify an explicit mapping", () => {
+  const config = input("###\na\tx\t1\n###\nb\ty\t2\n", "###\nb\ty\t11\n");
+  const declaration = {
+    artifactId: "lifted",
+    liftedOrdinal: 1,
+    seedOrdinal: 1,
+    justification: "Same separator ordinal",
+  };
+  const result = convertFixtureText({
+    ...config,
+    // @ts-expect-error Confirm that legacy/free-text-only calls fail even at runtime.
+    explicitMappings: [declaration],
+  });
+  expect(result.ok).toBe(false);
+  expect(result).not.toHaveProperty("dataset");
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({ code: "invalid-options", field: "explicitMappings" }),
+  );
+});
+
+test("even separately supplied evidence cannot override unanimous shared-pair evidence", () => {
+  const config = input("###\na\tx\t1\n###\nb\ty\t2\n", "###\nb\ty\t11\n");
+  const result = convertFixtureText({
+    ...config,
+    mappingEvidence: groupCorrespondence(config, 2, 2),
+    explicitMappings: [
+      {
+        artifactId: "lifted",
+        liftedOrdinal: 1,
+        seedOrdinal: 1,
+        evidenceLine: 1,
+        justification: "Producer record",
+      },
+    ],
+  });
+  expect(result.ok).toBe(false);
+  expect(result).not.toHaveProperty("dataset");
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({
+      code: "invalid-options",
+      message: expect.stringContaining("contradicts unanimous shared-pair evidence"),
+    }),
+  );
+});
+
+test("a witnessed correspondence can resolve a lifted group with no shared pairs", () => {
+  const config = input("###\na\tx\t1\n###\nd\tu\t2\n", "### empty\n###\nb\ty\t11L\n");
+  const declaration = {
+    artifactId: "lifted",
+    liftedOrdinal: 2,
+    seedOrdinal: 1,
+    evidenceLine: 1,
+    justification: "Producer record of recruitment from the first seed group",
+  };
+  const automatic = converted(config);
+  expect(automatic.report.unassignedObservationIds).toHaveLength(1);
+  expect(automatic.dataset.blocks.map((block) => block.membershipCoverage)).toEqual([
+    "partial",
+    "complete",
+  ]);
+
+  const result = converted({
+    ...config,
+    mappingEvidence: groupCorrespondence(config, 3, 2),
+    explicitMappings: [declaration],
+  });
+  expect(result.report.unassignedObservationIds).toEqual([]);
+  const selection = selectBlock(result.prepared, result.dataset.blocks[0]!.id);
+  if (!selection.ok) throw new Error(JSON.stringify(selection.diagnostics));
+  expect(selection.value.membershipCoverage).toBe("complete");
+  expect(selection.value.pairs.map((p) => [p.query.featureId, p.subject.featureId])).toEqual([
+    ["a", "x"],
+    ["b", "y"],
+  ]);
+});
+
+test.each(["stale hash", "row in a different group"])(
+  "a correspondence with a %s cannot invent membership",
+  (invalid) => {
+    const config = input("###\na\tx\t1\n###\na\tx\t2\n", "###\nb\ty\t11L\n");
+    const evidence = groupCorrespondence(config, 2, invalid === "stale hash" ? 2 : 4);
+    const result = convertFixtureText({
+      ...config,
+      ...(invalid === "stale hash"
+        ? { seed: text("seed", config.seed.text.replace("###", "### amended")) }
+        : {}),
+      mappingEvidence: evidence,
+      explicitMappings: [
+        {
+          artifactId: "lifted",
+          liftedOrdinal: 1,
+          seedOrdinal: 1,
+          evidenceLine: 1,
+          justification: "Producer record",
+        },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    expect(result).not.toHaveProperty("dataset");
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "invalid-options", field: "explicitMappings" }),
+    );
+  },
+);
 
 test("exact zero covariance stays unknown even with fractional mean ranks and tied coordinates", () => {
   const config = input("###\na\tx\t1\nb\ty\t1\na\tx\t2\nc\tx\t1\n", "");

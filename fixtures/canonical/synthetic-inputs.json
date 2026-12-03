@@ -14,6 +14,14 @@
   },
   "block-only": {
     "query": { "sequence": { "assemblyId": "synthetic-q", "sequenceId": "Q" }, "start": 5, "end": 11 },
-    "subject": { "sequence": { "assemblyId": "synthetic-s", "sequenceId": "S" }, "start": 10, "end": 22 }
+    "subject": { "sequence": { "assemblyId": "synthetic-s", "sequenceId": "S" }, "start": 10, "end": 22 },
+    "evidenceAccount": {
+      "available": [],
+      "expectedMissing": [{ "label": "supporting anchor observations", "scope": ["explicit-unavailable"] }]
+    },
+    "blockCoverage": [
+      { "id": "explicit-unavailable", "membershipCoverage": "unavailable" },
+      { "id": "explicit-complete-empty", "membershipCoverage": "complete" }
+    ]
   }
 }

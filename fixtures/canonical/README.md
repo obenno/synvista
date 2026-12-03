@@ -33,33 +33,52 @@ npm test -- tests/fixtures/converter.test.ts tests/fixtures/conversion-cli.test.
 npm run fixtures:check
 ```
 
-The command builds the workspace core, checks input and capture byte hashes, and
-validates both variants of every successful conversion using S1. It requires a
+The command builds the workspace core and validates every published dataset using
+S1. The T03 manifest pins come from the accepted recordings; the synthetic input
+is checked against the hash in the repository's canonical manifest. It requires a
 new output directory under an existing parent; an existing directory is never
-overwritten. Routine tests can generate into fresh temporary directories for
-comparison, but never update the checked-in files. Regeneration does not invoke R
-or a browser. Review the literal expectations, error/coverage records and
-provenance alongside a byte diff before manually replacing the committed files
-and updating their manifest hashes.
+overwritten. Routine CLI tests build and convert in disposable directories, so
+running tests alone leaves workspace build output and checked-in fixtures
+untouched. Regeneration does not invoke R or a browser. Review the literal
+expectations, error/coverage records and provenance alongside a byte diff before
+manually replacing the committed files and updating their manifest hashes.
 
 ### Optional full run
 
-Use the [T03 retrieval instructions](../../tools/reference/CAPTURE.md#recorded-fixtures-and-review)
-and the exact artifact commands in the full manifest. `--full` requires its four
-original sample files, `raw-results`, `r-results`, and `reconciliation`. It verifies
-them before use. Retrieve all 18 externals to run the separate strict integrity
-check. An approved local store or copied hash-preserving recording is required;
-`--reference <directory>` selects the containing T03 fixture directory. The runner
-does not fetch anything or infer accessions, feature kinds or the JCVI producer
-version from names.
+Use an approved local content store with the `<sha256>/<name>` layout. Replace
+the store and scratch paths below with approved paths on your machine. The
+retrieval command verifies the content hash and copies the file into the
+recording's ignored `.external` directory. These seven artifacts suffice for
+`--full`; the separate `fixtures:check -- --require-external` gate requires all
+18 externals (retrieve the remaining IDs from the full manifest the same way).
+The [T03 manifests](../reference/README.md) retain the original commands for
+provenance, including their historical store path.
 
 ```sh
-npm run fixtures:convert -- --full --output /data/tmp/opencode/t05-full-a
-npm run fixtures:convert -- --full --output /data/tmp/opencode/t05-full-b
-diff -r /data/tmp/opencode/t05-full-a /data/tmp/opencode/t05-full-b
-cmp fixtures/canonical/full-audit.json /data/tmp/opencode/t05-full-a/audit.json
-npm run fixtures:check -- --require-external
+store=/path/to/approved/content-store
+scratch=$(mktemp -d /path/to/approved/scratch/t05-replay.XXXXXX)
+recording=fixtures/reference/full
+for artifact in input-Athaliana167.bed input-Alyrata384.bed \
+  input-Athaliana167.Alyrata384.anchors input-Athaliana167.Alyrata384.lifted.anchors \
+  raw-results r-results reconciliation; do
+  python3 -B tools/reference/artifacts.py retrieve \
+    --manifest "$recording/manifest.json" --artifact "$artifact" --store "$store"
+done
+npm run fixtures:convert -- --full --reference "$recording" --output "$scratch/full-a"
+npm run fixtures:convert -- --full --reference "$recording" --output "$scratch/full-b"
+diff -r "$scratch/full-a" "$scratch/full-b"
+cmp fixtures/canonical/full-audit.json "$scratch/full-a/audit.json"
 ```
+
+`--reference` accepts a byte-exact copy of the corresponding T03 fixture
+directory. Keep the manifest and declared artifacts at their original relative
+paths, as independent files. The runner verifies the pinned manifest and artifact
+bytes, including present optional copies, and rejects symlinked artifacts and
+hard-linked aliases. The inventory lists the bytes consumed by conversion.
+Future recordings require explicit review of their provenance, assertions and
+pins before they can be used as conversion evidence; `--reference` only changes
+where the accepted recording is read. See the
+[T03 capture and review procedure](../../tools/reference/CAPTURE.md#recorded-fixtures-and-review).
 
 Full outputs contain sample-derived rows. Keep them outside the worktree under
 approved local storage; neither the bundled-data licensing terms nor the
@@ -108,15 +127,26 @@ is excluded from the 30-feature macro view but its observations remain available
   integer arithmetic. Insufficient evidence, zero query variance or zero
   covariance yields `unknown`. Span-feature counts and their legacy floored
   geometric mean are named display metrics, not observation scores.
-- Lifted mapping requires exclusive shared-pair evidence for one seed group, or
-  an explicit supplied correspondence with a provenance justification. The proof
-  cites both artifacts and uses the matching sequence partition; if it has no
-  local shared pair, S1 accepts the verified remote seed group through its explicit
-  mapping to that partition. Observations without such a target remain unassigned.
-  Repeated physical rows remain separate; pairs may support more than one block.
+- Automatic lifted mapping requires exclusive shared-pair evidence for one seed
+  group. The proof cites both artifacts and uses the matching sequence partition;
+  if it has no local shared pair, S1 accepts the verified remote seed group through
+  its explicit mapping to that partition. Observations without such a target
+  remain unassigned. Repeated rows remain separate; pairs may support several blocks.
+- With ambiguous or absent shared pairs, the text converter accepts a declared
+  `explicitMappings` entry with a justification and a one-based `evidenceLine`
+  in a separate, independently supplied `mappingEvidence` text artifact. That
+  JSON line records the correspondence: `lifted` and `seed` each name an
+  `artifactId`, `sha256` and physical observation `row`. Both citations must
+  resolve to the exact declared groups; the rows need not represent the same
+  pair. The converter records the evidence source, line and observations and
+  rejects contradictions to unanimous shared-pair evidence. Matching ordinals
+  and free text alone cannot establish a correspondence.
 - The evidence account records supplied source IDs and expected missing labels,
   with `all` or an explicit list of seed partitions as scopes. Missing sources or
   ambiguous lifted groups mark only the applicable blocks partial. `complete`
   covers that declared account, not biology at large. Filtering prunes memberships
   and mapping targets, never features, pairs or observations. The diagnostics
   artifact retains the unfiltered derivation and excluded partition IDs/reasons.
+  For `block-only`, the supplied account and coverage by block ID appear in both
+  transformation options and diagnostics: no supporting sources are available,
+  and the missing-source label applies only to `explicit-unavailable`.

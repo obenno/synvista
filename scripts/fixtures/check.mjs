@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
+import { inspectFixtureFile } from "./files.mjs";
 import { fixtureManifest } from "./manifest.mjs";
 import { TextDecoder } from "node:util";
 
@@ -44,27 +45,8 @@ async function visit(directory) {
 }
 
 async function regularFile(path) {
-  const suffix = relative(root, path);
-  if (isAbsolute(suffix) || suffix === ".." || suffix.startsWith(`..${sep}`))
-    throw Object.assign(new Error("Path escapes the fixture root."), { code: "unsafe-path" });
-  let current = root;
-  let info;
-  for (const component of suffix.split(sep)) {
-    current = join(current, component);
-    info = await lstat(current);
-    if (info.isSymbolicLink())
-      throw Object.assign(
-        new Error(
-          "Artifact or ancestor is a symlink; copy the actual file inside the fixture root.",
-        ),
-        { code: "unsafe-path" },
-      );
-  }
-  if (!info?.isFile())
-    throw Object.assign(new Error("Artifact must be a regular file, not a directory or device."), {
-      code: "not-file",
-    });
-  return { bytes: await readFile(path), identity: `${info.dev}:${info.ino}` };
+  const identity = await inspectFixtureFile(root, path);
+  return { identity, bytes: await readFile(path) };
 }
 
 async function check(path, directory) {

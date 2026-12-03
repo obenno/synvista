@@ -1629,7 +1629,7 @@
     "unfiltered": {
       "schemaVersion": "0.1.0",
       "datasetId": "block-only",
-      "revision": "t05-synthetic-v1:75bd8c72dff65c4cd5c616904e24d6fa58e482bfd9b5f6c0351ac9786a45f92f",
+      "revision": "t05-synthetic-v1:2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895",
       "coordinateSystem": "zero-based-half-open",
       "comparison": {"query":{"assemblyId":"synthetic-q","annotationSetId":"synthetic-q-annotation","sequenceIds":["Q"]},"subject":{"assemblyId":"synthetic-s","annotationSetId":"synthetic-s-annotation","sequenceIds":["S"]}},
       "assemblies": [
@@ -1654,11 +1654,11 @@
         {"query":{"sequence":{"assemblyId":"synthetic-q","sequenceId":"Q"},"start":5,"end":11},"subject":{"sequence":{"assemblyId":"synthetic-s","sequenceId":"S"},"start":10,"end":22},"orientation":"unknown","sourceIds":["block-only/block-only"],"metrics":[],"id":"explicit-complete-empty","membershipCoverage":"complete"}
       ],
       "sources": [
-        {"id":"block-only/block-only","kind":"synthetic","label":"block-only","uri":"fixtures/canonical/synthetic-inputs.json#block-only/block-only","sha256":"4aa940ea27ee41acc43e193c4d8f6827fea2a80f9846c42962e8bdb59ab13972","producer":{"name":null,"version":null}}
+        {"id":"block-only/block-only","kind":"synthetic","label":"block-only","uri":"fixtures/canonical/synthetic-inputs.json#block-only/block-only","sha256":"2376df344e6abbb8c2cd2c3ab29384a76499d492662ac1b3f08a52b6358236ee","producer":{"name":null,"version":null}}
       ],
       "sourceGroups": [],
       "sourceMappings": [],
-      "provenance": {"sourceIds":["block-only/block-only"],"transformations":[{"name":"explicit-synthetic-blocks","version":"1.0.0","inputSourceIds":["block-only/block-only"],"options":{"sourceInputSha256":"75bd8c72dff65c4cd5c616904e24d6fa58e482bfd9b5f6c0351ac9786a45f92f"},"description":"Preserve supplied intervals and two distinct evidence accounts; no BED/anchor inference."}]}
+      "provenance": {"sourceIds":["block-only/block-only"],"transformations":[{"name":"explicit-synthetic-blocks","version":"1.0.0","inputSourceIds":["block-only/block-only"],"options":{"sourceInputSha256":"2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895","evidenceAccount":{"available":[],"expectedMissing":[{"label":"supporting anchor observations","scope":["explicit-unavailable"]}]},"blockCoverage":[{"id":"explicit-unavailable","membershipCoverage":"unavailable"},{"id":"explicit-complete-empty","membershipCoverage":"complete"}]},"description":"Preserve supplied intervals and two distinct evidence accounts; no BED/anchor inference."}]}
     }
   }
 }

@@ -34,7 +34,7 @@
       "kind": "input",
       "format": "json",
       "path": "synthetic-inputs.json",
-      "sha256": "75bd8c72dff65c4cd5c616904e24d6fa58e482bfd9b5f6c0351ac9786a45f92f",
+      "sha256": "2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895",
       "attribution": "Self-authored SynVista T05 synthetic evidence; repository MIT license.",
       "producer": { "name": null, "version": null },
       "retrieval": null
@@ -54,7 +54,7 @@
       "kind": "canonical",
       "format": "json",
       "path": "compact/datasets.json",
-      "sha256": "02dde5ec3a77f436d33d116078b29313cf30d84276a8861e6986b3a059495a3f",
+      "sha256": "2b0eed8d401aa8174955da495f30dea4583e56233b4cf04d9c66c83df5b321fa",
       "attribution": "Derived from self-authored T03/T05 inputs; see compact inventory and original T03 manifests.",
       "producer": { "name": "fixture-text", "version": "1.0.0" },
       "retrieval": null
@@ -64,7 +64,7 @@
       "kind": "diagnostics",
       "format": "json",
       "path": "compact/diagnostics.json",
-      "sha256": "81f4c3c2fc9b11a85a94703e3d8e9de60a288a306ef75f03067bf260dfc635cd",
+      "sha256": "848bf9879c964d53796ce6470b1d29bb6474668d3e650a8d057e2050bd4eb581",
       "attribution": "SynVista T05 evidence account, diagnostics and derivation over self-authored T03/T05 inputs.",
       "producer": { "name": "fixture-text", "version": "1.0.0" },
       "retrieval": null
@@ -84,7 +84,7 @@
       "kind": "diagnostics",
       "format": "json",
       "path": "compact/inventory.json",
-      "sha256": "cfd6171fdf8f8e04f6177145b912e1d0dd7d507b660dfa4742be47d02446c234",
+      "sha256": "9d958c03f78db9f00db0f19ca53fea055ddc2978b34bef57e549472e17fa4ff3",
       "attribution": "SynVista T05 byte and capture provenance inventory; see the original manifest pins.",
       "producer": { "name": "fixture-text", "version": "1.0.0" },
       "retrieval": null
@@ -94,7 +94,7 @@
       "kind": "diagnostics",
       "format": "json",
       "path": "full-audit.json",
-      "sha256": "d56671260c4b91351d3c88d807da567589611bf5c22d8b20690be3e088230ee6",
+      "sha256": "549d9f0c98e92c920b7a2ca3afd95166610c3979be499880fa943b49534d66e5",
       "attribution": "Aggregate comparison of the pinned ShinySyn sample and T03 execution; sample producer metadata and redistribution rights unknown. Full inputs and row-level outputs remain external.",
       "producer": { "name": "fixture-text", "version": "1.0.0" },
       "retrieval": null

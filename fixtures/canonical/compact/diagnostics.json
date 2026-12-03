@@ -3957,13 +3957,37 @@
     }
   },
   "block-only": {
+    "options": {
+      "sourceInputSha256": "2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895",
+      "evidenceAccount": {
+        "available": [],
+        "expectedMissing": [
+          {
+            "label": "supporting anchor observations",
+            "scope": [
+              "explicit-unavailable"
+            ]
+          }
+        ]
+      },
+      "blockCoverage": [
+        {
+          "id": "explicit-unavailable",
+          "membershipCoverage": "unavailable"
+        },
+        {
+          "id": "explicit-complete-empty",
+          "membershipCoverage": "complete"
+        }
+      ]
+    },
     "sourceArtifacts": [
       {
         "id": "block-only/block-only",
         "kind": "synthetic",
         "label": "block-only",
         "uri": "fixtures/canonical/synthetic-inputs.json#block-only/block-only",
-        "sha256": "4aa940ea27ee41acc43e193c4d8f6827fea2a80f9846c42962e8bdb59ab13972",
+        "sha256": "2376df344e6abbb8c2cd2c3ab29384a76499d492662ac1b3f08a52b6358236ee",
         "producer": {
           "name": null,
           "version": null

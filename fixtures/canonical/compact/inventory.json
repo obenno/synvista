@@ -308,13 +308,13 @@
   "localInputs": [
     {
       "path": "fixtures/canonical/synthetic-inputs.json",
-      "sha256": "75bd8c72dff65c4cd5c616904e24d6fa58e482bfd9b5f6c0351ac9786a45f92f",
+      "sha256": "2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895",
       "evidenceClass": "synthetic"
     }
   ],
   "outputs": {
-    "datasets.json": "02dde5ec3a77f436d33d116078b29313cf30d84276a8861e6986b3a059495a3f",
-    "diagnostics.json": "81f4c3c2fc9b11a85a94703e3d8e9de60a288a306ef75f03067bf260dfc635cd",
+    "datasets.json": "2b0eed8d401aa8174955da495f30dea4583e56233b4cf04d9c66c83df5b321fa",
+    "diagnostics.json": "848bf9879c964d53796ce6470b1d29bb6474668d3e650a8d057e2050bd4eb581",
     "correction-ledger.json": "b95ded58787daa737c3e8ff93ae5dd560c3d041ece779d5a09fecde820e55995"
   }
 }

@@ -55,6 +55,18 @@ export function request(dataset, input) {
 }
 
 export const endpoints = ({ query, subject }) => [query.featureId, subject.featureId];
+const interval = ({ sequence, start, end }) => [sequence.sequenceId, start, end];
+export const blockBounds = ({ query, subject }) => [...interval(query), ...interval(subject)];
+const capturedBoundFields = [
+  "queryChr",
+  "queryStart",
+  "queryEnd",
+  "subjectChr",
+  "subjectStart",
+  "subjectEnd",
+];
+export const capturedBounds = (ribbon, index) =>
+  capturedBoundFields.map((field) => ribbon[field][index]);
 
 export function pairedRows(legacy) {
   return legacy.q_Gene.flatMap((q, i) =>
@@ -112,20 +124,10 @@ export function compactLedger(datasets, diagnostics, raw, servedReplay) {
     const blocks = datasets[id].referenceFiltered.blocks;
     const { ribbon } = captured[id].macro;
     requireMatch(`${id}: a single verified ribbon`, [blocks.length, ribbon.blockID.length], [1, 1]);
-    const [{ query, subject }] = blocks;
     requireMatch(
       `${id}: captured sequences and bounds`,
-      [
-        query.sequence.sequenceId,
-        query.start,
-        query.end,
-        subject.sequence.sequenceId,
-        subject.start,
-        subject.end,
-      ],
-      ["queryChr", "queryStart", "queryEnd", "subjectChr", "subjectStart", "subjectEnd"].map(
-        (field) => ribbon[field][0],
-      ),
+      blockBounds(blocks[0]),
+      capturedBounds(ribbon, 0),
     );
   }
   const degenerate = [

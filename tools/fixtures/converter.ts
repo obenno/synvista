@@ -10,7 +10,7 @@ import type {
   SyntenyBlock,
   SyntenyDataset,
 } from "../../packages/core/src/index.js";
-import { fixtureId, readAnchors, readBed, sourceRecord } from "./text.ts";
+import { fixtureId, readAnchors, readBed, rows, sourceRecord } from "./text.ts";
 import type { ConversionDiagnostic, TextArtifact } from "./text.ts";
 
 export const version = "1.0.0";
@@ -26,6 +26,15 @@ export type RoleInput = {
 };
 
 type PartitionWitness = { seedOrdinal: number; querySequenceId: string; subjectSequenceId: string };
+type SeedPartitionReport = PartitionWitness & {
+  blockId: string;
+  sourceGroup: GroupRef;
+  queryCount: number;
+  subjectCount: number;
+  eligible: boolean;
+  reason: "minimum-contained-features-per-side" | null;
+};
+type SplitSeedGroup = { sourceGroup: GroupRef; blockIds: string[] };
 type Scope = "all" | PartitionWitness[];
 type EvidenceAccount = {
   available: { artifactId: string; scope: Scope }[];
@@ -35,6 +44,7 @@ type ExplicitMapping = {
   artifactId: string;
   liftedOrdinal: number;
   seedOrdinal: number;
+  evidenceLine: number;
   justification: string;
 };
 
@@ -48,6 +58,7 @@ export type FixtureInput = {
   evidenceAccount?: EvidenceAccount;
   minimumContainedFeaturesPerSide?: number;
   explicitMappings?: ExplicitMapping[];
+  mappingEvidence?: TextArtifact;
 };
 
 type PairEvidence = { pair: AnchorPair; query: AnnotationFeature; subject: AnnotationFeature };
@@ -56,6 +67,14 @@ type GroupEvidence = {
   ref: { sourceId: string; groupId: string };
   ordinal: number;
   partitions: Map<string, Evidence[]>;
+};
+type SeedEvidenceIndex = Map<string, Map<GroupEvidence, string[]>>;
+type DeclaredCorrespondence = {
+  seed: GroupEvidence;
+  seedArtifact: TextArtifact;
+  liftedArtifact: TextArtifact;
+  evidence: string;
+  description: string;
 };
 
 function seqPair(query: Region["sequence"], subject: Region["sequence"]) {
@@ -109,65 +128,122 @@ function orientation(
   return { value: covariance > 0n ? "forward" : "reverse", reason: null } as const;
 }
 
-export function convertFixtureText(input: FixtureInput) {
-  const diagnostics: ConversionDiagnostic[] = [];
-  const anchorArtifacts = [input.seed, ...(input.lifted ?? [])];
-  const artifacts = [input.query.bed, input.subject.bed, ...anchorArtifacts];
-  const sources = [
-    ...new Map(artifacts.map((a) => [sourceRecord(a).id, sourceRecord(a)])).values(),
-  ];
-  const anchorNames = new Map(anchorArtifacts.map((a) => [a.id, sourceRecord(a).id]));
-  const evidenceAccount: EvidenceAccount = input.evidenceAccount ?? {
-    available: [...anchorNames.keys()].map((artifactId) => ({ artifactId, scope: "all" })),
-    expectedMissing: [],
-  };
-  const available = new Map(
-    evidenceAccount.available.map((entry) => [entry.artifactId, entry.scope]),
-  );
-  const optionError = (field: string, message: string) =>
-    diagnostics.push({ severity: "error", code: "invalid-options", field, message });
-  const minimum = input.minimumContainedFeaturesPerSide ?? 0;
-  if (!Number.isSafeInteger(minimum) || minimum < 0)
-    optionError("minimumContainedFeaturesPerSide", "Expected a nonnegative safe integer.");
-  if (
-    new Set(anchorArtifacts.map((a) => sourceRecord(a).id)).size !== anchorNames.size ||
-    available.size !== evidenceAccount.available.length ||
-    available.size !== anchorNames.size ||
-    [...anchorNames.keys()].some((name) => !available.has(name))
-  )
-    optionError(
-      "evidenceAccount.available",
-      "List each supplied anchor artifact exactly once with its declared scope.",
+function citedObservation(citation: unknown, artifact: TextArtifact, group: GroupEvidence) {
+  if (citation === null || typeof citation !== "object") return undefined;
+  const { artifactId, sha256, row } = citation as Record<string, unknown>;
+  if (artifactId !== artifact.id || sha256 !== artifact.sha256 || !Number.isSafeInteger(row))
+    return undefined;
+  for (const partition of group.partitions.values()) {
+    const match = partition.find(({ observation }) => observation.sourceRecord === String(row));
+    if (match) return match.observation.id;
+  }
+  return undefined;
+}
+
+function externalProof(
+  line: string,
+  liftedArtifact: TextArtifact,
+  liftedGroup: GroupEvidence,
+  seedArtifact: TextArtifact,
+  seedGroup: GroupEvidence,
+) {
+  let record: { lifted?: unknown; seed?: unknown } | null;
+  try {
+    record = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+  const lifted = citedObservation(record?.lifted, liftedArtifact, liftedGroup);
+  const seed = citedObservation(record?.seed, seedArtifact, seedGroup);
+  return lifted && seed ? [lifted, seed] : undefined;
+}
+
+function resolveLiftedGroup(
+  group: GroupEvidence,
+  seedByPair: SeedEvidenceIndex,
+  declared: DeclaredCorrespondence | undefined,
+) {
+  const candidates = new Set<GroupEvidence>();
+  const proof = new Map<string, Set<string>>();
+  for (const [sequencePair, evidence] of group.partitions) {
+    const ids = new Set<string>();
+    for (const { observation } of evidence) {
+      for (const [candidate, seedObservations] of seedByPair.get(observation.pairId) ?? []) {
+        candidates.add(candidate);
+        ids.add(observation.id);
+        for (const id of seedObservations) ids.add(id);
+      }
+    }
+    if (ids.size) proof.set(sequencePair, ids);
+  }
+  const unanimous = candidates.size === 1 ? candidates.values().next().value : undefined;
+  if (declared) {
+    const observationIds = externalProof(
+      declared.evidence,
+      declared.liftedArtifact,
+      group,
+      declared.seedArtifact,
+      declared.seed,
     );
-  if (available.get(input.seed.id) !== "all")
-    optionError(
-      "evidenceAccount.available",
-      "Seed evidence defines the derived blocks and must apply to all of them.",
-    );
-  const options = {
-    query: roleOptions(input.query),
-    subject: roleOptions(input.subject),
-    minimumContainedFeaturesPerSide: minimum,
-    explicitMappings: input.explicitMappings ?? [],
-    evidenceAccount: {
-      available: evidenceAccount.available.map(({ artifactId, scope }) => ({
-        artifactId,
-        sourceId: anchorNames.get(artifactId) ?? null,
-        scope,
-      })),
-      expectedMissing: evidenceAccount.expectedMissing,
-    },
-  };
-  function roleOptions(role: RoleInput) {
+    if (!observationIds)
+      return {
+        kind: "invalid",
+        message:
+          "Mapping evidence must cite matching artifact hashes and physical observation rows in both declared groups.",
+      } as const;
+    if (unanimous && unanimous !== declared.seed)
+      return {
+        kind: "invalid",
+        message: "Declared mapping contradicts unanimous shared-pair evidence.",
+      } as const;
+    const basis: SourceMapping["basis"] = {
+      kind: "explicit",
+      observationIds,
+      description: declared.description,
+    };
+    return { kind: "verified", seed: declared.seed, basisFor: () => basis } as const;
+  }
+  if (!unanimous)
     return {
-      assemblyId: role.assemblyId,
-      annotationSetId: role.annotationSetId,
-      featureKind: role.featureKind ?? "unknown",
-      sequenceOrder: role.sequenceOrder ?? null,
-      bedSourceId: sourceRecord(role.bed).id,
-      fullLengths: role.fullLengths ?? [],
+      kind: "ambiguous",
+      message: candidates.size
+        ? "Conflicting or non-exclusive seed evidence."
+        : "No shared seed pairs.",
+    } as const;
+  function basisFor(sequencePair: string): SourceMapping["basis"] {
+    const local = proof.get(sequencePair);
+    return {
+      kind: "shared-pairs",
+      observationIds: local
+        ? [...local]
+        : [...new Set([...proof.values()].flatMap((ids) => [...ids]))],
+      description: local
+        ? "exclusive shared-pairs v1: local sequence witness"
+        : "exclusive shared-pairs v1: verified group linked by the seed's explicit sequence-partition mapping",
     };
   }
+  return { kind: "verified", seed: unanimous, basisFor } as const;
+}
+
+function roleOptions(role: RoleInput) {
+  return {
+    assemblyId: role.assemblyId,
+    annotationSetId: role.annotationSetId,
+    featureKind: role.featureKind ?? "unknown",
+    sequenceOrder: role.sequenceOrder ?? null,
+    bedSourceId: sourceRecord(role.bed).id,
+    fullLengths: role.fullLengths ?? [],
+  };
+}
+
+function invalidOption(field: string, message: string): ConversionDiagnostic {
+  return { severity: "error", code: "invalid-options", field, message };
+}
+
+function indexRoles(input: Pick<FixtureInput, "query" | "subject">) {
+  const diagnostics: ConversionDiagnostic[] = [];
+  const optionError = (field: string, message: string) =>
+    diagnostics.push(invalidOption(field, message));
   const features = new Map<string, AnnotationFeature>();
   const byRole = {
     query: new Map<string, AnnotationFeature>(),
@@ -296,6 +372,112 @@ export function convertFixtureText(input: FixtureInput) {
         raw,
       });
   }
+  function contained(role: RoleInput, region: Region) {
+    return (
+      featureIndex.get(
+        JSON.stringify([role.annotationSetId, role.assemblyId, region.sequence.sequenceId]),
+      ) ?? []
+    )
+      .filter((f) => f.start >= region.start && f.end <= region.end)
+      .sort(byPosition);
+  }
+  return { features, byRole, sequenceRows, featureRecords, comparison, contained, diagnostics };
+}
+
+function describeSources(artifacts: readonly TextArtifact[]) {
+  const byId = new Map(
+    artifacts.map((artifact) => {
+      const source = sourceRecord(artifact);
+      return [source.id, { ...source, attribution: artifact.attribution }];
+    }),
+  );
+  return [...byId.values()];
+}
+
+function describeDerivation(
+  partitions: SeedPartitionReport[],
+  splitSeedGroups: SplitSeedGroup[],
+  sourceMappings: SourceMapping[],
+  observations: readonly AnchorObservation[],
+  memberships: readonly Membership[],
+) {
+  const assigned = new Set(memberships.flatMap((membership) => membership.observationIds));
+  return {
+    partitions,
+    splitSeedGroups,
+    sourceMappings,
+    unassignedObservationIds: observations
+      .filter(({ id }) => !assigned.has(id))
+      .map(({ id }) => id),
+  };
+}
+
+export function convertFixtureText(input: FixtureInput) {
+  const diagnostics: ConversionDiagnostic[] = [];
+  const anchorArtifacts = [input.seed, ...(input.lifted ?? [])];
+  const artifacts = [input.query.bed, input.subject.bed, ...anchorArtifacts];
+  const mappingEvidence = input.mappingEvidence;
+  const mappingEvidenceSourceId = mappingEvidence ? sourceRecord(mappingEvidence).id : undefined;
+  const optionError = (field: string, message: string) =>
+    diagnostics.push(invalidOption(field, message));
+  if (mappingEvidence) {
+    if (artifacts.some((artifact) => artifact.id === mappingEvidence.id))
+      optionError("explicitMappings", "Mapping evidence must be a separate source artifact.");
+    artifacts.push(mappingEvidence);
+  }
+  const sourceArtifacts = describeSources(artifacts);
+  const sources = sourceArtifacts.map(({ attribution: _attribution, ...source }) => source);
+  const anchorNames = new Map(anchorArtifacts.map((a) => [a.id, sourceRecord(a).id]));
+  const evidenceAccount: EvidenceAccount = input.evidenceAccount ?? {
+    available: [...anchorNames.keys()].map((artifactId) => ({ artifactId, scope: "all" })),
+    expectedMissing: [],
+  };
+  const available = new Map(
+    evidenceAccount.available.map((entry) => [entry.artifactId, entry.scope]),
+  );
+  const minimum = input.minimumContainedFeaturesPerSide ?? 0;
+  if (!Number.isSafeInteger(minimum) || minimum < 0)
+    optionError("minimumContainedFeaturesPerSide", "Expected a nonnegative safe integer.");
+  if (
+    new Set(anchorArtifacts.map((a) => sourceRecord(a).id)).size !== anchorNames.size ||
+    available.size !== evidenceAccount.available.length ||
+    available.size !== anchorNames.size ||
+    [...anchorNames.keys()].some((name) => !available.has(name))
+  )
+    optionError(
+      "evidenceAccount.available",
+      "List each supplied anchor artifact exactly once with its declared scope.",
+    );
+  if (available.get(input.seed.id) !== "all")
+    optionError(
+      "evidenceAccount.available",
+      "Seed evidence defines the derived blocks and must apply to all of them.",
+    );
+  const options = {
+    query: roleOptions(input.query),
+    subject: roleOptions(input.subject),
+    minimumContainedFeaturesPerSide: minimum,
+    explicitMappings: input.explicitMappings ?? [],
+    ...(mappingEvidenceSourceId ? { mappingEvidenceSourceId } : {}),
+    evidenceAccount: {
+      available: evidenceAccount.available.map(({ artifactId, scope }) => ({
+        artifactId,
+        sourceId: anchorNames.get(artifactId) ?? null,
+        scope,
+      })),
+      expectedMissing: evidenceAccount.expectedMissing,
+    },
+  };
+  const {
+    features,
+    byRole,
+    sequenceRows,
+    featureRecords,
+    comparison,
+    contained,
+    diagnostics: roleDiagnostics,
+  } = indexRoles(input);
+  for (const diagnostic of roleDiagnostics) diagnostics.push(diagnostic);
 
   const seedId = sourceRecord(input.seed).id;
   const pairs = new Map<string, AnchorPair>();
@@ -378,31 +560,35 @@ export function convertFixtureText(input: FixtureInput) {
     });
   }
   const seedGroups = readEvidence(input.seed);
+  const evidenceLines = mappingEvidence ? rows(mappingEvidence.text) : [];
   const explicit = new Map<string, ExplicitMapping>();
   for (const entry of options.explicitMappings) {
     const key = JSON.stringify([entry.artifactId, entry.liftedOrdinal]);
     if (
       explicit.has(key) ||
       entry.artifactId === input.seed.id ||
+      typeof entry.justification !== "string" ||
       !entry.justification.trim() ||
       !Number.isSafeInteger(entry.liftedOrdinal) ||
       entry.liftedOrdinal < 1 ||
       !Number.isSafeInteger(entry.seedOrdinal) ||
-      !seedGroups[entry.seedOrdinal - 1]?.partitions.size
+      !seedGroups[entry.seedOrdinal - 1]?.partitions.size ||
+      !Number.isSafeInteger(entry.evidenceLine) ||
+      !evidenceLines[entry.evidenceLine - 1]?.raw
     ) {
       optionError(
         "explicitMappings",
-        "Expected a unique lifted source group, a nonempty seed group and a provenance justification.",
+        "Expected a unique lifted source group, a nonempty seed group, a separate mapping evidence line and a justification.",
       );
       continue;
     }
     explicit.set(key, entry);
   }
-  const seedByPair = new Map<string, Map<GroupEvidence, string[]>>();
+  const seedByPair: SeedEvidenceIndex = new Map();
   const partitionsBySeed = new Map<GroupEvidence, Map<string, SyntenyBlock>>();
   const blockWitnesses = new Map<string, PartitionWitness>();
-  const partitionReport = [];
-  const splitSeedGroups: { sourceGroup: GroupRef; blockIds: string[] }[] = [];
+  const partitionReport: SeedPartitionReport[] = [];
+  const splitSeedGroups: SplitSeedGroup[] = [];
   for (const group of seedGroups) {
     const { ref: sourceGroup, partitions } = group;
     const { groupId } = sourceGroup;
@@ -559,21 +745,23 @@ export function convertFixtureText(input: FixtureInput) {
       const explicitKey = JSON.stringify([artifact.id, group.ordinal]);
       const declared = explicit.get(explicitKey);
       explicit.delete(explicitKey);
-      const seedCandidates = new Set<GroupEvidence>();
-      const proof = new Map<string, Set<string>>();
-      for (const [sequencePair, evidence] of group.partitions) {
-        const ids = new Set<string>();
-        for (const { observation } of evidence) {
-          for (const [candidate, seedObservations] of seedByPair.get(observation.pairId) ?? []) {
-            seedCandidates.add(candidate);
-            ids.add(observation.id);
-            for (const seedObservation of seedObservations) ids.add(seedObservation);
-          }
-        }
-        if (ids.size) proof.set(sequencePair, ids);
-      }
+      const resolved = resolveLiftedGroup(
+        group,
+        seedByPair,
+        declared && {
+          seed: seedGroups[declared.seedOrdinal - 1]!,
+          seedArtifact: input.seed,
+          liftedArtifact: artifact,
+          evidence: evidenceLines[declared.evidenceLine - 1]!.raw,
+          description: `External group correspondence v1 (${mappingEvidenceSourceId}, line ${declared.evidenceLine}): ${declared.justification}`,
+        },
+      );
       const { groupId } = group.ref;
-      if (!declared && seedCandidates.size !== 1) {
+      if (resolved.kind === "invalid") {
+        optionError("explicitMappings", resolved.message);
+        continue;
+      }
+      if (resolved.kind === "ambiguous") {
         const affected = blocks.filter(
           (block) =>
             scope?.has(block) &&
@@ -586,14 +774,11 @@ export function convertFixtureText(input: FixtureInput) {
           sourceId,
           groupId,
           blockIds: affected.map(({ id }) => id),
-          message: seedCandidates.size
-            ? "Conflicting or non-exclusive seed evidence."
-            : "No shared seed pairs.",
+          message: resolved.message,
         });
         continue;
       }
-      const seed = declared ? seedGroups[declared.seedOrdinal - 1]! : [...seedCandidates][0]!;
-      const targets = partitionsBySeed.get(seed)!;
+      const targets = partitionsBySeed.get(resolved.seed)!;
       for (const [sequencePair, evidence] of group.partitions) {
         const block = targets.get(sequencePair);
         if (!block || !scope?.has(block)) {
@@ -611,28 +796,19 @@ export function convertFixtureText(input: FixtureInput) {
           });
           continue;
         }
-        const local = proof.get(sequencePair);
         sourceMappings.push({
           id: fixtureId("mapping", groupId, block.id),
           sourceGroup: group.ref,
           blockIds: [block.id],
-          basis: declared
-            ? {
-                kind: "explicit",
-                observationIds: evidence.map(({ observation }) => observation.id),
-                description: `externally justified mapping v1: ${declared.justification}`,
-              }
-            : {
-                kind: "shared-pairs",
-                observationIds: local
-                  ? [...local]
-                  : [...new Set([...proof.values()].flatMap((ids) => [...ids]))],
-                description: local
-                  ? "exclusive shared-pairs v1: local sequence witness"
-                  : "exclusive shared-pairs v1: verified group linked by the seed's explicit sequence-partition mapping",
-              },
+          basis: resolved.basisFor(sequencePair),
         });
         if (!block.sourceIds.includes(sourceId)) block.sourceIds.push(sourceId);
+        if (
+          declared &&
+          mappingEvidenceSourceId &&
+          !block.sourceIds.includes(mappingEvidenceSourceId)
+        )
+          block.sourceIds.push(mappingEvidenceSourceId);
         support(block, evidence);
       }
     }
@@ -640,24 +816,6 @@ export function convertFixtureText(input: FixtureInput) {
   if (explicit.size)
     optionError("explicitMappings", "The declared lifted source group is absent or empty.");
 
-  function contained(role: RoleInput, region: Region) {
-    return (
-      featureIndex.get(
-        JSON.stringify([role.annotationSetId, role.assemblyId, region.sequence.sequenceId]),
-      ) ?? []
-    )
-      .filter((f) => f.start >= region.start && f.end <= region.end)
-      .sort(byPosition);
-  }
-
-  const sourceArtifacts = [
-    ...new Map(
-      artifacts.map((a) => [
-        sourceRecord(a).id,
-        { ...sourceRecord(a), attribution: a.attribution },
-      ]),
-    ).values(),
-  ];
   const provenanceReport = { options, sourceArtifacts, featureRecords, separators };
   if (diagnostics.some((d) => d.severity === "error"))
     return { ok: false as const, diagnostics, report: provenanceReport };
@@ -665,13 +823,15 @@ export function convertFixtureText(input: FixtureInput) {
     partitionReport.filter(({ eligible }) => eligible).map(({ blockId }) => blockId),
   );
   const memberships = [...supportByBlock.values()].flatMap((entries) => [...entries.values()]);
-  const assigned = new Set(memberships.flatMap((membership) => membership.observationIds));
   const report = {
     ...provenanceReport,
-    partitions: partitionReport,
-    splitSeedGroups,
-    sourceMappings,
-    unassignedObservationIds: observations.filter((o) => !assigned.has(o.id)).map((o) => o.id),
+    ...describeDerivation(
+      partitionReport,
+      splitSeedGroups,
+      sourceMappings,
+      observations,
+      memberships,
+    ),
   };
   const dataset: SyntenyDataset = {
     schemaVersion: "0.1.0",

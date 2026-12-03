@@ -3,6 +3,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { validateDataset } from "@synvista/core";
+import { inspectFixtureFile } from "../../scripts/fixtures/files.mjs";
+import { fixtureManifest } from "../../scripts/fixtures/manifest.mjs";
 import { convertFixtureText, version } from "./converter.ts";
 import { compactLedger } from "./ledger.mjs";
 import { fullAudit } from "./full-audit.mjs";
@@ -12,6 +14,7 @@ import { readBed } from "./text.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const referenceDirectory = (mode) => join(root, "fixtures/reference", mode);
+const canonicalDirectory = join(root, "fixtures/canonical");
 const minimum = 30;
 const rejectedCases = new Map([
   ["missing-references", "unresolved-endpoint"],
@@ -43,6 +46,7 @@ function derive(input, expectedError = undefined) {
         lifted: lifted.map(source),
         evidenceAccount: input.evidenceAccount ?? null,
         explicitMappings: input.explicitMappings ?? [],
+        ...(input.mappingEvidence ? { mappingEvidence: source(input.mappingEvidence) } : {}),
       }),
     )}`,
   };
@@ -89,7 +93,31 @@ function role(bed, assemblyId, annotationSetId, capturedOrder) {
   return { bed, assemblyId, annotationSetId, sequenceOrder };
 }
 
+async function readSyntheticInput() {
+  const manifestPath = join(canonicalDirectory, "manifest.json");
+  const inputPath = join(canonicalDirectory, "synthetic-inputs.json");
+  const manifestIdentity = await inspectFixtureFile(root, manifestPath);
+  const inputIdentity = await inspectFixtureFile(root, inputPath);
+  if (inputIdentity === manifestIdentity)
+    throw new Error("Hard-linked artifact alias: synthetic-input");
+  const manifest = fixtureManifest.parse(JSON.parse(await readFile(manifestPath, "utf8")));
+  const entry = manifest.artifacts.find(({ id }) => id === "synthetic-input");
+  if (entry?.kind !== "input" || entry.path !== "synthetic-inputs.json")
+    throw new Error("Missing reviewed synthetic-input pin in fixtures/canonical/manifest.json.");
+  const bytes = await readFile(inputPath);
+  if (sha256(bytes) !== entry.sha256) throw new Error("SHA-256 mismatch: synthetic-input");
+  return {
+    inputs: JSON.parse(bytes),
+    inventory: {
+      path: "fixtures/canonical/synthetic-inputs.json",
+      sha256: entry.sha256,
+      evidenceClass: "synthetic",
+    },
+  };
+}
+
 async function runCompact(recording, replay) {
+  const { inputs, inventory } = await readSyntheticInput();
   const cases = await recording.json("input-cases.json");
   const datasets = Object.create(null);
   const diagnostics = Object.create(null);
@@ -129,16 +157,14 @@ async function runCompact(recording, replay) {
     await recording.json("raw-results"),
     await replay.json("served-replay"),
   );
-  const syntheticInput = "fixtures/canonical/synthetic-inputs.json";
-  const source = await readFile(join(root, syntheticInput));
-  const synthetic = syntheticCases(JSON.parse(source), sha256(source), derive, validate);
+  const synthetic = syntheticCases(inputs, inventory.sha256, derive, validate);
   return {
     documents: {
       "datasets.json": { ...datasets, ...synthetic.datasets },
       "diagnostics.json": { ...diagnostics, ...synthetic.diagnostics },
       "correction-ledger.json": { entries: { ...entries, ...synthetic.entries } },
     },
-    localInputs: [{ path: syntheticInput, sha256: sha256(source), evidenceClass: "synthetic" }],
+    localInputs: [inventory],
   };
 }
 
@@ -271,6 +297,8 @@ async function main() {
   );
   const replay = values.full ? null : await referenceRecording(referenceDirectory("full"), "full");
   const documents = await (values.full ? runFull(recording) : runCompact(recording, replay));
+  await recording.verifyRemaining();
+  await replay?.verifyRemaining();
   await publish(
     output,
     documents,
