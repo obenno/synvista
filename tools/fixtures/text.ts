@@ -78,12 +78,13 @@ export function readAnchors(artifact: TextArtifact, diagnostics: ConversionDiagn
   }[] = [];
   for (const { row, raw } of rows(artifact.text)) {
     if (!raw) continue;
-    if (/^###(?:\s|$)/.test(raw)) {
+    const fields = raw.split("\t");
+    // Only a single-field line can be a separator; tabs delimit physical records.
+    if (fields.length === 1 && /^###(?:\s|$)/.test(raw)) {
       groups.push({ ordinal: groups.length + 1, row, rawHeader: raw, entries: [] });
       continue;
     }
     const group = groups.at(-1);
-    const fields = raw.split("\t");
     const [queryId, subjectId, score] = fields;
     if (!group || fields.length !== 3 || !queryId || !subjectId || !score?.trim()) {
       diagnostics.push({

@@ -67,6 +67,21 @@ def canonical_json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
+def check_handler_control(results, baseline):
+    def states(cases):
+        return [{"id": case["id"], "outcome": case["outcome"], "loadedState": case["loadedState"],
+                 "scoreType": case["scoreType"], "errors": case["errors"],
+                 "selected": [step["selectedState"] for step in case["steps"]]} for case in cases]
+
+    if canonical_json(states(results)) != canonical_json(states(baseline)):
+        raise ValueError("instrumented and uninstrumented handler states differ")
+
+
+def check_app_control(browser, untapped):
+    if canonical_json(browser) != canonical_json(untapped):
+        raise ValueError("instrumented and uninstrumented app results differ")
+
+
 def check(output, expected):
     semantic = json.loads((output / "semantic.json").read_text())
     expectations = json.loads(expected.read_text())
@@ -100,6 +115,11 @@ def capture(checkout, output, suite):
     inputs = ROOT / "tools/reference/inputs"
     input_hashes = {path.name: sha256(path) for path in sorted(inputs.iterdir()) if path.is_file()}
     try:
+        suites = {"compact": ("compact",), "all": ("compact", "full")}[suite]
+        expectations = [ROOT / "fixtures/reference" / name / "expected.json" for name in suites]
+        for expected in expectations:
+            if not expected.is_file():
+                raise ValueError(f"missing required expectations: {expected}")
         compact = output / "compact"
         compact.mkdir()
         command = [executables["Rscript"], "--vanilla", str(ROOT / "tools/reference/controlled.R"),
@@ -126,12 +146,7 @@ def capture(checkout, output, suite):
             subprocess.run(baseline_command, cwd=checkout, env=child_environment(prefix, baseline),
                            stdout=log, stderr=subprocess.STDOUT, check=True, timeout=120)
         baseline_results = json.loads((baseline / "results.json").read_text())
-        def states(cases):
-            return [{"id": case["id"], "outcome": case["outcome"], "loadedState": case["loadedState"],
-                     "scoreType": case["scoreType"], "errors": case["errors"],
-                     "selected": [step["selectedState"] for step in case["steps"]]} for case in cases]
-        if states(results) != states(baseline_results):
-            raise ValueError("instrumented and uninstrumented handler states differ")
+        check_handler_control(results, baseline_results)
         browser_path = ROOT / "tools/reference/browser.mjs"
         if suite == "all":
             app = output / "app"
@@ -207,14 +222,12 @@ def capture(checkout, output, suite):
             finally:
                 stop_process(process)
             untapped = json.loads((control / "results.json").read_text())
-            if browser != untapped:
-                raise ValueError("instrumented and uninstrumented app results differ")
+            check_app_control(browser, untapped)
             verify_checkout(checkout)
             record_json(output / "reconciliation.json", reconcile(checkout, output))
         record_json(output / "semantic.json", semantic_results(output))
-        for expected in sorted((ROOT / "fixtures/reference").glob("*/expected.json")):
-            if suite == "all" or expected.parent.name == "compact":
-                check(output, expected)
+        for expected in expectations:
+            check(output, expected)
         instrumentation_files = ["capture.py", "browser.mjs", "controlled.R", "capture-app.R", "source-pin.json", "smoke.R", "reference.py", "reconcile.py"]
         record_json(output / "instrumentation.json", {
             "sourcePatches": [], "compatibilityPatches": [],

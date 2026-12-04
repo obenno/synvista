@@ -27,7 +27,9 @@ Outputs must be **new directories** outside the reference checkout. A failure
 leaves logs/`failure.json`, never `capture.json`. Success means required execution
 and reviewed assertions passed; individual legitimate legacy errors remain errors
 in the case results. `--suite compact` runs only controlled R cases, not the
-mandatory full app; its report identifies that scope.
+mandatory full app; its report identifies that scope. Capture requires
+`fixtures/reference/compact/expected.json` in both modes and also
+`fixtures/reference/full/expected.json` for `--suite all`.
 
 ## Execution boundaries
 
@@ -52,6 +54,7 @@ mandatory full app; its report identifies that scope.
   every hook file; source checkout and inputs are checked before/after. Serialized
   arguments are unchanged. An entirely untapped app repeats uploads/native clicks;
   exact browser results must agree. Untapped compact R states must agree too.
+  Both controls use the repeat check's JSON comparison: `true` differs from `1`.
 
 `semantic.json` preserves every biological array/column/value/null in original
 order, including errors and stable warning text. It projects named results rather
@@ -87,7 +90,9 @@ for an app capture fail. Screenshots support, never replace exact payload checks
   result/error/attribution differences, review expected changes, then stage and
   review hashes/provenance together.
 - `check-recorded.mjs` validates compact integrity and semantic expectations
-  without R/network/regeneration. Vitest exercises read-only success and a
+  without R/network/regeneration. It reads the raw results and each reviewed
+  expectation by manifest reference, even when older copies remain in the tree.
+  Vitest exercises read-only success and a
   hash-consistent invented-partner corruption; integrity alone cannot detect the
   latter. Empty assertion sets and assertions without a comparison fail rather
   than reporting a vacuous pass.

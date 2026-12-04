@@ -105,7 +105,9 @@ is excluded from the 30-feature macro view but its observations remain available
   hashes and role metadata. File reads, UTF-8 decoding and byte verification are
   outside parsing. The fixture subset uses tab-separated BED (named features;
   optional strand) and three-column anchors within `###` groups, including empty
-  groups. Preserve exact identifiers, physical row positions and raw score tokens.
+  groups. A separator occupies a single field: a three-field row whose first ID
+  is `###` is still an observation. Preserve exact identifiers, physical row
+  positions and raw score tokens.
   An `L` suffix is a tag, not score interpretation. Duplicate feature IDs,
   unresolved endpoints or malformed intervals invalidate the case.
 - BED bounds are already half-open. With no sourced length, S1 reports the data

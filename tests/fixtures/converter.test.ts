@@ -99,6 +99,34 @@ test("shifted ordinals and a split seed group attach each lifted row to its qual
   });
 });
 
+test("hash-prefixed feature IDs in tab-separated records stay in their declared source group", () => {
+  const config = input("### group\n###\tx\t1\n### group\ty\t2\n", "");
+  const { dataset, report } = converted({
+    ...config,
+    query: {
+      ...config.query,
+      bed: text("hash-ids.bed", "Q1\t0\t10\t###\nQ1\t10\t20\t### group\n"),
+    },
+  });
+  expect(report.separators.map(({ row }) => row)).toEqual([1]);
+  expect(
+    dataset.anchorPairs.map(({ query, subject }) => [query.featureId, subject.featureId]),
+  ).toEqual([
+    ["###", "x"],
+    ["### group", "y"],
+  ]);
+  expect(dataset.observations.map(({ sourceRecord }) => sourceRecord)).toEqual(["2", "3"]);
+});
+
+test("a malformed tab-separated hash row reports the physical line", () => {
+  const raw = "###\tx";
+  const result = convertFixtureText(input(`###\n${raw}\n`, ""));
+  expect(result.ok).toBe(false);
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({ severity: "error", code: "invalid-anchor", row: 2, raw }),
+  );
+});
+
 test("ambiguous lifted groups mark only compatible blocks partial; missing sources respect declared scope", () => {
   const config = input(
     "### a\na\tx\t1\n### a repeats\na\tx\t2\n### b\nd\tu\t3\n",
@@ -196,6 +224,27 @@ test("a supplied length has provenance, while a same-annotation self-comparison 
   expect(dataset.provenance.transformations[0]?.options.query).toMatchObject({
     fullLengths: same.fullLengths,
   });
+});
+
+test("conflicting assemblies for one annotation set return invalid-options with two seed pairs", () => {
+  const raw = "a\tmissing\t3L";
+  const config = input("###\na\ta\t1\nb\tb\t2\n", `###\n${raw}\n`);
+  const result = convertFixtureText({
+    ...config,
+    subject: { ...config.query, assemblyId: "other" },
+  });
+  expect(result.ok).toBe(false);
+  expect(result).not.toHaveProperty("dataset");
+  expect(result.diagnostics).toContainEqual({
+    severity: "error",
+    code: "invalid-options",
+    field: "subject.annotationSetId",
+    message:
+      "One annotation set must have the same assembly, BED source and feature kind in both roles.",
+  });
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({ code: "unresolved-endpoint", field: "subject", row: 2, raw }),
+  );
 });
 
 function groupCorrespondence(config: FixtureInput, liftedRow: number, seedRow: number) {

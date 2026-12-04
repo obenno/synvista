@@ -372,12 +372,9 @@ function indexRoles(input: Pick<FixtureInput, "query" | "subject">) {
         raw,
       });
   }
-  function contained(role: RoleInput, region: Region) {
-    return (
-      featureIndex.get(
-        JSON.stringify([role.annotationSetId, role.assemblyId, region.sequence.sequenceId]),
-      ) ?? []
-    )
+  function contained(annotationSetId: string, region: Region) {
+    const { assemblyId, sequenceId } = region.sequence;
+    return (featureIndex.get(JSON.stringify([annotationSetId, assemblyId, sequenceId])) ?? [])
       .filter((f) => f.start >= region.start && f.end <= region.end)
       .sort(byPosition);
   }
@@ -600,8 +597,8 @@ export function convertFixtureText(input: FixtureInput) {
       ];
       const query = bounds(distinct.map((member) => member.query));
       const subject = bounds(distinct.map((member) => member.subject));
-      const queryContained = contained(input.query, query);
-      const subjectContained = contained(input.subject, subject);
+      const queryContained = contained(input.query.annotationSetId, query);
+      const subjectContained = contained(input.subject.annotationSetId, subject);
       const direction = orientation(distinct, queryContained, subjectContained);
       const id = fixtureId(
         "block",

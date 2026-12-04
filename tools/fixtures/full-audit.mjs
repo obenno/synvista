@@ -1,4 +1,5 @@
 import { prepareDataset, selectBlock, selectRegions, summarizeDataset } from "@synvista/core";
+import { verifyGroup23Click } from "./group23-click.ts";
 import {
   blockBounds,
   capturedBounds,
@@ -144,6 +145,7 @@ function summarizeOutside(blocks, prepared, groupByBlock, liftedSourceId, filter
 function compareClicks(
   app,
   rEvents,
+  reconciledClicks,
   dataset,
   prepared,
   blockByGroup,
@@ -151,7 +153,8 @@ function compareClicks(
   groups,
 ) {
   const compare = [];
-  for (const click of app.clicks) {
+  requireMatch("reconciled native click count", reconciledClicks.length, app.clicks.length);
+  for (const [i, click] of app.clicks.entries()) {
     const { blockID, input, result, orientation, oneBestSubject, label } = click;
     const region = request(dataset, input);
     const block = blockByGroup.get(blockID);
@@ -192,17 +195,25 @@ function compareClicks(
       [regional.queryFeatures.length, regional.subjectFeatures.length],
     );
 
-    const inGroup23 = new Set(
-      lifted
-        .filter(({ id }) =>
-          liftedObservationsFor(id).some(
-            ({ sourceGroup }) => groups.get(sourceGroup.groupId).ordinal === 23,
-          ),
-        )
-        .map((pair) => key(endpoints(pair))),
-    );
     const declared = new Set(selection.pairs.map(({ id }) => id));
     const regionalIds = new Set(regional.pairs.map(({ id }) => id));
+    const regionalOnlyIds = [...regionalIds].filter((id) => !declared.has(id));
+    const group23Rows = [];
+    for (const pair of lifted) {
+      const [query, subject] = endpoints(pair);
+      for (const observation of liftedObservationsFor(pair.id)) {
+        const group = groups.get(observation.sourceGroup.groupId).ordinal;
+        if (group !== 23) continue;
+        group23Rows.push({
+          pairId: pair.id,
+          query,
+          subject,
+          group,
+          row: Number(observation.sourceRecord),
+          rawScore: observation.scores[0].raw,
+        });
+      }
+    }
     compare.push({
       label,
       blockID,
@@ -210,15 +221,14 @@ function compareClicks(
       orientation,
       block,
       region,
-      group23Legacy: actual.filter((pair) => inGroup23.has(key(pair))).length,
-      group23Canonical: inGroup23.size,
+      ...verifyGroup23Click(click, reconciledClicks[i], actual, group23Rows, regionalOnlyIds),
       joinedRows: result.microAnchors.q_Gene.length,
       pairedRows: actual.length,
       queryFeatures: regional.queryFeatures.length,
       subjectFeatures: regional.subjectFeatures.length,
       blockPairs: declared.size,
       regionalPairs: regionalIds.size,
-      regionalOnlyPairs: regional.pairs.filter((pair) => !declared.has(pair.id)).length,
+      regionalOnlyPairs: regionalOnlyIds.length,
       blockOnlyPairs: selection.pairs.filter((pair) => !regionalIds.has(pair.id)).length,
     });
   }
@@ -362,6 +372,7 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
   const clicks = compareClicks(
     app,
     events,
+    reconciliation.regional,
     referenceFiltered,
     filtered,
     blockByGroup,
@@ -370,13 +381,6 @@ export function fullAudit(datasets, report, app, events, reconciliation) {
   );
   const off = clicks.find(({ label }) => label === "block22-off");
   const on = clicks.find(({ label }) => label === "block22-on");
-  requireMatch(
-    "captured block 22 group 23 pairs by one-best option",
-    [off.group23Legacy, on.group23Legacy],
-    reconciliation.regional
-      .filter(({ blockID }) => blockID === 22)
-      .map(({ liftedGroup23Rows }) => liftedGroup23Rows.length),
-  );
   const countsWithoutIdentifiers = (click) => ({
     label: click.label,
     oneBestSubject: click.oneBestSubject,
