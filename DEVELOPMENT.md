@@ -11,7 +11,7 @@
 
 - S1 branches from the accepted T01 tooling at `e03a52a` (`origin/dev` ancestor). [Pre-S1 history through T01](docs/dev-log/archive-2026-11-t01.md) is preserved verbatim.
 - Core: canonical schema `0.1.0` (zero-based half-open safe-integer intervals), immutable owned rows, SHA-256 fingerprints, and indexed summaries, qualified lookup, and block/region selection. [ADR 0006](docs/adr/0006-select-row-optimized-core-storage-for-v1.md) selects row-owned typed indexes. The chart revision registry belongs to T11.
-- S1 review: JSON ingest accepts plain cross-realm data; optionals use omission. Shared-pairs targets need matching sequence evidence or an explicit link from a cited remote group. Core validates declared evidence; the fixture converter owns inference.
+- S1 review: JSON ingest accepts plain cross-realm data; optionals use omission. Shared-pairs targets need matching sequence evidence or an explicit link from a cited remote group. An explicit link without observation citations must describe its provenance. Core validates declared evidence; the fixture converter owns inference.
 - T03 (`92e4e17`): accepted pinned R and served-browser reference evidence. Compact assertions are tracked; full artifacts require explicit retrieval. [T03 history](docs/dev-log/archive-2026-11-t03.md) is preserved verbatim.
 - T05: fixture-only converter `1.0.0`; compact canonical datasets, evidence account and correction ledger in `fixtures/canonical`. BED half-open, seed-partition bounds, exact rank orientation, scoped lifted evidence, explicit 30-feature comparison. Full audit publishes counts/hashes only; inputs and row-level outputs stay local. Layout and renderer gates are separate.
 - T05 review: [canonical replay](fixtures/canonical/README.md) pins both T03 manifests and verifies the synthetic input. Explicit group links require separate evidence citing physical rows in both groups. Full conversion needs seven externals; strict fixture integrity needs all 18.
@@ -19,6 +19,8 @@
 - Browser remains a scaffold; the T01 Playwright harness tests engine startup only. Synthetic T04 fixtures do not establish converter, renderer, native-browser, or benchmark acceptance.
 
 ## LOG
+
+2026-12-04T14:05Z S1-MAPPING[RCB]: D:Reject citation-free explicit mappings with whitespace-only justification. | C:Preserve documented manual links and original description text. | F:packages/core/{src/semantics.ts,tests/semantics.test.ts,README.md} | V:150 core tests on base @17de62f #2 | L:Converter owns evidence inference.
 
 2026-12-03T15:51Z T05-REVIEW[RRB]: D:Pin T03 manifests and verify exact inputs and file identities. | C:Row-backed group links; no unanimous-evidence override; explicit block-only account. | F:tools/fixtures, scripts/fixtures, fixtures/canonical, tests/fixtures | V:253 tests; root gates, 18 externals, compact/full repeat bytes, Node 22.12.0 @45353aa #11 | L:No new capture.
 

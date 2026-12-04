@@ -505,6 +505,24 @@ test("a shared-pairs mapping must name its derivation rule without rewriting the
   );
 });
 
+test("an explicit mapping without citations must document its basis", () => {
+  const input = mappedDataset();
+  const { basis } = input.sourceMappings[0]!;
+  basis.description = " \t\n ";
+  expect(validateDataset(input).ok).toBe(true); // The observation still supports this mapping.
+
+  basis.observationIds = [];
+  expect(validateDataset(input)).toMatchObject({
+    ok: false,
+    diagnostics: [{ code: "invalid-mapping", path: ["sourceMappings", 0, "basis", "description"] }],
+  });
+
+  basis.description = "  Manual declaration from original source.\n";
+  const result = validateDataset(input);
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  expect(result.value.sourceMappings[0]!.basis).toEqual(basis);
+});
+
 test("a mapping does not invent pair membership, even with valid shared evidence", () => {
   const input = mappedDataset();
   input.memberships = [];

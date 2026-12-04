@@ -268,7 +268,15 @@ export function validateSemantics(data: ReadonlyDataset): {
         );
       return observation;
     });
-    if (r.basis.kind !== "shared-pairs") return;
+    if (r.basis.kind === "explicit") {
+      if (evidence.length === 0 && r.basis.description.trim() === "")
+        error(
+          "invalid-mapping",
+          [...path, "basis", "description"],
+          "An explicit mapping without observation citations must describe its provenance.",
+        );
+      return;
+    }
     if (r.basis.description.trim() === "")
       error(
         "invalid-mapping",
