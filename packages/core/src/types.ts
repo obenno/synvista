@@ -1,0 +1,37 @@
+import type {
+  JsonValue,
+  SyntenyDataset,
+  AnnotationFeature,
+  DatasetSummary as DatasetSummaryShape,
+  SequenceSummary as SequenceSummaryShape,
+  RegionSelection as RegionSelectionShape,
+  BlockSelection as BlockSelectionShape,
+  DatasetReferenceData,
+  DiagnosticRecord,
+  ValidationResult as ValidationResultShape,
+} from "./generated.js";
+export type * from "./generated.js";
+
+interface ReadonlyJsonArray extends ReadonlyArray<ReadonlyJsonValue> {}
+interface ReadonlyJsonObject {
+  readonly [key: string]: ReadonlyJsonValue;
+}
+export type ReadonlyJsonValue = Exclude<JsonValue, object> | ReadonlyJsonArray | ReadonlyJsonObject;
+export type DeepReadonly<T> = [JsonValue] extends [T]
+  ? ReadonlyJsonValue
+  : T extends object
+    ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
+    : T;
+export type ReadonlyDataset = DeepReadonly<SyntenyDataset>;
+export type ReadonlyFeature = DeepReadonly<AnnotationFeature>;
+export type DatasetSummary = DeepReadonly<DatasetSummaryShape>;
+export type SequenceSummary = DeepReadonly<SequenceSummaryShape>;
+export type RegionSelection = DeepReadonly<RegionSelectionShape>;
+export type BlockSelection = DeepReadonly<BlockSelectionShape>;
+export type DatasetReference = DeepReadonly<DatasetReferenceData>;
+export type Diagnostic = DeepReadonly<DiagnosticRecord>;
+export type ValidationResult = DeepReadonly<ValidationResultShape>;
+export type ValidationSuccess = Extract<ValidationResult, { ok: true }>;
+export type OperationFailure = Extract<ValidationResult, { ok: false }>;
+export type Result<T> =
+  (Omit<ValidationSuccess, "value"> & { readonly value: DeepReadonly<T> }) | OperationFailure;

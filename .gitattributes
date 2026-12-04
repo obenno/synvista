@@ -3,3 +3,7 @@
 *.jpg binary
 *.gif binary
 *.pdf binary
+# Verbatim hashed reference evidence retains upstream/R-printed trailing spaces.
+fixtures/reference/*/source/README.md whitespace=-blank-at-eol
+fixtures/reference/*/environment/sessionInfo.txt whitespace=-blank-at-eol
+fixtures/reference/compact/raw/r-output.txt whitespace=-blank-at-eol

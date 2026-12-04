@@ -4,7 +4,7 @@
 
 Build a reusable TypeScript library around a typed synteny dataset. Human-facing renderers and agent-facing operations share the same data semantics. The first implementation milestone is a validated dataset and a vertical slice from block selection to rendering.
 
-Only the `core` and `browser` workspace scaffolds exist today. The November 9–10, 2026 interview confirmed Q1–Q57; `DEVELOPMENT.md` records those decisions. The consolidated plan was approved and published to `obenno/synvista`: objective #1, specifications #2–#5, and execution tickets #6–#19. `docs/planning/alpha/README.md` indexes the frozen publication snapshot; GitHub Issues are the operational source of truth. The specified interfaces are not yet implemented.
+`packages/core` implements canonical validation and immutable preparation (T04) plus indexed summaries, lookup, and selections (T06). Layout is a subsequent milestone; `packages/browser` is still a scaffold. The November 9–10, 2026 interview confirmed Q1–Q57; `DEVELOPMENT.md` points to that history. `docs/planning/alpha/README.md` indexes the frozen publication snapshot; GitHub Issues are the operational source of truth.
 
 ## Module responsibilities
 
@@ -22,7 +22,7 @@ BED / anchors / lifted anchors
  Shiny adapter          CLI / MCP adapters (planned)
 ```
 
-- **Core:** normalized data, runtime validation, chromosome summaries, region/block selection, and pure layout calculations. Its TypeScript configuration includes ECMAScript types only; DOM and Node globals are excluded.
+- **Core:** canonical rows, runtime validation, immutable preparation, sequence summaries, qualified lookup, and region/block selection; pure layout is planned. Its production TypeScript configuration includes ECMAScript types only. [ADR 0006](adr/0006-select-row-optimized-core-storage-for-v1.md) records the selected row-owned backend design.
 - **Browser:** per-instance rendering, events, interaction state, sizing, accessible labels, and eventual browser export. Downloadable PNG/SVG export is outside alpha. The browser backend is undecided: investigate Canvas 2D, WebGL, WebGPU, and relevant hybrid approaches before implementation. Correctness, measured performance, accessibility, and supported environments must govern the choice. Use explicit D3 module imports when needed.
 - **MCscan adapter:** format parsing and ShinySyn-compatible block derivation. Keep file I/O separate from parsing text or records. Existing sequence alignment/pipeline orchestration remains a separate application concern.
 - **Shiny adapter:** column-oriented payload conversion and existing message/input names. This is the sole owner of Shiny integration.
@@ -65,6 +65,8 @@ The agreed rendering boundary keeps geometry and biological selections in core w
 - **Ribbon order and picking:** draw blocks in supplied order; the last-drawn matching ribbon wins a pointer hit. Highlighting does not change that priority. The accessible block list makes occluded blocks selectable.
 - **Schema version:** canonical datasets declare a schema version independently of dataset revision and package version. Reject unsupported versions explicitly; migrations are deliberate conversions rather than silent reinterpretation.
 - **Representation:** use row-oriented public records and explicit runtime validation. Keep derived layout fields separate from biological input. Schemas and types must share one source of truth.
+
+T04 authors the strict structural contract in [`packages/core/src/schema/`](../packages/core/src/schema). The schema compiler emits plain TypeScript checked against Zod inference and Draft 2020-12 JSON Schema consumed by the host-neutral runtime. One semantic pass validates cross-record references and retains private row indexes during preparation. See the [core interface and limits](../packages/core/README.md).
 
 ### Specification and evidence gates
 

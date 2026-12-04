@@ -1,0 +1,7 @@
+S2	200	230	sOther	0	-
+S1	0	20	s1	0	+
+S1	20	40	s2	0	-
+S1	30	50	sOverlap	0	+
+S1	60	80	s3	0	+
+S1	80	81	sTiny	0	-
+S1	100	120	sUnmatched	0	+

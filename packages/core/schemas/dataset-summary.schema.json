@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "datasetId": { "type": "string", "minLength": 1 },
+    "revision": { "type": "string", "minLength": 1 },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "features": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "pairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "observations": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "blocks": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "memberships": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      },
+      "required": ["features", "pairs", "observations", "blocks", "memberships"],
+      "additionalProperties": false
+    },
+    "orientationCounts": {
+      "type": "object",
+      "properties": {
+        "forward": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "reverse": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "unknown": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      },
+      "required": ["forward", "reverse", "unknown"],
+      "additionalProperties": false
+    },
+    "coverageCounts": {
+      "type": "object",
+      "properties": {
+        "complete": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "partial": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "unavailable": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      },
+      "required": ["complete", "partial", "unavailable"],
+      "additionalProperties": false
+    },
+    "query": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "object",
+            "properties": {
+              "assemblyId": { "type": "string", "minLength": 1 },
+              "sequenceId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["assemblyId", "sequenceId"],
+            "additionalProperties": false
+          },
+          "length": {
+            "anyOf": [
+              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              { "type": "null" }
+            ]
+          },
+          "observedExtent": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "dataExtent": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "displayDomain": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "extentBasis": {
+            "type": "string",
+            "enum": ["full-length", "data-extent", "unavailable"]
+          },
+          "featureCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        },
+        "required": [
+          "sequence",
+          "length",
+          "observedExtent",
+          "dataExtent",
+          "displayDomain",
+          "extentBasis",
+          "featureCount"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "subject": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "object",
+            "properties": {
+              "assemblyId": { "type": "string", "minLength": 1 },
+              "sequenceId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["assemblyId", "sequenceId"],
+            "additionalProperties": false
+          },
+          "length": {
+            "anyOf": [
+              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              { "type": "null" }
+            ]
+          },
+          "observedExtent": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "dataExtent": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "displayDomain": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "extentBasis": {
+            "type": "string",
+            "enum": ["full-length", "data-extent", "unavailable"]
+          },
+          "featureCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        },
+        "required": [
+          "sequence",
+          "length",
+          "observedExtent",
+          "dataExtent",
+          "displayDomain",
+          "extentBasis",
+          "featureCount"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "datasetId",
+    "revision",
+    "counts",
+    "orientationCounts",
+    "coverageCounts",
+    "query",
+    "subject"
+  ],
+  "additionalProperties": false
+}

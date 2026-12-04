@@ -1,0 +1,157 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+assert.throws(() => require.resolve("zod"), { code: "MODULE_NOT_FOUND" });
+for (const asset of [
+  "dataset",
+  "dataset-reference",
+  "diagnostic",
+  "validation-result",
+  "annotation-feature",
+  "feature-ref",
+  "dataset-summary",
+  "region-request",
+  "region-selection",
+  "block-id",
+  "block-selection",
+]) {
+  const schema = JSON.parse(
+    await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
+  );
+  assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
+}
+for (const name of [
+  "process",
+  "Buffer",
+  "global",
+  "window",
+  "document",
+  "TextEncoder",
+  "TextDecoder",
+  "crypto",
+  "URL",
+  "fetch",
+  "performance",
+  "setTimeout",
+])
+  Object.defineProperty(globalThis, name, { configurable: true, value: undefined });
+
+const core = await import("@synvista/core");
+assert.deepEqual(Object.keys(core).sort(), [
+  "lookupFeature",
+  "prepareDataset",
+  "schemaVersion",
+  "selectBlock",
+  "selectRegions",
+  "summarizeDataset",
+  "validateDataset",
+]);
+const {
+  schemaVersion,
+  validateDataset,
+  prepareDataset,
+  lookupFeature,
+  summarizeDataset,
+  selectBlock,
+  selectRegions,
+} = core;
+const role = { assemblyId: "asm", annotationSetId: "ann", sequenceIds: ["chr"] };
+const sequence = { assemblyId: "asm", sequenceId: "chr" };
+const span = { sequence, start: Number.MAX_SAFE_INTEGER - 1, end: Number.MAX_SAFE_INTEGER };
+const ref = { annotationSetId: "ann", featureId: "gene" };
+const input = {
+  schemaVersion,
+  datasetId: "packed-example",
+  revision: "r1",
+  coordinateSystem: "zero-based-half-open",
+  comparison: { query: role, subject: role },
+  assemblies: [{ id: "asm", accession: null }],
+  sequences: [{ assemblyId: "asm", id: "chr", length: Number.MAX_SAFE_INTEGER }],
+  annotationSets: [{ id: "ann", assemblyId: "asm", version: null }],
+  features: [{ annotationSetId: "ann", id: "gene", ...span, kind: "gene", strand: "unknown" }],
+  anchorPairs: [{ id: "p", query: ref, subject: ref }],
+  observations: [
+    {
+      id: "o",
+      pairId: "p",
+      sourceId: "source",
+      sourceGroup: null,
+      sourceRecord: null,
+      tags: ["raw"],
+      scores: [],
+    },
+  ],
+  blocks: [
+    {
+      id: "b",
+      query: span,
+      subject: span,
+      membershipCoverage: "complete",
+      orientation: "unknown",
+      sourceIds: ["source"],
+      metrics: [],
+    },
+  ],
+  memberships: [{ blockId: "b", pairId: "p", observationIds: ["o"] }],
+  sources: [
+    {
+      id: "source",
+      kind: "synthetic",
+      label: "Fixture",
+      uri: null,
+      sha256: null,
+      producer: { name: null, version: null },
+    },
+  ],
+  sourceGroups: [],
+  sourceMappings: [],
+  scoreDefinitions: [],
+  provenance: { sourceIds: ["source"], transformations: [] },
+};
+const snapshot = validateDataset(input);
+assert.equal(snapshot.ok, true);
+const prepared = prepareDataset(input);
+assert.equal(prepared.ok, true);
+assert.equal(prepared.value.datasetId, "packed-example");
+assert.match(prepared.value.fingerprint, /^[\da-f]{64}$/);
+role.sequenceIds.push("caller-only");
+assert.deepEqual(snapshot.value.comparison.query.sequenceIds, ["chr"]);
+assert.throws(() => snapshot.value.provenance.sourceIds.push("changed"), TypeError);
+assert.throws(() => {
+  prepared.value.revision = "forged";
+}, TypeError);
+
+const handle = prepared.value;
+const summary = summarizeDataset(handle);
+assert.deepEqual(summary.counts, {
+  features: 1,
+  pairs: 1,
+  observations: 1,
+  blocks: 1,
+  memberships: 1,
+});
+assert.deepEqual(summary.query[0].displayDomain, { start: 0, end: span.end });
+assert.equal(Object.isFrozen(summary.query[0].displayDomain), true);
+
+const lookup = lookupFeature(handle, ref);
+assert.equal(lookup.ok, true);
+assert.deepEqual(lookup.value, input.features[0]);
+assert.equal(lookupFeature(handle, { ...ref, extra: true }).diagnostics[0].code, "invalid-shape");
+
+const selectedBlock = selectBlock(handle, "b");
+assert.equal(selectedBlock.ok, true);
+assert.deepEqual(selectedBlock.value.observations, input.observations);
+assert.deepEqual(selectedBlock.value.relations, [
+  { pairId: "p", query: "contained", subject: "contained" },
+]);
+
+const regions = selectRegions(handle, { query: span, subject: span, queryMode: "overlap" });
+assert.equal(regions.ok, true);
+assert.equal(regions.value.subjectMode, "contained");
+assert.deepEqual(regions.value.queryFeatures, input.features);
+assert.deepEqual(regions.value.subjectFeatures, input.features);
+assert.deepEqual(regions.value.pairs, input.anchorPairs);
+assert.deepEqual(regions.value.observations, input.observations);
+assert.throws(() => regions.value.observations[0].tags.push("changed"), TypeError);

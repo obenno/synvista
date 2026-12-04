@@ -1,0 +1,7 @@
+Q2	100	110	qOther	0	+
+Q1	0	10	q1	0	+
+Q1	10	20	q2	0	-
+Q1	15	25	qOverlap	0	+
+Q1	30	40	q3	0	+
+Q1	40	41	qTiny	0	-
+Q1	50	60	qUnmatched	0	+
