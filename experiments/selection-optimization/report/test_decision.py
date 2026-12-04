@@ -1,4 +1,5 @@
 """Presentation CLI tests with explicit synthetic literal observations only."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -113,6 +114,77 @@ class DecisionCLI(unittest.TestCase):
         self.assertEqual(result.returncode,1)
         self.assertIn('Exclusive',result.stderr)
         self.assertEqual(output.read_bytes(),b'retained decision\n')
+
+    def test_decision_rejects_duplicate_json_members(self):
+        root = self.fixture()
+        (root/'input.json').write_text(
+            '{"summary":"' + str(root/'summary.json') + '","tableDirectory":"' + str(root/'tables') + '","summary":"' + str(root/'summary.json') + '"}'
+        )
+        result = self.invoke(root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('duplicate JSON member', result.stderr)
+        self.assertFalse((root/'decision.md').exists())
+
+        root2 = self.fixture()
+        (root2/'tables/comparisons.json').write_text('[{"engine":"node","engine":"firefox"}]')
+        result2 = self.invoke(root2)
+        self.assertEqual(result2.returncode, 1)
+        self.assertIn('duplicate JSON member', result2.stderr)
+        self.assertFalse((root2/'decision.md').exists())
+
+    def test_decision_verifies_table_index_sha256_when_present(self):
+        def write_index(root, destination):
+            tables = root / 'tables'
+            entries = [
+                dict(
+                    path=str(path),
+                    sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                    bytes=path.stat().st_size,
+                )
+                for path in sorted(tables.iterdir())
+                if path.name != 'table-index.json'
+            ]
+            index = dict(
+                summary=str(root / 'summary.json'),
+                summarySha256=hashlib.sha256((root / 'summary.json').read_bytes()).hexdigest(),
+                outputDirectory=str(tables),
+                files=entries,
+            )
+            destination.write_text(json.dumps(index))
+
+        # Valid sibling table-index.json passes
+        root_ok = self.fixture()
+        write_index(root_ok, root_ok / 'table-index.json')
+        res_ok = self.invoke(root_ok)
+        self.assertEqual(res_ok.returncode, 0, res_ok.stderr)
+        self.assertTrue((root_ok / 'decision.md').exists())
+
+        # Tampered table file is rejected when sibling table-index.json is present
+        root_bad = self.fixture()
+        write_index(root_bad, root_bad / 'table-index.json')
+        (root_bad / 'tables/setup.json').write_text('[{"tampered":true}]')
+        res_bad = self.invoke(root_bad)
+        self.assertEqual(res_bad.returncode, 1)
+        self.assertIn('SHA-256 mismatch', res_bad.stderr)
+        self.assertFalse((root_bad / 'decision.md').exists())
+
+        # Tampered table file is also rejected when table-index.json sits inside tables/
+        root_inside = self.fixture()
+        write_index(root_inside, root_inside / 'tables/table-index.json')
+        (root_inside / 'tables/backend-comparisons.json').write_text('[ ]')
+        res_inside = self.invoke(root_inside)
+        self.assertEqual(res_inside.returncode, 1)
+        self.assertIn('SHA-256 mismatch', res_inside.stderr)
+        self.assertFalse((root_inside / 'decision.md').exists())
+
+        # Tampered summary.json is rejected against summarySha256
+        root_sum = self.fixture()
+        write_index(root_sum, root_sum / 'table-index.json')
+        (root_sum / 'summary.json').write_text((root_sum / 'summary.json').read_text() + ' ')
+        res_sum = self.invoke(root_sum)
+        self.assertEqual(res_sum.returncode, 1)
+        self.assertIn('summarySha256 mismatch', res_sum.stderr)
+        self.assertFalse((root_sum / 'decision.md').exists())
 
 
 if __name__ == '__main__':

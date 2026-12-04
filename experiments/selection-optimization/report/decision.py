@@ -8,8 +8,22 @@ from pathlib import Path
 import sys
 
 
-def read(path):
-    return json.loads(Path(path).read_bytes())
+def decode(raw):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f'duplicate JSON member: {key}')
+            result[key] = value
+        return result
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def strict_read(path):
+    return decode(Path(path).read_bytes())
+
+
+read = strict_read
 
 
 def digest(path):
@@ -32,11 +46,64 @@ def table(lines, headers, rows):
     lines.append('')
 
 
+def verify_table_index(summary_path, directory, explicit_index=None):
+    resolved_dir = directory.resolve()
+    index_path = None
+    index = None
+    if explicit_index is not None:
+        index_path = Path(explicit_index)
+        if index_path.is_symlink() or not index_path.is_file():
+            raise ValueError('table-index.json missing or symlink')
+        index = strict_read(index_path)
+    else:
+        inside = directory / 'table-index.json'
+        sibling = directory.parent / 'table-index.json'
+        if inside.is_symlink() or inside.exists():
+            if inside.is_symlink() or not inside.is_file():
+                raise ValueError('symlink table-index.json')
+            index_path = inside
+            index = strict_read(index_path)
+        elif sibling.is_symlink() or sibling.exists():
+            if sibling.is_symlink() or not sibling.is_file():
+                raise ValueError('symlink table-index.json')
+            parsed = strict_read(sibling)
+            out_dir = parsed.get('outputDirectory')
+            if out_dir is None or Path(out_dir).resolve() == resolved_dir:
+                index_path = sibling
+                index = parsed
+    if index is None:
+        return
+    if 'summarySha256' in index and digest(summary_path) != index['summarySha256']:
+        raise ValueError('table-index summarySha256 mismatch')
+    files = index.get('files')
+    if not isinstance(files, list) or not files:
+        raise ValueError('table-index files list missing or empty')
+    verified = set()
+    for entry in files:
+        if not isinstance(entry, dict) or 'path' not in entry or 'sha256' not in entry:
+            raise ValueError('malformed table-index file entry')
+        raw_path = Path(entry['path'])
+        target = raw_path if raw_path.is_absolute() else directory / raw_path
+        if target.is_symlink() or not target.is_file():
+            raise ValueError(f'table-index target missing or symlink: {target.name}')
+        if target.resolve().parent != resolved_dir:
+            raise ValueError(f'table-index entry outside table directory: {entry["path"]}')
+        if digest(target) != entry['sha256']:
+            raise ValueError(f'table-index SHA-256 mismatch: {target.name}')
+        if 'bytes' in entry and target.stat().st_size != entry['bytes']:
+            raise ValueError(f'table-index byte size mismatch: {target.name}')
+        verified.add(target.name)
+    required = {'comparisons.json', 'backend-comparisons.json', 'setup.json'}
+    if not required.issubset(verified):
+        raise ValueError('table-index missing required table entries')
+
+
 def present(data):
     summary_path, directory = Path(data['summary']), Path(data['tableDirectory'])
-    summary = read(summary_path)
-    comparisons = read(directory/'comparisons.json')
-    backends = read(directory/'backend-comparisons.json')
+    verify_table_index(summary_path, directory, data.get('tableIndex'))
+    summary = strict_read(summary_path)
+    comparisons = strict_read(directory/'comparisons.json')
+    backends = strict_read(directory/'backend-comparisons.json')
     for comparison in comparisons + backends:
         if comparison['status'].startswith('unresolved') and comparison['resolvedBreakEvenRangeQueries'] is not None:
             raise ValueError('unresolved comparison cannot expose finite break-even')
@@ -54,7 +121,7 @@ def present(data):
         setup_groups[tuple(runtime[key] for key in ['engine','backend','size','candidate'])].append(runtime)
     lines.extend(['## Startup, preparation and added columns', '',
                   'Ranges are separate runtime observations in milliseconds, not summed diagnostic phases. Preparation wall is primary; phases are nonadditive.',
-                  'Startup sums only the recorded import/module or launch/page/import/fetch+compile observations. Node OS launch and globally cold caches are not isolated.',
+                  'Startup sums only the recorded import/module or launch/page/import/fetch+compile observations. Node OS launch and globally cold caches are not isolated. Historical revision3 browser launchAndPageMs includes reading and SHA-256 hashing the browser executable (scripts/qualification/browser.mjs:87), so derived startup + prep + 1000*individualMedian browser estimates include that fixed instrumentation cost.',
                   'Output allocation records, index/encoding/ownership diagnostics and disposal remain separately retained in setup.json.', ''])
     setup_rows = []
     for key,runtimes in sorted(setup_groups.items()):

@@ -132,6 +132,10 @@ and medium are exactly the same distribution (about 19–21 features per role an
 At 1m/broad, requests select about 62,500 features/role and 60,160 pairs, roughly
 185,160 references. Rotation/reversal is the frozen balanced attempt, with residual
 position imbalance from nine candidates and only three replicas, not a Latin square.
+In particular, under `protocol/so08-qualified-revision3.json`, `compact-row` ran
+before `compact-columns` in all three replicas in six engine/backend/size cells:
+`{node, chromium, firefox}` × `{typescript/1000000, rust-wasm/100000}`; relative
+execution order cannot be separated from representation in those six cells.
 
 Exact public/oracle preflight precedes accepted timing. Fresh-query count consumes
 three totals; inspection reads the fixed seeded positions/attributes; coordinates
@@ -187,9 +191,13 @@ dense6,690.612–7,161.060ms. Ownership/validation is not removed or weakened.
 Startup/import/fetch/compile, browser launch/page, fixture/reference creation,
 output allocation, total prep and disposal are individually retained in
 `setup.json`; the readable appendix covers every candidate/engine/backend/size.
-Node OS launch is not isolated, nor are globally cold caches. Derived
-`startup+prep+1000*individualMedian` estimates in comparison JSON are **not measured
-sessions or input-to-frame latency**. For example, Node/TS1m/broad replica0 eager
+Node OS launch is not isolated, nor are globally cold caches. In the frozen
+revision3 browser harness (`scripts/qualification/browser.mjs:87`), recorded
+`launchAndPageMs` includes reading and SHA-256 hashing the browser executable, so
+derived `startup+prep+1000*individualMedian` browser estimates include that fixed
+instrumentation cost. Derived `startup+prep+1000*individualMedian` estimates in
+comparison JSON are **not measured sessions or input-to-frame latency**. For
+example, Node/TS1m/broad replica0 eager
 geometry is about324,849ms by that formula, compact-columns about146,961ms, while
 each still pays roughly13–14seconds preparation. Incremental-prep arithmetic can
 be small or zero despite ~0.9seconds measured column construction because other
@@ -255,6 +263,12 @@ Matched1m/broad coordinate result (three-trial medians, ms; all six guarded sign
 | Chromium/Wasm  | 298.875–315.263 | 101.130–105.460 |    197.745–213.155 |    65.66–67.61% |        1.886–4.552 |
 | Firefox/TS     | 448.750–563.990 | 123.790–132.030 |    320.380–431.960 |    71.39–76.59% |        1.140–4.641 |
 | Firefox/Wasm   | 445.510–480.540 | 111.490–119.360 |    334.020–361.180 |    74.75–75.16% |        1.439–1.787 |
+
+Schedule-order caveat: under `protocol/so08-qualified-revision3.json`, `compact-row`
+ran before `compact-columns` in all three replicas in six cells (`{node, chromium,
+firefox}` × `{typescript/1000000, rust-wasm/100000}`), which includes the three
+TypeScript 1m/broad headline rows above (`Node/TS`, `Chromium/TS`, `Firefox/TS`).
+Relative execution order cannot be separated from representation in those six cells.
 
 Do not extend this to sparse or unrelated tasks: matched count has3observed
 regressions, inspect5, full rows3; remaining cases unresolved, with no expansion

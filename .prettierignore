@@ -6,3 +6,4 @@ package-lock.json
 experiments/selection-optimization/target/
 experiments/selection-optimization/contract/
 experiments/selection-optimization/src/contract.ts
+experiments/selection-optimization/protocol/

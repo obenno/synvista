@@ -97,9 +97,12 @@ the accepted protocol SHA256. A synthetic summary is not final coverage evidence
   expose descriptive arithmetic but **no resolved finite break-even**. Disjoint
   observed ranges do not establish statistical significance or future stability.
 - Derived 1,000-query estimates use recorded import/compile (plus browser launch
-  where observed), preparation and per-trial individual medians. Node OS process
-  launch and globally cold OS caches are not isolated. These are not timed sessions
-  or input-to-frame results.
+  where observed), preparation and per-trial individual medians. Historical
+  revision3 browser `launchAndPageMs` includes reading and SHA-256 hashing the
+  browser executable (`scripts/qualification/browser.mjs:87`), so derived
+  `startup + prep + 1000*individualMedian` browser estimates include that fixed
+  instrumentation cost. Node OS process launch and globally cold OS caches are not
+  isolated. These are not timed sessions or input-to-frame results.
 - Phase medians are nonadditive. Secondary gathers are local copies, not private
   package column timings or primary completed geometry. Heap/RSS, payload bytes,
   TS kernel estimates and Wasm committed capacity are different quantities.

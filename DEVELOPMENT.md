@@ -3328,3 +3328,44 @@ production/backend/language decision or cleanup. Parent owns independent merger
 acceptance, push/issue31 closure, final exact-head independent Standards/Spec review,
 any authorized fixes/requalification, parent22 closure/PR32 readiness, registered
 cleanup and final post-review seal. None is preclaimed by this merge checkpoint.
+
+## PR #32 review amendments — December 4, 2026
+
+### Scope and integrity boundary
+
+Applied targeted post-SO09 PR #32 review amendments strictly outside the frozen
+revision3 measured-file roots (`src/`, `contract/`, `rust/`, `bench/`, `scripts/`,
+`dist/`) and `protocol/` so `protocol/so08-qualified-revision3.json` and its
+101-file measured inventory remain byte-identical.
+
+### Amendments
+
+- **Browser `launchAndPageMs` disclosure and revised harness (`tooling/browser.mjs`):**
+  Disclosed in `report/decision-report.md`, `report/methodology.md`,
+  `report/README.md`, `report/analyze.py`, and `report/decision.py` that historical
+  revision3 browser `launchAndPageMs` includes reading and SHA-256 hashing the
+  browser executable (`scripts/qualification/browser.mjs:87`), so derived
+  `startup + prep + 1000*individualMedian` browser estimates include that fixed
+  instrumentation cost. Added distinct `tooling/browser.mjs` that stops
+  `launchAndPageMs` immediately after `page.goto(web.url)`, catches
+  `response.body()` rejections inside the response handler, closes `browser`,
+  `server`, and `web` independently in `finally`, and resolves the default
+  `playwrightModule` relative to the repository root.
+- **Schedule-order disclosure:** Named the 6 cells where `compact-row` ran before
+  `compact-columns` in all three replicas under `protocol/so08-qualified-revision3.json`
+  (`{node, chromium, firefox}` × `{typescript/1000000, rust-wasm/100000}`,
+  including the three TypeScript 1m/broad headline rows) in
+  `report/decision-report.md`, `report/methodology.md`, and
+  `experiments/selection-optimization/README.md`.
+- **Revised final runner and freeze helpers (`tooling/final-runner.mjs`, `tooling/freeze.mjs`, `tooling/README.md`):**
+  Moved full result/spec/identity/workload-checksum validation before writing
+  `completed.json` so failed final checks allow clean `--resume` retries in a new
+  attempt directory; fixed `diffMeasuredFiles` to handle newly added measured files
+  without throwing `ERR_INVALID_ARG_TYPE`; added regression coverage in
+  `test/qualified-revised-runner.test.mjs`.
+- **Report CLI hardening, docs, and formatting hygiene:** Rejected symlinked
+  `completed.json` in `report/analyze.py`, added duplicate-key JSON rejection and
+  `table-index.json` SHA-256 verification in `report/decision.py` (with unit tests
+  in `report/test_analyze.py` and `report/test_decision.py`), updated root
+  `README.md` to summarize the full selection-optimization scope and SO09 report,
+  and added `experiments/selection-optimization/protocol/` to `.prettierignore`.

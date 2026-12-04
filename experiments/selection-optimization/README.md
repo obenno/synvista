@@ -100,7 +100,11 @@ candidate/backend/size/replica gets a fresh Node process or browser process+page
 only its prepared handle is reused across sequential task/selectivity passes.
 Prepared, page and OS caches are not interchangeable cold-start claims. Candidate
 rotation/reversal retains residual imbalance (nine candidates, three replicas),
-not a perfect Latin square. Same-run controls accompany every block.
+not a perfect Latin square: under `protocol/so08-qualified-revision3.json`,
+`compact-row` ran before `compact-columns` in all three replicas in six cells
+(`{node, chromium, firefox}` × `{typescript/1000000, rust-wasm/100000}`), so
+relative execution order cannot be separated from representation in those six
+cells. Same-run controls accompany every block.
 
 Frozen primary counts: four deterministic requests/selectivity, two warmups,
 eight individual calls, two fixed batches (8 sparse/4 medium/2 broad), two separate

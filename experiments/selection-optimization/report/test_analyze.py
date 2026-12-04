@@ -395,6 +395,16 @@ class ReportCLI(unittest.TestCase):
         self.assertIn("not live JS heap", text)
         self.assertIn("10k only", text)
 
+    def test_matrix_refuses_symlinked_completed_json(self):
+        manifest = self.matrix_fixture()
+        final = Path(manifest["finalDirectory"])
+        completed = final / "trial-0" / "completed.json"
+        target = final.parent / "external-completed.json"
+        shutil.move(str(completed), str(target))
+        completed.symlink_to(target)
+        result = self.call("matrix", manifest, expect=1)
+        self.assertIn("symlink completion record", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

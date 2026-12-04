@@ -39,9 +39,13 @@ MCscan parsing, Shiny integration, CLI, and MCP packages will be added when thei
 ## Isolated experiments
 
 [Selection optimization](experiments/selection-optimization/README.md) compares
-completed TypeScript/Rust-Wasm row consumers and independently selectable control
-versus dense immutable snapshot-array preparation. It is not production package
-functionality, a backend decision or final performance/memory acceptance.
+completed TypeScript and Rust/Wasm consumers across row builders (control vs.
+indexed-fill results, control vs. dense snapshots), opaque compact selections,
+caller-owned coordinate batches, direct counts, and private numeric consumer
+columns, backed by offline installed Node/Chromium/Firefox qualification and the
+[SO09 decision report](experiments/selection-optimization/report/decision-report.md).
+It is not production package functionality, a backend/language decision, or final
+performance/memory acceptance.
 
 ## Branches
 

@@ -120,7 +120,7 @@ def comparison_report(data):
                 resolvedBreakEvenRangeQueries=[min(t["additionalPrepBreakEvenQueries"] for t in observations), max(t["additionalPrepBreakEvenQueries"] for t in observations)] if resolved else None,
                 heuristic="Unrounded >=20% completed-consumer savings AND <=1000 incremental-preparation queries in all three matched trials. Not production/language/backend acceptance.",
                 uncertainty="Conservative report guard: zero samples or <=1e-9ms differences unresolved; mixed signs or overlapping trial-median ranges unresolved variation; overlapping within-trial individual ranges unresolved sample variation. Ranges are descriptive, not significance or confidence intervals. Arithmetic observations remain visible, not a precise amortization forecast.",
-                sessionMeaning="Startup + preparation + 1000*individual median: derived estimate, not a measured session or input-to-frame latency")
+                sessionMeaning="Startup + preparation + 1000*individual median: derived estimate, not a measured session or input-to-frame latency; historical revision3 browser launchAndPageMs includes reading and SHA-256 hashing the browser executable (scripts/qualification/browser.mjs:87), so derived browser estimates include that fixed instrumentation cost")
 
 
 def startup(runtime):
@@ -270,6 +270,8 @@ def matrix_report(data):
     identities, pages = set(), set()
     for item in protocol["schedule"]:
         group = attempts[item["id"]]
+        for _, path in group:
+            require(not (path / "completed.json").is_symlink(), "symlink completion record")
         completions = [path for _, path in group if (path / "completed.json").is_file()]
         require(len(completions) == 1, "missing or duplicate completed attempt")
         directory, spec = completions[0], item["spec"]

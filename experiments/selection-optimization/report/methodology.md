@@ -56,7 +56,11 @@ identity and cannot inherit this qualification.
   reused across sequential tasks/selectivities in one independent runtime.
 - Sparse and medium requests coincide at 10k; they remain separate declared cells,
   not two independent data distributions. Rotation/reversal with nine candidates
-  and three replicas has residual position imbalance, not a perfect Latin square.
+  and three replicas has residual position imbalance, not a perfect Latin square:
+  under `protocol/so08-qualified-revision3.json`, `compact-row` ran before
+  `compact-columns` in all three replicas in six cells (`{node, chromium, firefox}`
+  × `{typescript/1000000, rust-wasm/100000}`), so relative execution order cannot
+  be separated from representation in those six cells.
 
 Every primary sample makes a **fresh selection and completes the useful consumer**
 inside timing, including its checksum. Count consumes all three role/pair totals;
@@ -102,8 +106,11 @@ Startup/import/module fetch+compile and preparation wall are separate. A derived
 1,000-query estimate is `observed startup + prep + 1000*individual median`; it is
 not a measured session or input-to-frame result. Node OS launch is not isolated;
 browser launch/page setup is observed; globally cold filesystem/OS caches are not
-established. Instrumented phase medians are **nonadditive diagnostics**, not a
-replacement for primary wall time.
+established. Historical revision3 browser `launchAndPageMs` includes reading and
+SHA-256 hashing the browser executable (`scripts/qualification/browser.mjs:87`), so
+derived browser `startup + prep + 1000*individual median` estimates include that
+fixed instrumentation cost. Instrumented phase medians are **nonadditive
+diagnostics**, not a replacement for primary wall time.
 
 ## Attribution and matched storage
 
