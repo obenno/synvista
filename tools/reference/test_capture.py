@@ -48,6 +48,50 @@ class ReferenceCaptureTests(unittest.TestCase):
             capture.check_app_control({"clicks": [{"oneBestSubject": False}]},
                                       {"clicks": [{"oneBestSubject": 0}]})
 
+    def test_app_browser_consistency_rejects_boolean_and_number_coercion(self):
+        r_results = [
+            {"type": "plotMacroSynteny", "payload": {"ribbon": {"blockID": [1]}}},
+            {"type": "plotMacroSynteny", "payload": {"ribbon": {"blockID": [2]}}},
+            {"type": "plotSelectedMicroSynteny", "payload": {"score": [0]},
+             "selectedInput": {"start": 1}, "oneBestSubject": False},
+        ]
+        matching_browser = {
+            "macro": {"ribbon": {"blockID": [1]}},
+            "reorderedMacro": {"ribbon": {"blockID": [2]}},
+            "clicks": [{"result": {"score": [0]}, "input": {"start": 1}, "oneBestSubject": False}],
+        }
+        capture.check_app_browser_consistency(r_results, matching_browser)
+
+        with self.assertRaisesRegex(ValueError, "raw app R/browser macro results differ"):
+            capture.check_app_browser_consistency(r_results, {
+                **matching_browser, "macro": {"ribbon": {"blockID": [True]}},
+            })
+        with self.assertRaisesRegex(ValueError, "browser micro result was not observed from R"):
+            capture.check_app_browser_consistency(r_results, {
+                **matching_browser,
+                "clicks": [{"result": {"score": [False]}, "input": {"start": 1}, "oneBestSubject": False}],
+            })
+        with self.assertRaisesRegex(ValueError, "actual R input/options do not match clicked browser result"):
+            capture.check_app_browser_consistency(r_results, {
+                **matching_browser,
+                "clicks": [{"result": {"score": [0]}, "input": {"start": 1}, "oneBestSubject": 0}],
+            })
+
+    def test_fresh_checker_rejects_boolean_length_expectation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = pathlib.Path(temporary)
+            (directory / "semantic.json").write_text('{"compact":[1],"empty":[]}')
+            for case_id, path, length in [("true-as-one", ["compact"], True), ("false-as-zero", ["empty"], False)]:
+                with self.subTest(case_id=case_id):
+                    expected = directory / f"{case_id}.json"
+                    expected.write_text(json.dumps({"assertions": [{"id": case_id, "path": path, "length": length}]}))
+                    result = subprocess.run(
+                        [sys.executable, str(COMMAND), "check", str(directory), "--expected", str(expected)],
+                        capture_output=True, text=True,
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"expectation length failed: {case_id}", result.stderr)
+
     def test_fresh_checker_rejects_an_assertion_with_no_comparison(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = pathlib.Path(temporary)

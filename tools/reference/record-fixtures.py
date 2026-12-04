@@ -45,6 +45,38 @@ def publish(path, data, replace):
         staged.unlink(missing_ok=True)
 
 
+def canonical_json(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+
+
+def verify_expectations(semantic, expectations):
+    if not isinstance(expectations, dict) or not isinstance(expectations.get("assertions"), list) or not expectations["assertions"]:
+        raise ValueError("reviewed expectations must contain assertions")
+    for assertion in expectations["assertions"]:
+        if not isinstance(assertion, dict) or not isinstance(assertion.get("id"), str) or not assertion["id"].strip():
+            raise ValueError("reviewed expectation assertion must have a non-empty id")
+        if not any(key in assertion for key in ("equals", "sha256", "length")):
+            raise ValueError(f"assertion requires a comparison: {assertion['id']}")
+        path = assertion.get("path")
+        if not isinstance(path, list):
+            raise ValueError(f"expectation path failed: {assertion.get('id')} at {path}")
+        value = semantic
+        try:
+            for key in path:
+                if type(key) is bool:
+                    raise TypeError("boolean path index")
+                value = value[key]
+        except (KeyError, IndexError, TypeError) as error:
+            raise ValueError(f"expectation path failed: {assertion.get('id')} at {path}") from error
+        if "equals" in assertion and canonical_json(value) != canonical_json(assertion["equals"]):
+            raise ValueError(f"expectation failed: {assertion['id']} at {path}")
+        if "sha256" in assertion and hashlib.sha256(canonical_json(value)).hexdigest() != assertion["sha256"]:
+            raise ValueError(f"expectation hash failed: {assertion['id']} at {path}")
+        if "length" in assertion and (type(assertion["length"]) is not int or not isinstance(value, (list, dict, str))
+                                      or len(value) != assertion["length"]):
+            raise ValueError(f"expectation length failed: {assertion['id']} at {path}")
+
+
 def witness_groups(data, artifact_id, rows, description):
     """One witness per source group, so the row/group association is explicit."""
     selected = set(rows)
@@ -115,6 +147,7 @@ def stage(run, store, checkout, replace):
         return sorted(run / p for p in map(pathlib.Path, capture["artifacts"])
                       if p.parent == pathlib.Path(folder) and p.suffix == ".png")
 
+    semantic = json.loads(content(run / "semantic.json"))
     # Plan BOTH variants, including every destination, before publishing either.
     writes = {}
     manifests = {}
@@ -128,7 +161,13 @@ def stage(run, store, checkout, replace):
         check_destination(manifest_path)
         if manifest_path.exists() and not replace:
             raise ValueError("refusing to replace a recorded manifest; use a separately reviewed fixture revision")
-        snapshots[expected] = expected.read_bytes()
+        expected_bytes = expected.read_bytes()
+        try:
+            expectations = json.loads(expected_bytes)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ValueError(f"invalid reviewed expectations: {expected}") from error
+        verify_expectations(semantic, expectations)
+        snapshots[expected] = expected_bytes
         artifacts = []
 
         def add(artifact_id, kind, source, path, fmt="text", external=False, attribution=None):

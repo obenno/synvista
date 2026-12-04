@@ -49,10 +49,14 @@ class StageTests(unittest.TestCase):
                                   for i in range(1, 38027)))
         source_hashes = {str(p.relative_to(self.checkout)): digest(p)
                          for p in self.checkout.rglob("*") if p.is_file()}
+        self.expected_text = {
+            "compact": json.dumps({"assertions": [{"id": "compact-case", "path": ["compact", 0, "id"], "equals": "case"}]}) + "\n",
+            "full": json.dumps({"assertions": [{"id": "full-ribbons", "path": ["app", "macro", "ribbons"], "length": 1}]}) + "\n",
+        }
         for target in ("compact", "full"):
             expected = self.recordings / target / "expected.json"
             expected.parent.mkdir(parents=True)
-            expected.write_text('"reviewed"\n')
+            expected.write_text(self.expected_text[target])
         for name in ("compact", "app", "baseline", "app-untapped", "served-replay"):
             (self.run_dir / name).mkdir(parents=True)
         for name in ("compact", "app"):
@@ -62,9 +66,11 @@ class StageTests(unittest.TestCase):
         for path in ("commands.json", "compact/messages.json", "compact/results.json", "compact/actions.json",
                      "compact/r.log", "baseline/results.json", "app/transport.json", "app/r-results.json",
                      "app/actions.json", "app/shiny.log", "app-untapped/results.json", "reconciliation.json",
-                     "semantic.json", "served-replay/results.json", "served-replay/actions.json",
+                     "served-replay/results.json", "served-replay/actions.json",
                      "app/recorded.png", "served-replay/recorded.png"):
             (self.run_dir / path).write_text("[]\n")
+        (self.run_dir / "semantic.json").write_text(json.dumps({
+            "compact": [{"id": "case"}], "app": {"macro": {"ribbons": [1]}}}) + "\n")
         (self.run_dir / "app/results.json").write_text(json.dumps({
             "browser": {"name": "test-only", "version": "test"}, "order": {"query": [], "subject": []}}))
         shutil.copyfile(compact / "instrumentation.json", self.run_dir / "instrumentation.json")
@@ -88,14 +94,15 @@ class StageTests(unittest.TestCase):
     def stage(self):
         recorder.stage(self.run_dir, self.store, self.checkout, True)
 
-    def reject(self, message):
+    def reject(self, message, expected_override=None):
         with self.assertRaisesRegex(ValueError, message):
             self.stage()
         self.assertFalse(self.store.exists())
         for name in ("compact", "full"):
             directory = self.recordings / name
             self.assertEqual(list(directory.iterdir()), [directory / "expected.json"])
-            self.assertEqual((directory / "expected.json").read_text(), '"reviewed"\n')
+            expected_body = (expected_override or {}).get(name, self.expected_text[name])
+            self.assertEqual((directory / "expected.json").read_text(), expected_body)
 
     def test_lock_changed_after_capture(self):
         self.lock.write_bytes(b"other lock")
@@ -131,6 +138,19 @@ class StageTests(unittest.TestCase):
         self.report["sourceHashes"]["test_data/" + self.lifted] = "0" * 64
         self.save_report()
         self.reject("sourceHashes")
+
+    def test_expected_changed_after_capture_rejects_both_variants(self):
+        full_expected = self.recordings / "full/expected.json"
+        for label, payload, error in (
+            ("failing-value", json.dumps({"assertions": [{"id": "bad", "path": ["app", "macro", "ribbons"], "length": 2}]}), "expectation length failed: bad"),
+            ("boolean-length", json.dumps({"assertions": [{"id": "bool", "path": ["app", "macro", "ribbons"], "length": True}]}), "expectation length failed: bool"),
+            ("missing-path", json.dumps({"assertions": [{"id": "path", "path": ["app", "missing"], "equals": 1}]}), "expectation path failed: path"),
+            ("empty-assertions", json.dumps({"assertions": []}), "reviewed expectations must contain assertions"),
+            ("non-object-json", '"reviewed"\n', "reviewed expectations must contain assertions"),
+        ):
+            with self.subTest(label=label):
+                full_expected.write_text(payload)
+                self.reject(error, expected_override={"full": payload})
 
     def test_success_binds_stored_bytes_to_capture_identities(self):
         self.stage()
@@ -186,7 +206,7 @@ class StageTests(unittest.TestCase):
                 try:
                     with self.assertRaisesRegex(ValueError, "link"):
                         self.stage()
-                    self.assertEqual(expected.read_text(), '"reviewed"\n')
+                    self.assertEqual(expected.read_text(), self.expected_text["compact"])
                     self.assertEqual(list(expected.parent.iterdir()), [expected])
                 finally:
                     alias.unlink()
@@ -208,7 +228,7 @@ class StageTests(unittest.TestCase):
         for name in ("compact", "full"):
             expected = self.recordings / name / "expected.json"
             self.assertEqual(list(expected.parent.iterdir()), [expected])
-            self.assertEqual(expected.read_text(), '"reviewed"\n')
+            self.assertEqual(expected.read_text(), self.expected_text[name])
 
 
 class RecordedProvenanceTests(unittest.TestCase):
