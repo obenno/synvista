@@ -16,10 +16,13 @@
 - T05: fixture-only converter `1.0.0`; compact canonical datasets, evidence account and correction ledger in `fixtures/canonical`. BED half-open, seed-partition bounds, exact rank orientation, scoped lifted evidence, explicit 30-feature comparison. Full audit publishes counts/hashes only; inputs and row-level outputs stay local. Layout and renderer gates are separate.
 - The full audit checks each click's group-23 physical rows and endpoints. Unranked group-23 pair IDs must equal the regional pair IDs absent from declared membership. Anchor group headers are single-field lines; tabular records preserve hash-prefixed feature IDs. Artifact retrieval publishes only verified complete copies.
 - T05 review: [canonical replay](fixtures/canonical/README.md) pins both T03 manifests and verifies the synthetic input. Explicit group links require separate evidence citing physical rows in both groups. Full conversion needs seven externals; strict fixture integrity needs all 18.
+- Staging checks both variants against the captured lock, source, inputs, and artifact inventory before publishing. The [witness correction](fixtures/reference/full-witness-erratum.json) identifies lifted row 175 as group 2 without changing the sealed recording.
 - Tooling: Node 24 (minimum 22.12), npm 11.17.0, TS 7.0.2, Zod 4.6.7 for authoring only, `@noble/hashes` 2.4.0 for core SHA-256. Core production declarations and installed consumers are ES2022, `types: []`, `skipLibCheck: false`.
 - Browser remains a scaffold; the T01 Playwright harness tests engine startup only. Synthetic T04 fixtures do not establish converter, renderer, native-browser, or benchmark acceptance.
 
 ## LOG
+
+2026-12-04T14:18Z T03-STAGING[RRB]: D:Bind staged bytes to capture identities before publication; derive witness groups from verified rows. | C:No linked destinations or post-capture screenshots; retrieval uses the selected store. | F:tools/reference/{record-fixtures.py,test_record_fixtures.py,CAPTURE.md}, fixtures/reference | V:33 locked tests; two fresh 36+21 assertion captures and isolated staging on base @0001fb5 #11 | L:Historical manifest preserved by erratum.
 
 2026-12-04T14:11Z T05-INGRESS[RMB]: D:Preserve hash-prefixed IDs, diagnose invalid roles and avoid publishing partial external artifacts. | C:Physical rows stay in their groups; failed copies can retry without overwriting. | F:tools/{fixtures/{text,converter}.ts,reference/artifacts.py}, tests | V:265 root tests, strict 18 externals, compact and full replay on base @17de62f #11 | L:-
 

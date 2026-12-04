@@ -6,60 +6,152 @@ Review the capture, expectations and manifest/hash diff together before committi
 
 import argparse
 import csv
+import hashlib
 import json
+import os
 import pathlib
-import shutil
+import shlex
+import tempfile
 
-from reference import ROOT, PIN, record_json, sha256, verify_checkout
+from reference import ROOT, PIN, sha256, verify_checkout
 
 
 HARNESS_FILES = ["capture.py", "browser.mjs", "controlled.R", "capture-app.R", "reconcile.py", "reference.py", "smoke.R", "source-pin.json"]
 
 
+def check_destination(path):
+    if any(p.is_symlink() for p in (path, *path.parents)):
+        raise ValueError(f"symlink in staging destination: {path}")
+    if any(p.exists() and not p.is_dir() for p in path.parents):
+        raise ValueError(f"non-directory staging ancestor: {path}")
+    if path.exists() and (not path.is_file() or path.stat().st_nlink != 1):
+        raise ValueError(f"staging destination must be an independent regular file (no hard links): {path}")
+
+
+def publish(path, data, replace):
+    check_destination(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Replace directory entries, never truncate an existing inode/expectation.
+    temporary = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    staged = pathlib.Path(temporary.name)
+    try:
+        with temporary:
+            temporary.write(data)
+        if replace:
+            os.replace(staged, path)
+        else:
+            os.link(staged, path)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
+def witness_groups(data, artifact_id, rows, description):
+    """One witness per source group, so the row/group association is explicit."""
+    selected = set(rows)
+    groups = {}
+    group = 0
+    for number, line in enumerate(data.splitlines(), 1):
+        if line.strip() == b"###":
+            group += 1
+        elif number in selected and group and len(line.split()) == 3:
+            groups.setdefault(group, []).append(number)
+            selected.remove(number)
+    if selected:
+        raise ValueError(f"missing physical observation rows in {artifact_id}: {sorted(selected)}")
+    return [{"artifactId": artifact_id, "rows": members, "groups": [str(group)], "description": description}
+            for group, members in groups.items()]
+
+
 def stage(run, store, checkout, replace):
     verify_checkout(checkout)
-    capture = json.loads((run / "capture.json").read_text())
+    report_bytes = (run / "capture.json").read_bytes()
+    capture = json.loads(report_bytes)
     captured_at = capture["capturedAt"].replace("+00:00", "Z")
     if capture["status"] != "passed" or capture["suite"] != "all":
         raise ValueError("stage requires a completed full capture")
+    identities = {}
     for relative, digest in capture["artifacts"].items():
+        path = pathlib.PurePosixPath(relative)
+        if path.is_absolute() or ".." in path.parts or str(path) != relative or relative == "capture.json":
+            raise ValueError(f"invalid capture artifact path: {relative}")
         if sha256(run / relative) != digest:
             raise ValueError(f"capture artifact changed after execution: {relative}")
-    instrumentation = json.loads((run / "instrumentation.json").read_text())
+        identities[run / relative] = digest
+
+    # Snapshot each selected file once: metadata, witnesses and published bytes
+    # must describe the very same buffer, even if the source changes afterwards.
+    snapshots = {run / "capture.json": report_bytes}
+
+    def content(path):
+        if path not in snapshots:
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != identities.get(path):
+                raise ValueError(f"missing or mismatched capture identity: {path}")
+            snapshots[path] = data
+        return snapshots[path]
+
+    instrumentation = json.loads(content(run / "instrumentation.json"))
     if set(instrumentation["files"]) != set(HARNESS_FILES):
         raise ValueError("capture harness inventory differs; capture again before staging")
     for name in HARNESS_FILES:
-        if sha256(ROOT / "tools/reference" / name) != instrumentation["files"][name]:
+        hook = ROOT / "tools/reference" / name
+        identities[hook] = instrumentation["files"][name]
+        if sha256(hook) != identities[hook]:
             raise ValueError(f"capture harness differs: {name}; capture again before staging")
+    inputs = ROOT / "tools/reference/inputs"
+    names = sorted(path.name for path in inputs.iterdir() if path.is_file())
+    input_hashes = capture.get("inputHashes")
+    if not isinstance(input_hashes, dict) or not names or set(input_hashes) != set(names):
+        raise ValueError("capture inputHashes must contain the complete compact input inventory")
+    identities.update({inputs / name: input_hashes[name] for name in names})
+    if not capture.get("pixiLockSha256"):
+        raise ValueError("capture lacks pixiLockSha256")
+    identities[ROOT / "pixi.lock"] = capture["pixiLockSha256"]
+    if capture.get("sourceHashes") != PIN["files"] or capture.get("sourceRevision") != PIN["revision"]:
+        raise ValueError("capture sourceHashes/sourceRevision differ from the pinned checkout")
+    identities.update({checkout / name: sha for name, sha in capture["sourceHashes"].items()})
+
+    def screenshots(folder):
+        return sorted(run / p for p in map(pathlib.Path, capture["artifacts"])
+                      if p.parent == pathlib.Path(folder) and p.suffix == ".png")
+
+    # Plan BOTH variants, including every destination, before publishing either.
+    writes = {}
+    manifests = {}
     for mode, name in [("controlled-harness", "compact"), ("app-session", "full")]:
         directory = ROOT / "fixtures/reference" / name
         expected = directory / "expected.json"
+        check_destination(expected)
         if not expected.is_file():
             raise ValueError(f"first author/review independent expectations: {expected}")
-        if (directory / "manifest.json").exists() and not replace:
+        manifest_path = directory / "manifest.json"
+        check_destination(manifest_path)
+        if manifest_path.exists() and not replace:
             raise ValueError("refusing to replace a recorded manifest; use a separately reviewed fixture revision")
-        directory.mkdir(parents=True, exist_ok=True)
+        snapshots[expected] = expected.read_bytes()
         artifacts = []
 
         def add(artifact_id, kind, source, path, fmt="text", external=False, attribution=None):
-            digest = sha256(source)
+            data = content(source)
+            digest = hashlib.sha256(data).hexdigest()
             if external:
                 path = f".external/{digest}/{pathlib.Path(path).name}"
                 stored = store / digest / pathlib.Path(path).name
-                stored.parent.mkdir(parents=True, exist_ok=True)
+                check_destination(stored)
                 if stored.exists() and sha256(stored) != digest:
                     raise ValueError(f"changed content-store artifact: {stored}")
                 if not stored.exists():
-                    shutil.copyfile(source, stored)
-                retrieval = {"required": False, "uri": None, "command":
-                    f"pixi run --locked python tools/reference/artifacts.py retrieve --manifest fixtures/reference/{name}/manifest.json --artifact {artifact_id} --store /data/tmp/opencode/synvista-alpha/t03-content"}
+                    writes[stored] = (data, False)
+                retrieval = {"required": False, "uri": None, "command": shlex.join([
+                    "pixi", "run", "--locked", "python", "tools/reference/artifacts.py", "retrieve", "--manifest",
+                    f"fixtures/reference/{name}/manifest.json", "--artifact", artifact_id, "--store", str(store)])}
             else:
                 destination = directory / path
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                if source.resolve() != destination.resolve():
+                check_destination(destination)
+                if kind != "expected":
                     if destination.exists() and not replace:
                         raise ValueError(f"refusing to overwrite fixture artifact: {destination}")
-                    shutil.copyfile(source, destination)
+                    writes[destination] = (data, replace)
                 retrieval = None
             artifacts.append({"id": artifact_id, "kind": kind, "format": fmt, "path": path,
                               "sha256": digest, "attribution": attribution or "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
@@ -83,7 +175,8 @@ def stage(run, store, checkout, replace):
         add("commands", "action-log", run / "commands.json", "commands.json", "json")
         add("capture-report", "diagnostics", run / "capture.json", "capture-report.json", "json")
         if name == "compact":
-            for source in sorted((ROOT / "tools/reference/inputs").iterdir()):
+            for filename in names:
+                source = inputs / filename
                 add("input-" + source.name, "input", source, "inputs/" + source.name,
                     "json" if source.suffix == ".json" else "text")
             for artifact_id, kind, source, path, fmt in [
@@ -95,8 +188,8 @@ def stage(run, store, checkout, replace):
             ]:
                 add(artifact_id, kind, run / source, path, fmt)
             roles = (["Q2", "Q1"], ["S2", "S1"])
-            witnesses = [{"artifactId": "input-lifted.anchors", "rows": list(range(2, 10)), "groups": ["1"],
-                          "description": "Self-authored alternatives/ties/repeated rows and L tokens; case-specific choices in cases.json."}]
+            witnesses = witness_groups(content(inputs / "lifted.anchors"), "input-lifted.anchors", range(2, 10),
+                                       "Self-authored alternatives/ties/repeated rows and L tokens; case-specific choices in cases.json.")
         else:
             for source in PIN["files"]:
                 if source.startswith("test_data/"):
@@ -114,21 +207,23 @@ def stage(run, store, checkout, replace):
             ]:
                 add(artifact_id, kind, run / source, path, fmt, external=True,
                     attribution="Executed ShinySyn sample capture, source copyright 2021 obenno/MIT; biological sample redistribution terms unknown; external only.")
-            for source in sorted((run / "app").glob("*.png")):
+            for source in screenshots("app"):
                 add("screenshot-" + source.stem, "screenshot", source, source.name, "binary", external=True,
                     attribution="Actual Chromium screenshot of pinned ShinySyn sample; biological data redistribution terms unknown; external only.")
-            app = json.loads((run / "app/results.json").read_text())
+            app = json.loads(content(run / "app/results.json"))
             roles = (app["order"]["query"], app["order"]["subject"])
-            witnesses = [{"artifactId": "input-Athaliana167.Alyrata384.lifted.anchors", "rows": [120, 175, 7886, 7905, 38026],
-                          "groups": ["1", "23", "140"], "description": "Recruited/outside, differing scores, cross-group regional and group140 outside audit witnesses."}]
+            lifted = "Athaliana167.Alyrata384.lifted.anchors"
+            witnesses = witness_groups(content(checkout / "test_data" / lifted), "input-" + lifted,
+                                       [120, 175, 7886, 7905, 38026],
+                                       "Recruited/outside, differing scores, cross-group regional and group140 outside audit witnesses.")
             add("served-replay", "raw-results", run / "served-replay/results.json", "served-replay.json", "json")
             add("served-replay-actions", "action-log", run / "served-replay/actions.json", "served-replay-actions.json", "json")
-            for source in sorted((run / "served-replay").glob("*.png")):
+            for source in screenshots("served-replay"):
                 add("compact-screenshot-" + source.stem, "screenshot", source, "screenshots/" + source.name, "binary")
         add("expected", "expected", expected, "expected.json", "json")
-        inventory = list(csv.DictReader((run / subdirectory / "r-packages.tsv").open(), delimiter="\t"))
-        r_environment = json.loads((run / subdirectory / "r-environment.json").read_text())
-        browser = json.loads((run / "app/results.json").read_text())["browser"]
+        inventory = list(csv.DictReader(content(run / subdirectory / "r-packages.tsv").decode().splitlines(), delimiter="\t"))
+        r_environment = json.loads(content(run / subdirectory / "r-environment.json"))
+        browser = json.loads(content(run / "app/results.json"))["browser"]
         manifest = {
             "manifestVersion": 1, "fixtureId": "reference-" + name + "-2026-11-10",
             "purpose": "Actual pinned R/served-asset reference behavior; not canonical conversion or parity by reconstruction.",
@@ -158,8 +253,12 @@ def stage(run, store, checkout, replace):
             "expectations": [{"artifactId": "expected", "basis": "executed-reference", "description": "Separately reviewed literal assertions and exact semantic hashes; authored only after inspecting raw execution; staging never writes expected bytes.",
                               "evidenceArtifactIds": ["raw-results", "raw-messages"]}],
         }
-        record_json(directory / "manifest.json", manifest)
-        print(f"Staged {directory / 'manifest.json'}; review expected/provenance/hash diff")
+        manifests[manifest_path] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
+    for path, (data, overwrite) in writes.items():
+        publish(path, data, overwrite)
+    for path, data in manifests.items():
+        publish(path, data, replace)
+        print(f"Staged {path}; review expected/provenance/hash diff")
 
 
 def main():
@@ -170,7 +269,7 @@ def main():
     parser.add_argument("--replace-recording", action="store_true", help="Explicitly replace recorded artifacts/manifest for diff review, NEVER expected.json")
     args = parser.parse_args()
     try:
-        stage(args.run.resolve(), args.store.resolve(), args.checkout.resolve(), args.replace_recording)
+        stage(args.run.resolve(), args.store.absolute(), args.checkout.resolve(), args.replace_recording)
     except Exception as error:
         parser.exit(1, f"{error}\n")
 

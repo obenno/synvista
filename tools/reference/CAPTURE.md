@@ -77,9 +77,12 @@ for an app capture fail. Screenshots support, never replace exact payload checks
   inferred from the software MIT license.
 - `record-fixtures.py` is explicit staging only; requires an existing reviewed
   `expected.json`. It **never writes expectations**. `--replace-recording` replaces
-  only captured artifacts/manifest for diff review. Routine tests never call it.
-  Before any fixture/store writes, staging requires the current eight capture
-  hook files to match the capture's hashed instrumentation inventory. After a
+  only captured artifacts/manifest for diff review. Before writing either fixture
+  or the store, staging verifies both variants' artifacts, the complete compact
+  input inventory, pinned sample inputs, and the capture-time Pixi lock digest.
+  Screenshots must appear in the capture report. Output files must be independent
+  regular files; symlinked paths and hard-linked targets are rejected.
+  The eight capture hook files must match the hashed instrumentation inventory. After a
   hook change, capture again; do not attach current hooks to an old recording.
   Existing committed `harness/` files remain the versioned execution snapshot,
   not a claim that the latest tool source is byte-identical. The T03 review changed
@@ -98,8 +101,8 @@ for an app capture fail. Screenshots support, never replace exact payload checks
   than reporting a vacuous pass.
   `capture.py check RUN --expected FILE` checks a fresh run read-only.
 
-The local content store is `/data/tmp/opencode/synvista-alpha/t03-content`.
-Each manifest artifact has its exact retrieval command, e.g.:
+Each external artifact's retrieval command records the `--store` supplied when
+staging. The historical T03 recording used `/data/tmp/opencode/synvista-alpha/t03-content`, e.g.:
 
 ```sh
 pixi run --locked python tools/reference/artifacts.py retrieve --manifest fixtures/reference/full/manifest.json --artifact raw-results --store /data/tmp/opencode/synvista-alpha/t03-content

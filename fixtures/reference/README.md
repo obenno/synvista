@@ -6,6 +6,13 @@ full sample/raw biological results/screenshots stay external because bundled-dat
 redistribution permission is unknown. Missing external files mean unavailable,
 not verified. Strict integrity requires manual retrieval.
 
+**Full recording witness erratum:** The group list in the sealed manifest omits
+group 2 for physical row 175 of the lifted anchor input. The
+[reviewed row-to-group correction](full-witness-erratum.json) identifies the
+manifest and input by SHA-256. It was checked by counting `###` separators in
+the verified input. It corrects witness metadata only; the original capture,
+its manifest pin, and the canonical replay inventory remain byte-exact.
+
 Run `node tools/reference/check-recorded.mjs` for compact semantic assertions and
 `npm run fixtures:check` for all bookkeeping/hashes. Both are read-only. Routine
 `npm test` also checks reviewed compact results and rejects a hash-consistent
