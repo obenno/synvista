@@ -1,0 +1,33 @@
+[workspace]
+name = "synvista-reference"
+description = "Isolated R/Shiny reference execution, not the PixiJS renderer"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+requires-pixi = "==0.77.1"
+
+[dependencies]
+r-base = "==4.4.3"
+r-shiny = "==1.14.0"
+r-bslib = "==0.12.0"
+r-shinywidgets = "==0.9.1"
+r-shinyjs = "==2.1.1"
+r-dt = "==0.34.0"
+r-shinyalert = "==3.1.0"
+r-waiter = "==0.2.5.1"
+r-tidyverse = "==2.0.0"
+r-vroom = "==1.7.1"
+r-colourpicker = "==1.3.0"
+r-fs = "==2.1.0"
+r-markdown = "==2.0"
+r-jsonlite = "==2.0.0"
+python = "==3.12.16"
+websocket-client = "==1.9.2"
+git = "==2.56.0"
+gawk = "==5.4.1"
+coreutils = "==9.12"
+
+[tasks]
+reference-prepare = "python tools/reference/reference.py prepare"
+reference-smoke = { cmd = "python tools/reference/reference.py smoke", depends-on = ["reference-prepare"] }
+reference-test = { cmd = "python -m unittest discover -s tools/reference -p 'test_*.py'", depends-on = ["reference-prepare"] }
+capture-reference = { cmd = "python tools/reference/capture.py capture", depends-on = ["reference-prepare"] }

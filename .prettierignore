@@ -3,7 +3,24 @@ dist/
 coverage/
 package-lock.json
 *.tgz
+test-results/
+playwright-report/
+fixtures/**/.external/
+pixi.lock
+# Hashed artifact bytes are evidence, not formatter input.
+fixtures/**
+!fixtures/**/
+!fixtures/**/manifest.json
+!fixtures/**/README.md
+fixtures/**/.external/**
+# Upstream retained source notices/README bytes are hashed evidence too.
+fixtures/reference/*/source/**
+# Frozen selection-optimization measured sources, protocols, and archive history.
 experiments/selection-optimization/target/
 experiments/selection-optimization/contract/
-experiments/selection-optimization/src/contract.ts
+experiments/selection-optimization/src/
+experiments/selection-optimization/bench/
+experiments/selection-optimization/scripts/
 experiments/selection-optimization/protocol/
+experiments/selection-optimization/baseline.json
+docs/dev-log/archive-2026-11-selection-optimization.md

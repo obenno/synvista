@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "datasetId": { "type": "string", "minLength": 1 },
+    "revision": { "type": "string", "minLength": 1 }
+  },
+  "required": ["datasetId", "revision"],
+  "additionalProperties": false
+}

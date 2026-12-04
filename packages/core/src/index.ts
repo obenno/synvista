@@ -1,2 +1,7 @@
-/** Host-neutral core entry point. Public exports begin with the dataset-contract milestone. */
-export {};
+/** Host-neutral canonical data contract. */
+export { schemaVersion } from "./generated.js";
+export { validateDataset } from "./validate.js";
+export { prepareDataset } from "./prepare.js";
+export type { PreparedDataset } from "./prepare.js";
+export { lookupFeature, selectBlock, selectRegions, summarizeDataset } from "./operations.js";
+export type * from "./types.js";

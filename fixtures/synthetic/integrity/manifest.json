@@ -1,0 +1,43 @@
+{
+  "manifestVersion": 1,
+  "fixtureId": "integrity-sentinel",
+  "purpose": "Exercise manifest integrity only; no biological behavior or reference parity is asserted.",
+  "evidenceClass": "synthetic",
+  "recordedAt": "2026-11-10T00:00:00Z",
+  "provenance": {
+    "description": "Hand-authored ASCII input and independent descriptive expected JSON by SynVista contributors.",
+    "source": null,
+    "capture": null
+  },
+  "context": null,
+  "conversion": null,
+  "artifacts": [
+    {
+      "id": "input",
+      "kind": "input",
+      "format": "text",
+      "path": "input.txt",
+      "sha256": "edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb",
+      "attribution": "Synthetic text by SynVista contributors; MIT.",
+      "producer": { "name": null, "version": null },
+      "retrieval": null
+    },
+    {
+      "id": "expected",
+      "kind": "expected",
+      "format": "json",
+      "path": "expected.json",
+      "sha256": "31f4a26bf9377973c0999ad13409c1f6bc07222327768544af3b65f367ed86fe",
+      "attribution": "Hand-authored sentinel by SynVista contributors; MIT.",
+      "producer": { "name": null, "version": null },
+      "retrieval": null
+    }
+  ],
+  "expectations": [
+    {
+      "artifactId": "expected",
+      "basis": "hand-authored",
+      "description": "Reviewed sentinel text, not calculated from an implementation under test."
+    }
+  ]
+}

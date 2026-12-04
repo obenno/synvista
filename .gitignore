@@ -10,3 +10,9 @@ coverage/
 .DS_Store
 .idea/
 .firecrawl/
+test-results/
+playwright-report/
+fixtures/**/.external/
+.pixi/
+.reference/
+__pycache__/

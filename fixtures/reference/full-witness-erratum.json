@@ -1,0 +1,8 @@
+{
+  "manifest": "full/manifest.json",
+  "manifestSha256": "a704ede75db74657251bc9d0e8001909bc159f0ce7540f3e9d1a3609f6aff5ee",
+  "corrects": "/context/witnesses/0",
+  "artifactId": "input-Athaliana167.Alyrata384.lifted.anchors",
+  "artifactSha256": "8afe1b127d176a884844dc426aeb97748aa73ba90cb8ac631bda18d69a4d5028",
+  "sourceGroupsByPhysicalRow": { "120": "1", "175": "2", "7886": "23", "7905": "23", "38026": "140" }
+}

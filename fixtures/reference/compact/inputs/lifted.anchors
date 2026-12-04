@@ -1,0 +1,9 @@
+###
+q1	s1	99
+q1	s2	100
+q1	sOverlap	99
+q1	s1	99
+q2	s2	7L
+q2	s1	7L
+qOverlap	sOverlap	10L
+qTiny	sTiny	5L
