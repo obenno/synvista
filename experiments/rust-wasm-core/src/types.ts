@@ -99,7 +99,7 @@ export interface RustAllocationInventory {
     counts: Readonly<{
       featureOrdinalArrays: true;
       subjectSet: true;
-      selectedPairOrObservationArrays: false;
+      selectedPairOrObservationArrays: true;
       selectionHandle: false;
     }>;
   }>;

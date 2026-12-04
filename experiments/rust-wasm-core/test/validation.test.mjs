@@ -620,6 +620,44 @@ test("direct Wasm admission enforces feature caps and rejects malformed wire wit
   assert.equal(result.ok, false);
   assert.equal(result.diagnostics[0].code, "resource-limit");
   assert.match(result.diagnostics[0].message, /200000 total canonical features/);
+
+  const aliasedOversized = tiny();
+  const sharedOversizedFeatures = new Array(200_001).fill(aliasedOversized.features[0]);
+  const aliasedInput = {
+    alias: sharedOversizedFeatures,
+    ...aliasedOversized,
+    features: sharedOversizedFeatures,
+  };
+  const aliasedEncoded = encodeJson({ input: aliasedInput, options: {} });
+  assert.equal(aliasedEncoded.diagnostics.length, 0);
+  const aliasedResult = call(1, aliasedEncoded.bytes);
+  assert.equal(aliasedResult.ok, false);
+  assert.equal(aliasedResult.diagnostics[0].code, "resource-limit");
+  assert.match(aliasedResult.diagnostics[0].message, /200000 total canonical features/);
+
+  const repeatedCollection = new Array(4_000_001).fill(null);
+  const repeatedTotal = encodeJson({
+    assemblies: repeatedCollection,
+    sequences: repeatedCollection,
+    annotationSets: repeatedCollection,
+    observations: repeatedCollection,
+  });
+  assert.equal(repeatedTotal.bytes, undefined);
+  assert.equal(repeatedTotal.diagnostics[0].code, "resource-limit");
+  assert.match(repeatedTotal.diagnostics[0].message, /Canonical collection\/total record limit/);
+
+  const diamondDataset = tiny();
+  let diamond = [0];
+  for (let level = 0; level < 32; level++) diamond = [diamond, diamond];
+  diamondDataset.provenance.transformations[0].options = { diamond };
+  const diamondEncoded = encodeJson(diamondDataset);
+  assert.equal(diamondEncoded.diagnostics.length, 0);
+  const diamondValidate = call(0, diamondEncoded.bytes);
+  assert.equal(diamondValidate.ok, false);
+  assert.equal(diamondValidate.diagnostics[0].code, "resource-limit");
+  const diamondPrepare = call(1, encodeJson({ input: diamondDataset, options: {} }).bytes);
+  assert.equal(diamondPrepare.ok, false);
+  assert.equal(diamondPrepare.diagnostics[0].code, "resource-limit");
 });
 
 test("direct handles are generation checked after slot reuse", async () => {

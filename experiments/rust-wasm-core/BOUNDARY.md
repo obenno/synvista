@@ -105,8 +105,14 @@ same Rust wire/validation/operation implementation as Wasm.
 ## Differences from selected TypeScript
 
 - JavaScript uses engine TypedArrays; Rust uses native `Vec<f64>`/`Vec<u32>` in
-  Wasm linear memory. Logical element types and algorithms match; allocator/capacity
-  behavior differs and is charged separately.
+  Wasm linear memory. Logical element types and most algorithms match, except
+  `countRegions` (`count_regions`) delegates to `selected_region(..., false)`
+  and transiently allocates selected `pairs: Vec<u32>` and
+  `observations: Vec<u32>` arrays (skipping only observation sorting), as
+  reported by `allocationInventory().demand.counts.selectedPairOrObservationArrays === true`
+  (selected TypeScript counts without allocating those arrays). Archived Chrome
+  timings and raw evidence are untouched and reflect the implementation actually
+  run. Allocator/capacity behavior also differs and is charged separately.
 - Rust canonical strings are UTF-16 code units to preserve lone surrogates exactly.
   This differs from ordinary Rust `String` but matches the public JS contract.
 - The adapter crosses a tagged binary bridge for every public operation; selected

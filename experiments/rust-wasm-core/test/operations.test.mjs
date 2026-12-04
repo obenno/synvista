@@ -133,6 +133,12 @@ test("Rust reports factual typed store inventory and retained owners", async () 
   );
   assert.equal(inventory.stores.adjacency.backing, "typed");
   assert.equal(inventory.stores.adjacency.membershipCitationOrdinals, 4);
+  assert.deepEqual(inventory.demand.counts, {
+    featureOrdinalArrays: true,
+    subjectSet: true,
+    selectedPairOrObservationArrays: true,
+    selectionHandle: false,
+  });
   const selection = unwrap(core.selectRegionHandle(prepared, broad));
   const blockSelection = unwrap(core.selectBlockHandle(prepared, "b"));
   const retained = unwrap(memoryStats());

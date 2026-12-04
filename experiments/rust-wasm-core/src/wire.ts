@@ -105,7 +105,7 @@ const canonicalCollectionPath = (path: readonly (string | number)[]): boolean =>
 function inspectJson(input: unknown): { byteLength: number; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
   const ancestors = new Set<object>();
-  const references = new WeakMap<object, number>();
+  const references = new WeakMap<object, { id: number; arrayLength: number | null }>();
   let nextReference = 0;
   let nodes = 0;
   let units = 0;
@@ -122,6 +122,16 @@ function inspectJson(input: unknown): { byteLength: number; diagnostics: Diagnos
     wireBytes += bytes;
     if (!Number.isSafeInteger(wireBytes) || wireBytes > resourceLimits.wasm32WireBytes)
       reject(path, "Lossless wire exceeds Wasm32 transfer capacity.", "resource-limit");
+  };
+
+  const checkCollection = (path: readonly (string | number)[], length: number): boolean => {
+    if (!canonicalCollectionPath(path)) return true;
+    records += length;
+    if (length > resourceLimits.collectionRows || records > resourceLimits.totalRecords) {
+      reject(path, "Canonical collection/total record limit exceeded.", "resource-limit");
+      return false;
+    }
+    return true;
   };
 
   const visit = (
@@ -180,22 +190,17 @@ function inspectJson(input: unknown): { byteLength: number; diagnostics: Diagnos
     const firstReference = priorReference === undefined;
     if (!firstReference) {
       if (includeWireSize) addWire(5, path);
+      if (priorReference.arrayLength !== null) checkCollection(path, priorReference.arrayLength);
       return;
     }
     const described = entriesFor(value, path, diagnostics);
     if (!described) return;
-    references.set(value, nextReference++);
+    references.set(value, {
+      id: nextReference++,
+      arrayLength: described.array ? described.length : null,
+    });
     if (includeWireSize) addWire(5, path);
-    if (described.array && canonicalCollectionPath(path)) {
-      records += described.length;
-      if (
-        described.length > resourceLimits.collectionRows ||
-        records > resourceLimits.totalRecords
-      ) {
-        reject(path, "Canonical collection/total record limit exceeded.", "resource-limit");
-        return;
-      }
-    }
+    if (described.array && !checkCollection(path, described.length)) return;
     ancestors.add(value);
     for (const [element, key, child] of described.entries) {
       if (!described.array) {

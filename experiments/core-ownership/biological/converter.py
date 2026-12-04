@@ -286,8 +286,14 @@ def _derive_blocks(data, report, group_rows, source_by_id, feature_maps, ids):
                 block[side] = {"sequence": dict(endpoints[0]["sequence"]), "start": start, "end": end}
                 contained = [f for f in by_sequence[side][seq_pair[i]] if start <= f["start"] and f["end"] <= end]
                 ranks[side] = {f["id"]: rank for rank, f in enumerate(contained)}
+                metric_sources = (
+                    [key[0], bed_sources["query"], bed_sources["subject"]]
+                    if data["comparison"]["query"]["annotationSetId"]
+                    == data["comparison"]["subject"]["annotationSetId"]
+                    else [key[0], bed_sources[side]]
+                )
                 block["metrics"].append({"name": side + "ContainedFeatures", "value": len(contained),
-                                         "description": "Count of fully contained BED features in the seed-derived half-open span", "sourceIds": [key[0], bed_sources[side]]})
+                                         "description": "Count of fully contained BED features in the seed-derived half-open span", "sourceIds": metric_sources})
             x = [ranks["query"][p["query"]["featureId"]] for p in distinct.values()]
             y = [ranks["subject"][p["subject"]["featureId"]] for p in distinct.values()]
             # Exact integer equivalent of n * centered rank covariance: no float cancellation.
@@ -377,7 +383,7 @@ def _convert(artifacts, options):
     if type(options["roles"]) is not dict or set(options["roles"]) != {"query", "subject"}:
         fail("invalid-options", ["roles"], "Exactly query and subject roles are required")
     for side, role in options["roles"].items():
-        if set(role) != {"assemblyId", "annotationSetId", "featureKind", "sequenceIds"}:
+        if type(role) is not dict or set(role) != {"assemblyId", "annotationSetId", "featureKind", "sequenceIds"}:
             fail("invalid-options", ["roles", side], "Exactly assemblyId, annotationSetId, featureKind, sequenceIds are supported; lengths remain unknown")
     _nonempty(options["datasetId"], ["datasetId"])
     ids = _Identities()
@@ -395,7 +401,7 @@ def _convert(artifacts, options):
             fail("invalid-options", [a["id"], "role"], "Every BED must supply query or subject")
         if not isinstance(a["label"], str) or (a["uri"] is not None and not isinstance(a["uri"], str)):
             fail("invalid-options", [a["id"]], "Source label/URI must be string or nullable URI")
-        if set(a["producer"]) != {"name", "version"} or any(v is not None and not isinstance(v, str) for v in a["producer"].values()):
+        if type(a["producer"]) is not dict or set(a["producer"]) != {"name", "version"} or any(v is not None and not isinstance(v, str) for v in a["producer"].values()):
             fail("invalid-options", [a["id"], "producer"], "Producer name/version must be explicit nullable strings")
         source_by_id[a["id"]] = a
         sources.append({"id": a["id"], "kind": "file", "label": a["label"], "uri": a["uri"],
@@ -423,7 +429,6 @@ def _convert(artifacts, options):
         data["sequences"].extend({"assemblyId": role["assemblyId"], "id": seq, "length": None} for seq in seqs)
         data["features"].extend(features)
         report["featureRows"].extend(records)
-        feature_maps[name] = {f["id"]: f for f in features}
         data["comparison"][name] = {"assemblyId": role["assemblyId"], "annotationSetId": role["annotationSetId"], "sequenceIds": seqs}
     # Two role BEDs may explicitly describe one shared namespace. Preserve raw row
     # provenance in report; equal canonical registry rows are stored only once.
@@ -436,6 +441,14 @@ def _convert(artifacts, options):
                 fail("conflicting-scoped-record", [collection, *key], "Shared role namespace has conflicting records")
             registry[key] = row
         data[collection] = list(registry.values())
+    feature_maps = {
+        side: {
+            f["id"]: f
+            for f in data["features"]
+            if f["annotationSetId"] == data["comparison"][side]["annotationSetId"]
+        }
+        for side in ("query", "subject")
+    }
     for side in ("query", "subject"):
         role = data["comparison"][side]
         if any(f["sequence"]["sequenceId"] not in role["sequenceIds"] for f in data["features"] if f["annotationSetId"] == role["annotationSetId"]):

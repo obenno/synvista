@@ -188,7 +188,7 @@ const captureExecutionTrees = async (root, cargoPackages) => {
 
 const captureCargoBuildEnvironment = async (root) => {
   const configCandidates = [];
-  for (let directory = root; ; directory = dirname(directory)) {
+  for (let directory = root; ;) {
     for (const relativePath of CARGO_CONFIG_RELATIVE_PATHS)
       configCandidates.push(join(directory, relativePath));
     const parent = dirname(directory);
@@ -309,7 +309,7 @@ const captureBuildScriptOutputs = async (root, builds) => {
     for (const script of build.buildScripts) {
       const base = dirname(script.outDir);
       const files = [];
-      for (const name of ["output", "stderr"])
+      for (const name of ["output", "stderr", "run/stdout", "run/stderr"])
         try {
           files.push(await fileIdentity(root, `${base}/${name}`));
         } catch (error) {
@@ -407,9 +407,11 @@ const dynamicDependencies = (path, root) => {
 const normalizeLinkArgument = (argument, targetDirectory) => {
   if (!argument.startsWith(targetDirectory)) return argument;
   const relativeArgument = argument.slice(targetDirectory.length);
-  if (/^\/release\/deps\/rustc[^/]+\/raw-dylibs$/.test(relativeArgument))
-    return "<native-link-probe>/release/deps/<rustc-temporary>/raw-dylibs";
-  return `<native-link-probe>${relativeArgument}`;
+  const normalized = relativeArgument.replace(
+    /^(\/release\/(?:deps|build\/[^/]+\/[^/]+\/out))\/rustc[^/]+\/raw-dylibs$/,
+    "$1/<rustc-temporary>/raw-dylibs",
+  );
+  return `<native-link-probe>${normalized}`;
 };
 
 const captureNativeLinkCommand = async (root, targetDirectory) => {

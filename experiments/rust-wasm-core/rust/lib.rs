@@ -421,11 +421,16 @@ impl<'a> Reader<'a> {
             }
             7 => {
                 let reference = self.u32()?;
-                self.references
+                let node = self
+                    .references
                     .get(reference)
                     .and_then(Option::as_ref)
                     .cloned()
-                    .ok_or_else(|| WireError::invalid("Invalid wire reference."))
+                    .ok_or_else(|| WireError::invalid("Invalid wire reference."))?;
+                if let Node::Array(values) = &node {
+                    self.check_collection(context, values.len())?;
+                }
+                Ok(node)
             }
             _ => Err(WireError::invalid("Unknown wire tag.")),
         }
@@ -1198,7 +1203,10 @@ fn prepare_response(input: Node, staged_handle: Option<u32>) -> Vec<u8> {
     };
     let dataset_id = input.get("datasetId").unwrap().clone();
     let revision = input.get("revision").unwrap().clone();
-    let fingerprint = fingerprint(&input);
+    let fingerprint = match fingerprint(&input) {
+        Ok(value) => value,
+        Err(error) => return encode_failure(vec![error]),
+    };
     let prepared = build_prepared(input, semantic_indexes);
     let handle = STORE.with(|store| store.borrow_mut().datasets.insert(Rc::new(prepared)));
     let Some(handle) = handle else {
@@ -2753,7 +2761,7 @@ fn allocation_inventory(state: &PreparedState, _argument: &Node) -> Result<Node,
                 object(vec![
                     ("featureOrdinalArrays", Node::Bool(true)),
                     ("subjectSet", Node::Bool(true)),
-                    ("selectedPairOrObservationArrays", Node::Bool(false)),
+                    ("selectedPairOrObservationArrays", Node::Bool(true)),
                     ("selectionHandle", Node::Bool(false)),
                 ]),
             )]),
@@ -2903,7 +2911,7 @@ fn memory_stats_response() -> Vec<u8> {
                 "nativeProcessPeakRssBytes",
                 optional_u64_node(native_process_peak_rss_bytes()),
             ),
-            ("wasmCommittedBytes", number(wasm_committed_bytes())),
+            ("wasmCommittedBytes", u64_number(wasm_committed_bytes())),
         ])
     });
     encode_node_response(&stats)
@@ -3024,12 +3032,12 @@ fn canonical_graph_stats(node: &Node) -> CanonicalGraphStats {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn wasm_committed_bytes() -> usize {
-    core::arch::wasm32::memory_size(0) * 65_536
+fn wasm_committed_bytes() -> u64 {
+    (core::arch::wasm32::memory_size(0) as u64) * 65_536
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn wasm_committed_bytes() -> usize {
+fn wasm_committed_bytes() -> u64 {
     0
 }
 
@@ -3341,6 +3349,65 @@ fn authority() -> Value {
     serde_json::from_str(AUTHORITY_JSON).expect("generated authority is valid JSON")
 }
 
+fn check_expanded_node_limit(node: &Node, limit: u64) -> Result<u64, ()> {
+    fn count(node: &Node, limit: u64, memo: &mut HashMap<usize, u64>) -> Result<u64, ()> {
+        match node {
+            Node::Null | Node::Bool(_) | Node::Number(_) | Node::String(_) => {
+                if 1 > limit {
+                    Err(())
+                } else {
+                    Ok(1)
+                }
+            }
+            Node::Array(values) => {
+                let shared = Rc::strong_count(values) > 1;
+                let identity = Rc::as_ptr(values) as usize;
+                if shared && let Some(&total) = memo.get(&identity) {
+                    return if total > limit { Err(()) } else { Ok(total) };
+                }
+                let mut total = 1_u64;
+                if total > limit {
+                    return Err(());
+                }
+                for value in values.iter() {
+                    total = total.saturating_add(count(value, limit, memo)?);
+                    if total > limit {
+                        return Err(());
+                    }
+                }
+                if shared {
+                    memo.insert(identity, total);
+                }
+                Ok(total)
+            }
+            Node::Object(entries) => {
+                let shared = Rc::strong_count(entries) > 1;
+                let identity = Rc::as_ptr(entries) as usize;
+                if shared && let Some(&total) = memo.get(&identity) {
+                    return if total > limit { Err(()) } else { Ok(total) };
+                }
+                let mut total = 1_u64;
+                if total > limit {
+                    return Err(());
+                }
+                for (_, value) in entries.iter() {
+                    total = total.saturating_add(count(value, limit, memo)?);
+                    if total > limit {
+                        return Err(());
+                    }
+                }
+                if shared {
+                    memo.insert(identity, total);
+                }
+                Ok(total)
+            }
+        }
+    }
+
+    let mut memo = HashMap::new();
+    count(node, limit, &mut memo)
+}
+
 fn validate(input: &Node) -> Vec<Diagnostic> {
     if let Some(version) = input.get("schemaVersion").and_then(Node::string)
         && !utf16_eq(version, "0.1.0")
@@ -3352,8 +3419,17 @@ fn validate(input: &Node) -> Vec<Diagnostic> {
             None,
         )];
     }
+    if check_expanded_node_limit(input, NODE_LIMIT).is_err() {
+        return vec![diagnostic(
+            "resource-limit",
+            vec![],
+            "Input exceeds the explicit node/depth limit.",
+            None,
+        )];
+    }
     let authority = authority();
     let mut diagnostics = Vec::new();
+    let mut remaining_nodes = NODE_LIMIT;
     validate_shape(
         input,
         authority.get("SyntenyDataset").unwrap(),
@@ -3361,6 +3437,7 @@ fn validate(input: &Node) -> Vec<Diagnostic> {
         &mut vec![],
         input,
         &mut diagnostics,
+        &mut remaining_nodes,
     );
     if diagnostics.is_empty() {
         let _ = validate_semantics(input, &mut diagnostics);
@@ -3386,8 +3463,29 @@ fn validate_for_preparation(input: &Node) -> Result<SemanticIndexes, Vec<Diagnos
             None,
         )]);
     }
+    if input
+        .get("features")
+        .and_then(Node::array)
+        .is_some_and(|features| features.len() > FEATURE_LIMIT)
+    {
+        return Err(vec![diagnostic(
+            "resource-limit",
+            vec![],
+            "Qualification dataset/revision exceeds 200000 total canonical features.",
+            None,
+        )]);
+    }
+    if check_expanded_node_limit(input, NODE_LIMIT).is_err() {
+        return Err(vec![diagnostic(
+            "resource-limit",
+            vec![],
+            "Input exceeds the explicit node/depth limit.",
+            None,
+        )]);
+    }
     let authority = authority();
     let mut diagnostics = Vec::new();
+    let mut remaining_nodes = NODE_LIMIT;
     validate_shape(
         input,
         authority.get("SyntenyDataset").unwrap(),
@@ -3395,6 +3493,7 @@ fn validate_for_preparation(input: &Node) -> Result<SemanticIndexes, Vec<Diagnos
         &mut vec![],
         input,
         &mut diagnostics,
+        &mut remaining_nodes,
     );
     if !diagnostics.is_empty() {
         return Err(bounded(diagnostics));
@@ -3408,12 +3507,29 @@ fn validate_for_preparation(input: &Node) -> Result<SemanticIndexes, Vec<Diagnos
 }
 
 fn validate_named_shape(input: &Node, name: &str) -> Vec<Diagnostic> {
+    if check_expanded_node_limit(input, NODE_LIMIT).is_err() {
+        return vec![diagnostic(
+            "resource-limit",
+            vec![],
+            "Input exceeds the explicit node/depth limit.",
+            None,
+        )];
+    }
     let authority = authority();
     let schema = authority
         .get(name)
         .unwrap_or_else(|| panic!("generated authority is missing {name}"));
     let mut diagnostics = Vec::new();
-    validate_shape(input, schema, schema, &mut vec![], input, &mut diagnostics);
+    let mut remaining_nodes = NODE_LIMIT;
+    validate_shape(
+        input,
+        schema,
+        schema,
+        &mut vec![],
+        input,
+        &mut diagnostics,
+        &mut remaining_nodes,
+    );
     bounded(diagnostics)
 }
 
@@ -3424,6 +3540,7 @@ fn validate_shape(
     path_parts: &mut Vec<Node>,
     data: &Node,
     errors: &mut Vec<Diagnostic>,
+    remaining_nodes: &mut u64,
 ) {
     if errors.len() > DIAGNOSTIC_LIMIT {
         return;
@@ -3435,14 +3552,37 @@ fn validate_shape(
                 target = &target[token.replace("~1", "/").replace("~0", "~")];
             }
         }
-        validate_shape(value, target, root, path_parts, data, errors);
+        validate_shape(
+            value,
+            target,
+            root,
+            path_parts,
+            data,
+            errors,
+            remaining_nodes,
+        );
         return;
     }
     if let Some(branches) = schema.get("anyOf").and_then(Value::as_array) {
         for branch in branches {
             let mut trial = Vec::new();
-            validate_shape(value, branch, root, path_parts, data, &mut trial);
+            let mut branch_budget = *remaining_nodes;
+            validate_shape(
+                value,
+                branch,
+                root,
+                path_parts,
+                data,
+                &mut trial,
+                &mut branch_budget,
+            );
             if trial.is_empty() {
+                *remaining_nodes = branch_budget;
+                return;
+            }
+            if trial.iter().any(|item| item.code == "resource-limit") {
+                *remaining_nodes = 0;
+                errors.extend(trial);
                 return;
             }
         }
@@ -3454,6 +3594,16 @@ fn validate_shape(
         ));
         return;
     }
+    if *remaining_nodes == 0 {
+        errors.push(diagnostic(
+            "resource-limit",
+            path_parts.clone(),
+            "Input exceeds the explicit node/depth limit.",
+            Some(data),
+        ));
+        return;
+    }
+    *remaining_nodes -= 1;
     if let Some(expected) = schema.get("const")
         && !node_matches_json(value, expected)
     {
@@ -3575,9 +3725,21 @@ fn validate_shape(
                     items.iter().zip(prefix_items.iter()).enumerate()
                 {
                     path_parts.push(number(index));
-                    validate_shape(item, item_schema, root, path_parts, data, errors);
+                    validate_shape(
+                        item,
+                        item_schema,
+                        root,
+                        path_parts,
+                        data,
+                        errors,
+                        remaining_nodes,
+                    );
                     path_parts.pop();
-                    if errors.len() > DIAGNOSTIC_LIMIT {
+                    if errors.len() > DIAGNOSTIC_LIMIT
+                        || errors
+                            .last()
+                            .is_some_and(|item| item.code == "resource-limit")
+                    {
                         break;
                     }
                 }
@@ -3585,9 +3747,21 @@ fn validate_shape(
             if let Some(item_schema) = schema.get("items").filter(|value| value.is_object()) {
                 for (index, item) in items.iter().enumerate() {
                     path_parts.push(number(index));
-                    validate_shape(item, item_schema, root, path_parts, data, errors);
+                    validate_shape(
+                        item,
+                        item_schema,
+                        root,
+                        path_parts,
+                        data,
+                        errors,
+                        remaining_nodes,
+                    );
                     path_parts.pop();
-                    if errors.len() > DIAGNOSTIC_LIMIT {
+                    if errors.len() > DIAGNOSTIC_LIMIT
+                        || errors
+                            .last()
+                            .is_some_and(|item| item.code == "resource-limit")
+                    {
                         break;
                     }
                 }
@@ -3619,7 +3793,15 @@ fn validate_shape(
                 if let Some(property_schema) =
                     properties.and_then(|value| schema_property(value, key))
                 {
-                    validate_shape(child, property_schema, root, path_parts, data, errors);
+                    validate_shape(
+                        child,
+                        property_schema,
+                        root,
+                        path_parts,
+                        data,
+                        errors,
+                        remaining_nodes,
+                    );
                 } else if schema.get("additionalProperties") == Some(&Value::Bool(false)) {
                     errors.push(diagnostic(
                         "invalid-shape",
@@ -3631,10 +3813,22 @@ fn validate_shape(
                     .get("additionalProperties")
                     .filter(|value| value.is_object())
                 {
-                    validate_shape(child, additional, root, path_parts, data, errors);
+                    validate_shape(
+                        child,
+                        additional,
+                        root,
+                        path_parts,
+                        data,
+                        errors,
+                        remaining_nodes,
+                    );
                 }
                 path_parts.pop();
-                if errors.len() > DIAGNOSTIC_LIMIT {
+                if errors.len() > DIAGNOSTIC_LIMIT
+                    || errors
+                        .last()
+                        .is_some_and(|item| item.code == "resource-limit")
+                {
                     break;
                 }
             }
@@ -4662,27 +4856,58 @@ fn validate_interval(
 }
 
 fn encode_node_response(node: &Node) -> Vec<u8> {
+    if check_expanded_node_limit(node, NODE_LIMIT).is_err() {
+        return encode_failure(vec![diagnostic(
+            "resource-limit",
+            vec![],
+            "Output exceeds the explicit node/depth limit.",
+            None,
+        )]);
+    }
+    let mut remaining_nodes = NODE_LIMIT;
+    let detached = match detach_output(node, &mut remaining_nodes) {
+        Ok(value) => value,
+        Err(()) => {
+            return encode_failure(vec![diagnostic(
+                "resource-limit",
+                vec![],
+                "Output exceeds the explicit node/depth limit.",
+                None,
+            )]);
+        }
+    };
     let response = object_units(vec![
         property("ok", Node::Bool(true)),
-        property("value", detach_output(node)),
+        property("value", detached),
         property("diagnostics", array(vec![])),
     ]);
     encode_wire(&response)
 }
 
-fn detach_output(node: &Node) -> Node {
+fn detach_output(node: &Node, remaining_nodes: &mut u64) -> Result<Node, ()> {
+    if *remaining_nodes == 0 {
+        return Err(());
+    }
+    *remaining_nodes -= 1;
     match node {
-        Node::Null => Node::Null,
-        Node::Bool(value) => Node::Bool(*value),
-        Node::Number(value) => Node::Number(*value),
-        Node::String(value) => Node::String(value.clone()),
-        Node::Array(values) => array(values.iter().map(detach_output).collect()),
-        Node::Object(entries) => object_units(
-            entries
-                .iter()
-                .map(|(key, value)| (key.clone(), detach_output(value)))
-                .collect(),
-        ),
+        Node::Null => Ok(Node::Null),
+        Node::Bool(value) => Ok(Node::Bool(*value)),
+        Node::Number(value) => Ok(Node::Number(*value)),
+        Node::String(value) => Ok(Node::String(value.clone())),
+        Node::Array(values) => {
+            let mut detached = Vec::with_capacity(values.len());
+            for value in values.iter() {
+                detached.push(detach_output(value, remaining_nodes)?);
+            }
+            Ok(array(detached))
+        }
+        Node::Object(entries) => {
+            let mut detached = Vec::with_capacity(entries.len());
+            for (key, value) in entries.iter() {
+                detached.push((key.clone(), detach_output(value, remaining_nodes)?));
+            }
+            Ok(object_units(detached))
+        }
     }
 }
 
@@ -4829,13 +5054,33 @@ fn write_wire_string(value: &[u16], output: &mut Vec<u8>) {
     }
 }
 
-fn fingerprint(node: &Node) -> String {
+fn fingerprint(node: &Node) -> Result<String, Diagnostic> {
+    if check_expanded_node_limit(node, NODE_LIMIT).is_err() {
+        return Err(diagnostic(
+            "resource-limit",
+            vec![],
+            "Input exceeds the explicit node/depth limit.",
+            None,
+        ));
+    }
     let mut digest = Sha256::new();
-    canonical(node, &mut digest);
-    format!("{digest:x}", digest = digest.finalize())
+    let mut remaining_nodes = NODE_LIMIT;
+    canonical(node, &mut digest, &mut remaining_nodes).map_err(|()| {
+        diagnostic(
+            "resource-limit",
+            vec![],
+            "Input exceeds the explicit node/depth limit.",
+            None,
+        )
+    })?;
+    Ok(format!("{digest:x}", digest = digest.finalize()))
 }
 
-fn canonical(node: &Node, output: &mut Sha256) {
+fn canonical(node: &Node, output: &mut Sha256, remaining_nodes: &mut u64) -> Result<(), ()> {
+    if *remaining_nodes == 0 {
+        return Err(());
+    }
+    *remaining_nodes -= 1;
     match node {
         Node::Null => output.update(b"null"),
         Node::Bool(false) => output.update(b"false"),
@@ -4854,7 +5099,7 @@ fn canonical(node: &Node, output: &mut Sha256) {
                 if index > 0 {
                     output.update(b",");
                 }
-                canonical(value, output);
+                canonical(value, output, remaining_nodes)?;
             }
             output.update(b"]");
         }
@@ -4868,11 +5113,12 @@ fn canonical(node: &Node, output: &mut Sha256) {
                 }
                 write_string(key, output);
                 output.update(b":");
-                canonical(value, output);
+                canonical(value, output, remaining_nodes)?;
             }
             output.update(b"}");
         }
     }
+    Ok(())
 }
 
 fn write_ecmascript_number(value: f64, output: &mut Sha256) {
@@ -5089,8 +5335,77 @@ mod tests {
             ),
         ]);
         assert_eq!(
-            fingerprint(&node),
+            fingerprint(&node).ok().expect("canonical fingerprint"),
             format!("{:x}", Sha256::digest(br#"{"lone":"\ud800","z":0}"#))
         );
+    }
+
+    #[test]
+    fn wire_backreference_enforces_feature_limit_and_preparation_guard() {
+        let oversized_features = array(vec![Node::Null; FEATURE_LIMIT + 1]);
+        let direct = object(vec![
+            ("schemaVersion", string("0.1.0")),
+            ("features", oversized_features.clone()),
+        ]);
+        let diagnostics = validate_for_preparation(&direct)
+            .err()
+            .expect("oversized features should be rejected");
+        assert_eq!(diagnostics[0].code, "resource-limit");
+
+        let aliased = object(vec![
+            ("alias", oversized_features.clone()),
+            ("features", oversized_features),
+        ]);
+        let bytes = encode_wire(&aliased);
+        let error = decode_bytes(&bytes)
+            .err()
+            .expect("backreferenced features array should hit feature limit");
+        assert_eq!(error.code, "resource-limit");
+    }
+
+    #[test]
+    fn expanded_node_budget_rejects_diamond_dag_without_expansion() {
+        let mut diamond = array(vec![Node::Number(0.0)]);
+        for _ in 0..32 {
+            diamond = array(vec![diamond.clone(), diamond]);
+        }
+        assert!(check_expanded_node_limit(&diamond, NODE_LIMIT).is_err());
+        assert_eq!(
+            fingerprint(&diamond).unwrap_err().code,
+            "resource-limit"
+        );
+        let response = decode_bytes(&encode_node_response(&diamond))
+            .ok()
+            .expect("encoded failure response");
+        assert_eq!(
+            response.get("ok").and_then(|value| match value {
+                Node::Bool(flag) => Some(*flag),
+                _ => None,
+            }),
+            Some(false)
+        );
+        let diagnostics = validate_named_shape(&diamond, "PrepareOptionsData");
+        assert_eq!(diagnostics[0].code, "resource-limit");
+
+        let small = array(vec![Node::Number(1.0), Node::Number(2.0)]);
+        let mut digest = Sha256::new();
+        let mut canonical_budget = 2;
+        assert!(canonical(&small, &mut digest, &mut canonical_budget).is_err());
+        let mut detach_budget = 2;
+        assert!(detach_output(&small, &mut detach_budget).is_err());
+        let authority = authority();
+        let schema = &authority["SyntenyDataset"]["$defs"]["__schema0"];
+        let mut shape_errors = Vec::new();
+        let mut shape_budget = 2;
+        validate_shape(
+            &small,
+            schema,
+            &authority["SyntenyDataset"],
+            &mut vec![],
+            &small,
+            &mut shape_errors,
+            &mut shape_budget,
+        );
+        assert_eq!(shape_errors[0].code, "resource-limit");
     }
 }

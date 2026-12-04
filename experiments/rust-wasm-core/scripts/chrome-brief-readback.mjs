@@ -72,24 +72,70 @@ const latency = readLatencyPairs(plan.latency, raw.slice(0, latencyCount)).map(
 );
 
 assert.equal(raw.length - latencyCount, 2 * plan.rss.length);
+const CANONICAL_RSS_CHECKPOINTS = [
+  "module-ready",
+  "input-ready",
+  "prepared-settled",
+  "released-settled",
+];
+const isValidRssBytes = (value) => Number.isSafeInteger(value) && value > 0;
+assert.deepEqual(
+  plan.measurement?.rss?.checkpoints,
+  CANONICAL_RSS_CHECKPOINTS,
+  "Unexpected RSS checkpoint plan",
+);
 const rss = plan.rss.map(({ block, seed, order }, index) => {
   const pair = raw.slice(latencyCount + 2 * index, latencyCount + 2 * index + 2);
   const entries = pair.map((row, i) => {
     assert.deepEqual([row.block, row.seed, row.candidate], [block, seed, order[i]]);
     const scans = row.samples;
+    assert(Array.isArray(scans) && scans.length > 0, "RSS lane is missing sample scans");
+    for (const scan of scans) {
+      assert(
+        scan !== null && typeof scan === "object" && !Array.isArray(scan),
+        "Malformed RSS sample scan",
+      );
+      assert(
+        typeof scan.label === "string" &&
+          Number.isFinite(scan.startMs) &&
+          Number.isFinite(scan.endMs),
+        "Malformed RSS sample metadata",
+      );
+    }
     const tagged = scans.filter(({ label }) => label !== "periodic");
     assert.deepEqual(
       tagged.map(({ label }) => label),
-      plan.measurement.rss.checkpoints,
+      CANONICAL_RSS_CHECKPOINTS,
+      "Unexpected RSS checkpoint labels",
     );
     assert(
       scans.every(
-        ({ startMs, endMs }, i) => startMs >= (scans[i - 1]?.endMs ?? 0) && endMs >= startMs,
+        ({ startMs, endMs }, idx) => startMs >= (scans[idx - 1]?.endMs ?? 0) && endMs >= startMs,
       ),
+      "Expected monotonic RSS sample timestamps",
     );
     const [module, input, prepared, released] = tagged;
-    assert(tagged.every(({ rssBytes }) => Number.isSafeInteger(rssBytes) && rssBytes > 0));
+    assert(
+      tagged.every(({ rssBytes }) => isValidRssBytes(rssBytes)),
+      "Invalid checkpoint RSS reading",
+    );
     const window = scans.slice(scans.indexOf(input), scans.indexOf(prepared) + 1);
+    const usableWindowBytes = [];
+    let unusableScans = 0;
+    for (const scan of window) {
+      if (scan.rssBytes === null) {
+        unusableScans += 1;
+      } else {
+        assert(isValidRssBytes(scan.rssBytes), "Invalid periodic RSS reading");
+        usableWindowBytes.push(scan.rssBytes);
+      }
+    }
+    assert(usableWindowBytes.length > 0, "RSS window has no usable readings");
+    for (const scan of scans) {
+      if (scan.label === "periodic" && scan.rssBytes !== null) {
+        assert(isValidRssBytes(scan.rssBytes), "Invalid periodic RSS reading");
+      }
+    }
     const mib = (bytes) => bytes / 2 ** 20;
     return [
       row.candidate,
@@ -98,11 +144,11 @@ const rss = plan.rss.map(({ block, seed, order }, index) => {
         inputReadyMiB: mib(input.rssBytes),
         preparedSettledMiB: mib(prepared.rssBytes),
         releasedSettledMiB: mib(released.rssBytes),
-        windowMaximumMiB: mib(Math.max(...window.map(({ rssBytes }) => rssBytes))),
+        windowMaximumMiB: mib(Math.max(...usableWindowBytes)),
         largestStartGapMs: Math.max(
-          ...window.slice(1).map(({ startMs }, i) => startMs - window[i].startMs),
+          ...window.slice(1).map(({ startMs }, idx) => startMs - window[idx].startMs),
         ),
-        unusableScans: window.filter(({ rssBytes }) => rssBytes === null).length,
+        unusableScans,
       },
     ];
   });

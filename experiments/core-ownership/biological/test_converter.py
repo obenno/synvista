@@ -141,6 +141,26 @@ class ConversionTests(unittest.TestCase):
         self.assertFalse(bad["ok"])
         self.assertEqual(bad["diagnostics"][0]["code"], "conflicting-scoped-record")
 
+    def test_self_comparison_counts_and_ranks_canonical_shared_annotation_registry(self):
+        opts = options()
+        opts["roles"]["subject"] = deepcopy(opts["roles"]["query"])
+        opts["minimumContainedFeaturesPerSide"] = 3
+        inputs = [
+            artifact("qb", "bed", "chr\t0\t2\tf1\t0\t+\nchr\t4\t6\tf3\t0\t+\n", "query"),
+            artifact("sb", "bed", "chr\t2\t4\tf2\t0\t+\n", "subject"),
+            artifact("seed", "seed", "###\nf1\tf1\t1\nf3\tf3\t1\n"),
+            artifact("lift", "lifted", ""),
+        ]
+        r = convert_fixture(inputs, opts)
+        self.assertTrue(r["ok"], r)
+        d = r["dataset"]
+        self.assertEqual(len(d["features"]), 3)
+        self.assertEqual(len(d["blocks"]), 1)
+        counts = {m["name"]: m["value"] for m in d["blocks"][0]["metrics"]}
+        self.assertEqual(counts["queryContainedFeatures"], 3)
+        self.assertEqual(counts["subjectContainedFeatures"], 3)
+        self.assertEqual(d["blocks"][0]["orientation"], "forward")
+
     def test_invalid_inputs_fail_without_partial_dataset_or_mutation(self):
         cases = []
         for text, code in [
@@ -166,6 +186,32 @@ class ConversionTests(unittest.TestCase):
         opts = options()
         opts["provenance"] = {"nonJson": ("tuple",)}
         cases.append((tiny(), opts, "invalid-options"))
+        for bad_producer in (["name", "version"], "bad-producer"):
+            inputs = tiny()
+            inputs[0]["producer"] = bad_producer
+            cases.append((inputs, options(), "invalid-options"))
+        for bad_role in (["assemblyId", "annotationSetId", "featureKind", "sequenceIds"], "bad-role"):
+            opts = options()
+            opts["roles"]["query"] = bad_role
+            cases.append((tiny(), opts, "invalid-options"))
+        opts = options()
+        opts["evidenceAccount"]["available"] = [{"sourceId": "seed", "blockIds": "all"}]
+        cases.append((tiny(), opts, "invalid-evidence-account"))
+        inputs = tiny()
+        inputs[0] = artifact("qb", "bed", "q\t0\t5\tq1\t0\n", "query")
+        cases.append((inputs, options(), "invalid-bed"))
+        inputs = tiny()
+        inputs[0] = artifact("qb", "bed", "q\t0\t5\tq1\t0\t*\n", "query")
+        cases.append((inputs, options(), "invalid-strand"))
+        opts = options()
+        opts["roles"]["subject"] = deepcopy(opts["roles"]["query"])
+        inputs = [
+            artifact("qb", "bed", "chrA\t0\t2\tf1\t0\t+\n", "query"),
+            artifact("sb", "bed", "chrB\t0\t2\tf2\t0\t+\n", "subject"),
+            artifact("seed", "seed", ""),
+            artifact("lift", "lifted", ""),
+        ]
+        cases.append((inputs, opts, "role-mismatch"))
         for inputs, opts, code in cases:
             with self.subTest(code=code, options=opts):
                 before = deepcopy((inputs, opts))

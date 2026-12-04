@@ -227,6 +227,103 @@ test("Git-only readback rejects a changed operation order even with the same act
   assert.match(stderr, /Unexpected Interactive100 workload plan/);
 });
 
+test("Git-only readback rejects malformed periodic RSS readings and altered checkpoint plans", async (t) => {
+  for (const [label, mutate, expectedError] of [
+    [
+      "missing rssBytes",
+      (_plan, rows) => {
+        const rssRow = rows.find((row) => row.scenario === "rss");
+        const periodic = rssRow.samples.find((scan) => scan.label === "periodic");
+        delete periodic.rssBytes;
+      },
+      /Invalid periodic RSS reading/,
+    ],
+    [
+      "string rssBytes",
+      (_plan, rows) => {
+        const rssRow = rows.find((row) => row.scenario === "rss");
+        const periodic = rssRow.samples.find((scan) => scan.label === "periodic");
+        periodic.rssBytes = "1048576";
+      },
+      /Invalid periodic RSS reading/,
+    ],
+    [
+      "zero rssBytes",
+      (_plan, rows) => {
+        const rssRow = rows.find((row) => row.scenario === "rss");
+        const periodic = rssRow.samples.find((scan) => scan.label === "periodic");
+        periodic.rssBytes = 0;
+      },
+      /Invalid periodic RSS reading/,
+    ],
+    [
+      "negative rssBytes",
+      (_plan, rows) => {
+        const rssRow = rows.find((row) => row.scenario === "rss");
+        const periodic = rssRow.samples.find((scan) => scan.label === "periodic");
+        periodic.rssBytes = -1024;
+      },
+      /Invalid periodic RSS reading/,
+    ],
+    [
+      "non-integer rssBytes",
+      (_plan, rows) => {
+        const rssRow = rows.find((row) => row.scenario === "rss");
+        const periodic = rssRow.samples.find((scan) => scan.label === "periodic");
+        periodic.rssBytes = 1048576.5;
+      },
+      /Invalid periodic RSS reading/,
+    ],
+    [
+      "non-object scan",
+      (_plan, rows) => {
+        const rssRow = rows.find((row) => row.scenario === "rss");
+        const index = rssRow.samples.findIndex((scan) => scan.label === "periodic");
+        rssRow.samples[index] = null;
+      },
+      /Malformed RSS sample scan/,
+    ],
+    [
+      "altered checkpoint labels in plan and rows",
+      (plan, rows) => {
+        plan.measurement.rss.checkpoints = [
+          "module-ready",
+          "input-ready",
+          "custom-checkpoint",
+          "released-settled",
+        ];
+        for (const row of rows) {
+          if (row.scenario !== "rss") continue;
+          const scan = row.samples.find((sample) => sample.label === "prepared-settled");
+          if (scan) scan.label = "custom-checkpoint";
+        }
+      },
+      /Unexpected RSS checkpoint plan/,
+    ],
+  ]) {
+    const { status, stderr } = await readbackCopy(t, mutate);
+    assert.equal(status, 1, `${label}: ${stderr}`);
+    assert.match(stderr, expectedError, label);
+  }
+});
+
+test("Git-only readback accepts explicitly unavailable periodic rssBytes null and counts unusableScans", async (t) => {
+  const { status, stderr, stdout } = await readbackCopy(t, (_plan, rows) => {
+    const rssRow = rows.find((row) => row.scenario === "rss");
+    const periodics = rssRow.samples.filter((scan) => scan.label === "periodic");
+    assert(periodics.length >= 2);
+    periodics[0].rssBytes = null;
+    periodics[1].rssBytes = null;
+  });
+  assert.equal(status, 0, stderr);
+  const result = JSON.parse(stdout);
+  const firstPair = result.rssPairs[0];
+  const firstCandidate = firstPair.order[0];
+  assert.equal(firstPair[firstCandidate].unusableScans, 2);
+  assert.equal(Number.isFinite(firstPair[firstCandidate].windowMaximumMiB), true);
+  assert(firstPair[firstCandidate].windowMaximumMiB > 0);
+});
+
 test("Git-only readback reproduces the committed run's pair counts and headline medians", () => {
   const { status, stderr, stdout } = readback(fileURLToPath(evidence));
   assert.equal(status, 0, stderr);

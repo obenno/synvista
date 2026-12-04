@@ -32,7 +32,7 @@ Create additional workspace packages when they have an implementation. The scaff
 
 ## V1 core storage decision
 
-The v1 core will implement the CO-A `TS-row-optimized` design: owned immutable row-oriented canonical records, dense construction, typed coordinate and interval-index backing, and typed adjacency and selection backing. `docs/adr/0006-select-row-optimized-core-storage-for-v1.md` records the CO-D decision and evidence boundary. The private experiment remains qualification evidence rather than a production package dependency.
+`packages/core` implements the CO-A `TS-row-optimized` design across T04 and T06: owned immutable row-oriented canonical records, dense construction, typed coordinate and interval-index backing, and typed adjacency and selection backing (layout remains a subsequent milestone). `docs/adr/0006-select-row-optimized-core-storage-for-v1.md` records the CO-D decision and evidence boundary. The private experiment remains qualification evidence rather than a production package dependency.
 
 V1 has one core backend. Compact ownership, Arrow, and Parquet/DuckDB are not release alternatives or automatic fallbacks. Persisted execution may be reconsidered in a later contract when memory-constrained workloads justify its latency and API trade-offs; the current canonical-object preparation and complete materialization operations are not end-to-end bounded-memory paths.
 
