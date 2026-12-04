@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "type": "object",
+          "properties": {
+            "assemblyId": { "type": "string", "minLength": 1 },
+            "sequenceId": { "type": "string", "minLength": 1 }
+          },
+          "required": ["assemblyId", "sequenceId"],
+          "additionalProperties": false
+        },
+        "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      },
+      "required": ["sequence", "start", "end"],
+      "additionalProperties": false
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "type": "object",
+          "properties": {
+            "assemblyId": { "type": "string", "minLength": 1 },
+            "sequenceId": { "type": "string", "minLength": 1 }
+          },
+          "required": ["assemblyId", "sequenceId"],
+          "additionalProperties": false
+        },
+        "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      },
+      "required": ["sequence", "start", "end"],
+      "additionalProperties": false
+    },
+    "queryMode": { "type": "string", "enum": ["contained", "overlap"] },
+    "subjectMode": { "type": "string", "enum": ["contained", "overlap"] }
+  },
+  "required": ["query", "subject"],
+  "additionalProperties": false
+}

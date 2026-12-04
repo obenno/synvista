@@ -4,7 +4,7 @@
 
 SynVista is the planned standalone TypeScript extraction of ShinySyn's macro-synteny, micro-synteny, and dot-plot visualization. Its design centers on a shared, host-neutral data model with browser rendering and automation adapters.
 
-**Status: repository scaffold.** The workspace builds, but visualization functions, parsers, schemas, and agent tools have not been implemented. Package names are provisional until the npm scope is registered.
+**Status: canonical data validation, immutable preparation, and indexed core operations.** Visualization, parsers, and agent tools are planned. Package names are provisional until the npm scope is registered.
 
 ## Development
 
@@ -15,6 +15,7 @@ npm ci
 npm run check
 npm run build
 npm run pack:check
+npm run test:packed-core
 npm test
 npm run fixtures:check
 # Install browsers associated with the pinned Playwright version, not @latest:
@@ -24,21 +25,19 @@ npm run test:browser
 
 `npm run format` formats the workspace. Each package emits ESM JavaScript, type declarations, and source maps into its own `dist/` directory.
 
-`npm test` currently exercises the fixture-integrity CLI. Browser tests currently
+`npm run check` includes schema drift detection. `npm test` exercises core validation, preparation, queries, schema tooling, and the fixture-integrity CLI. Browser tests currently
 prove **engine/harness startup only**, not SynVista rendering or biological
 correctness. See [test conventions and pinned browser setup](tests/README.md)
 and [fixture manifests, retrieval and review rules](fixtures/README.md).
 
-CI runs the available checks above for PRs targeting `dev` (including an
-integration-branch PR) and pushes to `dev`. Schema, conversion, benchmark and
-independent packed-consumer commands are not implemented by the test scaffold.
+CI runs the checks above for PRs targeting `dev` and pushes to `dev`. The packed-core check installs a tarball outside the workspace and checks strict ECMAScript-only declarations and a runtime smoke test. Conversion and product browser qualification are separate milestones.
 
 ## Workspace
 
-| Package             | Responsibility                                                              | Status                |
-| ------------------- | --------------------------------------------------------------------------- | --------------------- |
-| `@synvista/core`    | Host-neutral data contracts, validation, selection, and layout calculations | Empty module scaffold |
-| `@synvista/browser` | Instance-based SVG/canvas renderers and interactions                        | Empty module scaffold |
+| Package             | Responsibility                                                              | Status                                               |
+| ------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `@synvista/core`    | Host-neutral data contracts, validation, selection, and layout calculations | [Validation and operations](packages/core/README.md) |
+| `@synvista/browser` | Instance-based SVG/canvas renderers and interactions                        | Empty module scaffold                                |
 
 MCscan parsing, Shiny integration, CLI, and MCP packages will be added when their implementations begin. Browser consumers and headless consumers will share the core operations.
 

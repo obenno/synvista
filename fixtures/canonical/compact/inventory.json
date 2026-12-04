@@ -1,0 +1,320 @@
+{
+  "converter": {
+    "name": "fixture-text",
+    "version": "1.0.0"
+  },
+  "mode": "compact",
+  "references": [
+    {
+      "fixtureId": "reference-compact-2026-11-10",
+      "evidenceClass": "executed-reference",
+      "manifestPath": "fixtures/reference/compact/manifest.json",
+      "manifestSha256": "10363e98bbd1d9c5215bed1054d9c0238db8278fa93292c073097bfdc0d14a2e",
+      "sourceRevision": "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b",
+      "capture": {
+        "mode": "controlled-harness",
+        "capturedAt": "2026-11-10T08:57:49.878171Z"
+      },
+      "verifiedArtifacts": [
+        {
+          "id": "input-cases.json",
+          "kind": "input",
+          "format": "json",
+          "path": "inputs/cases.json",
+          "sha256": "b8bb792148f7779774741764378d877f874fe423fc309214ef1882860a5b55ef",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-duplicate.bed",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/duplicate.bed",
+          "sha256": "4bd555ff67498043038e0472ef5ba8ea256c9befc84bda02da00d6585d555860",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-eligible-query.bed",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/eligible-query.bed",
+          "sha256": "22705df5933f883173c01862faff862bde527a31ea634acd7bdfdc5a5e337262",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-eligible-reverse.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/eligible-reverse.anchors",
+          "sha256": "af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-eligible-subject.bed",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/eligible-subject.bed",
+          "sha256": "59ab00dbc2c7d9fd20af196ae64454b1ef1a1afe0cf8a704d54cc2d741a46133",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-eligible-zero-covariance.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/eligible-zero-covariance.anchors",
+          "sha256": "a64e6651a56b354b1b80eef83e421b626cf612b4f575b4621f16fb0b9ac58d77",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-empty.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/empty.anchors",
+          "sha256": "f420823e85933e30a6da90bcb765758b4219ae4f5ab3961a5c3a1667f8e3aed5",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-invalid.bed",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/invalid.bed",
+          "sha256": "eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-lifted.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/lifted.anchors",
+          "sha256": "84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-missing-value.bed",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/missing-value.bed",
+          "sha256": "c06003e8e547c5d66226733ded38035b87562869d6dc115b508fab2f1d468409",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-missing.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/missing.anchors",
+          "sha256": "c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-numeric.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/numeric.anchors",
+          "sha256": "58c054a547eee0de774de8d9db84800ba5b6cf9d2c065f531c478eb0df3797f3",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-query.bed",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/query.bed",
+          "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-seed.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/seed.anchors",
+          "sha256": "cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-self.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/self.anchors",
+          "sha256": "27b6802dbf81e4b70fdbab96ddf479d08fd603bca46aeb3a3fb242e648161738",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-single.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/single.anchors",
+          "sha256": "0afe4964bd1d6a2c3c7b471078d772816b9ae31c4aeb61bb5d72d5d74590962a",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-subject.bed",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/subject.bed",
+          "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-zero-covariance.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/zero-covariance.anchors",
+          "sha256": "fe50cb1e35668c0f1b607214c8914a242b77d89f9e1e6d639bbf5a71b591fc5c",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "input-zero-variance.anchors",
+          "kind": "input",
+          "format": "text",
+          "path": "inputs/zero-variance.anchors",
+          "sha256": "5d220c859520b57ad749d0c746c8f77e12132d2b186a720dc5961e4d8a897c8d",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        },
+        {
+          "id": "raw-results",
+          "kind": "raw-results",
+          "format": "json",
+          "path": "raw/results.json",
+          "sha256": "ea63efe5a78ade1aa478b67794b9e4e3b37f77708f1c7a9136f50a528cf6ce7f",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        }
+      ]
+    },
+    {
+      "fixtureId": "reference-full-2026-11-10",
+      "evidenceClass": "executed-reference",
+      "manifestPath": "fixtures/reference/full/manifest.json",
+      "manifestSha256": "a704ede75db74657251bc9d0e8001909bc159f0ce7540f3e9d1a3609f6aff5ee",
+      "sourceRevision": "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b",
+      "capture": {
+        "mode": "app-session",
+        "capturedAt": "2026-11-10T08:57:49.878171Z"
+      },
+      "verifiedArtifacts": [
+        {
+          "id": "served-replay",
+          "kind": "raw-results",
+          "format": "json",
+          "path": "served-replay.json",
+          "sha256": "e43e685b81d976a79042aa10d52ae9c2f64243486c82deaf5b924f06fa5e7a19",
+          "attribution": "SynVista contributors; MIT; capture harness/output over self-authored compact inputs.",
+          "producer": {
+            "name": null,
+            "version": null
+          },
+          "retrieval": null
+        }
+      ]
+    }
+  ],
+  "localInputs": [
+    {
+      "path": "fixtures/canonical/synthetic-inputs.json",
+      "sha256": "2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895",
+      "evidenceClass": "synthetic"
+    }
+  ],
+  "outputs": {
+    "datasets.json": "2b0eed8d401aa8174955da495f30dea4583e56233b4cf04d9c66c83df5b321fa",
+    "diagnostics.json": "848bf9879c964d53796ce6470b1d29bb6474668d3e650a8d057e2050bd4eb581",
+    "correction-ledger.json": "b95ded58787daa737c3e8ff93ae5dd560c3d041ece779d5a09fecde820e55995"
+  }
+}

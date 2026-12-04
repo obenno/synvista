@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "annotationSetId": { "type": "string", "minLength": 1 },
+    "featureId": { "type": "string", "minLength": 1 }
+  },
+  "required": ["annotationSetId", "featureId"],
+  "additionalProperties": false
+}

@@ -17,7 +17,7 @@ test("reviewed compact executed evidence passes without R, network or expected-o
   expect(await readFile(join(fixture, "expected.json"))).toEqual(before);
 });
 
-test("recorded compact R evidence rejects an invented partner even with consistent byte hashes", async () => {
+test("recorded checker rejects an invented partner in the manifest's raw results despite a stale good copy", async () => {
   const directory = await mkdtemp(join(tmpdir(), "synvista-captured-"));
   try {
     await cp(fixture, directory, { recursive: true });
@@ -25,11 +25,18 @@ test("recorded compact R evidence rejects an invented partner even with consiste
     const results = JSON.parse(await readFile(path, "utf8"));
     results[0].steps[0].result.microAnchors.s_Gene[9] = "invented";
     const bytes = JSON.stringify(results);
-    await writeFile(path, bytes);
     const manifestPath = join(directory, "manifest.json");
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-    manifest.artifacts.find((artifact: { id: string }) => artifact.id === "raw-results").sha256 =
-      createHash("sha256").update(bytes).digest("hex");
+    const raw = {
+      ...manifest.artifacts.find((artifact: { id: string }) => artifact.id === "raw-results"),
+      id: "declared-results",
+      path: "raw/declared-results.json",
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    };
+    manifest.artifacts.push(raw);
+    manifest.provenance.capture.rawResultsArtifactId = raw.id;
+    manifest.expectations[0].evidenceArtifactIds = [raw.id, "raw-messages"];
+    await writeFile(join(directory, raw.path), bytes);
     await writeFile(manifestPath, JSON.stringify(manifest));
 
     const result = spawnSync(process.execPath, [cli, "--fixture", directory], { encoding: "utf8" });
@@ -44,7 +51,7 @@ test("recorded compact R evidence rejects an invented partner even with consiste
   }
 });
 
-test("recorded checker refuses an empty reviewed assertion set even with consistent byte hashes", async () => {
+test("recorded checker refuses the manifest's empty assertions despite a stale good copy", async () => {
   const directory = await mkdtemp(join(tmpdir(), "synvista-no-assertions-"));
   try {
     await cp(fixture, directory, { recursive: true });
@@ -52,11 +59,14 @@ test("recorded checker refuses an empty reviewed assertion set even with consist
     const expected = JSON.parse(await readFile(path, "utf8"));
     expected.assertions = [];
     const bytes = JSON.stringify(expected);
-    await writeFile(path, bytes);
     const manifestPath = join(directory, "manifest.json");
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-    manifest.artifacts.find((artifact: { id: string }) => artifact.id === "expected").sha256 =
-      createHash("sha256").update(bytes).digest("hex");
+    const entry = manifest.artifacts.find((artifact: { id: string }) => artifact.id === "expected");
+    entry.id = "declared-expected";
+    entry.path = "declared-expected.json";
+    entry.sha256 = createHash("sha256").update(bytes).digest("hex");
+    manifest.expectations[0].artifactId = entry.id;
+    await writeFile(join(directory, entry.path), bytes);
     await writeFile(manifestPath, JSON.stringify(manifest));
 
     const result = spawnSync(process.execPath, [cli, "--fixture", directory], { encoding: "utf8" });
@@ -65,25 +75,29 @@ test("recorded checker refuses an empty reviewed assertion set even with consist
     expect(result.stdout + result.stderr).toContain(
       "reviewed expectations must contain assertions",
     );
-    expect(await readFile(path, "utf8")).toBe(bytes);
+    expect(await readFile(join(directory, entry.path), "utf8")).toBe(bytes);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
 });
 
-test("recorded checker refuses a reviewed path with no comparison", async () => {
+test("recorded checker refuses a reviewed path with no comparison in a second expected artifact", async () => {
   const directory = await mkdtemp(join(tmpdir(), "synvista-no-comparison-"));
   try {
     await cp(fixture, directory, { recursive: true });
-    const path = join(directory, "expected.json");
-    const expected = JSON.parse(await readFile(path, "utf8"));
-    expected.assertions = [{ id: "no-comparison", path: ["compact"] }];
-    const bytes = JSON.stringify(expected);
-    await writeFile(path, bytes);
+    const bytes = JSON.stringify({ assertions: [{ id: "no-comparison", path: ["compact"] }] });
     const manifestPath = join(directory, "manifest.json");
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-    manifest.artifacts.find((artifact: { id: string }) => artifact.id === "expected").sha256 =
-      createHash("sha256").update(bytes).digest("hex");
+    const extra = {
+      ...manifest.artifacts.find((artifact: { id: string }) => artifact.id === "expected"),
+      id: "extra-expected",
+      path: "extra-expected.json",
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    };
+    manifest.artifacts.push(extra);
+    manifest.expectations.push({ ...manifest.expectations[0], artifactId: extra.id });
+    const path = join(directory, extra.path);
+    await writeFile(path, bytes);
     await writeFile(manifestPath, JSON.stringify(manifest));
 
     const result = spawnSync(process.execPath, [cli, "--fixture", directory], { encoding: "utf8" });

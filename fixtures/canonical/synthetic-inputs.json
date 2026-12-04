@@ -1,0 +1,27 @@
+{
+  "scope-mapping": {
+    "query": "Q1\t0\t10\ta\nQ1\t10\t20\tb\nQ2\t0\t10\tc\nQ2\t10\t20\td\nQ3\t0\t1\te\n",
+    "subject": "S1\t0\t10\tx\nS1\t10\t20\ty\nS2\t0\t10\tu\nS2\t10\t20\tv\nS3\t0\t1\tw\n",
+    "seed": "### empty\n### split\na\tx\t1\nb\ty\t2\nc\tu\t3\n### also supports a-x\na\tx\t4\n### unmatched scope\nd\tu\t5\n",
+    "lifted": "### ambiguous a-x; no partition for e-w\na\tx\t6\ne\tw\t7L\nb\tx\t9L\n### unique b-y maps to split\nb\ty\t8\nd\tv\t10L\n### empty\n",
+    "expectedMissing": [{ "label": "supplement", "scope": [{ "seedOrdinal": 4, "querySequenceId": "Q2", "subjectSequenceId": "S2" }] }]
+  },
+  "different-annotations-self": {
+    "query": "Chr\t2\t5\tsame\nChr\t7\t10\tgene-only\n",
+    "subject": "Chr\t3\t4\tsame\nChr\t8\t9\ttranscript-only\n",
+    "seed": "###\nsame\tsame\t5\n",
+    "lifted": ""
+  },
+  "block-only": {
+    "query": { "sequence": { "assemblyId": "synthetic-q", "sequenceId": "Q" }, "start": 5, "end": 11 },
+    "subject": { "sequence": { "assemblyId": "synthetic-s", "sequenceId": "S" }, "start": 10, "end": 22 },
+    "evidenceAccount": {
+      "available": [],
+      "expectedMissing": [{ "label": "supporting anchor observations", "scope": ["explicit-unavailable"] }]
+    },
+    "blockCoverage": [
+      { "id": "explicit-unavailable", "membershipCoverage": "unavailable" },
+      { "id": "explicit-complete-empty", "membershipCoverage": "complete" }
+    ]
+  }
+}

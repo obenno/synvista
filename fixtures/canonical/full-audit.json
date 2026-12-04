@@ -1,0 +1,166 @@
+{
+  "converter": {
+    "name": "fixture-text",
+    "version": "1.0.0"
+  },
+  "sourceRevision": "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b",
+  "capture": {
+    "fixtureId": "reference-full-2026-11-10",
+    "capturedAt": "2026-11-10T08:57:49.878171Z",
+    "manifestSha256": "a704ede75db74657251bc9d0e8001909bc159f0ce7540f3e9d1a3609f6aff5ee",
+    "verifiedArtifacts": {
+      "input-Alyrata384.bed": "86e4e38d1b5de83577cd7139ae7fbc137c866ad3f86ff05cf4ee81e79a8e7498",
+      "input-Athaliana167.Alyrata384.anchors": "5135482fbc0f4ecd50529eeaaae1f51e71e4e789fcbbf8695cf339c48badb64f",
+      "input-Athaliana167.Alyrata384.lifted.anchors": "8afe1b127d176a884844dc426aeb97748aa73ba90cb8ac631bda18d69a4d5028",
+      "input-Athaliana167.bed": "d16aa6253337a210dfbab6c4ce75206284cd34fd8019b56c45330d49c1fbf95d",
+      "raw-results": "e233d466cd55acf832a8309b31de477d05dd5cb51754d8747dc0d194d657005f",
+      "r-results": "96ba6fbbb8ded4e4e1826b19bd46e2a34985f7fb02b3e62003ea883488eeb146",
+      "reconciliation": "328a0fa166d88525ffaa737ed0242e390c1dadb6a24a2e9b8592637d0f6140d1"
+    }
+  },
+  "outputSha256": {
+    "datasets.json": "ce6ea2bb3a5203550ba8e692bcfbc13d4ae95f4b9373728ca274cbd9bb4cf4fc",
+    "diagnostics.json": "d1aaa63bd150f871ce6048d5a41ae89554b3e585414ab32e0f0bbd416fdb5066",
+    "correction-ledger.json": "bfbfa1146f992a70854fb100ddf56512e79c8d91f39c48716b29ea8898f34657"
+  },
+  "counts": {
+    "seedRows": 22675,
+    "liftedRows": 37889,
+    "distinctPairs": 37891,
+    "sharedPairs": 22673,
+    "differingRawScorePairs": 705,
+    "seedOnlyPairs": 2,
+    "recruitedLTokens": 15216,
+    "capturedRSeedJoinedRows": 22675,
+    "capturedRSeedGroups": 140,
+    "verifiedLiftedGroups": 140,
+    "outsideLiftedRows": 406,
+    "outsideGroups": 98,
+    "actualMacroRibbons": 72
+  },
+  "beforeCutoff": {
+    "counts": {
+      "features": 58489,
+      "pairs": 37891,
+      "observations": 60564,
+      "blocks": 140,
+      "memberships": 37891
+    },
+    "orientation": {
+      "forward": 84,
+      "reverse": 56,
+      "unknown": 0
+    },
+    "coverage": {
+      "complete": 140,
+      "partial": 0,
+      "unavailable": 0
+    }
+  },
+  "comparisonCutoff30": {
+    "counts": {
+      "features": 58489,
+      "pairs": 37891,
+      "observations": 60564,
+      "blocks": 72,
+      "memberships": 36952
+    },
+    "orientation": {
+      "forward": 44,
+      "reverse": 28,
+      "unknown": 0
+    },
+    "coverage": {
+      "complete": 72,
+      "partial": 0,
+      "unavailable": 0
+    }
+  },
+  "outside": {
+    "strictOutside": 402,
+    "overlapOnly": 4,
+    "filteredNotContained": 196,
+    "filteredStrictOutside": 195
+  },
+  "duplicates": {
+    "seed": 0,
+    "lifted": 0
+  },
+  "clickComparisons": [
+    {
+      "label": "forward",
+      "oneBestSubject": true,
+      "orientation": "+",
+      "joinedRows": 2779,
+      "pairedRows": 1930,
+      "queryFeatures": 2198,
+      "subjectFeatures": 2386,
+      "blockPairs": 3543,
+      "regionalPairs": 3542,
+      "regionalOnlyPairs": 0,
+      "blockOnlyPairs": 1,
+      "group23Legacy": 0,
+      "group23Canonical": 0
+    },
+    {
+      "label": "reverse",
+      "oneBestSubject": true,
+      "orientation": "-",
+      "joinedRows": 2033,
+      "pairedRows": 1652,
+      "queryFeatures": 1759,
+      "subjectFeatures": 1838,
+      "blockPairs": 2377,
+      "regionalPairs": 2377,
+      "regionalOnlyPairs": 0,
+      "blockOnlyPairs": 0,
+      "group23Legacy": 0,
+      "group23Canonical": 0
+    },
+    {
+      "label": "block22-off",
+      "oneBestSubject": false,
+      "orientation": "-",
+      "joinedRows": 1554,
+      "pairedRows": 1384,
+      "queryFeatures": 585,
+      "subjectFeatures": 704,
+      "blockPairs": 1343,
+      "regionalPairs": 1384,
+      "regionalOnlyPairs": 41,
+      "blockOnlyPairs": 0,
+      "group23Legacy": 41,
+      "group23Canonical": 41
+    },
+    {
+      "label": "block22-on",
+      "oneBestSubject": true,
+      "orientation": "-",
+      "joinedRows": 819,
+      "pairedRows": 540,
+      "queryFeatures": 585,
+      "subjectFeatures": 704,
+      "blockPairs": 1343,
+      "regionalPairs": 1384,
+      "regionalOnlyPairs": 41,
+      "blockOnlyPairs": 0,
+      "group23Legacy": 6,
+      "group23Canonical": 41
+    },
+    {
+      "label": "outside-block1",
+      "oneBestSubject": false,
+      "orientation": "-",
+      "joinedRows": 167,
+      "pairedRows": 141,
+      "queryFeatures": 127,
+      "subjectFeatures": 146,
+      "blockPairs": 145,
+      "regionalPairs": 141,
+      "regionalOnlyPairs": 0,
+      "blockOnlyPairs": 4,
+      "group23Legacy": 0,
+      "group23Canonical": 0
+    }
+  ]
+}

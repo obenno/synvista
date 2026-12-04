@@ -67,24 +67,73 @@ def canonical_json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
+def check_handler_control(results, baseline):
+    def states(cases):
+        return [{"id": case["id"], "outcome": case["outcome"], "loadedState": case["loadedState"],
+                 "scoreType": case["scoreType"], "errors": case["errors"],
+                 "selected": [step["selectedState"] for step in case["steps"]]} for case in cases]
+
+    if canonical_json(states(results)) != canonical_json(states(baseline)):
+        raise ValueError("instrumented and uninstrumented handler states differ")
+
+
+def check_app_control(browser, untapped):
+    if canonical_json(browser) != canonical_json(untapped):
+        raise ValueError("instrumented and uninstrumented app results differ")
+
+
+def check_app_browser_consistency(r_results, browser):
+    r_macro = [record["payload"] for record in r_results if record["type"] == "plotMacroSynteny"]
+    if canonical_json(r_macro) != canonical_json([browser["macro"], browser["reorderedMacro"]]):
+        raise ValueError("raw app R/browser macro results differ")
+    r_micro = {canonical_json(record["payload"]) for record in r_results if record["type"] == "plotSelectedMicroSynteny"}
+    for step in browser["clicks"]:
+        step_result = canonical_json(step["result"])
+        if step_result not in r_micro:
+            raise ValueError("browser micro result was not observed from R")
+        step_input = canonical_json(step["input"])
+        step_one_best = canonical_json(step["oneBestSubject"])
+        if not any(record["type"] == "plotSelectedMicroSynteny"
+                   and canonical_json(record["payload"]) == step_result
+                   and canonical_json(record["selectedInput"]) == step_input
+                   and canonical_json(record["oneBestSubject"]) == step_one_best for record in r_results):
+            raise ValueError("actual R input/options do not match clicked browser result")
+
+
+def check_expectations(semantic, expectations):
+    if not isinstance(expectations, dict) or not isinstance(expectations.get("assertions"), list) or not expectations["assertions"]:
+        raise ValueError("reviewed expectations must contain assertions")
+    for assertion in expectations["assertions"]:
+        if not isinstance(assertion, dict) or not isinstance(assertion.get("id"), str) or not assertion["id"].strip():
+            raise ValueError("reviewed expectation assertion must have a non-empty id")
+        if not any(key in assertion for key in ("equals", "sha256", "length")):
+            raise ValueError(f"assertion requires a comparison: {assertion['id']}")
+        path = assertion.get("path")
+        if not isinstance(path, list):
+            raise ValueError(f"expectation path failed: {assertion.get('id')} at {path}")
+        value = semantic
+        try:
+            for key in path:
+                if type(key) is bool:
+                    raise TypeError("boolean path index")
+                value = value[key]
+        except (KeyError, IndexError, TypeError) as error:
+            raise ValueError(f"expectation path failed: {assertion.get('id')} at {path}") from error
+        if "equals" in assertion and canonical_json(value) != canonical_json(assertion["equals"]):
+            raise ValueError(f"expectation failed: {assertion['id']} at {path}")
+        if "sha256" in assertion and hashlib.sha256(canonical_json(value)).hexdigest() != assertion["sha256"]:
+            raise ValueError(f"expectation hash failed: {assertion['id']} at {path}")
+        if "length" in assertion and (type(assertion["length"]) is not int or not isinstance(value, (list, dict, str))
+                                      or len(value) != assertion["length"]):
+            raise ValueError(f"expectation length failed: {assertion['id']} at {path}")
+    return len(expectations["assertions"])
+
+
 def check(output, expected):
     semantic = json.loads((output / "semantic.json").read_text())
     expectations = json.loads(expected.read_text())
-    if not expectations.get("assertions"):
-        raise ValueError("reviewed expectations must contain assertions")
-    for assertion in expectations["assertions"]:
-        if not any(key in assertion for key in ("equals", "sha256", "length")):
-            raise ValueError(f"assertion requires a comparison: {assertion['id']}")
-        value = semantic
-        for key in assertion["path"]:
-            value = value[key]
-        if "equals" in assertion and canonical_json(value) != canonical_json(assertion["equals"]):
-            raise ValueError(f"expectation failed: {assertion['id']} at {assertion['path']}")
-        if "sha256" in assertion and hashlib.sha256(canonical_json(value)).hexdigest() != assertion["sha256"]:
-            raise ValueError(f"expectation hash failed: {assertion['id']} at {assertion['path']}")
-        if "length" in assertion and len(value) != assertion["length"]:
-            raise ValueError(f"expectation length failed: {assertion['id']} at {assertion['path']}")
-    print(f"Reviewed expectations passed: {len(expectations['assertions'])}")
+    count = check_expectations(semantic, expectations)
+    print(f"Reviewed expectations passed: {count}")
 
 
 def capture(checkout, output, suite):
@@ -100,6 +149,11 @@ def capture(checkout, output, suite):
     inputs = ROOT / "tools/reference/inputs"
     input_hashes = {path.name: sha256(path) for path in sorted(inputs.iterdir()) if path.is_file()}
     try:
+        suites = {"compact": ("compact",), "all": ("compact", "full")}[suite]
+        expectations = [ROOT / "fixtures/reference" / name / "expected.json" for name in suites]
+        for expected in expectations:
+            if not expected.is_file():
+                raise ValueError(f"missing required expectations: {expected}")
         compact = output / "compact"
         compact.mkdir()
         command = [executables["Rscript"], "--vanilla", str(ROOT / "tools/reference/controlled.R"),
@@ -126,12 +180,7 @@ def capture(checkout, output, suite):
             subprocess.run(baseline_command, cwd=checkout, env=child_environment(prefix, baseline),
                            stdout=log, stderr=subprocess.STDOUT, check=True, timeout=120)
         baseline_results = json.loads((baseline / "results.json").read_text())
-        def states(cases):
-            return [{"id": case["id"], "outcome": case["outcome"], "loadedState": case["loadedState"],
-                     "scoreType": case["scoreType"], "errors": case["errors"],
-                     "selected": [step["selectedState"] for step in case["steps"]]} for case in cases]
-        if states(results) != states(baseline_results):
-            raise ValueError("instrumented and uninstrumented handler states differ")
+        check_handler_control(results, baseline_results)
         browser_path = ROOT / "tools/reference/browser.mjs"
         if suite == "all":
             app = output / "app"
@@ -163,18 +212,7 @@ def capture(checkout, output, suite):
             if not r_results or not all(record["messageTapUnchanged"] for record in r_results):
                 raise ValueError("app message tap changed results")
             browser = json.loads((app / "results.json").read_text())
-            r_macro = [record["payload"] for record in r_results if record["type"] == "plotMacroSynteny"]
-            if r_macro != [browser["macro"], browser["reorderedMacro"]]:
-                raise ValueError("raw app R/browser macro results differ")
-            r_micro = [record["payload"] for record in r_results if record["type"] == "plotSelectedMicroSynteny"]
-            for step in browser["clicks"]:
-                if step["result"] not in r_micro:
-                    raise ValueError("browser micro result was not observed from R")
-                if not any(record["type"] == "plotSelectedMicroSynteny"
-                           and record["payload"] == step["result"]
-                           and record["selectedInput"] == step["input"]
-                           and record["oneBestSubject"] == step["oneBestSubject"] for record in r_results):
-                    raise ValueError("actual R input/options do not match clicked browser result")
+            check_app_browser_consistency(r_results, browser)
             # Independent actual-app control: no method/server hook installed.
             # The same uploads and native clicks must return identical biology.
             control = output / "app-untapped"
@@ -207,14 +245,12 @@ def capture(checkout, output, suite):
             finally:
                 stop_process(process)
             untapped = json.loads((control / "results.json").read_text())
-            if browser != untapped:
-                raise ValueError("instrumented and uninstrumented app results differ")
+            check_app_control(browser, untapped)
             verify_checkout(checkout)
             record_json(output / "reconciliation.json", reconcile(checkout, output))
         record_json(output / "semantic.json", semantic_results(output))
-        for expected in sorted((ROOT / "fixtures/reference").glob("*/expected.json")):
-            if suite == "all" or expected.parent.name == "compact":
-                check(output, expected)
+        for expected in expectations:
+            check(output, expected)
         instrumentation_files = ["capture.py", "browser.mjs", "controlled.R", "capture-app.R", "source-pin.json", "smoke.R", "reference.py", "reconcile.py"]
         record_json(output / "instrumentation.json", {
             "sourcePatches": [], "compatibilityPatches": [],

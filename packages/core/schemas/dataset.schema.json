@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "0.1.0" },
+    "datasetId": { "type": "string", "minLength": 1 },
+    "revision": { "type": "string", "minLength": 1 },
+    "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+    "comparison": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "object",
+          "properties": {
+            "assemblyId": { "type": "string", "minLength": 1 },
+            "annotationSetId": { "type": "string", "minLength": 1 },
+            "sequenceIds": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          },
+          "required": ["assemblyId", "annotationSetId", "sequenceIds"],
+          "additionalProperties": false
+        },
+        "subject": {
+          "type": "object",
+          "properties": {
+            "assemblyId": { "type": "string", "minLength": 1 },
+            "annotationSetId": { "type": "string", "minLength": 1 },
+            "sequenceIds": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          },
+          "required": ["assemblyId", "annotationSetId", "sequenceIds"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["query", "subject"],
+      "additionalProperties": false
+    },
+    "assemblies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" },
+          "accession": { "type": ["string", "null"] }
+        },
+        "required": ["id", "accession"],
+        "additionalProperties": false
+      }
+    },
+    "sequences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "assemblyId": { "type": "string", "minLength": 1 },
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" },
+          "length": {
+            "anyOf": [
+              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["assemblyId", "id", "length"],
+        "additionalProperties": false
+      }
+    },
+    "annotationSets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "assemblyId": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" },
+          "version": { "type": ["string", "null"] }
+        },
+        "required": ["id", "assemblyId", "version"],
+        "additionalProperties": false
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "annotationSetId": { "type": "string", "minLength": 1 },
+          "id": { "type": "string", "minLength": 1 },
+          "sequence": {
+            "type": "object",
+            "properties": {
+              "assemblyId": { "type": "string", "minLength": 1 },
+              "sequenceId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["assemblyId", "sequenceId"],
+            "additionalProperties": false
+          },
+          "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "kind": { "type": "string", "minLength": 1 },
+          "strand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+          "label": { "type": "string" }
+        },
+        "required": ["annotationSetId", "id", "sequence", "start", "end", "kind", "strand"],
+        "additionalProperties": false
+      }
+    },
+    "anchorPairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "query": {
+            "type": "object",
+            "properties": {
+              "annotationSetId": { "type": "string", "minLength": 1 },
+              "featureId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["annotationSetId", "featureId"],
+            "additionalProperties": false
+          },
+          "subject": {
+            "type": "object",
+            "properties": {
+              "annotationSetId": { "type": "string", "minLength": 1 },
+              "featureId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["annotationSetId", "featureId"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "query", "subject"],
+        "additionalProperties": false
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "pairId": { "type": "string", "minLength": 1 },
+          "sourceId": { "type": "string", "minLength": 1 },
+          "sourceGroup": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "sourceId": { "type": "string", "minLength": 1 },
+                  "groupId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["sourceId", "groupId"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "sourceRecord": { "type": ["string", "null"] },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "raw": { "type": "string" },
+                "definitionId": {
+                  "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                },
+                "numericValue": { "type": ["number", "null"] }
+              },
+              "required": ["raw", "definitionId", "numericValue"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "pairId", "sourceId", "sourceGroup", "sourceRecord", "tags", "scores"],
+        "additionalProperties": false
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "query": {
+            "type": "object",
+            "properties": {
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+            },
+            "required": ["sequence", "start", "end"],
+            "additionalProperties": false
+          },
+          "subject": {
+            "type": "object",
+            "properties": {
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+            },
+            "required": ["sequence", "start", "end"],
+            "additionalProperties": false
+          },
+          "orientation": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+          "membershipCoverage": {
+            "type": "string",
+            "enum": ["complete", "partial", "unavailable"]
+          },
+          "sourceIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "value": { "type": "number" },
+                "description": { "type": "string" },
+                "sourceIds": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+              },
+              "required": ["name", "value", "description", "sourceIds"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "query",
+          "subject",
+          "orientation",
+          "membershipCoverage",
+          "sourceIds",
+          "metrics"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "memberships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "blockId": { "type": "string", "minLength": 1 },
+          "pairId": { "type": "string", "minLength": 1 },
+          "observationIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "required": ["blockId", "pairId", "observationIds"],
+        "additionalProperties": false
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["file", "manual", "synthetic"] },
+          "label": { "type": "string" },
+          "uri": { "type": ["string", "null"] },
+          "sha256": {
+            "anyOf": [{ "type": "string", "pattern": "^[0-9a-fA-F]{64}$" }, { "type": "null" }]
+          },
+          "producer": {
+            "type": "object",
+            "properties": {
+              "name": { "type": ["string", "null"] },
+              "version": { "type": ["string", "null"] }
+            },
+            "required": ["name", "version"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "kind", "label", "uri", "sha256", "producer"],
+        "additionalProperties": false
+      }
+    },
+    "sourceGroups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sourceId": { "type": "string", "minLength": 1 },
+          "id": { "type": "string", "minLength": 1 },
+          "rawHeader": { "type": ["string", "null"] },
+          "ordinal": {
+            "anyOf": [
+              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["sourceId", "id", "rawHeader", "ordinal"],
+        "additionalProperties": false
+      }
+    },
+    "sourceMappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "sourceGroup": {
+            "type": "object",
+            "properties": {
+              "sourceId": { "type": "string", "minLength": 1 },
+              "groupId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["sourceId", "groupId"],
+            "additionalProperties": false
+          },
+          "blockIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "basis": {
+            "type": "object",
+            "properties": {
+              "kind": { "type": "string", "enum": ["shared-pairs", "explicit"] },
+              "observationIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+              "description": { "type": "string", "minLength": 1 }
+            },
+            "required": ["kind", "observationIds", "description"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "sourceGroup", "blockIds", "basis"],
+        "additionalProperties": false
+      }
+    },
+    "scoreDefinitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "units": { "type": ["string", "null"] },
+          "direction": { "type": "string", "enum": ["higher", "lower", "unspecified"] }
+        },
+        "required": ["id", "name", "description", "units", "direction"],
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "sourceIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "transformations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "version": { "type": ["string", "null"] },
+              "inputSourceIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+              "options": {
+                "type": "object",
+                "propertyNames": { "type": "string" },
+                "additionalProperties": { "$ref": "#/$defs/__schema0" }
+              },
+              "description": { "type": "string" }
+            },
+            "required": ["name", "version", "inputSourceIds", "options", "description"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["sourceIds", "transformations"],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "datasetId",
+    "revision",
+    "coordinateSystem",
+    "comparison",
+    "assemblies",
+    "sequences",
+    "annotationSets",
+    "features",
+    "anchorPairs",
+    "observations",
+    "blocks",
+    "memberships",
+    "sources",
+    "sourceGroups",
+    "sourceMappings",
+    "scoreDefinitions",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" },
+        { "type": "array", "items": { "$ref": "#/$defs/__schema0" } },
+        {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "$ref": "#/$defs/__schema0" }
+        }
+      ]
+    }
+  }
+}

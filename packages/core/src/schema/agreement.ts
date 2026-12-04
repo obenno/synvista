@@ -1,0 +1,102 @@
+// Generated bidirectional checks against Zod inference at the JSON boundary.
+import type { z } from "zod";
+import type { authorities } from "./dataset.ts";
+import type { resultAuthorities } from "./results.ts";
+import type { operationAuthorities } from "./operations.ts";
+import type * as Public from "../index.js";
+import type * as Generated from "../generated.js";
+type Assert<T extends true> = T;
+type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+// Preserve optional keys, removing undefined from their values. The recursive
+// JSON-value authority has no optional fields; don't expand it indefinitely.
+type JsonValue = z.infer<typeof authorities.JsonValue>;
+type JsonBoundary<T> = DefinedJson<Exclude<T, undefined>>;
+type DefinedJson<T> = [JsonValue] extends [T]
+  ? T
+  : T extends object
+    ? {
+        [K in keyof T]: JsonBoundary<T[K]>;
+      }
+    : T;
+type Matches<P, S extends z.ZodType> =
+  Equal<P, JsonBoundary<z.infer<S>>> extends true ? Equal<P, JsonBoundary<z.input<S>>> : false;
+type SyntenyDatasetMatches = Assert<
+  Matches<Public.SyntenyDataset, typeof authorities.SyntenyDataset>
+>;
+type GenomeAssemblyMatches = Assert<
+  Matches<Public.GenomeAssembly, typeof authorities.GenomeAssembly>
+>;
+type ReferenceSequenceMatches = Assert<
+  Matches<Public.ReferenceSequence, typeof authorities.ReferenceSequence>
+>;
+type AnnotationSetMatches = Assert<Matches<Public.AnnotationSet, typeof authorities.AnnotationSet>>;
+type ComparisonRoleMatches = Assert<
+  Matches<Public.ComparisonRole, typeof authorities.ComparisonRole>
+>;
+type SequenceRefMatches = Assert<Matches<Public.SequenceRef, typeof authorities.SequenceRef>>;
+type FeatureRefMatches = Assert<Matches<Public.FeatureRef, typeof authorities.FeatureRef>>;
+type GroupRefMatches = Assert<Matches<Public.GroupRef, typeof authorities.GroupRef>>;
+type RegionMatches = Assert<Matches<Public.Region, typeof authorities.Region>>;
+type AnnotationFeatureMatches = Assert<
+  Matches<Public.AnnotationFeature, typeof authorities.AnnotationFeature>
+>;
+type AnchorPairMatches = Assert<Matches<Public.AnchorPair, typeof authorities.AnchorPair>>;
+type AnchorObservationMatches = Assert<
+  Matches<Public.AnchorObservation, typeof authorities.AnchorObservation>
+>;
+type SyntenyBlockMatches = Assert<Matches<Public.SyntenyBlock, typeof authorities.SyntenyBlock>>;
+type MembershipMatches = Assert<Matches<Public.Membership, typeof authorities.Membership>>;
+type SourceArtifactMatches = Assert<
+  Matches<Public.SourceArtifact, typeof authorities.SourceArtifact>
+>;
+type SourceGroupMatches = Assert<Matches<Public.SourceGroup, typeof authorities.SourceGroup>>;
+type SourceMappingMatches = Assert<Matches<Public.SourceMapping, typeof authorities.SourceMapping>>;
+type ObservationScoreMatches = Assert<
+  Matches<Public.ObservationScore, typeof authorities.ObservationScore>
+>;
+type BlockMetricMatches = Assert<Matches<Public.BlockMetric, typeof authorities.BlockMetric>>;
+type ScoreDefinitionMatches = Assert<
+  Matches<Public.ScoreDefinition, typeof authorities.ScoreDefinition>
+>;
+type TransformationMatches = Assert<
+  Matches<Public.Transformation, typeof authorities.Transformation>
+>;
+type ProvenanceMatches = Assert<Matches<Public.Provenance, typeof authorities.Provenance>>;
+type JsonValueMatches = Assert<Matches<Public.JsonValue, typeof authorities.JsonValue>>;
+type DatasetReferenceDataMatches = Assert<
+  Matches<Generated.DatasetReferenceData, typeof resultAuthorities.DatasetReferenceData>
+>;
+type DiagnosticRecordMatches = Assert<
+  Matches<Generated.DiagnosticRecord, typeof resultAuthorities.DiagnosticRecord>
+>;
+type OperationFailureMatches = Assert<
+  Matches<Generated.OperationFailure, typeof resultAuthorities.OperationFailure>
+>;
+type ValidationSuccessMatches = Assert<
+  Matches<Generated.ValidationSuccess, typeof resultAuthorities.ValidationSuccess>
+>;
+type ValidationResultMatches = Assert<
+  Matches<Generated.ValidationResult, typeof resultAuthorities.ValidationResult>
+>;
+type SequenceSummaryMatches = Assert<
+  Matches<Generated.SequenceSummary, typeof operationAuthorities.SequenceSummary>
+>;
+type DatasetSummaryMatches = Assert<
+  Matches<Generated.DatasetSummary, typeof operationAuthorities.DatasetSummary>
+>;
+type RegionModeMatches = Assert<
+  Matches<Generated.RegionMode, typeof operationAuthorities.RegionMode>
+>;
+type RegionRequestMatches = Assert<
+  Matches<Generated.RegionRequest, typeof operationAuthorities.RegionRequest>
+>;
+type RegionSelectionMatches = Assert<
+  Matches<Generated.RegionSelection, typeof operationAuthorities.RegionSelection>
+>;
+type BlockIdMatches = Assert<Matches<Generated.BlockId, typeof operationAuthorities.BlockId>>;
+type EndpointRelationMatches = Assert<
+  Matches<Generated.EndpointRelation, typeof operationAuthorities.EndpointRelation>
+>;
+type BlockSelectionMatches = Assert<
+  Matches<Generated.BlockSelection, typeof operationAuthorities.BlockSelection>
+>;

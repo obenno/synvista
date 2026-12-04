@@ -2,9 +2,11 @@
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import shutil
+import tempfile
 
 from reference import sha256
 
@@ -29,15 +31,20 @@ def retrieve(manifest_path, artifact_id, store):
     for ancestor in [target, *target.parents]:
         if ancestor.is_symlink():
             raise ValueError("retrieval target has a symlink ancestor")
-    if target.exists():
-        if not target.is_file() or sha256(target) != artifact["sha256"]:
-            raise ValueError(f"refusing to overwrite changed artifact: {target}")
-    else:
+    if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
-        with target.open("xb") as destination, source.open("rb") as original:
-            shutil.copyfileobj(original, destination)
-    if sha256(target) != artifact["sha256"]:
-        raise ValueError("retrieved artifact hash mismatch")
+        with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".retrieve-") as staged:
+            with source.open("rb") as original:
+                shutil.copyfileobj(original, staged)
+            staged.flush()
+            if sha256(pathlib.Path(staged.name)) != artifact["sha256"]:
+                raise ValueError("retrieved artifact hash mismatch")
+            try:
+                os.link(staged.name, target)
+            except FileExistsError:
+                pass  # A concurrent writer won; verify its file below.
+    if target.is_symlink() or not target.is_file() or sha256(target) != artifact["sha256"]:
+        raise ValueError(f"refusing to overwrite changed artifact: {target}")
     print(f"Retrieved and verified: {target}")
 
 

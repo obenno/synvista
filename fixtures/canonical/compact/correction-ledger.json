@@ -1,0 +1,1164 @@
+{
+  "entries": {
+    "half-open-widths": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "half-open-widths",
+      "evidence": {
+        "recording": "compact",
+        "caseId": "scores-overlap",
+        "artifactId": "raw-results",
+        "assertions": [
+          "inclusive-legacy-query-length",
+          "unequal-subject-extent"
+        ]
+      },
+      "legacy": {
+        "queryWidths": [
+          11,
+          61
+        ],
+        "subjectWidths": [
+          31,
+          121
+        ]
+      },
+      "canonical": {
+        "queryWidths": [
+          10,
+          60
+        ],
+        "subjectWidths": [
+          30,
+          120
+        ],
+        "lengths": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "rationale": "Keep BED endpoints unchanged; measure end minus start. Observed/data extent is not full sequence length."
+    },
+    "shared-row-scale": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "shared-row-scale",
+      "evidence": {
+        "recording": "compact",
+        "caseId": "eligible-reverse-unequal",
+        "artifactId": "raw-results",
+        "assertions": [
+          "eligible-query-span",
+          "eligible-subject-span"
+        ],
+        "replay": {
+          "recording": "full",
+          "artifactId": "served-replay",
+          "assertions": [
+            "unequal-query-rendered-width",
+            "unequal-subject-rendered-width"
+          ]
+        }
+      },
+      "legacy": {
+        "rWidths": [
+          296,
+          586
+        ],
+        "svgWidths": [
+          740,
+          740
+        ]
+      },
+      "canonical": {
+        "spans": [
+          295,
+          585
+        ],
+        "queryToSubjectWidthRatio": [
+          295,
+          585
+        ],
+        "assertionScope": "T05 extent inputs; shared-scale geometry expectation for T08/T12, no canonical render executed"
+      },
+      "rationale": "Use one scale across roles: equal genomic widths have equal rendered widths, and the shorter total occupies less space."
+    },
+    "explicit-cutoff": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "explicit-cutoff",
+      "evidence": {
+        "recording": "compact",
+        "caseId": "scores-overlap",
+        "artifactId": "raw-results",
+        "assertions": [
+          "actual-cutoff-small-case"
+        ]
+      },
+      "legacy": {
+        "ribbons": 0,
+        "containedFeaturesPerSide": 30
+      },
+      "canonical": {
+        "blocks": 1,
+        "comparisonBlocks": 0,
+        "excluded": [
+          {
+            "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+            "queryCount": 4,
+            "subjectCount": 4,
+            "reason": "minimum-contained-features-per-side"
+          }
+        ],
+        "allPairsRetained": 8
+      },
+      "rationale": "Default zero retains valid blocks; explicitly derive a 30-feature comparison without removing evidence or installing a product cutoff."
+    },
+    "ties-and-unmatched": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "ties-and-unmatched",
+      "evidence": {
+        "recording": "compact",
+        "caseId": "numeric-ties",
+        "artifactId": "raw-results",
+        "assertions": [
+          "numeric-tie-first-order",
+          "numeric-inferred-type"
+        ]
+      },
+      "legacy": {
+        "oneBestOff": [
+          [
+            "q1",
+            "s1"
+          ],
+          [
+            "q1",
+            "s2"
+          ],
+          [
+            "q1",
+            "sOverlap"
+          ],
+          [
+            "q2",
+            "s1"
+          ],
+          [
+            "q2",
+            "s2"
+          ]
+        ],
+        "oneBestOn": [
+          [
+            "q1",
+            "s2"
+          ],
+          [
+            "q2",
+            "s1"
+          ]
+        ],
+        "joinedWithNulls": 12
+      },
+      "canonical": {
+        "pairs": [
+          [
+            "q1",
+            "s1"
+          ],
+          [
+            "q3",
+            "s3"
+          ],
+          [
+            "q2",
+            "s2"
+          ],
+          [
+            "q1",
+            "s2"
+          ],
+          [
+            "q1",
+            "sOverlap"
+          ],
+          [
+            "q2",
+            "s1"
+          ]
+        ],
+        "queryFeatures": [
+          "q1",
+          "q2",
+          "qOverlap",
+          "q3",
+          "qTiny",
+          "qUnmatched"
+        ],
+        "subjectFeatures": [
+          "s1",
+          "s2",
+          "sOverlap",
+          "s3",
+          "sTiny",
+          "sUnmatched"
+        ]
+      },
+      "rationale": "Select all qualifying ordered pairs and keep role features separately, including unmatched features; no fake null partners or reduction."
+    },
+    "source-scores": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "source-scores",
+      "evidence": {
+        "recording": "compact",
+        "caseId": "scores-overlap",
+        "artifactId": "raw-results",
+        "assertions": [
+          "mixed-score-inferred-type",
+          "mixed-score-values",
+          "all-off-query-join-order"
+        ]
+      },
+      "legacy": {
+        "type": [
+          "numeric"
+        ],
+        "liftedScores": [
+          99,
+          100,
+          99,
+          99,
+          7,
+          7,
+          10,
+          5
+        ],
+        "repeatedPairRows": 2
+      },
+      "canonical": {
+        "differingRepeated": [
+          {
+            "source": "seed.anchors",
+            "row": "2",
+            "score": {
+              "raw": "100",
+              "definitionId": null,
+              "numericValue": null
+            },
+            "tags": []
+          },
+          {
+            "source": "lifted.anchors",
+            "row": "2",
+            "score": {
+              "raw": "99",
+              "definitionId": null,
+              "numericValue": null
+            },
+            "tags": []
+          },
+          {
+            "source": "lifted.anchors",
+            "row": "5",
+            "score": {
+              "raw": "99",
+              "definitionId": null,
+              "numericValue": null
+            },
+            "tags": []
+          }
+        ],
+        "rawL": [
+          {
+            "source": "seed.anchors",
+            "row": "4",
+            "score": {
+              "raw": "7",
+              "definitionId": null,
+              "numericValue": null
+            },
+            "tags": []
+          },
+          {
+            "source": "lifted.anchors",
+            "row": "6",
+            "score": {
+              "raw": "7L",
+              "definitionId": null,
+              "numericValue": null
+            },
+            "tags": [
+              "L"
+            ]
+          }
+        ],
+        "seedOnly": [
+          {
+            "source": "seed.anchors",
+            "row": "3",
+            "score": {
+              "raw": "20",
+              "definitionId": null,
+              "numericValue": null
+            },
+            "tags": []
+          }
+        ],
+        "regionalPairs": 8,
+        "regionalObservations": 11
+      },
+      "rationale": "Preserve source-specific scores and L tokens without interpreting or deduplicating physical observations."
+    },
+    "boundary-selection": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "boundary-selection",
+      "evidence": {
+        "recording": "compact",
+        "caseId": "scores-overlap",
+        "artifactId": "raw-results",
+        "assertions": [
+          "boundary-query-contained",
+          "boundary-subject-contained",
+          "tiny-positive-span",
+          "empty-selection",
+          "zero-width-selection"
+        ]
+      },
+      "legacy": {
+        "boundary": {
+          "query": [
+            "q2",
+            "qOverlap",
+            "q3"
+          ],
+          "subject": [
+            "s2",
+            "sOverlap",
+            "s3"
+          ],
+          "pairs": [
+            [
+              "q2",
+              "s2"
+            ],
+            [
+              "qOverlap",
+              "sOverlap"
+            ]
+          ]
+        },
+        "tiny": {
+          "query": [
+            "qTiny"
+          ],
+          "subject": [
+            "sTiny"
+          ],
+          "pairs": [
+            [
+              "qTiny",
+              "sTiny"
+            ]
+          ]
+        },
+        "empty": {
+          "query": [],
+          "subject": [],
+          "pairs": []
+        },
+        "zero-width": {
+          "query": [],
+          "subject": [],
+          "pairs": []
+        }
+      },
+      "canonical": {
+        "boundary": {
+          "query": [
+            "q2",
+            "qOverlap",
+            "q3"
+          ],
+          "subject": [
+            "s2",
+            "sOverlap",
+            "s3"
+          ],
+          "pairs": [
+            [
+              "q3",
+              "s3"
+            ],
+            [
+              "q2",
+              "s2"
+            ],
+            [
+              "qOverlap",
+              "sOverlap"
+            ]
+          ]
+        },
+        "tiny": {
+          "query": [
+            "qTiny"
+          ],
+          "subject": [
+            "sTiny"
+          ],
+          "pairs": [
+            [
+              "qTiny",
+              "sTiny"
+            ]
+          ]
+        },
+        "empty": {
+          "query": [],
+          "subject": [],
+          "pairs": []
+        },
+        "zero-width": {
+          "codes": [
+            "invalid-interval"
+          ]
+        }
+      },
+      "rationale": "Contained and touching have distinct meanings; one base is valid, a zero-width region is not, and unmatched features are independent of anchors."
+    },
+    "unknown-orientation": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "unknown-orientation",
+      "evidence": {
+        "recording": "compact",
+        "caseId": [
+          "insufficient-orientation",
+          "zero-query-variance",
+          "zero-covariance",
+          "eligible-zero-covariance"
+        ],
+        "artifactId": "raw-results",
+        "assertions": [
+          "insufficient-orientation-errors",
+          "zero-query-variance-errors",
+          "zero-covariance-executes-but-cutoff-removes",
+          "eligible-zero-covariance-legacy-forward"
+        ]
+      },
+      "legacy": [
+        {
+          "id": "insufficient-orientation",
+          "outcome": "legacy-error",
+          "orientation": null,
+          "warnings": [
+            "Error in mutate: ℹ In argument: `orientation = map2_chr(...)`.\nCaused by error in `map2_chr()`:\nℹ In index: 1.\nCaused by error in `if (slope < 0) ...`:\n! missing value where TRUE/FALSE needed"
+          ]
+        },
+        {
+          "id": "zero-query-variance",
+          "outcome": "legacy-error",
+          "orientation": null,
+          "warnings": [
+            "Error in mutate: ℹ In argument: `orientation = map2_chr(...)`.\nCaused by error in `map2_chr()`:\nℹ In index: 1.\nCaused by error in `if (slope < 0) ...`:\n! missing value where TRUE/FALSE needed"
+          ]
+        },
+        {
+          "id": "zero-covariance",
+          "outcome": "executed",
+          "orientation": [],
+          "warnings": []
+        },
+        {
+          "id": "eligible-zero-covariance",
+          "outcome": "executed",
+          "orientation": [
+            "+"
+          ],
+          "warnings": []
+        }
+      ],
+      "canonical": [
+        {
+          "id": "insufficient-orientation",
+          "orientation": "unknown",
+          "reason": "insufficient-pairs"
+        },
+        {
+          "id": "zero-query-variance",
+          "orientation": "unknown",
+          "reason": "zero-query-variance"
+        },
+        {
+          "id": "zero-covariance",
+          "orientation": "unknown",
+          "reason": "zero-covariance"
+        },
+        {
+          "id": "eligible-zero-covariance",
+          "orientation": "unknown",
+          "reason": "zero-covariance"
+        }
+      ],
+      "rationale": "Use exact centered rank covariance on distinct seed pairs; degenerate evidence is unknown rather than forward or an R handler failure."
+    },
+    "verified-reverse": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "verified-reverse",
+      "evidence": {
+        "recording": "compact",
+        "caseId": "eligible-reverse-unequal",
+        "artifactId": "raw-results",
+        "assertions": [
+          "eligible-reverse",
+          "eligible-query-span",
+          "eligible-subject-span"
+        ]
+      },
+      "legacy": {
+        "orientation": "-",
+        "blockID": 1,
+        "spans": [
+          30,
+          30
+        ]
+      },
+      "canonical": {
+        "orientation": "reverse",
+        "blockId": "block:[\"input-eligible-reverse.anchors\",\"af033e5dccb4f6a201d16b2e503ea54b66591a59da9b1e00b3906dc29c5947e8\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+        "query": {
+          "sequence": {
+            "assemblyId": "fixture-query",
+            "sequenceId": "Q1"
+          },
+          "start": 0,
+          "end": 295
+        },
+        "subject": {
+          "sequence": {
+            "assemblyId": "fixture-subject",
+            "sequenceId": "S1"
+          },
+          "start": 0,
+          "end": 585
+        },
+        "metrics": [
+          [
+            "query-contained-features",
+            30
+          ],
+          [
+            "subject-contained-features",
+            30
+          ],
+          [
+            "legacy-span-feature-geomean",
+            30
+          ]
+        ]
+      },
+      "rationale": "The single seed partition and actual ribbon match by sequence, bounds and contained-feature counts. Reverse orientation never swaps ascending endpoints."
+    },
+    "invalid-input": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "invalid-input",
+      "evidence": {
+        "recording": "compact",
+        "caseId": [
+          "missing-references",
+          "duplicate-identifiers",
+          "invalid-coordinates",
+          "missing-coordinate"
+        ],
+        "artifactId": "raw-results",
+        "assertions": [
+          "missing-reference-omitted-from-region",
+          "duplicate-join-multiplies-rows",
+          "invalid-coordinates-preserved",
+          "missing-coordinate-error"
+        ]
+      },
+      "legacy": [
+        {
+          "id": "missing-references",
+          "outcome": "executed",
+          "warnings": [],
+          "queryStarts": [
+            0,
+            10,
+            15,
+            30,
+            40,
+            50
+          ],
+          "joinedRows": 10
+        },
+        {
+          "id": "duplicate-identifiers",
+          "outcome": "executed",
+          "warnings": [
+            "Detected an unexpected many-to-many relationship between `x` and `y`.\nℹ Row 1 of `x` matches multiple rows in `y`.\nℹ Row 1 of `y` matches multiple rows in `x`.\nℹ If a many-to-many relationship is expected, set `relationship =\n  \"many-to-many\"` to silence this warning."
+          ],
+          "queryStarts": [
+            0,
+            5,
+            10,
+            30
+          ],
+          "joinedRows": 14
+        },
+        {
+          "id": "invalid-coordinates",
+          "outcome": "executed",
+          "warnings": [],
+          "queryStarts": [
+            -1,
+            10.5,
+            40,
+            50
+          ],
+          "joinedRows": 11
+        },
+        {
+          "id": "missing-coordinate",
+          "outcome": "legacy-error",
+          "warnings": [
+            "Error in mutate: ℹ In argument: `orientation = map2_chr(...)`.\nCaused by error in `map2_chr()`:\nℹ In index: 1.\nCaused by error in `lm.fit()`:\n! 0 (non-NA) cases"
+          ],
+          "queryStarts": null,
+          "joinedRows": null
+        }
+      ],
+      "canonical": [
+        {
+          "id": "missing-references",
+          "published": false,
+          "evidence": [
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-missing.anchors\",\"c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2\"]",
+              "row": 4,
+              "raw": "qMissing\tsMissing\t1",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-missing.anchors\",\"c29361d30c485f8deb201550ad06a316a47677d97b7e322d65c6e8f659b6e7b2\"]",
+              "row": 4,
+              "raw": "qMissing\tsMissing\t1",
+              "field": "subject",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            }
+          ]
+        },
+        {
+          "id": "duplicate-identifiers",
+          "published": false,
+          "evidence": [
+            {
+              "severity": "error",
+              "code": "duplicate-id",
+              "message": "Duplicate feature identity.",
+              "sourceId": "source:[\"input-duplicate.bed\",\"4bd555ff67498043038e0472ef5ba8ea256c9befc84bda02da00d6585d555860\"]",
+              "row": 2,
+              "field": "id",
+              "raw": "Q1\t5\t15\tq1\t0\t+"
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 8,
+              "raw": "qOverlap\tsOverlap\t10L",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 9,
+              "raw": "qTiny\tsTiny\t5L",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            }
+          ]
+        },
+        {
+          "id": "invalid-coordinates",
+          "published": false,
+          "evidence": [
+            {
+              "severity": "error",
+              "code": "invalid-interval",
+              "message": "Expected ascending nonnegative safe-integer BED bounds.",
+              "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+              "row": 1,
+              "field": "bounds",
+              "raw": "Q1\t-1\t10\tq1\t0\t+"
+            },
+            {
+              "severity": "error",
+              "code": "invalid-interval",
+              "message": "Expected ascending nonnegative safe-integer BED bounds.",
+              "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+              "row": 2,
+              "field": "bounds",
+              "raw": "Q1\t10.5\t20\tq2\t0\t-"
+            },
+            {
+              "severity": "error",
+              "code": "invalid-interval",
+              "message": "Expected ascending nonnegative safe-integer BED bounds.",
+              "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+              "row": 3,
+              "field": "bounds",
+              "raw": "Q1\t40\t30\tq3\t0\t+"
+            },
+            {
+              "severity": "error",
+              "code": "invalid-interval",
+              "message": "Expected ascending nonnegative safe-integer BED bounds.",
+              "sourceId": "source:[\"input-invalid.bed\",\"eceaa4a9b92486e9c462f4c0ebd7c5f64beab787d9560aeed84178dcb09918d9\"]",
+              "row": 4,
+              "field": "bounds",
+              "raw": "Q1\t50\t50\tqZero\t0\t+"
+            },
+            {
+              "severity": "error",
+              "code": "invalid-options",
+              "field": "query.sequenceOrder",
+              "message": "Role order must list each annotated sequence and may include known sequences, without duplicates."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+              "row": 2,
+              "raw": "q1\ts1\t100",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+              "row": 3,
+              "raw": "q3\ts3\t20",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+              "row": 4,
+              "raw": "q2\ts2\t7",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 2,
+              "raw": "q1\ts1\t99",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 3,
+              "raw": "q1\ts2\t100",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 4,
+              "raw": "q1\tsOverlap\t99",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 5,
+              "raw": "q1\ts1\t99",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 6,
+              "raw": "q2\ts2\t7L",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 7,
+              "raw": "q2\ts1\t7L",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 8,
+              "raw": "qOverlap\tsOverlap\t10L",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 9,
+              "raw": "qTiny\tsTiny\t5L",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            }
+          ]
+        },
+        {
+          "id": "missing-coordinate",
+          "published": false,
+          "evidence": [
+            {
+              "severity": "error",
+              "code": "invalid-interval",
+              "message": "Expected ascending nonnegative safe-integer BED bounds.",
+              "sourceId": "source:[\"input-missing-value.bed\",\"c06003e8e547c5d66226733ded38035b87562869d6dc115b508fab2f1d468409\"]",
+              "row": 1,
+              "field": "bounds",
+              "raw": "Q1\tNA\t10\tq1\t0\t+"
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+              "row": 2,
+              "raw": "q1\ts1\t100",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 2,
+              "raw": "q1\ts1\t99",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 3,
+              "raw": "q1\ts2\t100",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 4,
+              "raw": "q1\tsOverlap\t99",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 5,
+              "raw": "q1\ts1\t99",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 8,
+              "raw": "qOverlap\tsOverlap\t10L",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            },
+            {
+              "severity": "error",
+              "code": "unresolved-endpoint",
+              "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+              "row": 9,
+              "raw": "qTiny\tsTiny\t5L",
+              "field": "query",
+              "message": "Anchor endpoint does not resolve in its BED annotation set."
+            }
+          ]
+        }
+      ],
+      "rationale": "Malformed bounds, missing endpoints, and duplicate feature IDs fail with physical-row evidence rather than producing a repaired dataset."
+    },
+    "outside-members": {
+      "evidenceClass": "executed-reference",
+      "assertionId": "outside-members",
+      "evidence": {
+        "recording": "compact",
+        "caseId": "scores-overlap",
+        "artifactId": "raw-results",
+        "assertions": [
+          "tiny-positive-span",
+          "boundary-query-contained"
+        ]
+      },
+      "legacy": {
+        "boundarySelection": {
+          "query": [
+            "q2",
+            "qOverlap",
+            "q3"
+          ],
+          "subject": [
+            "s2",
+            "sOverlap",
+            "s3"
+          ],
+          "pairs": [
+            [
+              "q2",
+              "s2"
+            ],
+            [
+              "qOverlap",
+              "sOverlap"
+            ]
+          ]
+        },
+        "outsidePair": [
+          [
+            "qTiny",
+            "sTiny"
+          ]
+        ]
+      },
+      "canonical": {
+        "block": {
+          "query": {
+            "sequence": {
+              "assemblyId": "fixture-query",
+              "sequenceId": "Q1"
+            },
+            "start": 0,
+            "end": 40
+          },
+          "subject": {
+            "sequence": {
+              "assemblyId": "fixture-subject",
+              "sequenceId": "S1"
+            },
+            "start": 0,
+            "end": 80
+          }
+        },
+        "pair": [
+          "qTiny",
+          "sTiny"
+        ],
+        "relation": {
+          "pairId": "pair:[\"fixture-query-bed\",\"qTiny\",\"fixture-subject-bed\",\"sTiny\"]",
+          "query": "outside",
+          "subject": "outside"
+        },
+        "coverage": "complete"
+      },
+      "rationale": "A supported lifted pair may lie outside both seed bounds; membership does not expand bounds or imply region containment."
+    },
+    "block-versus-region": {
+      "evidenceClass": "synthetic",
+      "assertionId": "block-versus-region",
+      "legacy": null,
+      "evidence": "No executed legacy equivalence is claimed.",
+      "canonical": {
+        "caseId": "scope-mapping",
+        "block": 0,
+        "declared": [
+          [
+            "a",
+            "x"
+          ],
+          [
+            "b",
+            "y"
+          ]
+        ],
+        "regional": [
+          [
+            "a",
+            "x"
+          ],
+          [
+            "b",
+            "y"
+          ],
+          [
+            "b",
+            "x"
+          ]
+        ],
+        "regionalOnly": [
+          [
+            "b",
+            "x"
+          ]
+        ],
+        "declaredOnly": []
+      },
+      "rationale": "Both endpoints can be in bounds without source-group support for this block. The full-run ledger carries the actual block 22 comparison."
+    },
+    "localized-evidence": {
+      "evidenceClass": "synthetic",
+      "assertionId": "localized-evidence",
+      "legacy": null,
+      "evidence": "No executed legacy equivalence is claimed.",
+      "canonical": {
+        "caseId": "scope-mapping",
+        "partitions": [
+          [
+            2,
+            "Q1",
+            "S1"
+          ],
+          [
+            2,
+            "Q2",
+            "S2"
+          ],
+          [
+            3,
+            "Q1",
+            "S1"
+          ],
+          [
+            4,
+            "Q2",
+            "S2"
+          ]
+        ],
+        "coverage": [
+          "partial",
+          "complete",
+          "partial",
+          "partial"
+        ],
+        "unassignedObservations": 3
+      },
+      "rationale": "Shifted separators, split partitions, ambiguous shared evidence, unassignable rows and scoped missing sources are separate conditions."
+    },
+    "different-annotations-self": {
+      "evidenceClass": "synthetic",
+      "assertionId": "different-annotations-self",
+      "legacy": null,
+      "evidence": "No executed legacy equivalence is claimed.",
+      "canonical": {
+        "caseId": "different-annotations-self",
+        "comparison": {
+          "query": {
+            "assemblyId": "fixture-self",
+            "annotationSetId": "genes",
+            "sequenceIds": [
+              "Chr"
+            ]
+          },
+          "subject": {
+            "assemblyId": "fixture-self",
+            "annotationSetId": "transcripts",
+            "sequenceIds": [
+              "Chr"
+            ]
+          }
+        },
+        "pair": {
+          "query": {
+            "annotationSetId": "genes",
+            "featureId": "same"
+          },
+          "subject": {
+            "annotationSetId": "transcripts",
+            "featureId": "same"
+          }
+        }
+      },
+      "rationale": "One assembly can play both roles with independently qualified annotation identities and kinds."
+    },
+    "block-only": {
+      "evidenceClass": "synthetic",
+      "assertionId": "block-only",
+      "legacy": null,
+      "evidence": "No executed legacy equivalence is claimed.",
+      "canonical": {
+        "caseId": "block-only",
+        "query": [
+          {
+            "sequence": {
+              "assemblyId": "synthetic-q",
+              "sequenceId": "Q"
+            },
+            "length": null,
+            "featureCount": 0,
+            "observedExtent": null,
+            "dataExtent": {
+              "start": 5,
+              "end": 11
+            },
+            "displayDomain": {
+              "start": 5,
+              "end": 11
+            },
+            "extentBasis": "data-extent"
+          }
+        ],
+        "subject": [
+          {
+            "sequence": {
+              "assemblyId": "synthetic-s",
+              "sequenceId": "S"
+            },
+            "length": null,
+            "featureCount": 0,
+            "observedExtent": null,
+            "dataExtent": {
+              "start": 10,
+              "end": 22
+            },
+            "displayDomain": {
+              "start": 10,
+              "end": 22
+            },
+            "extentBasis": "data-extent"
+          }
+        ],
+        "coverage": {
+          "complete": 1,
+          "partial": 0,
+          "unavailable": 1
+        }
+      },
+      "rationale": "Explicitly supplied spans can supply data extents without BED records. Unavailable is distinct from a complete empty evidence account."
+    }
+  }
+}
