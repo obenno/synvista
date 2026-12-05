@@ -10,9 +10,17 @@ coverage/
 .DS_Store
 .idea/
 .firecrawl/
+.codegraph/
 test-results/
 playwright-report/
 fixtures/**/.external/
 .pixi/
 .reference/
 __pycache__/
+# Short browser socket directories and local qualification artifacts.
+.local/
+
+# AOCI agent host integration (machine-bound; do not commit)
+opencode.json
+opencode.json.backup.*
+*.backup.*

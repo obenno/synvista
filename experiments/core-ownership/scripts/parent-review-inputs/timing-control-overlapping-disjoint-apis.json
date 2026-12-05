@@ -1,0 +1,113 @@
+{
+  "scope": "EXPLICIT SYNTHETIC verifier control; not a measurement",
+  "progress": [
+    {
+      "event": {
+        "type": "worker-start",
+        "atSeconds": 0,
+        "sequence": 0
+      },
+      "receivedProcessSeconds": 0.01
+    },
+    {
+      "event": {
+        "type": "phase-start",
+        "name": "prepare",
+        "category": "processing",
+        "startSeconds": 0.1,
+        "atSeconds": 0.1,
+        "sequence": 1
+      },
+      "receivedProcessSeconds": 0.11
+    },
+    {
+      "event": {
+        "type": "file-start",
+        "name": "file-encode-compress-write",
+        "table": null,
+        "operationId": 1,
+        "parentPhase": "prepare",
+        "atSeconds": 0.2,
+        "sequence": 2
+      },
+      "receivedProcessSeconds": 0.21000000000000002
+    },
+    {
+      "event": {
+        "type": "file-complete",
+        "name": "file-encode-compress-write",
+        "table": null,
+        "operationId": 1,
+        "parentPhase": "prepare",
+        "wallSeconds": 0.4,
+        "atSeconds": 0.6,
+        "sequence": 3
+      },
+      "receivedProcessSeconds": 0.61
+    },
+    {
+      "event": {
+        "type": "phase-complete",
+        "name": "prepare",
+        "atSeconds": 0.8,
+        "sequence": 4
+      },
+      "receivedProcessSeconds": 0.81
+    },
+    {
+      "event": {
+        "type": "phase-start",
+        "name": "cleanup",
+        "category": "processing",
+        "startSeconds": 0.2,
+        "atSeconds": 0.81,
+        "sequence": 5
+      },
+      "receivedProcessSeconds": 0.82
+    },
+    {
+      "event": {
+        "type": "phase-complete",
+        "name": "cleanup",
+        "atSeconds": 0.9,
+        "sequence": 6
+      },
+      "receivedProcessSeconds": 0.91
+    },
+    {
+      "event": {
+        "type": "worker-complete",
+        "atSeconds": 1,
+        "sequence": 7
+      },
+      "receivedProcessSeconds": 1.01
+    }
+  ],
+  "reported": {
+    "eventCount": 8,
+    "phases": [
+      {
+        "name": "prepare",
+        "category": "processing",
+        "startSeconds": 0.1,
+        "endSeconds": 0.8,
+        "wallSeconds": 0.7
+      },
+      {
+        "name": "cleanup",
+        "category": "processing",
+        "startSeconds": 0.2,
+        "endSeconds": 0.9,
+        "wallSeconds": 0.7
+      }
+    ],
+    "rejectedPhases": [],
+    "categoryWallSeconds": {
+      "processing": 1.4,
+      "oracle": 0,
+      "overhead": 0
+    },
+    "totalProcessingSeconds": 1.4,
+    "workerBodyWallSeconds": 1
+  }
+}

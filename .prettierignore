@@ -15,3 +15,18 @@ fixtures/**
 fixtures/**/.external/**
 # Upstream retained source notices/README bytes are hashed evidence too.
 fixtures/reference/*/source/**
+# Mechanical async execution derivative; generator checks exact bytes.
+experiments/core-ownership/consumers/literals-async.mjs
+# Local experiment receipts preserve original bytes.
+experiments/**/.local/**
+# Preserve the exact plan and completion bytes for paired Chrome readback.
+experiments/rust-wasm-core/evidence/chrome-brief-2026-12-02/**
+# Rust/Cargo build output contains generated JSON not owned by Prettier.
+experiments/**/target/**
+.local/**
+# Machine-governed AOCI runtime state and exact governance receipts.
+.aoci/**
+# Preserved verifier fixtures and final machine evidence have exact-byte pins.
+experiments/core-ownership/scripts/parent-review-inputs/**
+experiments/core-ownership/scripts/frozen-original/**
+experiments/core-ownership/reports/gap-closure-2026-11-15/**

@@ -1,0 +1,192 @@
+{
+  "scope": "Exact original identities only; provide these original bytes in a newly named external evidence directory. No substitute approval or canonical reconstruction qualifies historical pins.",
+  "verified": 97,
+  "total": 121,
+  "missing": [
+    {
+      "id": "live-s1",
+      "expectedSha256": "ee5de73107b19ca813a651f9fc066ee65e0e1b858858c8b1106e853e9f7d2713",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/issue-2.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "live-s3",
+      "expectedSha256": "d6e48071aab2bdcf8a6481253d8e4b4317e8f0d45df673627d22a4aadd5d7e24",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/issue-4.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "live-co",
+      "expectedSha256": "76e5c28b6438d918b9e36725fc5ee1b95745535257c93f386900c536d50bd4aa",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/issue-33.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "live-co-a",
+      "expectedSha256": "c768ed2c3c65ec2ee91e7f74e47ffc43f731c420ab567814c5bcd7a82c6cdc09",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/issue-34.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "parent-acquisition",
+      "expectedSha256": "33abed56e6fd536b4a636d5153bf65efe6f7ab27235074af47bab78fc04ae225",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/acquisition-check.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "published-manifest",
+      "expectedSha256": "44b9591af1ece19b4de651ab347c0162c69ebeee8493f17498287aba70127f2f",
+      "originalPath": "/data/tmp/opencode/synvista-alpha/core-ownership-evaluation/docs/planning/core-ownership/manifest.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "authority-exploration",
+      "expectedSha256": "5d9e19134a2bdd2cc598e66cb47256beee46349fa10514f94cc54b2c7b006025",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/authority-exploration.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "live-body-identities",
+      "expectedSha256": "79391ebd08212b157fc1808d25d1c4684e26d9d7699def8f9a7c3c6a7292ffe7",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/issue-identity-check.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "execution-workflow",
+      "expectedSha256": "0b1983cb5ba5ca215775bc3965bc08fd5faaeb1b770ee3eaf3273e66c6c144e8",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/workflow.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "objective-review",
+      "expectedSha256": "55732eeb08666f8370aadfbd2386713c693d40c60c1f105736037551ad98767e",
+      "originalPath": "/data/tmp/opencode/synvista-so/review-2026-11-13/OBJECTIVE-REVIEW.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "order-balance-probe",
+      "expectedSha256": "d015750bb3439c510fb5cfa19a574284ea0f89220922fe72bf9c2a894a535438",
+      "originalPath": "/data/tmp/opencode/synvista-so/review-2026-11-13/order-balance-probe.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "endpoint-key-probe",
+      "expectedSha256": "79e535ebcdb75948089675662b21952228e209561db2dd9907f628cd8429262e",
+      "originalPath": "/data/tmp/opencode/synvista-so/review-2026-11-13/map-key-probe.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "independent-raw-audit",
+      "expectedSha256": "3857ede4de0234f842a6af41c5d513aa38f68945539feaa2037081956cc083ad",
+      "originalPath": "/data/tmp/opencode/synvista-so/review-2026-11-13/independent-audit.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "so-specification-checkpoint",
+      "expectedSha256": "0845730d5c08cb534ae10a3389d63c4d86a4d32982d413fb2d403d3aaa83666a",
+      "originalPath": "/data/tmp/opencode/synvista-so/review-2026-11-13/issue-22.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "so09-specification-checkpoint",
+      "expectedSha256": "6270559bf1d20ed66718eb7e692a6c72d2e62732fee2e76baa495beb9ecc5b0d",
+      "originalPath": "/data/tmp/opencode/synvista-so/review-2026-11-13/issue-31.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "so-decision-report",
+      "expectedSha256": "a3758101ded10fd11fa4934b7503506e0de97ebcd7ed77c44a0631caf951338e",
+      "originalPath": "/data/tmp/opencode/synvista-so/integration/experiments/selection-optimization/report/decision-report.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "so-methodology",
+      "expectedSha256": "6a32c9e39c6483ac1c7a8e8d3a89b50aab4efa8c1e531a79820847fdacd6761b",
+      "originalPath": "/data/tmp/opencode/synvista-so/integration/experiments/selection-optimization/report/methodology.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "so-schema-projection",
+      "expectedSha256": "641e058bd3337ce91bc96fb5e0b55c836cae374554c9a9ab99d413f8847d170c",
+      "originalPath": "/data/tmp/opencode/synvista-so/integration/experiments/selection-optimization/contract/projection.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "predecessor-narrowed-benchmark",
+      "expectedSha256": "72fb82ba92d23dbb4f867ae921a078705997287d6aaa020eb5f97e8604f1f1f9",
+      "originalPath": "/data/tmp/opencode/synvista-alpha/rust-wasm-benchmark/docs/research/rust-wasm-benchmark-2026-11-12.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "earlier-rust-ownership-charter",
+      "expectedSha256": "4011763e537ad885a02e83049622c22cfc31916551d1de4abf4830206dc388da",
+      "originalPath": "/data/tmp/opencode/synvista-alpha/host-neutral-rust-feasibility/docs/research/host-neutral-rust-feasibility-2026-11-11.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "local-study-approval",
+      "expectedSha256": "45b94a2be4d7a85ae26522e1d8b86f6b3b2f27896b31ae318f72b4d9a478bf7c",
+      "originalPath": "/data/tmp/opencode/synvista-co/context/maintainer-decisions-2026-11-13.md",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "canonical-dataset.json",
+      "expectedSha256": "eba678ff692fec58daf8b4523b5f6e7409fb1ba3b782cfbd4f26c336be40f9b7",
+      "originalPath": "/data/tmp/opencode/synvista-co/biological-evidence/conversion-03/dataset.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "canonical-report.json",
+      "expectedSha256": "cbafd4e330488efeb73b41b4528ec70289f45f7378ca12aca55f8a58a76c9079",
+      "originalPath": "/data/tmp/opencode/synvista-co/biological-evidence/conversion-03/report.json",
+      "matches": [],
+      "status": "missing"
+    },
+    {
+      "id": "canonical-output-manifest",
+      "expectedSha256": "76547443b6e6d0aec4444ea0e757c3dead259bdc5b6ad58cc53b4bb448d2f584",
+      "originalPath": "/data/tmp/opencode/synvista-co/biological-evidence/conversion-03/manifest.json",
+      "matches": [],
+      "status": "missing"
+    }
+  ],
+  "searchLimitations": [
+    "[Errno 13] Permission denied: '/data/tmp/opencode/proxylens-phase1/e2e-runtime/data/keycloak-postgres/pgdata'",
+    "[Errno 13] Permission denied: '/data/tmp/opencode/proxylens-issue14-keycloak-proof-20261110/private/realm'",
+    "[Errno 13] Permission denied: '/data/tmp/opencode/proxylens-issue14-controls-proof-20261110/private/realm'",
+    "[Errno 13] Permission denied: '/data/tmp/opencode/proxylens-issue14-remediation01-native-admission-20261112/out/private/pl14r01-927eff11cd/pgdata'",
+    "[Errno 13] Permission denied: '/data/tmp/opencode/proxylens-issue14-remediation01-native-admission-20261112/out/private/pl14r01-95244e1a6b/pgdata'",
+    "[Errno 13] Permission denied: '/data/tmp/opencode/proxylens-issue14-remediation01-native-admission-20261112/out/private/pl14r01-2d36dde086/pgdata'",
+    "[Errno 13] Permission denied: '/data/tmp/opencode/proxylens-issue14-remediation01-native-admission-20261112/out/private/pl14r01-b8c55c51ab/pgdata'",
+    "[Errno 13] Permission denied: '/data/tmp/opencode/proxylens-issue14-remediation01-native-admission-20261112/out/private/pl14r01-36b6833a6c/pgdata'"
+  ],
+  "historicalUnverified": {
+    "measuredSource": "689bc7dc6dfdb51a62f959b28a49c07817d7b9f7",
+    "protocolSha256": "632366385a3838075b8e3e947545eea0777488200c3b522b004d8e3aba5812f9",
+    "tarballSha256": "9a8f4a8df4891f81d6b0bb46c835fa189c1f40022244793a3000fc99f1b2618c",
+    "rawEvidenceRoot": "/data/tmp/opencode/synvista-so/evidence/so-09/",
+    "qualification": "Historical reported identities only. This acquisition does not verify the raw tree or old protocol/tarball. No archived seal is reconstructed."
+  }
+}

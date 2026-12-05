@@ -7,3 +7,5 @@
 fixtures/reference/*/source/README.md whitespace=-blank-at-eol
 fixtures/reference/*/environment/sessionInfo.txt whitespace=-blank-at-eol
 fixtures/reference/compact/raw/r-output.txt whitespace=-blank-at-eol
+# Audit CSV digests bind the original csv.writer CRLF bytes, including in Git.
+experiments/core-ownership/reports/gap-closure-2026-11-15/*.csv -text

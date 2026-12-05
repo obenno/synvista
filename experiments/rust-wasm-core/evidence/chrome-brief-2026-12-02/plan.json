@@ -1,0 +1,427 @@
+{
+  "schema": "synvista-co-c-chrome-brief/1",
+  "createdAt": "2026-12-02T15:18:24.386Z",
+  "source": "69402c88dd7791076ad477681db11a1445a40176",
+  "integration": "bb777cfa576b05e307f740d64ea93d56b409353e",
+  "smoke": false,
+  "qualification": {
+    "path": "/home/xzx/.cache/synvista-brief-33.ree5Cw/evidence/co35/handoff-replay/qualification.json",
+    "sha256": "908378ee4c98dcd08c9445265b2e995f03da98b1afe76d15185596ee8932ba3e",
+    "source": "8380026ab0cc518d21b0425794d18310e001565f"
+  },
+  "host": {
+    "platform": "linux",
+    "arch": "x64",
+    "kernel": "7.0.0-44-generic",
+    "distribution": "Ubuntu 26.04.1 LTS",
+    "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+    "logicalCpus": 32,
+    "memoryBytes": 81532776448,
+    "loadBefore": [
+      8.9,
+      3.99,
+      2.36
+    ],
+    "node": "v24.19.0",
+    "npm": "11.17.0"
+  },
+  "chrome": {
+    "executable": "/opt/google/chrome/chrome",
+    "version": "156.0.8078.47",
+    "sha256": "95dc9473b4f904cb3ab0800fc7206081fcae12abc094a088bd741a13f1747b72",
+    "playwright": "1.65.0",
+    "options": {
+      "host": "127.0.0.1",
+      "headless": true,
+      "chromiumSandbox": true,
+      "timeout": 30000
+    },
+    "cache": "fresh process/profile; loopback no-store"
+  },
+  "installCommand": [
+    "npm",
+    "ci",
+    "--offline",
+    "--ignore-scripts",
+    "--omit=dev",
+    "--no-audit",
+    "--bin-links=false"
+  ],
+  "candidates": {
+    "ts": {
+      "tarball": "/home/xzx/.cache/synvista-brief-33.ree5Cw/evidence/co35/ts/synvista-experiment-core-ownership-0.0.0.tgz",
+      "tarballSha256": "453d087a385a32e98a5ffa3d595d2c1d73a07df092f192fac5ec00d02a04996d",
+      "source": "ce43993f2281720039e7ddf9911156ca8c4fdc1b",
+      "reference": "/home/xzx/.cache/synvista-brief-33.ree5Cw/evidence/co35/ts/typescript-comparator.json",
+      "referenceSha256": "5173a809f81ea0e4142f021044f82c618856d829cd1bb03db2f78b1b4946c859",
+      "consumerManifestSha256": "7b6767a4737e35fc5838eb4339054461a6274929b5fdf0087b46e6dfd270e77f",
+      "lockSha256": "c9082f52a3500024adcb76b4cff02ef5b694353aa8e6155bbf553d0c66cc3267",
+      "module": "/node_modules/@synvista-experiment/core-ownership/dist/index.js",
+      "wasm": null,
+      "options": {
+        "construction": "dense",
+        "ownership": "rows",
+        "stores": {
+          "coordinates": "typed",
+          "indexes": "typed",
+          "adjacency": "typed",
+          "selections": "typed"
+        }
+      },
+      "nobleVersion": "2.4.0",
+      "qualifiedServedSha256": {
+        "/node_modules/@synvista-experiment/core-ownership/dist/index.js": "8c51cddf8673c7f38adcb47e8c7059a623aed4921f5aa74bf5ba78c567880831",
+        "/node_modules/@synvista-experiment/core-ownership/dist/validate.js": "a47838c67838f884040e24a16cdd63da85e64de22ec6607e02b4c1ef5972528d",
+        "/node_modules/@synvista-experiment/core-ownership/dist/input.js": "e8e8a8309503ff6d14f7b1b3b6be7a4daeb35a6f7a8495e686a39d75babe73af",
+        "/node_modules/@synvista-experiment/core-ownership/dist/core.js": "aed1c21358d61fb8d34334244e17328013252653340d1d3a61ea6208abf71583",
+        "/node_modules/@synvista-experiment/core-ownership/dist/layout.js": "74f82c141cf90e575e26e605bf71e1bc323d622393d32713e7ba20b717bf949f",
+        "/node_modules/@synvista-experiment/core-ownership/dist/ownership.js": "88fe5c3b781053d1ffa7d00cf1cff760017d1f56075fb0c07046bbd81255bb35",
+        "/node_modules/@synvista-experiment/core-ownership/dist/structure.js": "27fb03eb4dbc2bd37f128bcdba0e5231d2000657ac9d93bcae054412bdfad1bd",
+        "/node_modules/@synvista-experiment/core-ownership/dist/semantics.js": "6e961b204cf2722cd638a3d89d8fe7d3940432be592955be16d8f1d332e6947e",
+        "/node_modules/@synvista-experiment/core-ownership/dist/limits.js": "55cd556c0a62ba45f3784f38a6174ed9641a58ca7f543e7355cc8247555f9050",
+        "/node_modules/@synvista-experiment/core-ownership/dist/fingerprint.js": "d58523cc366b0c6f8cc18328030267a8e6a0c671082c4510ed252f600590c9a6",
+        "/node_modules/@synvista-experiment/core-ownership/dist/numeric.js": "0db3005c97e4a55f729b18c9a81d180fa3baa6dade48d9bc13e2ff9831c118f4",
+        "/node_modules/@synvista-experiment/core-ownership/dist/compact.js": "36e3969df2d7592af24b16827f0b158c76a8c0fbb80fedcb160035ae7f0f24b1",
+        "/node_modules/@synvista-experiment/core-ownership/dist/generated.js": "30eaac798bb40e11004ccc297a9366a3bd7594c97cea721b4e37e8517fb8050c",
+        "/node_modules/@noble/hashes/sha2.js": "471746bba6ec4c6238ca41358d1d3b40b6ff31cf3363f0b4d550c649c1a8e83b",
+        "/node_modules/@noble/hashes/_md.js": "60cf3010fda89e3e4d3f0e7ff1ce249e9c467f34b4fd41b6fd6101d9f69be763",
+        "/node_modules/@noble/hashes/_u64.js": "b09da8c07fe8187c07649494cdb7cd0bcf13df90b506a9473d19e4d5f8c2e102",
+        "/node_modules/@noble/hashes/utils.js": "037ad49adb78168b6b699598fd33f85f7877456b1d28b4d032e2a1a16807947c"
+      }
+    },
+    "rust": {
+      "tarball": "/home/xzx/.cache/synvista-brief-33.ree5Cw/evidence/co35/rust-fixed/synvista-experiment-rust-wasm-core-0.0.0.tgz",
+      "tarballSha256": "00af594a948f844953c07ec615d52810a9ee7168baec7a3131356725a69c096e",
+      "source": "b4fc47195a0701eeb4e88b316a3a030b7ef09662",
+      "reference": "/home/xzx/.cache/synvista-brief-33.ree5Cw/evidence/co35/rust-fixed/build-identity.json",
+      "referenceSha256": "4adccfcd2982d385e043201c9b228c3d526fcc66fbbe9b6d2c3816273e8bd4ad",
+      "consumerManifestSha256": "ec75d2ecbe726e79ab5cb4b3c27b7cc41d385ba209ad30bec0a9a6d1e7d1d45b",
+      "lockSha256": "8042be2c80330df02d02b4d11df080e64fb6dd7756b0aa21d210d192259e0e15",
+      "module": "/node_modules/@synvista-experiment/rust-wasm-core/dist/src/index.js",
+      "wasm": "/node_modules/@synvista-experiment/rust-wasm-core/dist/core.wasm",
+      "options": {
+        "construction": "dense",
+        "stores": {
+          "coordinates": "typed",
+          "indexes": "typed",
+          "adjacency": "typed",
+          "selections": "typed"
+        }
+      },
+      "nobleVersion": null,
+      "qualifiedServedSha256": {
+        "/node_modules/@synvista-experiment/rust-wasm-core/dist/src/index.js": "d3ac836ea6913938859e2b141099e3b82ca860ea8da56f7054a954756e77176c",
+        "/node_modules/@synvista-experiment/rust-wasm-core/dist/src/wire.js": "af71b83dc7429c2d9d55ab5c96dcb1c12d2ab71470b9ea7e6ad77914fd7d395a",
+        "/node_modules/@synvista-experiment/rust-wasm-core/dist/core.wasm": "165a308277637b39ba951c1927957a7d8f1a70252b26115ae1ecb116f4d6c9ba"
+      }
+    }
+  },
+  "commonAssets": {
+    "/": "2605b31f38b1480ce1c3091f7ba8999e99f6591d64e40e6a24c5447f4485ff6c",
+    "/rust-wasm-core/scripts/chrome-brief-page.mjs": "6a1e0deb9dd5ff911e9b720de3ba417710452a92fd07fab5f2ef75772cf87140",
+    "/rust-wasm-core/scripts/chrome-brief-session.mjs": "6ab5bb7ea782828226c2c1a41644fb8159bb75eb854a17e49a7b6b16a0e588bb",
+    "/rust-wasm-core/scripts/chrome-brief-verify.mjs": "4304f91472cc0dd1b11f84e70e91fbe5933b9814fb86cbe4613ca04abeca08b3",
+    "/core-ownership/consumers/assert.mjs": "987152018d7345b92771d84317055ae985c113d23405b4ff733ed7798609074b",
+    "/core-ownership/consumers/benchmark-input.mjs": "9318c6b91b1e853f05dcd07d76fa861115b2a8c2a74628945b697a53ed0cd236",
+    "/core-ownership/consumers/browser-identity.mjs": "596cf32045bcc0d9472acb03ec693774ff3e712b557151d111edea680a688086",
+    "/core-ownership/consumers/capacity-oracle.mjs": "fe656a138005428377f622de935e452a58ff39f888e6eeaa0edc61fe9ef2001a",
+    "/core-ownership/consumers/generate.mjs": "c346acffb7db90bdeface614fb4645e07a7928ff195b402e40dfa441c1350246",
+    "/core-ownership/consumers/revisions.mjs": "133f124cb4e9562c59586eb4696b637f3dda1485fad7406565cb8585ea4c174b",
+    "/core-ownership/consumers/session-contract.mjs": "1477bac48049d5490432a165208ed485e2ef0e85dda954c74acebb57f9e1ffee",
+    "/core-ownership/consumers/sessions.mjs": "6f1a50152fda4234acda838458873f4fbc1ec439227ed5f0ce5fbfa90bada9f5",
+    "/core-ownership/test/oracle.mjs": "ec68a596a159ac09c2ace135a690b10601c6d9693eed118c514c1e6f4deb95ad",
+    "/core-ownership/test/session-oracle.mjs": "0c0b3b3afc4db0ae5a5647d4a85aa56abf6213f78861b511390fbe913f7f3a50"
+  },
+  "workload": {
+    "features": 100000,
+    "profile": "balanced",
+    "session": "Interactive100",
+    "setup": [
+      "P",
+      "S",
+      "B",
+      "L"
+    ],
+    "actions": "QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQIIIIIIIIIIIIIIIIIIIIIIIIIBBBBBBBBBBBBBBBBBBBBRRRRRRRRRRLLLLL",
+    "viewports": [
+      {
+        "width": 1024,
+        "height": 400
+      },
+      {
+        "width": 640,
+        "height": 320
+      }
+    ],
+    "maxVisibleBlocks": 1000,
+    "heldResults": "all completed public DTOs, until verified after timer"
+  },
+  "latency": [
+    {
+      "block": 1,
+      "seed": 11,
+      "order": [
+        "ts",
+        "rust"
+      ]
+    },
+    {
+      "block": 2,
+      "seed": 23,
+      "order": [
+        "rust",
+        "ts"
+      ]
+    },
+    {
+      "block": 3,
+      "seed": 37,
+      "order": [
+        "ts",
+        "rust"
+      ]
+    },
+    {
+      "block": 4,
+      "seed": 51,
+      "order": [
+        "rust",
+        "ts"
+      ]
+    },
+    {
+      "block": 5,
+      "seed": 71,
+      "order": [
+        "ts",
+        "rust"
+      ]
+    },
+    {
+      "block": 6,
+      "seed": 11,
+      "order": [
+        "rust",
+        "ts"
+      ]
+    },
+    {
+      "block": 7,
+      "seed": 23,
+      "order": [
+        "ts",
+        "rust"
+      ]
+    },
+    {
+      "block": 8,
+      "seed": 37,
+      "order": [
+        "rust",
+        "ts"
+      ]
+    },
+    {
+      "block": 9,
+      "seed": 51,
+      "order": [
+        "ts",
+        "rust"
+      ]
+    },
+    {
+      "block": 10,
+      "seed": 71,
+      "order": [
+        "rust",
+        "ts"
+      ]
+    }
+  ],
+  "rss": [
+    {
+      "block": 1,
+      "seed": 11,
+      "order": [
+        "ts",
+        "rust"
+      ]
+    },
+    {
+      "block": 2,
+      "seed": 23,
+      "order": [
+        "rust",
+        "ts"
+      ]
+    },
+    {
+      "block": 3,
+      "seed": 37,
+      "order": [
+        "ts",
+        "rust"
+      ]
+    },
+    {
+      "block": 4,
+      "seed": 51,
+      "order": [
+        "rust",
+        "ts"
+      ]
+    },
+    {
+      "block": 5,
+      "seed": 71,
+      "order": [
+        "ts",
+        "rust"
+      ]
+    }
+  ],
+  "inputs": {
+    "11": {
+      "dataset": {
+        "sha256": "6714ad1b86a12c48028e732ea23e40d6b5c145b5b07e9c8e58d78fccb06d7b63",
+        "bytes": 47934446
+      },
+      "requests": {
+        "sha256": "d02e7790eb2d0c6461bda453c68fb688b9d93ecdbd11f60aa3c62401e5a4e4f1",
+        "bytes": 28735
+      },
+      "counts": {
+        "assemblies": 1,
+        "sequences": 1,
+        "annotationSets": 2,
+        "features": 100000,
+        "anchorPairs": 50000,
+        "observations": 100000,
+        "blocks": 1000,
+        "memberships": 60000,
+        "sources": 2,
+        "sourceGroups": 2,
+        "sourceMappings": 2,
+        "scoreDefinitions": 1
+      },
+      "fingerprint": "8f49428bbfc989f38066034e599c7c878f84e243e70913e67ff506d3c0856496"
+    },
+    "23": {
+      "dataset": {
+        "sha256": "af0d6f8672fa9f972a62fcdb995f592847d2638e641dfa8a9cd7473782ddcb8a",
+        "bytes": 47934453
+      },
+      "requests": {
+        "sha256": "d02e7790eb2d0c6461bda453c68fb688b9d93ecdbd11f60aa3c62401e5a4e4f1",
+        "bytes": 28735
+      },
+      "counts": {
+        "assemblies": 1,
+        "sequences": 1,
+        "annotationSets": 2,
+        "features": 100000,
+        "anchorPairs": 50000,
+        "observations": 100000,
+        "blocks": 1000,
+        "memberships": 60000,
+        "sources": 2,
+        "sourceGroups": 2,
+        "sourceMappings": 2,
+        "scoreDefinitions": 1
+      },
+      "fingerprint": "f5896a0f61cffe87cb82cedd6a516f8addecbf81b83da858c056b633828e38b6"
+    },
+    "37": {
+      "dataset": {
+        "sha256": "f4ecc0e75fed6a644a8a4c7618b1f64218db4d9c0acf63ed288e1d38216c8fcd",
+        "bytes": 47934447
+      },
+      "requests": {
+        "sha256": "d02e7790eb2d0c6461bda453c68fb688b9d93ecdbd11f60aa3c62401e5a4e4f1",
+        "bytes": 28735
+      },
+      "counts": {
+        "assemblies": 1,
+        "sequences": 1,
+        "annotationSets": 2,
+        "features": 100000,
+        "anchorPairs": 50000,
+        "observations": 100000,
+        "blocks": 1000,
+        "memberships": 60000,
+        "sources": 2,
+        "sourceGroups": 2,
+        "sourceMappings": 2,
+        "scoreDefinitions": 1
+      },
+      "fingerprint": "737f96f6d53a21dad02fa4b430a5a3a2ebc9cc765d6ba412ff2eab5976260ea6"
+    },
+    "51": {
+      "dataset": {
+        "sha256": "9f83edad7d8e9c21335b0aeda33714d545fce1f17fcc8334329ce7141640c1ea",
+        "bytes": 47934445
+      },
+      "requests": {
+        "sha256": "d02e7790eb2d0c6461bda453c68fb688b9d93ecdbd11f60aa3c62401e5a4e4f1",
+        "bytes": 28735
+      },
+      "counts": {
+        "assemblies": 1,
+        "sequences": 1,
+        "annotationSets": 2,
+        "features": 100000,
+        "anchorPairs": 50000,
+        "observations": 100000,
+        "blocks": 1000,
+        "memberships": 60000,
+        "sources": 2,
+        "sourceGroups": 2,
+        "sourceMappings": 2,
+        "scoreDefinitions": 1
+      },
+      "fingerprint": "b819542b7257161e655f3c8d4c619c8e160a1eff827aed84f91b266e4e697be0"
+    },
+    "71": {
+      "dataset": {
+        "sha256": "c0e6372da78ffb7b0a030d82db201611b1f0498be1e8c8105ec2ed62356feb69",
+        "bytes": 47934448
+      },
+      "requests": {
+        "sha256": "d02e7790eb2d0c6461bda453c68fb688b9d93ecdbd11f60aa3c62401e5a4e4f1",
+        "bytes": 28735
+      },
+      "counts": {
+        "assemblies": 1,
+        "sequences": 1,
+        "annotationSets": 2,
+        "features": 100000,
+        "anchorPairs": 50000,
+        "observations": 100000,
+        "blocks": 1000,
+        "memberships": 60000,
+        "sources": 2,
+        "sourceGroups": 2,
+        "sourceMappings": 2,
+        "scoreDefinitions": 1
+      },
+      "fingerprint": "b2a4a25c530c1e4d008d0ade91c2247017c52ea6e4dc75934cde27de5952cbc6"
+    }
+  },
+  "measurement": {
+    "unit": "browser performance.now rounded to microseconds",
+    "total": "candidate import start to prepared and registry release inclusive",
+    "summary": "median per backend, median paired Rust minus TS and median paired (Rust/TS-1), paired min/max",
+    "rss": {
+      "intervalMs": 100,
+      "checkpoints": [
+        "module-ready",
+        "input-ready",
+        "prepared-settled",
+        "released-settled"
+      ],
+      "settleMs": 250,
+      "startWindow": "input-ready scan",
+      "endWindow": "prepared-settled scan"
+    }
+  }
+}

@@ -1,0 +1,575 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-22T05:15:00.401Z",
+  "qualification": "OPFS persisted fixture and negative-control matrix",
+  "source": {
+    "head": "b4321663a143c6bb48e02a9d6d6a9ac6c1e16463",
+    "statusBefore": "",
+    "statusAfter": "",
+    "hashesStable": true,
+    "buildStable": true,
+    "runtimeHashesStable": true
+  },
+  "plan": {
+    "generation": "browser-followup-v1",
+    "attemptsPerCell": 1,
+    "retries": 0,
+    "cells": 42
+  },
+  "browsers": {
+    "chrome": {
+      "version": "Google Chrome 156.0.8078.47",
+      "executableSha256": "95dc9473b4f904cb3ab0800fc7206081fcae12abc094a088bd741a13f1747b72"
+    },
+    "firefox": {
+      "version": "Mozilla Firefox 158.0.1",
+      "executableSha256": "90f555e49b653a91c06e5f0dbd0ad83d1150fdd32110f90ce603547d6abf8245"
+    }
+  },
+  "outcome": {
+    "cells": 42,
+    "passed": 42,
+    "failed": 0,
+    "missing": ["/favicon.ico"]
+  },
+  "cells": [
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "fixture"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 12.471918509,
+      "resourcePeakBytes": 1353732096
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "fixture"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 60.30730260899999,
+      "resourcePeakBytes": 1848750080
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "fixture"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 65.409006755,
+      "resourcePeakBytes": 1859940352
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "fixture"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 92.92748472800001,
+      "resourcePeakBytes": 3418013696
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "identity"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.486586848000005,
+      "resourcePeakBytes": 1180622848
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "bounds"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 1.659456605000014,
+      "resourcePeakBytes": 1234599936
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "ordinal"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.484400258000008,
+      "resourcePeakBytes": 1220292608
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "citation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.529367420000025,
+      "resourcePeakBytes": 1180413952
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "manifest"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.325542763000005,
+      "resourcePeakBytes": 1176432640
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "prepared-operation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.41814598099998,
+      "resourcePeakBytes": 1175236608
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "region-acquisition"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 17.515824147999986,
+      "resourcePeakBytes": 1187491840
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "block-acquisition"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.419305333999976,
+      "resourcePeakBytes": 1179623424
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "selection-operation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.43244204599998,
+      "resourcePeakBytes": 1179336704
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "arrow",
+        "mode": "control",
+        "control": "prefix"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.462313817000016,
+      "resourcePeakBytes": 1178030080
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "identity"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 26.665456015000004,
+      "resourcePeakBytes": 1374228480
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "bounds"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 18.17223632299999,
+      "resourcePeakBytes": 1370624000
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "ordinal"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 27.35212253600004,
+      "resourcePeakBytes": 1377083392
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "citation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 27.207365327999927,
+      "resourcePeakBytes": 1380687872
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "manifest"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 25.53948932299996,
+      "resourcePeakBytes": 1180180480
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "prepared-operation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 26.734407676000032,
+      "resourcePeakBytes": 1376141312
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "region-acquisition"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 13.749286924999906,
+      "resourcePeakBytes": 1480912896
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "block-acquisition"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 26.849974012000022,
+      "resourcePeakBytes": 1413996544
+    },
+    {
+      "spec": {
+        "host": "chrome",
+        "format": "parquet",
+        "mode": "control",
+        "control": "selection-operation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 26.590691439999965,
+      "resourcePeakBytes": 1430786048
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "identity"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 3.582439384000027,
+      "resourcePeakBytes": 1510711296
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "bounds"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.667589172000065,
+      "resourcePeakBytes": 1504493568
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "ordinal"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.635260646000039,
+      "resourcePeakBytes": 1522012160
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "citation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.68983279200003,
+      "resourcePeakBytes": 1507127296
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "manifest"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 1.3294834979999577,
+      "resourcePeakBytes": 1031540736
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "prepared-operation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 3.3852468549999175,
+      "resourcePeakBytes": 1507995648
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "region-acquisition"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 3.3983483789999736,
+      "resourcePeakBytes": 1513029632
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "block-acquisition"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 3.3681708050000014,
+      "resourcePeakBytes": 1518571520
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "selection-operation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 3.3931086219999704,
+      "resourcePeakBytes": 1515298816
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "arrow",
+        "mode": "control",
+        "control": "prefix"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.212330069000018,
+      "resourcePeakBytes": 1513127936
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "identity"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.467582670999923,
+      "resourcePeakBytes": 1976221696
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "bounds"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 6.424594652,
+      "resourcePeakBytes": 1970253824
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "ordinal"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 6.0920776690000205,
+      "resourcePeakBytes": 1792925696
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "citation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 6.3847654969999565,
+      "resourcePeakBytes": 2015358976
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "manifest"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 1.377732335000066,
+      "resourcePeakBytes": 1027399680
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "prepared-operation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.468233223999967,
+      "resourcePeakBytes": 1967304704
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "region-acquisition"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.496787697999971,
+      "resourcePeakBytes": 1968328704
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "block-acquisition"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.4700561319999395,
+      "resourcePeakBytes": 1962995712
+    },
+    {
+      "spec": {
+        "host": "firefox",
+        "format": "parquet",
+        "mode": "control",
+        "control": "selection-operation"
+      },
+      "ok": true,
+      "error": null,
+      "processWallSeconds": 4.378189241999993,
+      "resourcePeakBytes": 1990643712
+    }
+  ],
+  "evidenceFiles": {
+    "results.json": {
+      "bytes": 45183328,
+      "sha256": "84c226feef48328fcfbe08126af1a70163b26d76e35d4f48d3a834139e845391"
+    },
+    "plan.json": {
+      "bytes": 5439,
+      "sha256": "3fae04289d71ebf97c527655d073b4f24c8e890ee5aec044fe6aee358e129b16"
+    },
+    "identities.json": {
+      "bytes": 423787,
+      "sha256": "56b053e46373deb17d4c12976e50dd0444b44b7b4b81ba3f42cb445d972c05c6"
+    },
+    "source-before.json": {
+      "bytes": 2288228,
+      "sha256": "92716af4da6477e6a37da8658c4022afa2965c1ed5793db3a71a8ab77333601a"
+    },
+    "source-after.json": {
+      "bytes": 2288228,
+      "sha256": "44e7b20e5955c873b7b904fe9a7e1abb10f3ad7a8dbcfd9c39d05779ca51ad89"
+    },
+    "setup.json": {
+      "bytes": 10093,
+      "sha256": "83b37f6d924f1c3757877bf0e2a84e892a0b1ade0d97faf93fd1b59f326a677f"
+    },
+    "installed-before.json": {
+      "bytes": 565506,
+      "sha256": "7961336f22237230662a783cf5fd50b0f6db40477d7edf9d9a0b5ae6e66dc83a"
+    },
+    "installed-after.json": {
+      "bytes": 565506,
+      "sha256": "7961336f22237230662a783cf5fd50b0f6db40477d7edf9d9a0b5ae6e66dc83a"
+    }
+  },
+  "nativeSafari": {
+    "status": "blocked",
+    "reason": "Linux; native macOS host not supplied"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "scope": "EXPLICIT SYNTHETIC verifier control; not a measurement",
+  "progress": [
+    {
+      "event": {
+        "type": "worker-start",
+        "atSeconds": 0,
+        "sequence": 0
+      },
+      "receivedProcessSeconds": 0.01
+    },
+    {
+      "event": {
+        "type": "phase-start",
+        "name": "prepare",
+        "category": "processing",
+        "startSeconds": 0.1,
+        "atSeconds": 0.1,
+        "sequence": 1
+      },
+      "receivedProcessSeconds": 0.11
+    },
+    {
+      "event": {
+        "type": "file-start",
+        "name": "file-encode-compress-write",
+        "table": null,
+        "operationId": 1,
+        "parentPhase": "prepare",
+        "atSeconds": 0.2,
+        "sequence": 2
+      },
+      "receivedProcessSeconds": 0.21000000000000002
+    },
+    {
+      "event": {
+        "type": "file-complete",
+        "name": "file-encode-compress-write",
+        "table": null,
+        "operationId": 1,
+        "parentPhase": "prepare",
+        "wallSeconds": -0.001,
+        "atSeconds": 0.2,
+        "sequence": 3
+      },
+      "receivedProcessSeconds": 0.61
+    },
+    {
+      "event": {
+        "type": "phase-complete",
+        "name": "prepare",
+        "atSeconds": 0.8,
+        "sequence": 4
+      },
+      "receivedProcessSeconds": 0.81
+    },
+    {
+      "event": {
+        "type": "worker-complete",
+        "atSeconds": 1,
+        "sequence": 5
+      },
+      "receivedProcessSeconds": 1.01
+    }
+  ],
+  "reported": {
+    "eventCount": 6,
+    "phases": [
+      {
+        "name": "prepare",
+        "category": "processing",
+        "startSeconds": 0.1,
+        "endSeconds": 0.8,
+        "wallSeconds": 0.7
+      }
+    ],
+    "rejectedPhases": [],
+    "categoryWallSeconds": {
+      "processing": 0.7,
+      "oracle": 0,
+      "overhead": 0
+    },
+    "totalProcessingSeconds": 0.7,
+    "workerBodyWallSeconds": 1
+  }
+}

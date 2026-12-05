@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "scope": "CO-A exact frozen configurations; not performance winners or final CO-B/C admission",
+  "implementationCommit": "9a83da004a635e0bdd5f11e6a14370a14f6382f5",
+  "sourceIdentity": "6751cfe365d8c1500b09c90c705f0cee5ad82482f245c5d28414b734bd2508b9",
+  "fullManifest": {
+    "path": ".local/freeze-01/manifest.json",
+    "sha256": "64fd1c3e8b479669df82c65099c239df0fc0ced016cf5df64406a853e667ea36"
+  },
+  "configurationHashRule": "SHA-256 of UTF-8 JSON.stringify({id,options}) preserving executable manifest insertion order",
+  "qualification": "All 18 synthetic configurations passed available installed lanes. Three principal configurations additionally passed Node/Bun100k and representative ESM. Consult coverage.json for exact scopes and open gates.",
+  "candidates": [
+    {
+      "id": "TS-reference",
+      "options": {},
+      "configurationSha256": "c52b4b4d057e91fc3d0c53903dbd3afbc3b9c5047ad2b1e29cca98634b693d3e"
+    },
+    {
+      "id": "TS-dense",
+      "options": { "construction": "dense" },
+      "configurationSha256": "1c27b990515d4aaa4f5f4c1363b2b2df9e39ecdb783e4b2bc46235828b8c971e"
+    },
+    {
+      "id": "TS-coordinates-typed",
+      "options": { "stores": { "coordinates": "typed" } },
+      "configurationSha256": "ebbff5f366b4d135ced6694856c68252c146e610a63459705a030dfdc4c788f5"
+    },
+    {
+      "id": "TS-indexes-typed",
+      "options": { "stores": { "indexes": "typed" } },
+      "configurationSha256": "874736157c693dfc81279b6dac999bb95fdb1caad2e8d19999263c5b28337459"
+    },
+    {
+      "id": "TS-adjacency-typed",
+      "options": { "stores": { "adjacency": "typed" } },
+      "configurationSha256": "a6e04c1263f9b562cdb8bf70ce1afb1ebc20e4917043ad0134af756c9df3c673"
+    },
+    {
+      "id": "TS-selections-typed",
+      "options": { "stores": { "selections": "typed" } },
+      "configurationSha256": "d97550b5fa5272d0f5bbb35568e9facc69569b24d754e060346052e966fe1632"
+    },
+    {
+      "id": "TS-row-optimized",
+      "options": {
+        "construction": "dense",
+        "stores": {
+          "coordinates": "typed",
+          "indexes": "typed",
+          "adjacency": "typed",
+          "selections": "typed"
+        }
+      },
+      "configurationSha256": "a99ba8cf6aeaeed0d953882648ae3824c44b1496fbb9986cbe21fa1af9bdea45"
+    },
+    {
+      "id": "TS-store-ordinary",
+      "options": {
+        "ownership": "compact",
+        "construction": "dense",
+        "stores": {
+          "coordinates": "ordinary",
+          "indexes": "ordinary",
+          "adjacency": "ordinary",
+          "selections": "ordinary"
+        }
+      },
+      "configurationSha256": "7f6a57b006ed2627572fb7932c15d0a9f82a40d4352f617b56a4a5ef9900d1f4"
+    },
+    {
+      "id": "TS-store-optimized",
+      "options": {
+        "ownership": "compact",
+        "construction": "dense",
+        "stores": {
+          "coordinates": "typed",
+          "indexes": "typed",
+          "adjacency": "typed",
+          "selections": "typed"
+        }
+      },
+      "configurationSha256": "528d0f10766e117509c514db76e7ed5670650f568d8bfa3a90bc6915bca27345"
+    },
+    {
+      "id": "table-rows-serialized",
+      "options": { "detail": { "coordinates": "rows", "keys": "serialized" } },
+      "configurationSha256": "64d884a90e3ec665477abea8ca1a15d647af938f9601f0ca674125cec06a2539"
+    },
+    {
+      "id": "table-rows-cached",
+      "options": { "detail": { "coordinates": "rows", "keys": "cached" } },
+      "configurationSha256": "efddc7ae0f384433608a0f1f043efd0f3897e394a6d3070cc79205f3f88ddd97"
+    },
+    {
+      "id": "table-rows-ordinal",
+      "options": { "detail": { "coordinates": "rows", "keys": "ordinal" } },
+      "configurationSha256": "7b454ac12a75c83cad6c5a7cf974d7f7606d1f1ae831102aeafcf1fb8ee4c108"
+    },
+    {
+      "id": "table-ordinary-serialized",
+      "options": { "detail": { "coordinates": "ordinary", "keys": "serialized" } },
+      "configurationSha256": "abab3736e018f3c89bd3eb88a14818f59e603750ec6cb5ea1959e44da81164a9"
+    },
+    {
+      "id": "table-ordinary-cached",
+      "options": { "detail": { "coordinates": "ordinary", "keys": "cached" } },
+      "configurationSha256": "1c7bd3af3fea361ac2bc67002e65eab4a2add11bfa5b842171189e015ce102fa"
+    },
+    {
+      "id": "table-ordinary-ordinal",
+      "options": { "detail": { "coordinates": "ordinary", "keys": "ordinal" } },
+      "configurationSha256": "b91c509f6b06dc4757107550380e2323255375fc8eca2581f87cf5f6bcaab1bc"
+    },
+    {
+      "id": "table-typed-serialized",
+      "options": { "detail": { "coordinates": "typed", "keys": "serialized" } },
+      "configurationSha256": "7970fb4a64947777fcccb421358727ce11f76b7de00d920e3d952aca51fcddeb"
+    },
+    {
+      "id": "table-typed-cached",
+      "options": { "detail": { "coordinates": "typed", "keys": "cached" } },
+      "configurationSha256": "61ef9e7c4a453e976fa8b0cff6fa5e170b31debc9503bb26957be39559680f04"
+    },
+    {
+      "id": "table-typed-ordinal",
+      "options": { "detail": { "coordinates": "typed", "keys": "ordinal" } },
+      "configurationSha256": "8c6c7abda4a3de88f82681ec84f7a6539bfe1ce27fc73220e98b67eb5cfa0650"
+    }
+  ],
+  "required1mQualified": false,
+  "allHostQualified": false,
+  "finalMeasurement": false,
+  "finalComparisonAdmitted": false
+}

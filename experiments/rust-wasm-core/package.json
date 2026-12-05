@@ -1,0 +1,51 @@
+{
+  "name": "@synvista-experiment/rust-wasm-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CO-B full-core Rust/Wasm counterpart to TS-row-optimized",
+  "files": [
+    "dist",
+    "src",
+    "contract/generated.ts",
+    "contract/authority.json",
+    "scripts/freeze-development-source.mjs",
+    "scripts/qualification-contract.mjs",
+    "scripts/freeze-contract.mjs",
+    "scripts/qualify-scale.mjs",
+    "scripts/rust-build-provenance.mjs",
+    "scripts/freeze-typescript-comparator.mjs",
+    "scripts/freeze-b.mjs",
+    "BOUNDARY.md",
+    "QUALIFICATION.md",
+    "CO-C-FREEZE-B.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./core.wasm": "./dist/core.wasm"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "contract:check": "node scripts/sync-contract.mjs --check",
+    "contract:write": "node scripts/sync-contract.mjs --write",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "qualify:hosts": "node scripts/qualify-hosts.mjs",
+    "qualify:scale": "node scripts/qualify-scale.mjs",
+    "freeze:development-source": "node scripts/freeze-development-source.mjs",
+    "freeze:typescript": "node scripts/freeze-typescript-comparator.mjs",
+    "freeze:co-c": "node scripts/freeze-b.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "prettier": "3.9.10",
+    "typescript": "7.0.2"
+  }
+}
