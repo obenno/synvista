@@ -31,7 +31,13 @@ function assertInferredTypes() {
     throw new Error("Generated types do not compile against the authoring contract");
 }
 const authorities = { ...canonical, ...resultAuthorities, ...operationAuthorities };
-const runtimeNames = new Set(["SyntenyDataset", "FeatureRef", "RegionRequest", "BlockId"]);
+const runtimeNames = new Set([
+  "SyntenyDataset",
+  "FeatureRef",
+  "RegionRequest",
+  "BlockId",
+  "LayoutOptions",
+]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
 // These are the properties of the pinned Zod nodes we know how to translate.
 // In particular, a pipe, exclusive union, default, coercion or custom parser
@@ -298,6 +304,8 @@ const assets = {
   "region-selection": schemas.RegionSelection,
   "block-id": schemas.BlockId,
   "block-selection": schemas.BlockSelection,
+  "layout-options": schemas.LayoutOptions,
+  "parallel-geometry": schemas.ParallelGeometry,
 };
 const schemaOutputs = Object.entries(assets).map(([name, schema]) => [
   `schemas/${name}.schema.json`,

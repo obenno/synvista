@@ -24,6 +24,7 @@ export function diagnostic(
   code: Diagnostic["code"],
   path: readonly (string | number)[],
   message: string,
+  severity: Diagnostic["severity"] = "error",
 ): Diagnostic {
   const [collection, index] = path;
   let record: Diagnostic["record"];
@@ -32,9 +33,9 @@ export function diagnostic(
     const id = ownValue(ownValue(ownValue(input, collection), index), "id");
     if (typeof id === "string") record = { ...record, id };
   }
-  return { code, severity: "error", path: [...path], ...(record ? { record } : {}), message };
+  return { code, severity, path: [...path], ...(record ? { record } : {}), message };
 }
-export const success = <T>(value: T): Result<T> =>
-  deepFreeze({ ok: true, value: value as DeepReadonly<T>, diagnostics: [] });
+export const success = <T>(value: T, diagnostics: Diagnostic[] = []): Result<T> =>
+  deepFreeze({ ok: true, value: value as DeepReadonly<T>, diagnostics });
 export const failure = (diagnostics: Diagnostic[]): Extract<Result<never>, { ok: false }> =>
   deepFreeze({ ok: false, diagnostics });

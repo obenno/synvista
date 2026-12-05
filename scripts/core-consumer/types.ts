@@ -1,4 +1,5 @@
 import {
+  layoutParallel,
   lookupFeature,
   prepareDataset,
   selectBlock,
@@ -10,7 +11,9 @@ import {
   type DatasetSummary,
   type Diagnostic,
   type FeatureRef,
+  type LayoutOptions,
   type OperationFailure,
+  type ParallelGeometry,
   type PreparedDataset,
   type ReadonlyDataset,
   type ReadonlyFeature,
@@ -31,6 +34,7 @@ export function consumer(
 ) {
   const omittedLabel: SyntenyDataset["assemblies"][number] = { id: "asm", accession: null };
   const defaultModes: RegionRequest = { query: request.query, subject: request.subject };
+  const defaultLayout: LayoutOptions = { width: 400, height: 300 };
   // @ts-expect-error an absent label is omitted, not present with undefined
   const undefinedLabel: SyntenyDataset["assemblies"][number] = {
     ...omittedLabel,
@@ -38,6 +42,8 @@ export function consumer(
   };
   // @ts-expect-error an absent mode is omitted, not present with undefined
   const undefinedMode: RegionRequest = { ...defaultModes, queryMode: undefined };
+  // @ts-expect-error an absent layout option is omitted, not present with undefined
+  const undefinedGap: LayoutOptions = { ...defaultLayout, gap: undefined };
   const checked: ValidationResult = validateDataset(input);
   const diagnostics: readonly Diagnostic[] = checked.diagnostics;
   // @ts-expect-error the public result has immutable diagnostics
@@ -72,17 +78,23 @@ export function consumer(
       const feature = lookupFeature(handle, ref);
       const block = selectBlock(handle, blockId);
       const regions = selectRegions(handle, request);
-      if (feature.ok && block.ok && regions.ok) {
+      const layout = layoutParallel(handle, defaultLayout);
+      if (feature.ok && block.ok && regions.ok && layout.ok) {
         const found: ReadonlyFeature = feature.value;
         const selectedBlock: BlockSelection = block.value;
         const selectedRegions: RegionSelection = regions.value;
+        const geometry: ParallelGeometry = layout.value;
         // @ts-expect-error attached evidence keeps the readonly boundary
         selectedBlock.memberships[0]!.observationIds.push("other");
         // @ts-expect-error selected features are readonly
         selectedRegions.queryFeatures[0]!.sequence.sequenceId = "changed";
-        return { revision, diagnostics, found, selectedBlock, selectedRegions, summary };
+        // @ts-expect-error computed geometry tracks and commands are readonly
+        geometry.tracks[0]!.x = 0;
+        // @ts-expect-error computed ribbon path commands are readonly
+        geometry.ribbons[0]!.commands.push({ type: "Z" });
+        return { revision, diagnostics, found, selectedBlock, selectedRegions, geometry, summary };
       }
-      return { revision, diagnostics, forged, summary };
+      return { revision, diagnostics, forged, summary, undefinedGap };
     }
   } else {
     const failure: OperationFailure = checked;

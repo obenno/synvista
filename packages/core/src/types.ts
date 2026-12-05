@@ -6,6 +6,11 @@ import type {
   SequenceSummary as SequenceSummaryShape,
   RegionSelection as RegionSelectionShape,
   BlockSelection as BlockSelectionShape,
+  GeometryBounds as GeometryBoundsShape,
+  GeometryPathCommand as GeometryPathCommandShape,
+  GeometryTrack as GeometryTrackShape,
+  GeometryRibbon as GeometryRibbonShape,
+  ParallelGeometry as ParallelGeometryShape,
   DatasetReferenceData,
   DiagnosticRecord,
   ValidationResult as ValidationResultShape,
@@ -28,6 +33,11 @@ export type DatasetSummary = DeepReadonly<DatasetSummaryShape>;
 export type SequenceSummary = DeepReadonly<SequenceSummaryShape>;
 export type RegionSelection = DeepReadonly<RegionSelectionShape>;
 export type BlockSelection = DeepReadonly<BlockSelectionShape>;
+export type GeometryBounds = DeepReadonly<GeometryBoundsShape>;
+export type GeometryPathCommand = DeepReadonly<GeometryPathCommandShape>;
+export type GeometryTrack = DeepReadonly<GeometryTrackShape>;
+export type GeometryRibbon = DeepReadonly<GeometryRibbonShape>;
+export type ParallelGeometry = DeepReadonly<ParallelGeometryShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
 export type ValidationResult = DeepReadonly<ValidationResultShape>;

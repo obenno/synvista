@@ -16,6 +16,8 @@ for (const asset of [
   "region-selection",
   "block-id",
   "block-selection",
+  "layout-options",
+  "parallel-geometry",
 ]) {
   const schema = JSON.parse(
     await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
@@ -40,6 +42,7 @@ for (const name of [
 
 const core = await import("@synvista/core");
 assert.deepEqual(Object.keys(core).sort(), [
+  "layoutParallel",
   "lookupFeature",
   "prepareDataset",
   "schemaVersion",
@@ -52,6 +55,7 @@ const {
   schemaVersion,
   validateDataset,
   prepareDataset,
+  layoutParallel,
   lookupFeature,
   summarizeDataset,
   selectBlock,
@@ -155,3 +159,30 @@ assert.deepEqual(regions.value.subjectFeatures, input.features);
 assert.deepEqual(regions.value.pairs, input.anchorPairs);
 assert.deepEqual(regions.value.observations, input.observations);
 assert.throws(() => regions.value.observations[0].tags.push("changed"), TypeError);
+
+const geometry = layoutParallel(handle, { width: 400, height: 300 });
+assert.equal(geometry.ok, true);
+assert.equal(geometry.value.status, "ready");
+assert.equal(geometry.value.tracks.length, 2);
+assert.equal(geometry.value.ribbons.length, 1);
+assert.equal(geometry.value.ribbons[0].subpixel, true);
+assert.equal(geometry.value.ribbons[0].displayTreatment, "subpixel-outline");
+assert.equal(geometry.value.ribbons[0].orientationLabel, "orientation unknown");
+assert.throws(() => geometry.value.ribbons[0].commands.push({ type: "Z" }), TypeError);
+assert.equal(
+  layoutParallel(handle, { width: -1, height: 300 }).diagnostics[0].code,
+  "invalid-shape",
+);
+assert.equal(
+  layoutParallel(handle, { width: 400, height: 300, curvature: 0.5 }).diagnostics[0].code,
+  "invalid-shape",
+);
+const suspended = layoutParallel(handle, { width: 0, height: 0 });
+assert.equal(suspended.ok, true);
+assert.equal(suspended.value.status, "suspended");
+assert.equal(suspended.value.reason, "insufficient-size");
+assert.equal(suspended.diagnostics.length, 1);
+assert.equal(suspended.diagnostics[0].code, "insufficient-size");
+assert.equal(suspended.diagnostics[0].severity, "warning");
+assert.equal(Object.isFrozen(suspended.diagnostics), true);
+assert.equal(Object.isFrozen(suspended.diagnostics[0]), true);
