@@ -1,7 +1,6 @@
-import { detachJson } from "./input.js";
+import { checkPreparedOperation, operationError } from "./operation-args.js";
 import { diagnostic, failure, success } from "./ownership.js";
-import { getPreparedState, type PreparedDataset } from "./prepare.js";
-import { structuralDiagnostics } from "./structure.js";
+import type { PreparedDataset } from "./prepare.js";
 import type {
   Diagnostic,
   GeometryPathCommand,
@@ -19,13 +18,13 @@ const DEFAULT_HORIZONTAL_PADDING = 16;
 const DEFAULT_VERTICAL_PADDING = 32;
 const DEFAULT_GAP = 12;
 const DEFAULT_TRACK_HEIGHT = 12;
-const DEFAULT_CURVATURE = 0.45;
+const CURVATURE = 0.45 as const;
 const DEFAULT_OPACITY = 0.6;
 const DEFAULT_HIT_TOLERANCE = 2;
 
-const handleMessage = "Expected a handle from prepareDataset.";
-
 const normalizeZero = (value: number): number => (value === 0 ? 0 : value);
+
+const resourceLimit = (message: string) => operationError("resource-limit", [], message);
 
 function rowScale(
   rows: readonly SequenceSummary[],
@@ -58,15 +57,9 @@ export function layoutParallel(
   handle: PreparedDataset,
   options: LayoutOptions,
 ): Result<ParallelGeometry> {
-  const state = getPreparedState(handle);
-  if (!state) return failure([diagnostic(undefined, "invalid-prepared", [], handleMessage)]);
-
-  const detached = detachJson(options);
-  if (detached.diagnostics.length) return failure(detached.diagnostics);
-  const shapeErrors = structuralDiagnostics(detached.value, "LayoutOptions");
-  if (shapeErrors.length) return failure(shapeErrors);
-
-  const opts = detached.value as LayoutOptions;
+  const checked = checkPreparedOperation(handle, options, "LayoutOptions");
+  if (!checked.ok) return checked;
+  const { state, value: opts } = checked;
 
   let visibleSet: ReadonlySet<string> | null = null;
   if (opts.visibleBlockIds !== undefined && opts.visibleBlockIds !== null) {
@@ -109,7 +102,6 @@ export function layoutParallel(
   const bottomPadding = normalizeZero(opts.bottomPadding ?? verticalPadding);
   const requestedGap = normalizeZero(opts.gap ?? DEFAULT_GAP);
   const trackHeight = normalizeZero(opts.trackHeight ?? DEFAULT_TRACK_HEIGHT);
-  const curvature = normalizeZero(opts.curvature ?? DEFAULT_CURVATURE);
   const opacity = normalizeZero(opts.opacity ?? DEFAULT_OPACITY);
   const hitTolerance = normalizeZero(opts.hitTolerance ?? DEFAULT_HIT_TOLERANCE);
 
@@ -127,34 +119,49 @@ export function layoutParallel(
     else unavailableSubject.push(row.sequence);
   }
 
+  const base = {
+    datasetId: handle.datasetId,
+    revision: handle.revision,
+    coordinateSystem: "zero-based-half-open" as const,
+    width,
+    height,
+    curvature: CURVATURE,
+    opacity,
+    hitTolerance,
+    unavailable: { query: unavailableQuery, subject: unavailableSubject },
+  };
+
   const usableWidth = width - 2 * horizontalPadding;
   const queryY = topPadding;
-  const yq = topPadding + trackHeight;
-  const ys = height - bottomPadding - trackHeight;
+  const yq = normalizeZero(topPadding + trackHeight);
+  const ys = normalizeZero(height - bottomPadding - trackHeight);
 
   if (!(usableWidth > 0 && ys > yq)) {
-    return success<ParallelGeometry>({
-      datasetId: handle.datasetId,
-      revision: handle.revision,
-      coordinateSystem: "zero-based-half-open",
-      status: "suspended",
-      reason: "insufficient-size",
-      emptyLabel: null,
-      width,
-      height,
-      curvature,
-      opacity,
-      hitTolerance,
-      scale: 0,
-      effectiveGap: 0,
-      tracks: [],
-      ribbons: [],
-      unavailable: { query: unavailableQuery, subject: unavailableSubject },
-    });
+    return success<ParallelGeometry>(
+      {
+        ...base,
+        status: "suspended",
+        reason: "insufficient-size",
+        emptyLabel: null,
+        scale: 0,
+        effectiveGap: 0,
+        tracks: [],
+        ribbons: [],
+      },
+      [
+        diagnostic(
+          undefined,
+          "insufficient-size",
+          [],
+          "Viewport lacks positive usable width or row separation.",
+          "warning",
+        ),
+      ],
+    );
   }
 
-  const maxNr = Math.max(queryRows.length, subjectRows.length);
-  const maxGaps = Math.max(0, maxNr - 1);
+  const maxRowSequenceCount = Math.max(queryRows.length, subjectRows.length);
+  const maxGaps = Math.max(0, maxRowSequenceCount - 1);
   const effectiveGap = normalizeZero(
     maxGaps > 0 && !(usableWidth - requestedGap * maxGaps > 0)
       ? Math.min(requestedGap, usableWidth / (2 * maxGaps))
@@ -171,14 +178,7 @@ export function layoutParallel(
       scale = Math.min(scale, rowScale(subjectRows, usableWidth, effectiveGap));
     }
     if (!Number.isFinite(scale) || scale <= 0) {
-      return failure([
-        diagnostic(
-          undefined,
-          "resource-limit",
-          [],
-          "Layout scale exceeds finite binary64 representation.",
-        ),
-      ]);
+      return resourceLimit("Layout scale exceeds finite binary64 representation.");
     }
     scale = normalizeZero(scale);
   }
@@ -214,22 +214,13 @@ export function layoutParallel(
   }
 
   if (!placeRow("query", queryRows, queryY) || !placeRow("subject", subjectRows, ys)) {
-    return failure([
-      diagnostic(
-        undefined,
-        "resource-limit",
-        [],
-        "Track coordinates exceed finite binary64 representation.",
-      ),
-    ]);
+    return resourceLimit("Track coordinates exceed finite binary64 representation.");
   }
 
-  const downY1 = normalizeZero(yq + curvature * (ys - yq));
-  const downY2 = normalizeZero(yq + (1 - curvature) * (ys - yq));
-  const upY1 = normalizeZero(ys + curvature * (yq - ys));
-  const upY2 = normalizeZero(ys + (1 - curvature) * (yq - ys));
-  const yqNorm = normalizeZero(yq);
-  const ysNorm = normalizeZero(ys);
+  const downY1 = normalizeZero(yq + CURVATURE * (ys - yq));
+  const downY2 = normalizeZero(yq + (1 - CURVATURE) * (ys - yq));
+  const upY1 = normalizeZero(ys + CURVATURE * (yq - ys));
+  const upY2 = normalizeZero(ys + (1 - CURVATURE) * (yq - ys));
   const bandHeight = normalizeZero(ys - yq);
 
   if (
@@ -239,14 +230,7 @@ export function layoutParallel(
     !Number.isFinite(upY2) ||
     !Number.isFinite(bandHeight)
   ) {
-    return failure([
-      diagnostic(
-        undefined,
-        "resource-limit",
-        [],
-        "Ribbon vertical coordinates exceed finite binary64 representation.",
-      ),
-    ]);
+    return resourceLimit("Ribbon vertical coordinates exceed finite binary64 representation.");
   }
 
   const ribbons: GeometryRibbon[] = [];
@@ -269,14 +253,7 @@ export function layoutParallel(
       !Number.isFinite(s0) ||
       !Number.isFinite(s1)
     ) {
-      return failure([
-        diagnostic(
-          undefined,
-          "resource-limit",
-          [],
-          "Ribbon coordinates exceed finite binary64 representation.",
-        ),
-      ]);
+      return resourceLimit("Ribbon coordinates exceed finite binary64 representation.");
     }
 
     const reverse = block.orientation === "reverse";
@@ -285,10 +262,10 @@ export function layoutParallel(
     const bottomSecond = reverse ? s0 : s1;
 
     const commands: GeometryPathCommand[] = [
-      { type: "M", x: q0, y: yqNorm },
-      { type: "C", x1: q0, y1: downY1, x2: bottomFirst, y2: downY2, x: bottomFirst, y: ysNorm },
-      { type: "L", x: bottomSecond, y: ysNorm },
-      { type: "C", x1: bottomSecond, y1: upY1, x2: q1, y2: upY2, x: q1, y: yqNorm },
+      { type: "M", x: q0, y: yq },
+      { type: "C", x1: q0, y1: downY1, x2: bottomFirst, y2: downY2, x: bottomFirst, y: ys },
+      { type: "L", x: bottomSecond, y: ys },
+      { type: "C", x1: bottomSecond, y1: upY1, x2: q1, y2: upY2, x: q1, y: yq },
       { type: "Z" },
     ];
 
@@ -296,14 +273,7 @@ export function layoutParallel(
     const maxX = normalizeZero(Math.max(q1, s1));
     const boundsWidth = normalizeZero(maxX - minX);
     if (!Number.isFinite(boundsWidth)) {
-      return failure([
-        diagnostic(
-          undefined,
-          "resource-limit",
-          [],
-          "Ribbon bounds exceed finite binary64 representation.",
-        ),
-      ]);
+      return resourceLimit("Ribbon bounds exceed finite binary64 representation.");
     }
 
     const subpixel = q1 - q0 < 1 || s1 - s0 < 1;
@@ -315,7 +285,7 @@ export function layoutParallel(
       dashed: unknown,
       orientationLabel: unknown ? "orientation unknown" : null,
       commands,
-      bounds: { x: minX, y: yqNorm, width: boundsWidth, height: bandHeight },
+      bounds: { x: minX, y: yq, width: boundsWidth, height: bandHeight },
       fillRule: "nonzero",
       opacity,
       subpixel,
@@ -327,21 +297,13 @@ export function layoutParallel(
     tracks.length === 0 ? "No available extents" : ribbons.length === 0 ? "No blocks" : null;
 
   return success<ParallelGeometry>({
-    datasetId: handle.datasetId,
-    revision: handle.revision,
-    coordinateSystem: "zero-based-half-open",
+    ...base,
     status: "ready",
     reason: null,
     emptyLabel,
-    width,
-    height,
-    curvature,
-    opacity,
-    hitTolerance,
     scale,
     effectiveGap,
     tracks,
     ribbons,
-    unavailable: { query: unavailableQuery, subject: unavailableSubject },
   });
 }

@@ -26,7 +26,7 @@
 
 ## LOG
 
-2026-12-05T17:00Z T07[WCF]: D:Add pure shared-scale layoutParallel with tagged M/L/C/Z paths and layout-options/parallel-geometry schemas (13 total). | C:Shared scale; exact/overflow-safe sums; origin-relative spans; two-cubic reverse & dashed unknown; subpixel span flag; suspended insufficient-size. | F:packages/core, tests/schema-cli.test.ts, scripts/core-consumer | V:277 Vitest, check/build/pack/packed-core/fixtures on base @cf6a370 #13 | L:T08/T10.
+2026-12-05T17:15Z T07[WCF]: D:Add pure layoutParallel (tagged M/L/C/Z, fixed c=0.45, shared ingress) and 2 layout schemas (13 total). | C:Shared scale; exact/overflow-safe sums; origin-relative spans; reverse/dashed-unknown contours; subpixel flag; insufficient-size warning. | F:packages/core, docs/architecture.md, tests/schema-cli.test.ts, scripts/core-consumer | V:277 Vitest, check/build/pack/packed-core/fixtures @21b738b #13 | L:T08/T10.
 
 2026-12-04T16:09Z CO-33-REVIEW[RMB]: D:Fix converter shared-set/guards, backref/DAG caps, u64 Wasm bytes, RSS readback, countRegions inventory, Cargo walk/1.100 layout. | C:Canonical annotationSetId; NODE_LIMIT/backref caps; strict RSS; truthful inventory. | F:experiments/core-ownership/biological, RW/, docs/architecture.md | V:19 py, 7 cargo, 78 RW, 30 readback, 265 Vitest, root check/fixtures @6928640 #39 | L:Archived evidence unchanged.
 

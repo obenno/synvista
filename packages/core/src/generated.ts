@@ -134,6 +134,7 @@ export type DiagnosticRecord = {
     | "invalid-membership"
     | "invalid-score"
     | "invalid-mapping"
+    | "insufficient-size"
     | "resource-limit";
   severity: "error" | "warning";
   path: Array<string | number>;
@@ -211,7 +212,6 @@ export type LayoutOptions = {
   bottomPadding?: number;
   gap?: number;
   trackHeight?: number;
-  curvature?: number;
   opacity?: number;
   hitTolerance?: number;
   visibleBlockIds?: Array<string> | null;
@@ -255,7 +255,7 @@ export type ParallelGeometry =
       coordinateSystem: "zero-based-half-open";
       width: number;
       height: number;
-      curvature: number;
+      curvature: 0.45;
       opacity: number;
       hitTolerance: number;
       scale: number;
@@ -273,7 +273,7 @@ export type ParallelGeometry =
       coordinateSystem: "zero-based-half-open";
       width: number;
       height: number;
-      curvature: number;
+      curvature: 0.45;
       opacity: number;
       hitTolerance: number;
       scale: number;
@@ -772,7 +772,6 @@ export const shapes = {
       bottomPadding: { type: "number", minimum: 0 },
       gap: { type: "number", minimum: 0 },
       trackHeight: { type: "number", minimum: 0 },
-      curvature: { type: "number", minimum: 0, maximum: 1 },
       opacity: { type: "number", minimum: 0, maximum: 1 },
       hitTolerance: { type: "number", minimum: 0 },
       visibleBlockIds: {

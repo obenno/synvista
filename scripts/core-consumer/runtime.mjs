@@ -173,4 +173,16 @@ assert.equal(
   layoutParallel(handle, { width: -1, height: 300 }).diagnostics[0].code,
   "invalid-shape",
 );
-assert.equal(layoutParallel(handle, { width: 0, height: 0 }).value.status, "suspended");
+assert.equal(
+  layoutParallel(handle, { width: 400, height: 300, curvature: 0.5 }).diagnostics[0].code,
+  "invalid-shape",
+);
+const suspended = layoutParallel(handle, { width: 0, height: 0 });
+assert.equal(suspended.ok, true);
+assert.equal(suspended.value.status, "suspended");
+assert.equal(suspended.value.reason, "insufficient-size");
+assert.equal(suspended.diagnostics.length, 1);
+assert.equal(suspended.diagnostics[0].code, "insufficient-size");
+assert.equal(suspended.diagnostics[0].severity, "warning");
+assert.equal(Object.isFrozen(suspended.diagnostics), true);
+assert.equal(Object.isFrozen(suspended.diagnostics[0]), true);

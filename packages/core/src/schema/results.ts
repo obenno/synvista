@@ -16,6 +16,7 @@ const diagnostic = z.strictObject({
     "invalid-membership",
     "invalid-score",
     "invalid-mapping",
+    "insufficient-size",
     "resource-limit",
   ]),
   severity: z.enum(["error", "warning"]),

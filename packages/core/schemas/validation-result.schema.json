@@ -475,6 +475,7 @@
                   "invalid-membership",
                   "invalid-score",
                   "invalid-mapping",
+                  "insufficient-size",
                   "resource-limit"
                 ]
               },
@@ -532,6 +533,7 @@
                   "invalid-membership",
                   "invalid-score",
                   "invalid-mapping",
+                  "insufficient-size",
                   "resource-limit"
                 ]
               },

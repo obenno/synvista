@@ -12,7 +12,7 @@ export interface PreparedDataset extends DatasetReference {
   readonly [preparedDatasetBrand]: true;
 }
 
-interface PreparedState {
+export interface PreparedState {
   readonly data: ReadonlyDataset;
   readonly references: Pick<SemanticIndexes, "features" | "blocks">;
   readonly operations: OperationIndexes;

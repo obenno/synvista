@@ -265,14 +265,15 @@ test("shared base-pair scale left-aligns shorter rows and computes hand-calculat
     },
   ]);
 
-  // Dyadic curvature witness (c = 0.25) gives exact IEEE-754 integer control points:
-  // downY1 = 44 + 0.25 * 312 = 122, downY2 = 44 + 0.75 * 312 = 278.
-  const exact = unwrap(layoutParallel(prepared, { width: 444, height: 400, curvature: 0.25 }));
-  expect(exact.ribbons[0]!.commands).toEqual([
+  // Fixed S3 curvature c = 0.45 with height = 288 (yq = 44, ys = 244, span = 200):
+  // downY1 = 44 + 0.45 * 200 = 134 (exact), upY1 = 244 + 0.45 * (-200) = 154 (exact).
+  const fixedC = unwrap(layoutParallel(prepared, { width: 444, height: 288 }));
+  expect(fixedC.curvature).toBe(0.45);
+  expect(fixedC.ribbons[0]!.commands).toEqual([
     { type: "M", x: 16, y: 44 },
-    { type: "C", x1: 16, y1: 122, x2: 66, y2: 278, x: 66, y: 356 },
-    { type: "L", x: 166, y: 356 },
-    { type: "C", x1: 166, y1: 278, x2: 116, y2: 122, x: 116, y: 44 },
+    { type: "C", x1: 16, y1: 134, x2: 66, y2: expect.closeTo(154, 12), x: 66, y: 244 },
+    { type: "L", x: 166, y: 244 },
+    { type: "C", x1: 166, y1: 154, x2: 116, y2: expect.closeTo(134, 12), x: 116, y: 44 },
     { type: "Z" },
   ]);
 });
@@ -628,27 +629,44 @@ test("asymmetric top/bottom padding and suspended insufficient-size boundaries",
   expect(asym.ribbons[0]!.bounds.y).toBe(60);
   expect(asym.ribbons[0]!.bounds.height).toBe(210);
 
-  // Zero-sized and exact boundary insufficient-size viewports return suspended (not error).
+  // Zero-sized and exact boundary insufficient-size viewports return suspended (not error)
+  // along with a frozen non-error insufficient-size diagnostic.
   for (const opts of [
     { width: 0, height: 0 },
     { width: 32, height: 400 }, // usableWidth === 0 with default horizontalPadding = 16
     { width: 400, height: 88 }, // ys === yq === 44 with default verticalPadding = 32, trackHeight = 12
     { width: 100, height: 200, horizontalPadding: Number.MAX_VALUE }, // padding overflow
   ]) {
-    const suspended = unwrap(layoutParallel(prepared, opts));
-    expect(suspended.status).toBe("suspended");
-    expect(suspended.reason).toBe("insufficient-size");
-    expect(suspended.emptyLabel).toBeNull();
-    expect(suspended.scale).toBe(0);
-    expect(suspended.effectiveGap).toBe(0);
-    expect(suspended.tracks).toEqual([]);
-    expect(suspended.ribbons).toEqual([]);
+    const result = layoutParallel(prepared, opts);
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics).toEqual([
+      {
+        code: "insufficient-size",
+        severity: "warning",
+        path: [],
+        message: "Viewport lacks positive usable width or row separation.",
+      },
+    ]);
+    assertDeepFrozen(result);
+    if (result.ok) {
+      expect(result.value.status).toBe("suspended");
+      expect(result.value.reason).toBe("insufficient-size");
+      expect(result.value.emptyLabel).toBeNull();
+      expect(result.value.scale).toBe(0);
+      expect(result.value.effectiveGap).toBe(0);
+      expect(result.value.tracks).toEqual([]);
+      expect(result.value.ribbons).toEqual([]);
+    }
   }
 
-  // Just above boundary resumes cleanly.
-  const resumed = unwrap(layoutParallel(prepared, { width: 33, height: 89 }));
-  expect(resumed.status).toBe("ready");
-  expect(resumed.ribbons).toHaveLength(3);
+  // Just above boundary resumes cleanly with no diagnostics.
+  const resumedResult = layoutParallel(prepared, { width: 33, height: 89 });
+  expect(resumedResult.ok).toBe(true);
+  expect(resumedResult.diagnostics).toEqual([]);
+  if (resumedResult.ok) {
+    expect(resumedResult.value.status).toBe("ready");
+    expect(resumedResult.value.ribbons).toHaveLength(3);
+  }
 });
 
 test("visibleBlockIds filtering preserves S1 extents and original drawing order, and rejects invalid/duplicate IDs even on 0x0 viewport", () => {
@@ -722,7 +740,7 @@ test("option validation, forged handles, resource-limit underflow, -0 normalizat
     { width: Number.NaN, height: 300 },
     { width: Number.POSITIVE_INFINITY, height: 300 },
     { width: 400, height: 300, gap: -0.1 },
-    { width: 400, height: 300, curvature: 1.01 },
+    { width: 400, height: 300, curvature: 0.5 },
     { width: 400, height: 300, opacity: -0.01 },
     { width: 400, height: 300, unknownKey: 1 },
     { width: 400, height: 300, gap: undefined },
@@ -761,7 +779,6 @@ test("option validation, forged handles, resource-limit underflow, -0 normalizat
       verticalPadding: -0,
       gap: -0,
       trackHeight: -0,
-      curvature: -0,
       opacity: -0,
       hitTolerance: -0,
     }),
@@ -912,12 +929,12 @@ test("canonical compact fixtures satisfy S3 shared-scale, self-comparison orderi
   expect(zC1.x).toBeLessThanOrEqual(zL.x); // uncrossed: s0 <= s1
 });
 
-test("geometry property invariants hold across parameterized viewports, curvatures, gaps, and orientations", () => {
+test("geometry property invariants hold across parameterized viewports, gaps, padding, and orientations", () => {
   const prepared = unwrap(prepareDataset(makeAnalyticDataset()));
   const cases: LayoutOptions[] = [
-    { width: 100, height: 120, gap: 0, curvature: 0 },
-    { width: 250, height: 180, gap: 40, curvature: 0.45 },
-    { width: 600, height: 400, gap: 12, curvature: 1 },
+    { width: 100, height: 120, gap: 0 },
+    { width: 250, height: 180, gap: 40 },
+    { width: 600, height: 400, gap: 12 },
     {
       width: 42,
       height: 100,
@@ -925,9 +942,8 @@ test("geometry property invariants hold across parameterized viewports, curvatur
       topPadding: 10,
       bottomPadding: 15,
       gap: 500,
-      curvature: 0.7,
     },
-    { width: 1200, height: 800, trackHeight: 0, curvature: 0.3, opacity: 0.85, hitTolerance: 4 },
+    { width: 1200, height: 800, trackHeight: 0, opacity: 0.85, hitTolerance: 4 },
   ];
 
   for (const opts of cases) {

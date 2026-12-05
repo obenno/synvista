@@ -1,5 +1,5 @@
 // Row operations derived from SynVista's frozen TS-row-optimized backend at ce43993 (MIT).
-import { detachJson } from "./input.js";
+import { checkPreparedOperation, handleMessage, operationError } from "./operation-args.js";
 import {
   adjacent,
   collectCanonicalOrdinals,
@@ -7,16 +7,14 @@ import {
   type OperationIndexes,
   type Side,
 } from "./operation-indexes.js";
-import { diagnostic, failure, success } from "./ownership.js";
+import { success } from "./ownership.js";
 import { getPreparedState, type PreparedDataset } from "./prepare.js";
 import { tupleKey } from "./semantics.js";
-import { structuralDiagnostics } from "./structure.js";
 import type {
   BlockId,
   BlockSelection,
   DatasetSummary,
   DeepReadonly,
-  Diagnostic,
   EndpointRelation,
   FeatureRef,
   ReadonlyFeature,
@@ -27,24 +25,6 @@ import type {
   Result,
 } from "./types.js";
 
-const handleMessage = "Expected a handle from prepareDataset.";
-const operationError = (code: Diagnostic["code"], path: readonly string[], message: string) =>
-  failure([diagnostic(undefined, code, path, message)]);
-const invalidPrepared = () => operationError("invalid-prepared", [], handleMessage);
-
-type OperationArguments = {
-  BlockId: BlockId;
-  FeatureRef: FeatureRef;
-  RegionRequest: RegionRequest;
-};
-function checkArgument<Name extends keyof OperationArguments>(input: unknown, schema: Name) {
-  const detached = detachJson(input);
-  if (detached.diagnostics.length) return failure(detached.diagnostics);
-  const errors = structuralDiagnostics(detached.value, schema);
-  if (errors.length) return failure(errors);
-  return { ok: true, value: detached.value as OperationArguments[Name] } as const;
-}
-
 export function summarizeDataset(handle: PreparedDataset): DatasetSummary {
   const state = getPreparedState(handle);
   if (!state) throw new TypeError(handleMessage);
@@ -52,12 +32,10 @@ export function summarizeDataset(handle: PreparedDataset): DatasetSummary {
 }
 
 export function lookupFeature(handle: PreparedDataset, ref: FeatureRef): Result<ReadonlyFeature> {
-  const state = getPreparedState(handle);
-  if (!state) return invalidPrepared();
-  const checked = checkArgument(ref, "FeatureRef");
+  const checked = checkPreparedOperation(handle, ref, "FeatureRef");
   if (!checked.ok) return checked;
-  const { annotationSetId, featureId } = checked.value;
-  const ordinal = state.references.features.get(tupleKey(annotationSetId, featureId));
+  const { state, value } = checked;
+  const ordinal = state.references.features.get(tupleKey(value.annotationSetId, value.featureId));
   return ordinal === undefined
     ? operationError("unresolved-reference", ["featureId"], "Feature does not exist.")
     : success(state.data.features[ordinal]!);
@@ -106,11 +84,9 @@ export function selectRegions(
   handle: PreparedDataset,
   request: RegionRequest,
 ): Result<RegionSelection> {
-  const state = getPreparedState(handle);
-  if (!state) return invalidPrepared();
-  const checked = checkArgument(request, "RegionRequest");
+  const checked = checkPreparedOperation(handle, request, "RegionRequest");
   if (!checked.ok) return checked;
-  const value = checked.value;
+  const { state, value } = checked;
   const { data, operations } = state;
   for (const side of sides) {
     const { sequence, start, end } = value[side];
@@ -168,11 +144,10 @@ function blockRelation(feature: ReadonlyFeature, region: DeepReadonly<Region>): 
 }
 
 export function selectBlock(handle: PreparedDataset, blockId: BlockId): Result<BlockSelection> {
-  const state = getPreparedState(handle);
-  if (!state) return invalidPrepared();
-  const checked = checkArgument(blockId, "BlockId");
+  const checked = checkPreparedOperation(handle, blockId, "BlockId");
   if (!checked.ok) return checked;
-  const ordinal = state.references.blocks.get(checked.value);
+  const { state, value } = checked;
+  const ordinal = state.references.blocks.get(value);
   if (ordinal === undefined)
     return operationError("unresolved-reference", ["blockId"], "Block does not exist.");
 

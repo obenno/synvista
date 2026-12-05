@@ -1,4 +1,4 @@
-// S1 subset of the frozen operation authority at ce43993 (MIT).
+// S1 operation authority (from ce43993, MIT) plus S3/T07 parallel layout contracts.
 import { z } from "zod";
 import {
   anchorPairSchema,
@@ -87,7 +87,6 @@ const layoutOptions = z.strictObject({
   bottomPadding: nonNegativeNumber.optional(),
   gap: nonNegativeNumber.optional(),
   trackHeight: nonNegativeNumber.optional(),
-  curvature: unitInterval.optional(),
   opacity: unitInterval.optional(),
   hitTolerance: nonNegativeNumber.optional(),
   visibleBlockIds: z.array(idSchema).nullable().optional(),
@@ -146,7 +145,7 @@ const parallelGeometryBase = datasetReferenceSchema.extend({
   coordinateSystem: z.literal("zero-based-half-open"),
   width: nonNegativeNumber,
   height: nonNegativeNumber,
-  curvature: unitInterval,
+  curvature: z.literal(0.45),
   opacity: unitInterval,
   hitTolerance: nonNegativeNumber,
   scale: nonNegativeNumber,

@@ -10,7 +10,6 @@
     "bottomPadding": { "type": "number", "minimum": 0 },
     "gap": { "type": "number", "minimum": 0 },
     "trackHeight": { "type": "number", "minimum": 0 },
-    "curvature": { "type": "number", "minimum": 0, "maximum": 1 },
     "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
     "hitTolerance": { "type": "number", "minimum": 0 },
     "visibleBlockIds": {
