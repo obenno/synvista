@@ -100,3 +100,27 @@ type EndpointRelationMatches = Assert<
 type BlockSelectionMatches = Assert<
   Matches<Generated.BlockSelection, typeof operationAuthorities.BlockSelection>
 >;
+type LayoutOptionsMatches = Assert<
+  Matches<Generated.LayoutOptions, typeof operationAuthorities.LayoutOptions>
+>;
+type GeometrySideMatches = Assert<
+  Matches<Generated.GeometrySide, typeof operationAuthorities.GeometrySide>
+>;
+type GeometryBoundsMatches = Assert<
+  Matches<Generated.GeometryBounds, typeof operationAuthorities.GeometryBounds>
+>;
+type GeometryPathCommandMatches = Assert<
+  Matches<Generated.GeometryPathCommand, typeof operationAuthorities.GeometryPathCommand>
+>;
+type GeometryTrackMatches = Assert<
+  Matches<Generated.GeometryTrack, typeof operationAuthorities.GeometryTrack>
+>;
+type RibbonDisplayTreatmentMatches = Assert<
+  Matches<Generated.RibbonDisplayTreatment, typeof operationAuthorities.RibbonDisplayTreatment>
+>;
+type GeometryRibbonMatches = Assert<
+  Matches<Generated.GeometryRibbon, typeof operationAuthorities.GeometryRibbon>
+>;
+type ParallelGeometryMatches = Assert<
+  Matches<Generated.ParallelGeometry, typeof operationAuthorities.ParallelGeometry>
+>;

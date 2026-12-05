@@ -133,7 +133,8 @@ export type DiagnosticRecord = {
     | "out-of-bounds"
     | "invalid-membership"
     | "invalid-score"
-    | "invalid-mapping";
+    | "invalid-mapping"
+    | "resource-limit";
   severity: "error" | "warning";
   path: Array<string | number>;
   record?: { collection: string; index: number; id?: string };
@@ -201,6 +202,89 @@ export type BlockSelection = {
   subjectFeatures: Array<AnnotationFeature>;
   relations: Array<{ pairId: string; query: EndpointRelation; subject: EndpointRelation }>;
 };
+export type LayoutOptions = {
+  width: number;
+  height: number;
+  horizontalPadding?: number;
+  verticalPadding?: number;
+  topPadding?: number;
+  bottomPadding?: number;
+  gap?: number;
+  trackHeight?: number;
+  curvature?: number;
+  opacity?: number;
+  hitTolerance?: number;
+  visibleBlockIds?: Array<string> | null;
+};
+export type GeometrySide = "query" | "subject";
+export type GeometryBounds = { x: number; y: number; width: number; height: number };
+export type GeometryPathCommand =
+  | { type: "M"; x: number; y: number }
+  | { type: "L"; x: number; y: number }
+  | { type: "C"; x1: number; y1: number; x2: number; y2: number; x: number; y: number }
+  | { type: "Z" };
+export type GeometryTrack = {
+  side: GeometrySide;
+  sequence: SequenceRef;
+  domain: { start: number; end: number };
+  extentBasis: "full-length" | "data-extent";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  subpixel: boolean;
+};
+export type RibbonDisplayTreatment = "none" | "subpixel-outline";
+export type GeometryRibbon = {
+  blockId: string;
+  order: number;
+  orientation: "forward" | "reverse" | "unknown";
+  dashed: boolean;
+  orientationLabel: "orientation unknown" | null;
+  commands: Array<GeometryPathCommand>;
+  bounds: GeometryBounds;
+  fillRule: "nonzero";
+  opacity: number;
+  subpixel: boolean;
+  displayTreatment: RibbonDisplayTreatment;
+};
+export type ParallelGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      curvature: number;
+      opacity: number;
+      hitTolerance: number;
+      scale: number;
+      effectiveGap: number;
+      tracks: Array<GeometryTrack>;
+      ribbons: Array<GeometryRibbon>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "ready";
+      reason: null;
+      emptyLabel: "No blocks" | "No available extents" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      curvature: number;
+      opacity: number;
+      hitTolerance: number;
+      scale: number;
+      effectiveGap: number;
+      tracks: Array<GeometryTrack>;
+      ribbons: Array<GeometryRibbon>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
 export const schemaVersion = "0.1.0";
 export const shapes = {
   SyntenyDataset: {
@@ -675,5 +759,27 @@ export const shapes = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     type: "string",
     minLength: 1,
+  },
+  LayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      horizontalPadding: { type: "number", minimum: 0 },
+      verticalPadding: { type: "number", minimum: 0 },
+      topPadding: { type: "number", minimum: 0 },
+      bottomPadding: { type: "number", minimum: 0 },
+      gap: { type: "number", minimum: 0 },
+      trackHeight: { type: "number", minimum: 0 },
+      curvature: { type: "number", minimum: 0, maximum: 1 },
+      opacity: { type: "number", minimum: 0, maximum: 1 },
+      hitTolerance: { type: "number", minimum: 0 },
+      visibleBlockIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+    },
+    required: ["width", "height"],
+    additionalProperties: false,
   },
 } as const;

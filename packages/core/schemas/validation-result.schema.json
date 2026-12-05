@@ -474,7 +474,8 @@
                   "out-of-bounds",
                   "invalid-membership",
                   "invalid-score",
-                  "invalid-mapping"
+                  "invalid-mapping",
+                  "resource-limit"
                 ]
               },
               "severity": { "type": "string", "enum": ["error", "warning"] },
@@ -530,7 +531,8 @@
                   "out-of-bounds",
                   "invalid-membership",
                   "invalid-score",
-                  "invalid-mapping"
+                  "invalid-mapping",
+                  "resource-limit"
                 ]
               },
               "severity": { "type": "string", "enum": ["error", "warning"] },
