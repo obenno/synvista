@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { expect, test } from "vitest";
 import {
@@ -551,6 +551,59 @@ test("asymmetric subpixel ribbon spans, subpixel tracks, and distinct self-compa
     ["exact-1px", false, "none"],
   ]);
 
+  // Position-independent subpixel classification: identical 10-bp (1.0 px) blocks at [0, 10)
+  // and [153, 163) on a 1000-bp sequence (scale = 0.1) must not suffer endpoint cancellation
+  // (32.3 - 31.3 === 0.9999999999999964 < 1), while a < 1 px span at offset 0 stays subpixel.
+  const translated = emptyDataset();
+  translated.comparison.query.sequenceIds = ["q1"];
+  translated.comparison.subject.sequenceIds = ["s1"];
+  translated.sequences = [
+    { assemblyId: "aq", id: "q1", length: 1000 },
+    { assemblyId: "as", id: "s1", length: 1000 },
+  ];
+  translated.blocks = [
+    {
+      id: "origin-1px",
+      query: { sequence: { assemblyId: "aq", sequenceId: "q1" }, start: 0, end: 10 },
+      subject: { sequence: { assemblyId: "as", sequenceId: "s1" }, start: 0, end: 10 },
+      orientation: "forward",
+      membershipCoverage: "unavailable",
+      sourceIds: ["manual"],
+      metrics: [],
+    },
+    {
+      id: "offset-1px",
+      query: { sequence: { assemblyId: "aq", sequenceId: "q1" }, start: 153, end: 163 },
+      subject: { sequence: { assemblyId: "as", sequenceId: "s1" }, start: 153, end: 163 },
+      orientation: "forward",
+      membershipCoverage: "unavailable",
+      sourceIds: ["manual"],
+      metrics: [],
+    },
+    {
+      id: "origin-subpixel",
+      query: { sequence: { assemblyId: "aq", sequenceId: "q1" }, start: 0, end: 9 },
+      subject: { sequence: { assemblyId: "as", sequenceId: "s1" }, start: 0, end: 10 },
+      orientation: "forward",
+      membershipCoverage: "unavailable",
+      sourceIds: ["manual"],
+      metrics: [],
+    },
+  ];
+  const translatedGeom = unwrap(
+    layoutParallel(unwrap(prepareDataset(translated)), {
+      width: 132,
+      height: 200,
+      horizontalPadding: 16,
+    }),
+  );
+  expect(translatedGeom.scale).toBe(0.1);
+  expect(translatedGeom.ribbons.map((r) => [r.blockId, r.subpixel, r.displayTreatment])).toEqual([
+    ["origin-1px", false, "none"],
+    ["offset-1px", false, "none"],
+    ["origin-subpixel", true, "subpixel-outline"],
+  ]);
+
   // Same sequence in query & subject with different annotation sets producing different data-extents.
   const selfDiff = emptyDataset();
   selfDiff.assemblies = [{ id: "a", accession: null }];
@@ -628,6 +681,40 @@ test("asymmetric top/bottom padding and suspended insufficient-size boundaries",
   expect(asym.tracks[1]!.y).toBe(270);
   expect(asym.ribbons[0]!.bounds.y).toBe(60);
   expect(asym.ribbons[0]!.bounds.height).toBe(210);
+
+  // Partial vertical-padding override: topPadding alone falls back to verticalPadding on bottom.
+  const topOnly = unwrap(
+    layoutParallel(prepared, {
+      width: 444,
+      height: 300,
+      verticalPadding: 40,
+      topPadding: 10,
+      trackHeight: 10,
+    }),
+  );
+  expect(topOnly.status).toBe("ready");
+  // queryY = 10, yq = 20; ys = 300 - 40 - 10 = 250.
+  expect(topOnly.tracks[0]!.y).toBe(10);
+  expect(topOnly.tracks[1]!.y).toBe(250);
+  expect(topOnly.ribbons[0]!.bounds.y).toBe(20);
+  expect(topOnly.ribbons[0]!.bounds.height).toBe(230);
+
+  // Partial vertical-padding override: bottomPadding alone falls back to verticalPadding on top.
+  const bottomOnly = unwrap(
+    layoutParallel(prepared, {
+      width: 444,
+      height: 300,
+      verticalPadding: 40,
+      bottomPadding: 15,
+      trackHeight: 10,
+    }),
+  );
+  expect(bottomOnly.status).toBe("ready");
+  // queryY = 40, yq = 50; ys = 300 - 15 - 10 = 275.
+  expect(bottomOnly.tracks[0]!.y).toBe(40);
+  expect(bottomOnly.tracks[1]!.y).toBe(275);
+  expect(bottomOnly.ribbons[0]!.bounds.y).toBe(50);
+  expect(bottomOnly.ribbons[0]!.bounds.height).toBe(225);
 
   // Zero-sized and exact boundary insufficient-size viewports return suspended (not error)
   // along with a frozen non-error insufficient-size diagnostic.
@@ -742,6 +829,7 @@ test("option validation, forged handles, resource-limit underflow, -0 normalizat
     { width: 400, height: 300, gap: -0.1 },
     { width: 400, height: 300, curvature: 0.5 },
     { width: 400, height: 300, opacity: -0.01 },
+    { width: 400, height: 300, opacity: 1.01 },
     { width: 400, height: 300, unknownKey: 1 },
     { width: 400, height: 300, gap: undefined },
     { width: 400, height: 300, visibleBlockIds: undefined },
@@ -770,7 +858,28 @@ test("option validation, forged handles, resource-limit underflow, -0 normalizat
     diagnostics: [{ code: "resource-limit", path: [] }],
   });
 
-  // -0 inputs never leak -0 into output.
+  // Final track right edge (x + trackWidth) overflowing to Infinity returns resource-limit
+  // even when x and trackWidth are individually finite and no ribbon touches that edge.
+  const rightEdgeData = emptyDataset();
+  rightEdgeData.comparison.query.sequenceIds = ["q1", "q2"];
+  rightEdgeData.comparison.subject.sequenceIds = ["s1"];
+  rightEdgeData.sequences = [
+    { assemblyId: "aq", id: "q1", length: 1 },
+    { assemblyId: "aq", id: "q2", length: 2 },
+    { assemblyId: "as", id: "s1", length: 1 },
+  ];
+  const rightEdgeOverflow = layoutParallel(unwrap(prepareDataset(rightEdgeData)), {
+    width: Number.MAX_VALUE,
+    height: 200,
+    horizontalPadding: 0,
+    gap: 0,
+  });
+  expect(rightEdgeOverflow).toMatchObject({
+    ok: false,
+    diagnostics: [{ code: "resource-limit", path: [] }],
+  });
+
+  // -0 inputs never leak -0 into output (including topPadding/bottomPadding and suspended viewports).
   const negZero = unwrap(
     layoutParallel(prepared, {
       width: 444,
@@ -784,6 +893,24 @@ test("option validation, forged handles, resource-limit underflow, -0 normalizat
     }),
   );
   assertNoNegativeZero(negZero);
+
+  const negZeroEdgePadding = unwrap(
+    layoutParallel(prepared, {
+      width: 444,
+      height: 400,
+      topPadding: -0,
+      bottomPadding: -0,
+      trackHeight: -0,
+    }),
+  );
+  assertNoNegativeZero(negZeroEdgePadding);
+  expect(Object.is(negZeroEdgePadding.tracks[0]!.y, 0)).toBe(true);
+
+  const negZeroSuspended = unwrap(layoutParallel(prepared, { width: -0, height: -0 }));
+  expect(negZeroSuspended.status).toBe("suspended");
+  assertNoNegativeZero(negZeroSuspended);
+  expect(Object.is(negZeroSuspended.width, 0)).toBe(true);
+  expect(Object.is(negZeroSuspended.height, 0)).toBe(true);
 
   // Determinism, deep immutability, caller option mutation isolation, and cross-realm plain objects.
   const callerIds = ["b-fwd"];
@@ -809,8 +936,12 @@ test("option validation, forged handles, resource-limit underflow, -0 normalizat
 });
 
 test("canonical compact fixtures satisfy S3 shared-scale, self-comparison ordering, block-only, empty, and unknown-orientation invariants", () => {
-  const fixturesPath = resolve(process.cwd(), "fixtures/canonical/compact/datasets.json");
-  const expectedPath = resolve(process.cwd(), "fixtures/canonical/expected.json");
+  const fixturesPath = fileURLToPath(
+    new URL("../../../fixtures/canonical/compact/datasets.json", import.meta.url),
+  );
+  const expectedPath = fileURLToPath(
+    new URL("../../../fixtures/canonical/expected.json", import.meta.url),
+  );
   const compact = JSON.parse(readFileSync(fixturesPath, "utf8")) as Record<
     string,
     { unfiltered: SyntenyDataset }

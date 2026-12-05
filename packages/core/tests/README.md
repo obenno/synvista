@@ -1,6 +1,6 @@
 # S1 synthetic fixture matrix
 
-The tests use hand-authored datasets and the public core interface. They do not require captured data or a reference installation.
+The tests use hand-authored datasets and the public core interface, and `layout.test.ts` also exercises committed compact canonical fixtures; none require a reference R/Shiny installation or external downloads.
 
 | S1 rules                                     | Witnesses                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -194,7 +194,14 @@ export function layoutParallel(
     for (const row of rows) {
       const domain = row.displayDomain!;
       const trackWidth = (domain.end - domain.start) * scale;
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(trackWidth)) return false;
+      if (
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        !Number.isFinite(trackWidth) ||
+        !Number.isFinite(x + trackWidth)
+      ) {
+        return false;
+      }
       const track: GeometryTrack = {
         side,
         sequence: row.sequence,
@@ -276,7 +283,9 @@ export function layoutParallel(
       return resourceLimit("Ribbon bounds exceed finite binary64 representation.");
     }
 
-    const subpixel = q1 - q0 < 1 || s1 - s0 < 1;
+    const subpixel =
+      (block.query.end - block.query.start) * scale < 1 ||
+      (block.subject.end - block.subject.start) * scale < 1;
 
     ribbons.push({
       blockId: block.id,
