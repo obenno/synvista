@@ -756,10 +756,17 @@ export function evaluateRasterAgainstOracle(
               inEdgeBand = true;
               break;
             }
-            const tc = track.side === "query" ? qTrackRgb : sTrackRgb;
-            expR = tc[0];
-            expG = tc[1];
-            expB = tc[2];
+            if (
+              xCss >= track.x &&
+              xCss <= track.x + track.width &&
+              yCss >= track.y &&
+              yCss <= track.y + track.height
+            ) {
+              const tc = track.side === "query" ? qTrackRgb : sTrackRgb;
+              expR = tc[0];
+              expG = tc[1];
+              expB = tc[2];
+            }
           }
         }
       }
