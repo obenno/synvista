@@ -58,6 +58,7 @@ export interface RenderState {
   readonly selectedBlockId: string | null;
   readonly style: RenderStyle;
   readonly generation: number;
+  readonly sequenceLabels?: Readonly<Record<string, string>>;
 }
 
 export interface ResourceCounts {
@@ -108,6 +109,11 @@ export interface RendererAdapter {
   getCapabilities(): RendererCapabilities;
   getResourceCounts(): ResourceCounts;
   getCanvas?(): HTMLCanvasElement | null;
+  getPickingDiagnostics?(): {
+    readonly nativeContainHits: number;
+    readonly nativeDiscrepancies: number;
+    readonly analyticalToleranceFallbackHits: number;
+  };
   dispose(): void;
 }
 
@@ -162,6 +168,7 @@ export type ActionTraceStepKind =
   | "select-keyboard"
   | "select-api"
   | "clear"
+  | "noop-clear"
   | "noop-select"
   | "noop-update";
 
@@ -384,6 +391,7 @@ export interface ChartControllerOptions {
   readonly visibleBlockIds?: readonly string[] | null;
   readonly layoutOptions?: Partial<Omit<LayoutOptions, "width" | "height" | "visibleBlockIds">>;
   readonly style?: Partial<RenderStyle>;
+  readonly sequenceLabels?: Readonly<Record<string, string>>;
   readonly candidateId: CandidateId;
   readonly adapterFactory: (candidateId: CandidateId) => RendererAdapter;
   readonly fallbackAdapterFactory?: () => RendererAdapter;
@@ -391,6 +399,11 @@ export interface ChartControllerOptions {
   readonly onInitTimings?: (timings: {
     readonly layoutMs: number;
     readonly semanticControlsMs: number;
+  }) => void;
+  readonly onDomInteraction?: (ev: {
+    readonly kind: "hover" | "select-pointer" | "select-keyboard";
+    readonly phase: "start" | "commit";
+    readonly blockId?: string | null;
   }) => void;
 }
 
@@ -401,6 +414,7 @@ export interface ChartControllerUpdate {
   readonly height?: number;
   readonly dpr?: number;
   readonly style?: Partial<RenderStyle>;
+  readonly sequenceLabels?: Readonly<Record<string, string>>;
   readonly failureHooks?: FailureInjectionHooks;
 }
 
@@ -420,6 +434,7 @@ export interface BenchmarkChartController {
   clearSelection(reason?: "pointer" | "keyboard" | "api"): ChartOperationResult<null>;
   hoverAt(cssX: number, cssY: number): Promise<string | null>;
   clickAt(cssX: number, cssY: number): Promise<ChartOperationResult<BlockSelection | null>>;
+  flushPendingRender(): Promise<void>;
   getSelection(): {
     readonly datasetId: string;
     readonly revision: string;

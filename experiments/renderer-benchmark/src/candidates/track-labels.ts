@@ -10,6 +10,7 @@ export function syncTrackLabelOverlay(
   geometry: ParallelGeometry | null,
   width: number,
   height: number,
+  sequenceLabels?: Readonly<Record<string, string>> | null,
 ): HTMLElement | null {
   if (!container || !container.ownerDocument) return existingOverlay;
   const doc = container.ownerDocument;
@@ -39,7 +40,21 @@ export function syncTrackLabelOverlay(
   for (const track of geometry.tracks) {
     if (track.width < 18) continue;
     const span = doc.createElement("span");
-    span.textContent = track.sequence.sequenceId;
+    const seqWithLabel = track.sequence as {
+      assemblyId: string;
+      sequenceId: string;
+      label?: string | null;
+    };
+    const mappedLabel =
+      sequenceLabels?.[`${track.sequence.assemblyId}\0${track.sequence.sequenceId}`] ??
+      sequenceLabels?.[track.sequence.sequenceId];
+    const displayText =
+      (typeof seqWithLabel.label === "string" && seqWithLabel.label.length > 0
+        ? seqWithLabel.label
+        : null) ??
+      (typeof mappedLabel === "string" && mappedLabel.length > 0 ? mappedLabel : null) ??
+      track.sequence.sequenceId;
+    span.textContent = displayText;
     span.style.position = "absolute";
     span.style.left = `${track.x}px`;
     span.style.width = `${track.width}px`;

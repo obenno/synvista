@@ -153,6 +153,44 @@ function resolvePreparedDataset(
   return { ok: true, value: prep.value, diagnostics: [] };
 }
 
+function extractSequenceLabelsFromInput(
+  input: SyntenyDataset | PreparedDataset | undefined,
+  override?: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  const out: Record<string, string> = {};
+  if (
+    input &&
+    typeof input === "object" &&
+    "sequences" in input &&
+    Array.isArray(input.sequences)
+  ) {
+    for (const seq of input.sequences) {
+      if (seq && typeof seq.label === "string" && seq.label.length > 0) {
+        out[`${seq.assemblyId}\0${seq.id}`] = seq.label;
+      }
+    }
+  }
+  if (override) {
+    for (const [k, v] of Object.entries(override)) {
+      if (typeof v === "string" && v.length > 0) out[k] = v;
+    }
+  }
+  return out;
+}
+
+function sameSequenceLabels(
+  a: Readonly<Record<string, string>>,
+  b: Readonly<Record<string, string>>,
+): boolean {
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) {
+    if (a[k] !== b[k]) return false;
+  }
+  return true;
+}
+
 function sameStringArrayOrNull(a: readonly string[] | null, b: readonly string[] | null): boolean {
   if (a === b) return true;
   if (a === null || b === null) return false;
@@ -263,6 +301,10 @@ export async function createBenchmarkChartController(
   let curHeight = height;
   let curDpr = dpr;
   let curStyle = style;
+  let curSequenceLabels: Readonly<Record<string, string>> = extractSequenceLabelsFromInput(
+    params.dataset,
+    params.sequenceLabels,
+  );
   let failureHooks: FailureInjectionHooks | undefined = params.failureHooks;
 
   const computeLayout = (
@@ -310,7 +352,18 @@ export async function createBenchmarkChartController(
   }
 
   let geometry: ParallelGeometry = initialLayoutRes.value;
-  let eligibleBlockIds = new Set(geometry.ribbons.map((r) => r.blockId));
+  let eligibleBlockOrder: string[] = geometry.ribbons.map((r) => r.blockId);
+  let eligibleBlockIds = new Set(eligibleBlockOrder);
+  let lastBlockListSignature: string | null = null;
+  let pendingRenderPromise: Promise<void> = Promise.resolve();
+
+  const trackRender = (promise: Promise<void>): Promise<void> => {
+    const tracked = promise.catch(() => {
+      // Errors are handled inside renderCurrentOrRecover
+    });
+    pendingRenderPromise = pendingRenderPromise.then(() => tracked);
+    return tracked;
+  };
 
   // Local per-instance revision fingerprint registry (cleared on dispose)
   const revisionRegistry = new Map<string, string>();
@@ -474,6 +527,19 @@ export async function createBenchmarkChartController(
 
   const rebuildBlockListDom = (): void => {
     if (!dom || !container?.ownerDocument) return;
+    const signature = [
+      prepared.datasetId,
+      prepared.revision,
+      prepared.fingerprint,
+      geometry.emptyLabel ?? "",
+      eligibleBlockOrder.join(","),
+    ].join("\0");
+    if (signature === lastBlockListSignature) {
+      syncSelectionValueDom();
+      return;
+    }
+    lastBlockListSignature = signature;
+
     const doc = container.ownerDocument;
     const options: HTMLElement[] = [];
 
@@ -481,17 +547,21 @@ export async function createBenchmarkChartController(
     emptyOpt.setAttribute("value", "");
     (emptyOpt as HTMLOptionElement).value = "";
     emptyOpt.textContent =
-      geometry.ribbons.length === 0 ? `(${geometry.emptyLabel ?? "No blocks"})` : "(No selection)";
+      eligibleBlockOrder.length === 0
+        ? `(${geometry.emptyLabel ?? "No blocks"})`
+        : "(No selection)";
     options.push(emptyOpt);
 
-    for (const ribbon of geometry.ribbons) {
+    const ribbonById = new Map(geometry.ribbons.map((r) => [r.blockId, r]));
+    for (const blockId of eligibleBlockOrder) {
       const opt = doc.createElement("option");
-      opt.setAttribute("value", ribbon.blockId);
-      (opt as HTMLOptionElement).value = ribbon.blockId;
-      const detail = coreSelectBlock(prepared, ribbon.blockId);
+      opt.setAttribute("value", blockId);
+      (opt as HTMLOptionElement).value = blockId;
+      const detail = coreSelectBlock(prepared, blockId);
+      const ribbon = ribbonById.get(blockId);
       opt.textContent = detail.ok
         ? formatBlockOptionLabel(detail.value)
-        : `${ribbon.blockId} | ${ribbon.orientationLabel ?? ribbon.orientation}`;
+        : `${blockId} | ${ribbon?.orientationLabel ?? ribbon?.orientation ?? "unknown"}`;
       options.push(opt);
     }
 
@@ -545,13 +615,62 @@ export async function createBenchmarkChartController(
     root.appendChild(statusEl);
     container.appendChild(root);
 
+    const mapClientToCss = (ev: Event): { cssX: number; cssY: number } | null => {
+      if (!dom) return null;
+      const pe = ev as { clientX?: number; clientY?: number };
+      if (typeof pe.clientX !== "number" || typeof pe.clientY !== "number") return null;
+      const targetEl =
+        (typeof dom.canvasHost.querySelector === "function"
+          ? dom.canvasHost.querySelector("canvas")
+          : null) ?? dom.canvasHost;
+      if (typeof targetEl.getBoundingClientRect !== "function") return null;
+      const rect = targetEl.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0 || curWidth <= 0 || curHeight <= 0) {
+        return null;
+      }
+      return {
+        cssX: ((pe.clientX - rect.left) / rect.width) * curWidth,
+        cssY: ((pe.clientY - rect.top) / rect.height) * curHeight,
+      };
+    };
+
+    const onPointerMove = (ev: Event): void => {
+      const coords = mapClientToCss(ev);
+      if (!coords) return;
+      params.onDomInteraction?.({ kind: "hover", phase: "start" });
+      void controller.hoverAt(coords.cssX, coords.cssY).then((hovered) => {
+        params.onDomInteraction?.({ kind: "hover", phase: "commit", blockId: hovered });
+      });
+    };
+
+    const onCanvasClick = (ev: Event): void => {
+      const coords = mapClientToCss(ev);
+      if (!coords) return;
+      params.onDomInteraction?.({ kind: "select-pointer", phase: "start" });
+      void controller.clickAt(coords.cssX, coords.cssY).then((res) => {
+        params.onDomInteraction?.({
+          kind: "select-pointer",
+          phase: "commit",
+          blockId: res.ok && res.value ? res.value.block.id : null,
+        });
+      });
+    };
+
     const onSelectChange = (): void => {
+      params.onDomInteraction?.({ kind: "select-keyboard", phase: "start" });
       const val = selectEl.value;
       if (!val) {
         controller.clearSelection("keyboard");
       } else {
         controller.selectBlock(val, "keyboard");
       }
+      void controller.flushPendingRender().then(() => {
+        params.onDomInteraction?.({
+          kind: "select-keyboard",
+          phase: "commit",
+          blockId: selectedBlockId,
+        });
+      });
     };
     const onSelectKeyDown = (ev: Event): void => {
       const key = (ev as KeyboardEvent).key;
@@ -563,6 +682,8 @@ export async function createBenchmarkChartController(
       controller.clearSelection("keyboard");
     };
 
+    canvasHost.addEventListener("pointermove", onPointerMove);
+    canvasHost.addEventListener("click", onCanvasClick);
     selectEl.addEventListener("change", onSelectChange);
     selectEl.addEventListener("keydown", onSelectKeyDown);
     clearBtn.addEventListener("click", onClearClick);
@@ -575,6 +696,8 @@ export async function createBenchmarkChartController(
       detailsEl,
       statusEl,
       detachListeners: () => {
+        canvasHost.removeEventListener("pointermove", onPointerMove);
+        canvasHost.removeEventListener("click", onCanvasClick);
         selectEl.removeEventListener("change", onSelectChange);
         selectEl.removeEventListener("keydown", onSelectKeyDown);
         clearBtn.removeEventListener("click", onClearClick);
@@ -588,6 +711,7 @@ export async function createBenchmarkChartController(
     selectedBlockId,
     style: curStyle,
     generation: gen,
+    sequenceLabels: curSequenceLabels,
   });
 
   const initBackendWithFallback = async (
@@ -605,6 +729,10 @@ export async function createBenchmarkChartController(
           curDpr,
           hooks,
         );
+        if (disposed) {
+          primary.dispose();
+          return;
+        }
         if (!caps.supported) {
           throw new Error(caps.unsupportedReason ?? `Backend ${requestedBackend} unsupported`);
         }
@@ -614,6 +742,7 @@ export async function createBenchmarkChartController(
         return;
       } catch (err) {
         primary.dispose();
+        if (disposed) return;
         diagnostics = [
           ...diagnostics,
           {
@@ -626,7 +755,7 @@ export async function createBenchmarkChartController(
     }
 
     // Attempt Canvas 2D fallback if primary was not already canvas2d and factory exists
-    if (requestedBackend !== "canvas2d" && params.fallbackAdapterFactory) {
+    if (!disposed && requestedBackend !== "canvas2d" && params.fallbackAdapterFactory) {
       const fallback = params.fallbackAdapterFactory();
       const fallbackHooks: FailureInjectionHooks | undefined = hooks
         ? {
@@ -641,6 +770,10 @@ export async function createBenchmarkChartController(
           curDpr,
           fallbackHooks,
         );
+        if (disposed) {
+          fallback.dispose();
+          return;
+        }
         if (!caps.supported) {
           throw new Error(caps.unsupportedReason ?? "Canvas fallback unsupported");
         }
@@ -650,6 +783,7 @@ export async function createBenchmarkChartController(
         return;
       } catch (err) {
         fallback.dispose();
+        if (disposed) return;
         diagnostics = [
           ...diagnostics,
           {
@@ -670,6 +804,13 @@ export async function createBenchmarkChartController(
     if (disposed || gen !== committedGeneration) return;
     if (geometry.status === "suspended") {
       state = "suspended";
+      if (adapter) {
+        try {
+          await adapter.render(geometry, buildRenderState(gen));
+        } catch {
+          // Ignore clear/suspend render errors while suspended
+        }
+      }
       syncStatusDom();
       return;
     }
@@ -755,6 +896,10 @@ export async function createBenchmarkChartController(
       const nextHeight = patch.height ?? curHeight;
       const nextDpr = patch.dpr ?? curDpr;
       const nextStyle: RenderStyle = patch.style ? { ...curStyle, ...patch.style } : curStyle;
+      const nextSequenceLabels: Readonly<Record<string, string>> =
+        patch.dataset !== undefined || patch.sequenceLabels !== undefined
+          ? extractSequenceLabelsFromInput(patch.dataset, patch.sequenceLabels)
+          : curSequenceLabels;
       const nextVisible: readonly string[] | null =
         patch.visibleBlockIds === undefined
           ? visibleBlockIds
@@ -815,7 +960,8 @@ export async function createBenchmarkChartController(
         nextWidth === curWidth &&
         nextHeight === curHeight &&
         nextDpr === curDpr &&
-        sameRenderStyle(nextStyle, curStyle)
+        sameRenderStyle(nextStyle, curStyle) &&
+        sameSequenceLabels(nextSequenceLabels, curSequenceLabels)
       ) {
         return { ok: true, value: makeStatus(), diagnostics: [] };
       }
@@ -849,6 +995,7 @@ export async function createBenchmarkChartController(
       // Synchronous semantic commit using the MOST RECENT committed selection
       const prevDatasetId = prepared.datasetId;
       const prevRevision = prepared.revision;
+      const prevVisible = visibleBlockIds;
       const prevSelected = selectedBlockId;
       const prevSizeChanged =
         nextWidth !== curWidth || nextHeight !== curHeight || nextDpr !== curDpr;
@@ -861,8 +1008,20 @@ export async function createBenchmarkChartController(
       curHeight = nextHeight;
       curDpr = nextDpr;
       curStyle = nextStyle;
+      curSequenceLabels = nextSequenceLabels;
       failureHooks = nextHooks;
-      eligibleBlockIds = new Set(geometry.ribbons.map((r) => r.blockId));
+
+      // S3: zero-size / insufficient-size suspension MUST preserve dataset, eligible blocks, and selection
+      const preserveOnSizeSuspend =
+        geometry.status === "suspended" &&
+        prepared.datasetId === prevDatasetId &&
+        prepared.revision === prevRevision &&
+        sameStringArrayOrNull(nextVisible, prevVisible);
+
+      if (!preserveOnSizeSuspend) {
+        eligibleBlockOrder = geometry.ribbons.map((r) => r.blockId);
+        eligibleBlockIds = new Set(eligibleBlockOrder);
+      }
       revisionRegistry.set(`${prepared.datasetId}\0${prepared.revision}`, prepared.fingerprint);
       hoveredBlockId = null;
 
@@ -872,7 +1031,7 @@ export async function createBenchmarkChartController(
 
       // Selection continuity rules (S3)
       let selEvent: SelectionChangeEvent | null = null;
-      if (prevSelected !== null) {
+      if (prevSelected !== null && !preserveOnSizeSuspend) {
         if (prepared.datasetId !== prevDatasetId) {
           selectedBlockId = null;
           selEvent = {
@@ -907,11 +1066,11 @@ export async function createBenchmarkChartController(
       syncStatusDom();
       deliverBatch(selEvent, "update", nextLayoutRes.diagnostics);
 
-      if (!disposed && adapter !== null && state === "ready") {
+      if (!disposed && adapter !== null && (state === "ready" || state === "suspended")) {
         if (prevSizeChanged) {
           await adapter.resize(curWidth, curHeight, curDpr);
         }
-        await renderCurrentOrRecover(myGen);
+        await trackRender(renderCurrentOrRecover(myGen));
       }
 
       if (disposed) {
@@ -993,7 +1152,7 @@ export async function createBenchmarkChartController(
       );
 
       if (!disposed && adapter !== null && state === "ready") {
-        void renderCurrentOrRecover(committedGeneration);
+        void trackRender(renderCurrentOrRecover(committedGeneration));
       }
 
       return { ok: true, value: detailRes.value, diagnostics: [] };
@@ -1038,7 +1197,7 @@ export async function createBenchmarkChartController(
       );
 
       if (!disposed && adapter !== null && state === "ready") {
-        void renderCurrentOrRecover(committedGeneration);
+        void trackRender(renderCurrentOrRecover(committedGeneration));
       }
 
       return { ok: true, value: null, diagnostics: [] };
@@ -1056,7 +1215,7 @@ export async function createBenchmarkChartController(
       const nextHover = picked !== null && eligibleBlockIds.has(picked) ? picked : null;
       if (nextHover !== hoveredBlockId) {
         hoveredBlockId = nextHover;
-        await renderCurrentOrRecover(gen);
+        await trackRender(renderCurrentOrRecover(gen));
       }
       return hoveredBlockId;
     },
@@ -1081,10 +1240,16 @@ export async function createBenchmarkChartController(
       if (disposed || state !== "ready" || gen !== committedGeneration) {
         return { ok: true, value: null, diagnostics: [] };
       }
-      if (picked === null) {
-        return controller.clearSelection("pointer");
-      }
-      return controller.selectBlock(picked, "pointer");
+      const res =
+        picked === null
+          ? controller.clearSelection("pointer")
+          : controller.selectBlock(picked, "pointer");
+      await pendingRenderPromise;
+      return res;
+    },
+
+    async flushPendingRender(): Promise<void> {
+      await pendingRenderPromise;
     },
 
     getSelection() {

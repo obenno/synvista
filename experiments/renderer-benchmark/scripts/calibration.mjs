@@ -62,6 +62,7 @@ export function evaluateCalibrationSamples({
     );
     if (valid.length === 0) {
       blockedReasons.push(`missing-samples-for-delay-${group.targetDelayMs}ms`);
+      maxUncertaintyMs = Number.POSITIVE_INFINITY;
       perDelayStats.push({
         targetDelayMs: group.targetDelayMs,
         measuredDelayMs: Number.NaN,
@@ -168,7 +169,8 @@ export async function runCalibrationProtocol({
   const isChromeCdp =
     typeof session.startTracing === "function" && typeof session.stopTracing === "function";
   const samplesByDelay = [];
-  let hasCompositorEvidence = false;
+  let totalSamples = 0;
+  let compositorSamples = 0;
   let observedFrameIntervalMs =
     typeof displayRefreshHz === "number" && displayRefreshHz > 0
       ? 1000 / displayRefreshHz
@@ -177,6 +179,7 @@ export async function runCalibrationProtocol({
   for (const targetDelayMs of delaysMs) {
     const samples = [];
     for (let i = 0; i < samplesPerDelay; i++) {
+      totalSamples++;
       const colorHex = colors[(i + targetDelayMs) % colors.length];
       const traceFilename = `${browserName}-delay-${targetDelayMs}-sample-${i}.json`;
       const traceRelPath = path.join("calibration", traceFilename);
@@ -219,7 +222,7 @@ export async function runCalibrationProtocol({
                 (ev) =>
                   ev.name === "synvista:cal-input" ||
                   ev.name === "synvista:cal-commit" ||
-                  /PipelineReporter|SwapBuffers|Presentation|DisplayCompositor|DrawAndSwap|DrawFrame/i.test(
+                  /PipelineReporter|SubmitCompositorFrame|SwapBuffers|Presentation|DisplayCompositor|DrawAndSwap|DrawFrame/i.test(
                     ev.name ?? "",
                   ),
               ),
@@ -232,7 +235,7 @@ export async function runCalibrationProtocol({
 
         observedFrameIntervalMs = parsed.frameIntervalMs;
         if (parsed.hasPresentationEvidence && parsed.presentationMs !== null) {
-          hasCompositorEvidence = true;
+          compositorSamples++;
           samples.push({
             measuredDelayMs: parsed.presentationMs,
             semanticCommitMs: parsed.semanticCommitMs,
@@ -240,7 +243,7 @@ export async function runCalibrationProtocol({
             traceRef: traceRelPath,
           });
         } else {
-          // Proxy fallback recorded explicitly, keeping hasCompositorEvidence false
+          // Proxy fallback recorded explicitly; hasCompositorEvidence requires ALL samples to have compositor evidence
           const proxyMs =
             typeof flashResult?.rafAfterMs === "number" &&
             typeof flashResult?.inputMarkMs === "number"
@@ -307,6 +310,9 @@ export async function runCalibrationProtocol({
     samplesByDelay.push({ targetDelayMs, samples });
   }
 
+  const hasCompositorEvidence =
+    isChromeCdp && totalSamples > 0 && compositorSamples === totalSamples;
+
   const method = isChromeCdp
     ? hasCompositorEvidence
       ? "chrome-cdp-compositor-trace"
@@ -317,6 +323,8 @@ export async function runCalibrationProtocol({
     browserName,
     method,
     hasCompositorEvidence,
+    compositorSamples,
+    totalSamples,
     frameIntervalMs: Number(observedFrameIntervalMs.toFixed(3)),
     ...evaluateCalibrationSamples({
       method,

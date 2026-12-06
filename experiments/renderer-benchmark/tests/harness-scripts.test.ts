@@ -94,6 +94,8 @@ interface ChromeTraceEvent {
   dur?: number;
   pid?: number;
   tid?: number;
+  id?: string | number;
+  id2?: { local?: string; global?: string };
   args?: Record<string, unknown>;
 }
 
@@ -174,7 +176,7 @@ interface CalibrationModule {
   }): {
     pass: boolean;
     slope: number | null;
-    maxUncertaintyMs: number;
+    maxUncertaintyMs: number | null;
     blockedReasons: readonly string[];
     results: readonly {
       method: string;
@@ -188,6 +190,24 @@ interface CalibrationModule {
       notes: readonly string[];
     }[];
   };
+  runCalibrationProtocol(input: {
+    session: {
+      startTracing?: () => Promise<void>;
+      stopTracing?: () => Promise<ChromeTraceEvent[]>;
+      evaluate: <T>(fn: (...args: unknown[]) => T, arg?: unknown) => Promise<T>;
+    };
+    browserName: string;
+    outDir: string;
+    delaysMs?: number[];
+    samplesPerDelay?: number;
+    displayRefreshHz?: number | null;
+  }): Promise<{
+    browserName: string;
+    method: string;
+    hasCompositorEvidence: boolean;
+    pass: boolean;
+    blockedReasons: readonly string[];
+  }>;
 }
 
 describe("Chrome CDP presentation trace parsing and calibration evaluation", () => {
@@ -364,7 +384,7 @@ describe("Chrome CDP presentation trace parsing and calibration evaluation", () 
 
     assert.equal(passing.pass, true);
     assert.ok(passing.slope !== null && Math.abs(passing.slope - 1) < 0.05);
-    assert.ok(passing.maxUncertaintyMs <= 20);
+    assert.ok(passing.maxUncertaintyMs !== null && passing.maxUncertaintyMs <= 20);
     assert.equal(passing.results.length, 3);
     assert.equal(passing.blockedReasons.length, 0);
 
@@ -395,6 +415,298 @@ describe("Chrome CDP presentation trace parsing and calibration evaluation", () 
       ],
     });
     assert.equal(badSlope.pass, false);
+  });
+
+  it("pairs Chrome 156 PipelineReporter ph='b'/'e' with frame_reporter.state, ignores NO_UPDATE_DESIRED/DROPPED/in-flight/unpaired frames, and matches completed presentation end", async () => {
+    const browsers = (await import(scriptUrl("browsers.mjs"))) as BrowsersTraceModule;
+
+    // Realistic Chrome 156 trace modelled directly on captured evidence
+    const rendererPid = 1887786;
+    const browserUiPid = 1887670;
+    const gpuPid = 1887710;
+    const traceEvents: ChromeTraceEvent[] = [
+      // Earlier in-flight frame that started and submitted BEFORE commitEv.ts, ending AFTER commitEv.ts (must NOT match!)
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "b",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_515_000,
+        args: { frame_reporter: { state: "STATE_PRESENTED_ALL" } },
+      },
+      {
+        name: "SubmitCompositorFrameToPresentationCompositorFrame",
+        cat: "cc,benchmark",
+        ph: "b",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_519_000,
+      },
+      // Input + commit marks in renderer process
+      {
+        name: "synvista:cal-input",
+        cat: "blink.user_timing",
+        ph: "I",
+        pid: rendererPid,
+        ts: 64_425_520_588,
+      },
+      {
+        name: "synvista:cal-commit",
+        cat: "blink.user_timing",
+        ph: "I",
+        pid: rendererPid,
+        ts: 64_425_520_664,
+      },
+      // Earlier in-flight frame finishes AFTER commitEv.ts -> MUST BE IGNORED
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "e",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_521_200,
+      },
+      // Browser UI process PipelineReporter -> MUST BE IGNORED (different pid)
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "b",
+        pid: browserUiPid,
+        id2: { local: "0x3" },
+        ts: 64_425_521_500,
+        args: { frame_reporter: { state: "STATE_PRESENTED_ALL" } },
+      },
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "e",
+        pid: browserUiPid,
+        id2: { local: "0x3" },
+        ts: 64_425_522_000,
+      },
+      // STATE_NO_UPDATE_DESIRED after commit -> MUST BE IGNORED
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "b",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_522_100,
+        args: { frame_reporter: { state: "STATE_NO_UPDATE_DESIRED" } },
+      },
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "e",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_522_400,
+      },
+      // STATE_DROPPED after commit -> MUST BE IGNORED
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "b",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_522_500,
+        args: { frame_reporter: { state: "STATE_DROPPED" } },
+      },
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "e",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_522_700,
+      },
+      // Real presented renderer frame: ph="b" at 64425522876, submit at 64425524363, SwapBuffers at 64425525371, ph="e" at 64425525400
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "b",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_522_876,
+        args: { frame_reporter: { state: "STATE_PRESENTED_ALL" } },
+      },
+      {
+        name: "SubmitCompositorFrameToPresentationCompositorFrame",
+        cat: "cc,benchmark",
+        ph: "b",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_524_363,
+      },
+      {
+        name: "SoftwareRenderer::SwapBuffers",
+        cat: "viz",
+        ph: "X",
+        pid: gpuPid,
+        ts: 64_425_525_371,
+        dur: 2,
+      },
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "e",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 64_425_525_400,
+      },
+    ];
+
+    const parsed = browsers.parseChromePresentationTrace(
+      traceEvents,
+      "synvista:cal-input",
+      "synvista:cal-commit",
+      { displayRefreshHz: 60 },
+    );
+    assert.equal(parsed.hasPresentationEvidence, true);
+    assert.equal(parsed.pairs[0]?.presentTsUs, 64_425_525_400);
+    assert.ok(
+      parsed.presentationMs !== null && Math.abs(parsed.presentationMs - 4.812) < 0.002,
+      `Expected presentationMs ~4.812ms (ph='e'), got ${parsed.presentationMs}`,
+    );
+
+    // Unpaired ph="b" alone must NEVER count as presentation evidence!
+    const unpairedOnly: ChromeTraceEvent[] = [
+      {
+        name: "synvista:cal-input",
+        cat: "blink.user_timing",
+        ph: "I",
+        pid: rendererPid,
+        ts: 10_000,
+      },
+      {
+        name: "synvista:cal-commit",
+        cat: "blink.user_timing",
+        ph: "I",
+        pid: rendererPid,
+        ts: 11_000,
+      },
+      {
+        name: "PipelineReporter",
+        cat: "cc,benchmark",
+        ph: "b",
+        pid: rendererPid,
+        id2: { local: "0x1" },
+        ts: 12_000,
+        args: { frame_reporter: { state: "STATE_PRESENTED_ALL" } },
+      },
+    ];
+    const parsedUnpaired = browsers.parseChromePresentationTrace(
+      unpairedOnly,
+      "synvista:cal-input",
+      "synvista:cal-commit",
+    );
+    assert.equal(parsedUnpaired.hasPresentationEvidence, false);
+    assert.equal(parsedUnpaired.presentationMs, null);
+
+    // Step trace must also reject in-flight ph="X" SwapBuffers started before commitEv.ts
+    const stepTrace: ChromeTraceEvent[] = [
+      {
+        name: "synvista:action-start-0",
+        cat: "blink.user_timing",
+        ph: "I",
+        pid: rendererPid,
+        ts: 100_000,
+      },
+      // SwapBuffers started BEFORE commitEv.ts (101_000) and ends AFTER commitEv.ts -> MUST NOT match
+      {
+        name: "SoftwareRenderer::SwapBuffers",
+        cat: "viz",
+        ph: "X",
+        pid: gpuPid,
+        ts: 100_500,
+        dur: 1_500,
+      },
+      {
+        name: "synvista:action-commit-0",
+        cat: "blink.user_timing",
+        ph: "I",
+        pid: rendererPid,
+        ts: 101_000,
+      },
+      // Real SwapBuffers started AFTER commitEv.ts
+      {
+        name: "SoftwareRenderer::SwapBuffers",
+        cat: "viz",
+        ph: "X",
+        pid: gpuPid,
+        ts: 108_000,
+        dur: 200,
+      },
+    ];
+    const parsedStep = browsers.parseChromeStepPresentationTrace(stepTrace, [0]);
+    assert.equal(parsedStep.hasPresentationEvidence, true);
+    assert.equal(parsedStep.steps[0]?.presentTsUs, 108_200);
+    assert.equal(parsedStep.steps[0]?.presentationMs, 8.2);
+  });
+
+  it("calibration sets maxUncertaintyMs=null on empty delay group and requires ALL samples to have compositor evidence", async () => {
+    const cal = (await import(scriptUrl("calibration.mjs"))) as CalibrationModule;
+
+    // Empty delay group must force maxUncertaintyMs non-finite (null) and fail
+    const withEmptyGroup = cal.evaluateCalibrationSamples({
+      method: "chrome-cdp-compositor-trace",
+      frameIntervalMs: 16.667,
+      hasCompositorEvidence: true,
+      samplesByDelay: [
+        { targetDelayMs: 0, samples: [{ measuredDelayMs: 8 }, { measuredDelayMs: 9 }] },
+        { targetDelayMs: 50, samples: [] },
+        { targetDelayMs: 100, samples: [{ measuredDelayMs: 108 }, { measuredDelayMs: 109 }] },
+      ],
+    });
+    assert.equal(withEmptyGroup.pass, false);
+    assert.equal(withEmptyGroup.maxUncertaintyMs, null);
+    assert.ok(
+      withEmptyGroup.blockedReasons.some((r) => r.includes("missing-samples-for-delay-50ms")),
+    );
+    assert.ok(
+      withEmptyGroup.blockedReasons.some((r) => r.includes("calibration-uncertainty-exceeds")),
+    );
+
+    // Mixed compositor + proxy fallback in runCalibrationProtocol must keep hasCompositorEvidence=false
+    const tmpOut = await fs.mkdtemp(path.join(os.tmpdir(), "synvista-cal-mixed-"));
+    try {
+      let callCount = 0;
+      const fakeSession = {
+        async startTracing() {},
+        async stopTracing(): Promise<ChromeTraceEvent[]> {
+          callCount++;
+          // Only sample 1 has a SwapBuffers event; samples 2..3 lack compositor presentation
+          if (callCount === 1) {
+            return [
+              { name: "synvista:cal-input", cat: "blink.user_timing", ph: "I", ts: 1_000_000 },
+              { name: "synvista:cal-commit", cat: "blink.user_timing", ph: "I", ts: 1_001_000 },
+              { name: "SwapBuffers", cat: "gpu", ph: "X", ts: 1_008_000, dur: 200 },
+            ];
+          }
+          return [
+            { name: "synvista:cal-input", cat: "blink.user_timing", ph: "I", ts: 1_000_000 },
+            { name: "synvista:cal-commit", cat: "blink.user_timing", ph: "I", ts: 1_001_000 },
+          ];
+        },
+        async evaluate<T>(): Promise<T> {
+          return { inputMarkMs: 10, commitMarkMs: 11, rafAfterMs: 18 } as unknown as T;
+        },
+      };
+      const result = await cal.runCalibrationProtocol({
+        session: fakeSession,
+        browserName: "chrome",
+        outDir: tmpOut,
+        delaysMs: [0, 50, 100],
+        samplesPerDelay: 1,
+        displayRefreshHz: 60,
+      });
+      assert.equal(result.hasCompositorEvidence, false);
+      assert.equal(result.pass, false);
+      assert.equal(result.method, "chrome-cdp-proxy-missing-compositor");
+    } finally {
+      await fs.rm(tmpOut, { recursive: true, force: true });
+    }
   });
 });
 
@@ -614,6 +926,11 @@ interface EnvManifestModule {
     gitCommit: string;
     lockfileSha256: string;
     workloadCatalogSha256: string;
+    scenarioCatalogIds?: readonly string[];
+    referenceInputHashes?: {
+      compactDatasetsSha256?: string;
+      fullReferenceManifestSha256?: string;
+    };
     corePrepareSha256: string;
     hardwareAccelerationVerified: boolean;
     blockedReasons: readonly string[];
@@ -743,6 +1060,15 @@ describe("environment manifest and strict hardware acceleration classification",
     assert.ok(manifest.blockedReasons.length >= 2);
     assert.equal(manifest.libraryVersions.zrender, "6.1.0");
     assert.equal(manifest.libraryVersions.pixiJs, "8.23.0");
+    assert.ok(
+      Array.isArray(manifest.scenarioCatalogIds) && manifest.scenarioCatalogIds.length >= 20,
+      `Expected >=20 named scenario IDs, got ${manifest.scenarioCatalogIds?.length}`,
+    );
+    assert.match(manifest.referenceInputHashes?.compactDatasetsSha256 ?? "", /^[a-f0-9]{64}$/);
+    assert.match(
+      manifest.referenceInputHashes?.fullReferenceManifestSha256 ?? "",
+      /^[a-f0-9]{64}$/,
+    );
   });
 });
 
@@ -802,6 +1128,7 @@ async function writeSyntheticEvidenceDir(
       manifestVersion: "synvista-s4-env/1",
       createdAtUtc: "2026-12-06T03:00:00.000Z",
       gitCommit: "c6720f6",
+      gitDirty: false,
       lockfileSha256: "a".repeat(64),
       workloadCatalogSha256: "b".repeat(64),
       nodeVersion: "v24.19.0",
@@ -854,14 +1181,58 @@ async function writeSyntheticEvidenceDir(
 
   const runLines: string[] = [];
   const lane = options.hardwareVerified ? "scored" : "diagnostic";
+  const rotateOrder = (list: string[], idx: number): string[] => {
+    const shift = idx % list.length;
+    return [...list.slice(shift), ...list.slice(0, shift)];
+  };
 
   for (const browserName of browsers) {
-    for (const candidateId of candidates) {
-      const ov = options.candidateOverrides?.[candidateId] ?? {};
-      const firstDisplayBase = ov.firstDisplayMs ?? 250;
+    // 5 warmup runs per candidate (rotated)
+    for (let w = 0; w < 5; w++) {
+      for (const candidateId of rotateOrder(candidates, w)) {
+        runLines.push(
+          JSON.stringify({
+            planSha256,
+            browserName,
+            runId: `${browserName}-${candidateId}-warmup-${w}`,
+            timestampUtc: "2026-12-06T03:00:30.000Z",
+            candidateId,
+            scenarioId: "main-1000",
+            dpr: 2,
+            lane: "warmup",
+            sharedPreparedDataset: true,
+            capabilities: {
+              candidateId,
+              requestedBackend: candidateId,
+              activeBackend: candidateId,
+              hardwareAccelerated: options.hardwareVerified,
+              webglRenderer: options.hardwareVerified ? "AMD Radeon 8060S" : "SwiftShader",
+              webglVendor: "AMD",
+              webgpuAdapterInfo: null,
+              supported: true,
+              unsupportedReason: null,
+            },
+            stageTimings: null,
+            hoverLatency: null,
+            pointerSelectLatency: null,
+            keyboardSelectLatency: null,
+            apiSelectLatency: null,
+            noopLatency: null,
+            resourceCountsAfter: null,
+            longTaskCount: 0,
+            heapUsedBytes: 48_000_000,
+            correctnessPass: true,
+            errors: [],
+          }),
+        );
+      }
+    }
 
-      // 30 fresh-instance first-display runs
-      for (let i = 0; i < 30; i++) {
+    // 30 fresh-instance first-display runs (rotated candidate order)
+    for (let i = 0; i < 30; i++) {
+      for (const candidateId of rotateOrder(candidates, i)) {
+        const ov = options.candidateOverrides?.[candidateId] ?? {};
+        const firstDisplayBase = ov.firstDisplayMs ?? 250;
         runLines.push(
           JSON.stringify({
             planSha256,
@@ -870,6 +1241,7 @@ async function writeSyntheticEvidenceDir(
             timestampUtc: "2026-12-06T03:01:00.000Z",
             candidateId,
             scenarioId: "main-1000",
+            dpr: 2,
             lane,
             sharedPreparedDataset: true,
             capabilities: {
@@ -912,9 +1284,12 @@ async function writeSyntheticEvidenceDir(
           }),
         );
       }
+    }
 
-      // 5 independent interaction runs (200 hover, 100 pointer, 100 keyboard, 100 api)
-      for (let r = 0; r < 5; r++) {
+    // 5 independent interaction runs (rotated candidate order)
+    for (let r = 0; r < 5; r++) {
+      for (const candidateId of rotateOrder(candidates, r)) {
+        const ov = options.candidateOverrides?.[candidateId] ?? {};
         // If singleSlowHoverRun is true, make ONLY run 4 have p95=45ms (45 + 8.5 = 53.5 > 50)
         // while runs 0..3 have 15ms (so pooled p95 across 1000 samples would still be ~15ms <= 50!)
         const hoverSamples = Array.from({ length: 200 }, (_, idx) => {
@@ -934,6 +1309,7 @@ async function writeSyntheticEvidenceDir(
             timestampUtc: "2026-12-06T03:02:00.000Z",
             candidateId,
             scenarioId: "main-1000",
+            dpr: 2,
             lane,
             sharedPreparedDataset: true,
             capabilities: {
@@ -1068,14 +1444,20 @@ async function writeSyntheticEvidenceDir(
   };
 
   const cleanup = {
-    results: candidates.map((candidateId) => ({
-      candidateId,
-      cycles: 100,
-      leaked: false,
-      initialCounts: { canvases: 0, listeners: 0, observers: 0 },
-      finalCounts: { canvases: 0, listeners: 0, observers: 0 },
-      heapSamplesBytes: [30_000_000, 30_100_000],
-    })),
+    results: browsers.flatMap((browserName) =>
+      candidates.map((candidateId) => ({
+        browserName,
+        candidateId,
+        requestedBackend: candidateId,
+        activeBackend: candidateId,
+        supported: true,
+        cycles: 100,
+        leaked: false,
+        initialCounts: { canvases: 0, listeners: 0, observers: 0 },
+        finalCounts: { canvases: 0, listeners: 0, observers: 0 },
+        heapSamplesBytes: [30_000_000, 30_100_000],
+      })),
+    ),
   };
 
   const exploratory = { dots: [], panZoom: [] };
@@ -1968,7 +2350,11 @@ describe("independent readback auditor (audit.mjs)", () => {
         "bundle-import.json": JSON.stringify(bundleImport, null, 2) + "\n",
         "cleanup.json": JSON.stringify(cleanup, null, 2) + "\n",
         "exploratory.json": JSON.stringify(exploratory, null, 2) + "\n",
+        "calibration/chrome-delay-0-sample-0.json": JSON.stringify({ ok: true }) + "\n",
+        "calibration/chrome-delay-50-sample-0.json": JSON.stringify({ ok: true }) + "\n",
+        "calibration/firefox-delay-0-sample-0.json": JSON.stringify({ ok: true }) + "\n",
       };
+      await fs.mkdir(path.join(tmpDir, "calibration"), { recursive: true });
       const fileHashes: Record<string, string> = {};
       for (const [name, content] of Object.entries(files)) {
         await fs.writeFile(path.join(tmpDir, name), content, "utf8");
@@ -2538,7 +2924,12 @@ describe("benchmark runner CLI parsing, immutable plan, and lane guardrails", ()
     assert.equal(fullChrome.run, true);
     assert.deepEqual(fullChrome.dotCounts, [100_000, 1_000_000]);
     assert.equal(fullChrome.panZoomFrameCount, 60);
-    assert.deepEqual(fullChrome.candidates, allCandidates);
+    assert.deepEqual(fullChrome.candidates, [
+      "canvas2d",
+      "zrender-canvas",
+      "pixi-webgl",
+      "pixi-webgl-corrective",
+    ]);
 
     const correctnessMode = bench.buildExploratoryPlan({
       mode: "correctness",
@@ -2547,5 +2938,113 @@ describe("benchmark runner CLI parsing, immutable plan, and lane guardrails", ()
       activeBackendByCandidate: chromeCaps,
     });
     assert.equal(correctnessMode.run, false);
+  });
+
+  it("rejects invalid CLI --browsers/--candidates values and missing flag arguments", async () => {
+    const bench = (await import(scriptUrl("benchmark.mjs"))) as BenchmarkCliModule;
+    assert.throws(() => bench.parseBenchmarkCliArgs(["--mode"]), /missing value/i);
+    assert.throws(() => bench.parseBenchmarkCliArgs(["--browsers", "safari"]), /invalid.*browser/i);
+    assert.throws(
+      () => bench.parseBenchmarkCliArgs(["--candidates", "canvas2d,bogus-gpu"]),
+      /invalid.*candidate/i,
+    );
+  });
+
+  it("auditor gates on gitDirty, requires non-empty planSha256 & sealed calibration traces, checks per-browser cleanup, and renders S4 resize/matrix/fallback/modality sections", async () => {
+    const auditMod = (await import(scriptUrl("audit.mjs"))) as AuditFullModule;
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "synvista-audit-strict-"));
+    try {
+      // 1. Dirty git working tree MUST block hardwareBaselineEligible
+      const dirtyDir = path.join(tmpDir, "dirty");
+      await fs.mkdir(dirtyDir);
+      await writeSyntheticEvidenceDir(dirtyDir, { hardwareVerified: true });
+      const plan = JSON.parse(await fs.readFile(path.join(dirtyDir, "plan.json"), "utf8")) as {
+        manifests: Record<string, { gitDirty: boolean; gitCommit: string }>;
+      };
+      plan.manifests["chrome"]!.gitDirty = true;
+      plan.manifests["chrome"]!.gitCommit = "c6720f6-dirty";
+      const dirtyPlanBytes = JSON.stringify(plan, null, 2) + "\n";
+      const dirtyPlanSha = crypto.createHash("sha256").update(dirtyPlanBytes).digest("hex");
+      await fs.writeFile(path.join(dirtyDir, "plan.json"), dirtyPlanBytes, "utf8");
+      const runsFixed =
+        (await fs.readFile(path.join(dirtyDir, "runs.jsonl"), "utf8"))
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => JSON.stringify({ ...JSON.parse(l), planSha256: dirtyPlanSha }))
+          .join("\n") + "\n";
+      await fs.writeFile(path.join(dirtyDir, "runs.jsonl"), runsFixed, "utf8");
+      const comp = JSON.parse(await fs.readFile(path.join(dirtyDir, "complete.json"), "utf8")) as {
+        planSha256: string;
+        fileSha256: Record<string, string>;
+      };
+      comp.planSha256 = dirtyPlanSha;
+      comp.fileSha256["plan.json"] = dirtyPlanSha;
+      comp.fileSha256["runs.jsonl"] = crypto.createHash("sha256").update(runsFixed).digest("hex");
+      await fs.writeFile(
+        path.join(dirtyDir, "complete.json"),
+        JSON.stringify(comp, null, 2) + "\n",
+        "utf8",
+      );
+
+      const dirtyAudit = await auditMod.auditEvidenceDirectory(dirtyDir);
+      assert.equal(dirtyAudit.hardwareBaselineEligible, false);
+      assert.equal(dirtyAudit.decisionStatus, "BLOCKED_ENVIRONMENT");
+      assert.ok(dirtyAudit.blockedReasons.some((r) => r.includes("git-dirty")));
+
+      // 2. Omitted complete.planSha256 MUST throw (cannot bypass digest verification!)
+      const noPlanShaDir = path.join(tmpDir, "no-plan-sha");
+      await fs.mkdir(noPlanShaDir);
+      await writeSyntheticEvidenceDir(noPlanShaDir, { hardwareVerified: true });
+      const comp2 = JSON.parse(
+        await fs.readFile(path.join(noPlanShaDir, "complete.json"), "utf8"),
+      ) as Record<string, unknown>;
+      delete comp2["planSha256"];
+      await fs.writeFile(
+        path.join(noPlanShaDir, "complete.json"),
+        JSON.stringify(comp2, null, 2) + "\n",
+        "utf8",
+      );
+      await assert.rejects(() => auditMod.auditEvidenceDirectory(noPlanShaDir), /planSha256/i);
+
+      // 3. Unsealed calibration traceRef MUST throw!
+      const unsealedCalDir = path.join(tmpDir, "unsealed-cal");
+      await fs.mkdir(unsealedCalDir);
+      await writeSyntheticEvidenceDir(unsealedCalDir, { hardwareVerified: true });
+      const calObj = JSON.parse(
+        await fs.readFile(path.join(unsealedCalDir, "calibration.json"), "utf8"),
+      ) as { byBrowser: { chrome: { results: Array<{ traceRef: string | null }> } } };
+      calObj.byBrowser.chrome.results[0]!.traceRef = "calibration/chrome-delay-0-sample-0.json";
+      const calBytes = JSON.stringify(calObj, null, 2) + "\n";
+      await fs.writeFile(path.join(unsealedCalDir, "calibration.json"), calBytes, "utf8");
+      const comp3 = JSON.parse(
+        await fs.readFile(path.join(unsealedCalDir, "complete.json"), "utf8"),
+      ) as { fileSha256: Record<string, string> };
+      comp3.fileSha256["calibration.json"] = crypto
+        .createHash("sha256")
+        .update(calBytes)
+        .digest("hex");
+      await fs.writeFile(
+        path.join(unsealedCalDir, "complete.json"),
+        JSON.stringify(comp3, null, 2) + "\n",
+        "utf8",
+      );
+      await assert.rejects(() => auditMod.auditEvidenceDirectory(unsealedCalDir), /calibration/i);
+
+      // 4. Rendered report includes separate Pointer/Keyboard/API columns, Resize & Update, and Peak Est. GPU Bytes (main-1000)
+      const fullDir = path.join(tmpDir, "full-report");
+      await fs.mkdir(fullDir);
+      await writeSyntheticEvidenceDir(fullDir, { hardwareVerified: true });
+      const fullAudit = await auditMod.auditEvidenceDirectory(fullDir);
+      const md = auditMod.renderAuditMarkdown(fullAudit);
+      assert.ok(
+        md.includes("Pointer Select") &&
+          md.includes("Keyboard Select") &&
+          md.includes("API Select"),
+      );
+      assert.ok(md.includes("Resize & Update"));
+      assert.ok(md.includes("Peak Est. GPU Bytes (main-1000)"));
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });

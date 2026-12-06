@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -153,6 +153,51 @@ export async function collectHostHardwareInfo(displayEnvOverride = null) {
 
   const powerMode = safeExec("powerprofilesctl", ["get"]) ?? "unavailable";
 
+  // Read AC power status & thermal readings from Linux sysfs when available
+  let acPowerStatus = "unavailable";
+  try {
+    const supplies = await readdir("/sys/class/power_supply");
+    const onlineStates = [];
+    for (const sup of supplies) {
+      const typeStr = (
+        await readFile(`/sys/class/power_supply/${sup}/type`, "utf8").catch(() => "")
+      ).trim();
+      if (/mains|ac/i.test(typeStr) || /^AC/i.test(sup)) {
+        const online = (
+          await readFile(`/sys/class/power_supply/${sup}/online`, "utf8").catch(() => "")
+        ).trim();
+        if (online === "1") onlineStates.push(`${sup}:AC-online`);
+        else if (online === "0") onlineStates.push(`${sup}:AC-offline`);
+      } else if (/battery/i.test(typeStr)) {
+        const st = (
+          await readFile(`/sys/class/power_supply/${sup}/status`, "utf8").catch(() => "")
+        ).trim();
+        if (st) onlineStates.push(`${sup}:${st}`);
+      }
+    }
+    if (onlineStates.length > 0) acPowerStatus = onlineStates.join(", ");
+  } catch {
+    // non-Linux or no sysfs power_supply
+  }
+
+  const thermalReadingsC = {};
+  try {
+    const zones = await readdir("/sys/class/thermal");
+    for (const z of zones) {
+      if (!z.startsWith("thermal_zone")) continue;
+      const zType = (await readFile(`/sys/class/thermal/${z}/type`, "utf8").catch(() => z)).trim();
+      const tempRaw = (
+        await readFile(`/sys/class/thermal/${z}/temp`, "utf8").catch(() => "")
+      ).trim();
+      const milliC = Number.parseInt(tempRaw, 10);
+      if (Number.isFinite(milliC) && milliC > -50000 && milliC < 200000) {
+        thermalReadingsC[`${z}:${zType}`] = Number((milliC / 1000).toFixed(1));
+      }
+    }
+  } catch {
+    // non-Linux or no sysfs thermal
+  }
+
   return {
     osPlatform: os.platform(),
     osRelease: osPretty,
@@ -166,6 +211,8 @@ export async function collectHostHardwareInfo(displayEnvOverride = null) {
     displayResolution,
     displayRefreshHz,
     powerMode,
+    acPowerStatus,
+    thermalReadingsC,
   };
 }
 
@@ -184,6 +231,27 @@ export async function collectRepoProvenance(repoRoot, benchmarkDir) {
   const workloadsPath = path.join(benchmarkDir, "src", "workloads.ts");
   const workloadCatalogSha256 = await sha256File(workloadsPath).catch(() => "missing");
 
+  // Extract named scenario IDs from SCENARIO_CATALOG
+  let scenarioCatalogIds = [];
+  try {
+    const srcText = await readFile(workloadsPath, "utf8");
+    const catMatch = /SCENARIO_CATALOG[\s\S]*?\n\]\)?;/m.exec(srcText);
+    if (catMatch) {
+      const idMatches = [...catMatch[0].matchAll(/\bid:\s*"([^"]+)"/g)].map((m) => m[1]);
+      scenarioCatalogIds = [...new Set(idMatches)];
+    }
+  } catch {
+    scenarioCatalogIds = [];
+  }
+
+  // S2 reference input SHA-256 hashes
+  const compactRefPath = path.join(repoRoot, "fixtures", "canonical", "compact", "datasets.json");
+  const fullRefManifestPath = path.join(repoRoot, "fixtures", "reference", "full", "manifest.json");
+  const referenceInputHashes = {
+    compactDatasetsSha256: await sha256File(compactRefPath).catch(() => "missing"),
+    fullReferenceManifestSha256: await sha256File(fullRefManifestPath).catch(() => "missing"),
+  };
+
   const corePrepareDist = path.join(repoRoot, "packages", "core", "dist", "prepare.js");
   const corePrepareSrc = path.join(repoRoot, "packages", "core", "src", "prepare.ts");
   const corePrepareSha256 = await sha256File(corePrepareDist).catch(() =>
@@ -193,21 +261,22 @@ export async function collectRepoProvenance(repoRoot, benchmarkDir) {
   const readPkgVersion = async (pkgJsonPath) => {
     try {
       const parsed = JSON.parse(await readFile(pkgJsonPath, "utf8"));
-      return typeof parsed.version === "string" ? parsed.version : "unknown";
+      return typeof parsed.version === "string" && parsed.version.length > 0
+        ? parsed.version
+        : null;
     } catch {
-      return "unknown";
+      return null;
     }
   };
 
   const benchPkg = JSON.parse(await readFile(path.join(benchmarkDir, "package.json"), "utf8"));
-  const synvistaCore = await readPkgVersion(
-    path.join(repoRoot, "packages", "core", "package.json"),
-  );
+  const synvistaCore =
+    (await readPkgVersion(path.join(repoRoot, "packages", "core", "package.json"))) ?? "unknown";
   const zrender =
-    (await readPkgVersion(path.join(benchmarkDir, "node_modules", "zrender", "package.json"))) ||
+    (await readPkgVersion(path.join(benchmarkDir, "node_modules", "zrender", "package.json"))) ??
     String(benchPkg.dependencies?.zrender ?? "unknown");
   const pixiJs =
-    (await readPkgVersion(path.join(benchmarkDir, "node_modules", "pixi.js", "package.json"))) ||
+    (await readPkgVersion(path.join(benchmarkDir, "node_modules", "pixi.js", "package.json"))) ??
     String(benchPkg.dependencies?.["pixi.js"] ?? "unknown");
 
   return {
@@ -220,14 +289,14 @@ export async function collectRepoProvenance(repoRoot, benchmarkDir) {
       benchmarkPackageLockSha256: benchLockSha,
     },
     workloadCatalogSha256,
+    scenarioCatalogIds,
+    referenceInputHashes,
     corePrepareSha256,
     nodeVersion: process.version,
     libraryVersions: {
       synvistaCore,
-      zrender:
-        zrender === "unknown" ? String(benchPkg.dependencies?.zrender ?? "unknown") : zrender,
-      pixiJs:
-        pixiJs === "unknown" ? String(benchPkg.dependencies?.["pixi.js"] ?? "unknown") : pixiJs,
+      zrender,
+      pixiJs,
     },
   };
 }
@@ -238,6 +307,7 @@ export async function buildEnvironmentManifest({
   dpr = 2,
   browserInfo,
   activeBackendByCandidate,
+  frozenProvenance = null,
   protocol = {
     warmupRuns: 5,
     firstDisplayScoredRuns: 30,
@@ -252,7 +322,9 @@ export async function buildEnvironmentManifest({
 }) {
   const [host, provenance] = await Promise.all([
     collectHostHardwareInfo(displayEnvOverride),
-    collectRepoProvenance(repoRoot, benchmarkDir),
+    frozenProvenance
+      ? Promise.resolve(frozenProvenance)
+      : collectRepoProvenance(repoRoot, benchmarkDir),
   ]);
 
   const hwEval = evaluateHardwareAcceleration({
@@ -273,6 +345,8 @@ export async function buildEnvironmentManifest({
     lockfileSha256: provenance.lockfileSha256,
     lockfiles: provenance.lockfiles,
     workloadCatalogSha256: provenance.workloadCatalogSha256,
+    scenarioCatalogIds: provenance.scenarioCatalogIds ?? [],
+    referenceInputHashes: provenance.referenceInputHashes ?? {},
     corePrepareSha256: provenance.corePrepareSha256,
     nodeVersion: provenance.nodeVersion,
     osPlatform: host.osPlatform,
@@ -288,10 +362,17 @@ export async function buildEnvironmentManifest({
     displayRefreshHz: host.displayRefreshHz,
     dpr,
     powerMode: host.powerMode,
+    acPowerStatus: host.acPowerStatus,
+    thermalReadingsC: host.thermalReadingsC,
     browserName: browserInfo.browserName,
     browserVersion: browserInfo.browserVersion,
     browserChannel: browserInfo.browserChannel,
     browserBinaryPath: browserInfo.browserBinaryPath,
+    ...(browserInfo.firefoxBuildId ? { firefoxBuildId: browserInfo.firefoxBuildId } : {}),
+    ...(browserInfo.snapRev ? { snapRev: browserInfo.snapRev } : {}),
+    ...(browserInfo.actualInnerViewport
+      ? { actualInnerViewport: browserInfo.actualInnerViewport }
+      : {}),
     launchArgs: [...(browserInfo.launchArgs ?? [])],
     hardwareAccelerationVerified,
     activeBackendByCandidate,

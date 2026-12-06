@@ -324,6 +324,7 @@ export function createCanvas2DAdapter(): Canvas2DAdapter {
         geometry,
         curWidth,
         curHeight,
+        state.sequenceLabels,
       );
     },
 
@@ -369,6 +370,7 @@ export function createCanvas2DAdapter(): Canvas2DAdapter {
         lastGeometry,
         curWidth,
         curHeight,
+        lastRenderState?.sequenceLabels,
       );
     },
 
