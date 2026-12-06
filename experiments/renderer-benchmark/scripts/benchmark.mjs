@@ -142,6 +142,42 @@ export function buildCorrectnessScenarios(fullReferenceAvailable) {
   ];
 }
 
+export function buildExploratoryPlan({
+  mode,
+  browserName,
+  candidates,
+  activeBackendByCandidate = {},
+}) {
+  const list = Array.isArray(candidates) ? [...candidates] : [];
+  if (mode === "full") {
+    return {
+      run: list.length > 0,
+      dotCounts: [100_000, 1_000_000],
+      panZoomFrameCount: 60,
+      candidates: list,
+    };
+  }
+  if (mode === "quick" && browserName === "chrome") {
+    const supported = list.filter((cid) => {
+      const cap = activeBackendByCandidate?.[cid];
+      if (!cap) return true;
+      return cap.supported === true && cap.activeBackend === cid;
+    });
+    return {
+      run: supported.length > 0,
+      dotCounts: [100_000],
+      panZoomFrameCount: 20,
+      candidates: supported,
+    };
+  }
+  return {
+    run: false,
+    dotCounts: [],
+    panZoomFrameCount: 0,
+    candidates: [],
+  };
+}
+
 function resolveFullReferenceSourceDir(requestedDir) {
   if (requestedDir) {
     return existsSync(path.join(requestedDir, ".external"))
@@ -548,7 +584,7 @@ export async function verifyChartAccessibility(session) {
   };
 }
 
-async function runCorrectnessSuiteForCandidate(
+export async function runCorrectnessSuiteForCandidate(
   session,
   appUrl,
   browserName,
@@ -653,6 +689,13 @@ async function runCorrectnessSuiteForCandidate(
         lifecyclePass &&
         accessibilityPass;
 
+      const caps0 = mountRes.mounted.capabilities0 ?? null;
+      const resolvedActiveBackend =
+        caps0 && caps0.activeBackend !== undefined
+          ? caps0.activeBackend
+          : (mountRes.mounted.status0?.activeBackend ?? null);
+      const resolvedSupported = Boolean(caps0?.supported);
+
       reports.push({
         browserName,
         candidateId,
@@ -661,8 +704,12 @@ async function runCorrectnessSuiteForCandidate(
         blockCount: mountRes.blockCount,
         observationCount: mountRes.observationCount,
         eligibleBlockCount: mountRes.eligibleBlockCount,
-        primarySupported: Boolean(mountRes.mounted.capabilities0?.supported),
-        activeBackend: mountRes.mounted.status0?.activeBackend ?? null,
+        requestedBackend: caps0?.requestedBackend ?? candidateId,
+        activeBackend: resolvedActiveBackend,
+        supported: resolvedSupported,
+        primarySupported: resolvedSupported,
+        unsupportedReason: caps0?.unsupportedReason ?? null,
+        hardwareAccelerated: caps0?.hardwareAccelerated ?? null,
         pass: overallPass,
         exactAssertionsPass: Boolean(mountRes.exactOk),
         pickingPass,
@@ -676,6 +723,7 @@ async function runCorrectnessSuiteForCandidate(
         notes: [...lifecycleNotes, ...(resizeNote ? [resizeNote] : [])],
       });
     } catch (err) {
+      const errMessage = err instanceof Error ? err.message : String(err);
       reports.push({
         browserName,
         candidateId,
@@ -684,8 +732,12 @@ async function runCorrectnessSuiteForCandidate(
         blockCount: 0,
         observationCount: 0,
         eligibleBlockCount: 0,
-        primarySupported: false,
+        requestedBackend: candidateId,
         activeBackend: null,
+        supported: false,
+        primarySupported: false,
+        unsupportedReason: errMessage,
+        hardwareAccelerated: false,
         pass: false,
         exactAssertionsPass: false,
         pickingPass: false,
@@ -693,7 +745,7 @@ async function runCorrectnessSuiteForCandidate(
         pickingFailures: [],
         raster: null,
         lifecyclePass: false,
-        lifecycleFailures: [err instanceof Error ? err.message : String(err)],
+        lifecycleFailures: [errMessage],
         accessibilityPass: false,
         accessibilityFailures: [],
         notes: ["exception-during-correctness-gate"],
@@ -1388,11 +1440,19 @@ async function runBenchmarkMain() {
             });
           }
         }
+      }
 
-        // 4g. Exploratory 100k/1M dots + pan/zoom (later-design exploration only)
-        const panZoomFrames = buildPanZoomTrajectory(60, 3030);
-        for (const candidateId of opts.candidates) {
-          for (const dotCount of [100_000, 1_000_000]) {
+      // 4g. Exploratory dot cloud + pan/zoom (quick: 100k dots + 20 frames on Chrome supported candidates; full: 100k/1M + 60 frames)
+      const exploratoryPlan = buildExploratoryPlan({
+        mode: opts.mode,
+        browserName,
+        candidates: opts.candidates,
+        activeBackendByCandidate: manifest.activeBackendByCandidate,
+      });
+      if (exploratoryPlan.run) {
+        const panZoomFrames = buildPanZoomTrajectory(exploratoryPlan.panZoomFrameCount, 3030);
+        for (const candidateId of exploratoryPlan.candidates) {
+          for (const dotCount of exploratoryPlan.dotCounts) {
             await session.goto(server.url);
             try {
               const dotRes = await session.evaluate(
@@ -1404,12 +1464,19 @@ async function runBenchmarkMain() {
                 },
                 { cid: candidateId, cnt: dotCount },
               );
-              exploratory.dots.push({ browserName, candidateId, count: dotCount, ...dotRes });
+              exploratory.dots.push({
+                browserName,
+                candidateId,
+                count: dotCount,
+                mode: opts.mode,
+                ...dotRes,
+              });
             } catch (err) {
               exploratory.dots.push({
                 browserName,
                 candidateId,
                 count: dotCount,
+                mode: opts.mode,
                 error: err instanceof Error ? err.message : String(err),
               });
             }
@@ -1435,6 +1502,8 @@ async function runBenchmarkMain() {
             exploratory.panZoom.push({
               browserName,
               candidateId,
+              mode: opts.mode,
+              frameCount: panZoomFrames.length,
               summary:
                 pzRes.frameIntervalsMs?.length > 0
                   ? summarizeSamples(pzRes.frameIntervalsMs)
@@ -1445,6 +1514,8 @@ async function runBenchmarkMain() {
             exploratory.panZoom.push({
               browserName,
               candidateId,
+              mode: opts.mode,
+              frameCount: panZoomFrames.length,
               error: err instanceof Error ? err.message : String(err),
             });
           }

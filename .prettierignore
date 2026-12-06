@@ -31,3 +31,5 @@ experiments/**/target/**
 experiments/core-ownership/scripts/parent-review-inputs/**
 experiments/core-ownership/scripts/frozen-original/**
 experiments/core-ownership/reports/gap-closure-2026-11-15/**
+# Preserve exact sealed bytes of T08 renderer benchmark raw evidence.
+experiments/renderer-benchmark/evidence/**

@@ -1197,6 +1197,894 @@ describe("independent readback auditor (audit.mjs)", () => {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("records explicit requested-backend-unsupported gate when activeBackend differs from candidateId or supported is false", async () => {
+    const auditMod = (await import(scriptUrl("audit.mjs"))) as AuditFullModule;
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "synvista-audit-backend-"));
+    try {
+      await writeSyntheticEvidenceDir(tmpDir, { hardwareVerified: true });
+
+      // Mutate plan.json and correctness.json to simulate:
+      // 1) canvas2d: valid native backend
+      // 2) zrender-canvas: silent fallback to canvas2d on chrome (even with supported: true)
+      // 3) pixi-webgl-corrective: headless firefox null WebGL (activeBackend: null, supported: false)
+      const plan = JSON.parse(await fs.readFile(path.join(tmpDir, "plan.json"), "utf8")) as {
+        manifests: Record<
+          string,
+          { activeBackendByCandidate: Record<string, Record<string, unknown>> }
+        >;
+      };
+      plan.manifests["chrome"]!.activeBackendByCandidate = {
+        canvas2d: {
+          candidateId: "canvas2d",
+          requestedBackend: "canvas2d",
+          activeBackend: "canvas2d",
+          supported: true,
+          hardwareAccelerated: null,
+          webglRenderer: null,
+          unsupportedReason: null,
+        },
+        "zrender-canvas": {
+          candidateId: "zrender-canvas",
+          requestedBackend: "zrender-canvas",
+          activeBackend: "canvas2d",
+          supported: true,
+          hardwareAccelerated: null,
+          webglRenderer: null,
+          unsupportedReason: "fallback-to-canvas2d",
+        },
+        "pixi-webgl-corrective": {
+          candidateId: "pixi-webgl-corrective",
+          requestedBackend: "pixi-webgl-corrective",
+          activeBackend: "pixi-webgl-corrective",
+          supported: true,
+          hardwareAccelerated: true,
+          webglRenderer: "AMD Radeon 8060S Graphics",
+          unsupportedReason: null,
+        },
+      };
+      plan.manifests["firefox"]!.activeBackendByCandidate = {
+        canvas2d: {
+          candidateId: "canvas2d",
+          requestedBackend: "canvas2d",
+          activeBackend: "canvas2d",
+          supported: true,
+          hardwareAccelerated: null,
+          webglRenderer: null,
+          unsupportedReason: null,
+        },
+        "zrender-canvas": {
+          candidateId: "zrender-canvas",
+          requestedBackend: "zrender-canvas",
+          activeBackend: "zrender-canvas",
+          supported: true,
+          hardwareAccelerated: null,
+          webglRenderer: null,
+          unsupportedReason: null,
+        },
+        "pixi-webgl-corrective": {
+          candidateId: "pixi-webgl-corrective",
+          requestedBackend: "pixi-webgl-corrective",
+          activeBackend: null,
+          supported: false,
+          hardwareAccelerated: false,
+          webglRenderer: null,
+          unsupportedReason: "WebGL context creation returned null",
+        },
+      };
+
+      const correctness = JSON.parse(
+        await fs.readFile(path.join(tmpDir, "correctness.json"), "utf8"),
+      ) as { reports: Array<Record<string, unknown>> };
+      for (const rep of correctness.reports) {
+        if (rep["candidateId"] === "zrender-canvas" && rep["browserName"] === "chrome") {
+          rep["requestedBackend"] = "zrender-canvas";
+          rep["activeBackend"] = "canvas2d";
+          rep["supported"] = false;
+          rep["unsupportedReason"] = "fallback-to-canvas2d";
+          rep["hardwareAccelerated"] = false;
+        } else if (
+          rep["candidateId"] === "pixi-webgl-corrective" &&
+          rep["browserName"] === "firefox"
+        ) {
+          rep["requestedBackend"] = "pixi-webgl-corrective";
+          rep["activeBackend"] = null;
+          rep["supported"] = false;
+          rep["unsupportedReason"] = "WebGL context creation returned null";
+          rep["hardwareAccelerated"] = false;
+        } else {
+          rep["requestedBackend"] = rep["candidateId"];
+          rep["activeBackend"] = rep["candidateId"];
+          rep["supported"] = true;
+          rep["unsupportedReason"] = null;
+          rep["hardwareAccelerated"] = rep["candidateId"] === "pixi-webgl-corrective" ? true : null;
+        }
+      }
+
+      const planBytes = JSON.stringify(plan, null, 2) + "\n";
+      const planSha256 = crypto.createHash("sha256").update(planBytes).digest("hex");
+      await fs.writeFile(path.join(tmpDir, "plan.json"), planBytes, "utf8");
+      await fs.writeFile(
+        path.join(tmpDir, "correctness.json"),
+        JSON.stringify(correctness, null, 2) + "\n",
+        "utf8",
+      );
+
+      // Update runs.jsonl planSha256 and reseal complete.json
+      const runsRaw = await fs.readFile(path.join(tmpDir, "runs.jsonl"), "utf8");
+      const updatedRuns =
+        runsRaw
+          .split("\n")
+          .filter(Boolean)
+          .map((line) => {
+            const obj = JSON.parse(line) as Record<string, unknown>;
+            obj["planSha256"] = planSha256;
+            return JSON.stringify(obj);
+          })
+          .join("\n") + "\n";
+      await fs.writeFile(path.join(tmpDir, "runs.jsonl"), updatedRuns, "utf8");
+
+      const complete = JSON.parse(
+        await fs.readFile(path.join(tmpDir, "complete.json"), "utf8"),
+      ) as { planSha256: string; fileSha256: Record<string, string> };
+      complete.planSha256 = planSha256;
+      for (const fname of Object.keys(complete.fileSha256)) {
+        const buf = await fs.readFile(path.join(tmpDir, fname));
+        complete.fileSha256[fname] = crypto.createHash("sha256").update(buf).digest("hex");
+      }
+      await fs.writeFile(
+        path.join(tmpDir, "complete.json"),
+        JSON.stringify(complete, null, 2) + "\n",
+        "utf8",
+      );
+
+      const res = await auditMod.auditEvidenceDirectory(tmpDir);
+      assert.equal(res.candidates["canvas2d"]?.qualifies, true);
+
+      assert.equal(res.candidates["zrender-canvas"]?.qualifies, false);
+      assert.ok(
+        res.candidates["zrender-canvas"]?.failedGates.includes(
+          "chrome:requested-backend-unsupported(active=canvas2d)",
+        ),
+        `Expected chrome fallback gate, got: ${JSON.stringify(res.candidates["zrender-canvas"]?.failedGates)}`,
+      );
+
+      assert.equal(res.candidates["pixi-webgl-corrective"]?.qualifies, false);
+      assert.ok(
+        res.candidates["pixi-webgl-corrective"]?.failedGates.includes(
+          "firefox:requested-backend-unsupported(active=null)",
+        ),
+        `Expected firefox null-backend gate, got: ${JSON.stringify(res.candidates["pixi-webgl-corrective"]?.failedGates)}`,
+      );
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("renders a complete T08 Markdown report with all 9 engineering sections and strict scored-vs-diagnostic separation", async () => {
+    const auditMod = (await import(scriptUrl("audit.mjs"))) as AuditFullModule;
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "synvista-audit-report-"));
+    try {
+      const candidates = [
+        "canvas2d",
+        "zrender-canvas",
+        "pixi-webgl",
+        "pixi-webgl-corrective",
+        "pixi-webgpu",
+      ];
+      const browsers = ["chrome", "firefox"];
+      const lockSha = "1".repeat(64);
+      const workSha = "2".repeat(64);
+      const corePrepSha = "3".repeat(64);
+
+      const manifests: Record<string, unknown> = {
+        chrome: {
+          manifestVersion: "synvista-s4-env/1",
+          createdAtUtc: "2026-12-06T04:00:00.000Z",
+          gitCommit: "e245e53",
+          lockfileSha256: lockSha,
+          workloadCatalogSha256: workSha,
+          corePrepareSha256: corePrepSha,
+          nodeVersion: "v24.19.0",
+          osPlatform: "linux",
+          osRelease: "Ubuntu 26.04.1 LTS",
+          kernelVersion: "7.0.0-44-generic",
+          cpuModel: "AMD RYZEN AI MAX+ 395",
+          cpuCores: 32,
+          totalMemoryBytes: 96 * 1024 ** 3,
+          gpuDevice: "AMD Radeon 8060S Graphics [1002:1586]",
+          gpuDriver: "mesa 26.0.8",
+          displayResolution: "none (headless/tty)",
+          displayRefreshHz: null,
+          dpr: 2,
+          powerMode: "balanced",
+          browserName: "chrome",
+          browserVersion: "156.0.8078.47",
+          browserChannel: "native-chrome",
+          browserBinaryPath: "/opt/google/chrome/google-chrome",
+          launchArgs: ["--headless=new", "--no-sandbox"],
+          hardwareAccelerationVerified: false,
+          activeBackendByCandidate: {
+            canvas2d: {
+              candidateId: "canvas2d",
+              requestedBackend: "canvas2d",
+              activeBackend: "canvas2d",
+              supported: true,
+              hardwareAccelerated: null,
+              webglRenderer: null,
+              unsupportedReason: null,
+            },
+            "zrender-canvas": {
+              candidateId: "zrender-canvas",
+              requestedBackend: "zrender-canvas",
+              activeBackend: "zrender-canvas",
+              supported: true,
+              hardwareAccelerated: null,
+              webglRenderer: null,
+              unsupportedReason: null,
+            },
+            "pixi-webgl": {
+              candidateId: "pixi-webgl",
+              requestedBackend: "pixi-webgl",
+              activeBackend: "pixi-webgl",
+              supported: true,
+              hardwareAccelerated: false,
+              webglRenderer: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))",
+              unsupportedReason: null,
+            },
+            "pixi-webgl-corrective": {
+              candidateId: "pixi-webgl-corrective",
+              requestedBackend: "pixi-webgl-corrective",
+              activeBackend: "pixi-webgl-corrective",
+              supported: true,
+              hardwareAccelerated: false,
+              webglRenderer: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))",
+              unsupportedReason: null,
+            },
+            "pixi-webgpu": {
+              candidateId: "pixi-webgpu",
+              requestedBackend: "pixi-webgpu",
+              activeBackend: "canvas2d",
+              supported: false,
+              hardwareAccelerated: false,
+              webglRenderer: null,
+              unsupportedReason: "WebGPU adapter unavailable",
+            },
+          },
+          libraryVersions: { synvistaCore: "0.0.0", zrender: "6.1.0", pixiJs: "8.23.0" },
+          protocol: {
+            warmupRuns: 5,
+            firstDisplayScoredRuns: 30,
+            interactionRuns: 5,
+            hoverTransitionsPerRun: 200,
+            selectionsPerModalityPerRun: 100,
+            lifecycleCycles: 100,
+            nearestRankP95: true,
+          },
+          blockedReasons: [
+            "no-desktop-display-session:DISPLAY-and-WAYLAND_DISPLAY-empty",
+            "software-webgl-renderer:ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))",
+          ],
+        },
+        firefox: {
+          manifestVersion: "synvista-s4-env/1",
+          createdAtUtc: "2026-12-06T04:00:00.000Z",
+          gitCommit: "e245e53",
+          lockfileSha256: lockSha,
+          workloadCatalogSha256: workSha,
+          corePrepareSha256: corePrepSha,
+          nodeVersion: "v24.19.0",
+          osPlatform: "linux",
+          osRelease: "Ubuntu 26.04.1 LTS",
+          kernelVersion: "7.0.0-44-generic",
+          cpuModel: "AMD RYZEN AI MAX+ 395",
+          cpuCores: 32,
+          totalMemoryBytes: 96 * 1024 ** 3,
+          gpuDevice: "AMD Radeon 8060S Graphics [1002:1586]",
+          gpuDriver: "mesa 26.0.8",
+          displayResolution: "none (headless/tty)",
+          displayRefreshHz: null,
+          dpr: 2,
+          powerMode: "balanced",
+          browserName: "firefox",
+          browserVersion: "161.0",
+          browserChannel: "native-firefox",
+          browserBinaryPath: "/snap/firefox/current/usr/lib/firefox/firefox",
+          launchArgs: ["-headless"],
+          hardwareAccelerationVerified: false,
+          activeBackendByCandidate: {
+            canvas2d: {
+              candidateId: "canvas2d",
+              requestedBackend: "canvas2d",
+              activeBackend: "canvas2d",
+              supported: true,
+              hardwareAccelerated: null,
+              webglRenderer: null,
+              unsupportedReason: null,
+            },
+            "zrender-canvas": {
+              candidateId: "zrender-canvas",
+              requestedBackend: "zrender-canvas",
+              activeBackend: "zrender-canvas",
+              supported: true,
+              hardwareAccelerated: null,
+              webglRenderer: null,
+              unsupportedReason: null,
+            },
+            "pixi-webgl": {
+              candidateId: "pixi-webgl",
+              requestedBackend: "pixi-webgl",
+              activeBackend: null,
+              supported: false,
+              hardwareAccelerated: false,
+              webglRenderer: null,
+              unsupportedReason: "WebGL context null in headless Firefox",
+            },
+            "pixi-webgl-corrective": {
+              candidateId: "pixi-webgl-corrective",
+              requestedBackend: "pixi-webgl-corrective",
+              activeBackend: null,
+              supported: false,
+              hardwareAccelerated: false,
+              webglRenderer: null,
+              unsupportedReason: "WebGL context null in headless Firefox",
+            },
+            "pixi-webgpu": {
+              candidateId: "pixi-webgpu",
+              requestedBackend: "pixi-webgpu",
+              activeBackend: null,
+              supported: false,
+              hardwareAccelerated: false,
+              webglRenderer: null,
+              unsupportedReason: "WebGPU unavailable in headless Firefox",
+            },
+          },
+          libraryVersions: { synvistaCore: "0.0.0", zrender: "6.1.0", pixiJs: "8.23.0" },
+          protocol: {
+            warmupRuns: 5,
+            firstDisplayScoredRuns: 30,
+            interactionRuns: 5,
+            hoverTransitionsPerRun: 200,
+            selectionsPerModalityPerRun: 100,
+            lifecycleCycles: 100,
+            nearestRankP95: true,
+          },
+          blockedReasons: [
+            "no-desktop-display-session:DISPLAY-and-WAYLAND_DISPLAY-empty",
+            "webgl-context-null-or-unsupported",
+          ],
+        },
+      };
+
+      const plan = {
+        schema: "synvista-s4-benchmark-plan/1",
+        createdAtUtc: "2026-12-06T04:00:00.000Z",
+        mode: "quick",
+        headed: false,
+        allowSoftwareDiagnostic: true,
+        browsers,
+        candidates,
+        fullReferenceAvailable: true,
+        manifests,
+      };
+      const planBytes = JSON.stringify(plan, null, 2) + "\n";
+      const planSha256 = crypto.createHash("sha256").update(planBytes).digest("hex");
+
+      const runLines: string[] = [];
+      for (const browserName of browsers) {
+        for (const candidateId of candidates) {
+          // Shared diagnostic first-display run
+          runLines.push(
+            JSON.stringify({
+              planSha256,
+              browserName,
+              runId: `${browserName}-${candidateId}-fd-shared-0`,
+              timestampUtc: "2026-12-06T04:01:00.000Z",
+              candidateId,
+              scenarioId: "main-1000",
+              lane: "diagnostic",
+              sharedPreparedDataset: true,
+              capabilities: {
+                candidateId,
+                requestedBackend: candidateId,
+                activeBackend: candidateId === "pixi-webgpu" ? "canvas2d" : candidateId,
+                supported: candidateId !== "pixi-webgpu",
+                hardwareAccelerated: false,
+              },
+              stageTimings: {
+                parseMs: 0,
+                validateDetachMs: 11.2,
+                fingerprintMs: 7.4,
+                indexBuildMs: 9.8,
+                summaryMs: 2.1,
+                layoutMs: 14.5,
+                geometryPrepMs: candidateId === "pixi-webgl-corrective" ? 18.6 : 4.2,
+                rendererInitMs: 12.3,
+                drawSubmitMs: 16.4,
+                semanticControlsMs: 8.7,
+                presentationMs: 13.5,
+                firstUsableDisplayFromValidatedMs: 118.4,
+                firstUsableDisplayRawMs: 129.6,
+                coldModuleLoadMs: 24.5,
+              },
+              hoverLatency: null,
+              pointerSelectLatency: null,
+              keyboardSelectLatency: null,
+              apiSelectLatency: null,
+              noopLatency: null,
+              resourceCountsAfter: {
+                canvases: 2,
+                listeners: 8,
+                observers: 2,
+                gpuBuffers: candidateId.startsWith("pixi") ? 12 : 0,
+                textures: candidateId.startsWith("pixi") ? 4 : 0,
+                graphicsObjects: 10,
+                estimatedGpuBytes: candidateId.startsWith("pixi") ? 1_048_576 : 0,
+                disposed: false,
+              },
+              heapUsedBytes: 42_000_000,
+              correctnessPass: true,
+              errors: [],
+            }),
+          );
+          // Independent diagnostic first-display run
+          runLines.push(
+            JSON.stringify({
+              planSha256,
+              browserName,
+              runId: `${browserName}-${candidateId}-fd-indep-0`,
+              timestampUtc: "2026-12-06T04:01:05.000Z",
+              candidateId,
+              scenarioId: "main-1000",
+              lane: "diagnostic",
+              sharedPreparedDataset: false,
+              capabilities: {
+                candidateId,
+                requestedBackend: candidateId,
+                activeBackend: candidateId === "pixi-webgpu" ? "canvas2d" : candidateId,
+                supported: candidateId !== "pixi-webgpu",
+                hardwareAccelerated: false,
+              },
+              stageTimings: {
+                parseMs: 0,
+                validateDetachMs: 22.4,
+                fingerprintMs: 14.8,
+                indexBuildMs: 19.6,
+                summaryMs: 4.2,
+                layoutMs: 14.9,
+                geometryPrepMs: candidateId === "pixi-webgl-corrective" ? 18.8 : 4.3,
+                rendererInitMs: 12.1,
+                drawSubmitMs: 16.2,
+                semanticControlsMs: 8.9,
+                presentationMs: 14.1,
+                firstUsableDisplayFromValidatedMs: 158.9,
+                firstUsableDisplayRawMs: 181.3,
+                coldModuleLoadMs: 1.2,
+              },
+              hoverLatency: null,
+              pointerSelectLatency: null,
+              keyboardSelectLatency: null,
+              apiSelectLatency: null,
+              noopLatency: null,
+              resourceCountsAfter: null,
+              heapUsedBytes: 44_000_000,
+              correctnessPass: true,
+              errors: [],
+            }),
+          );
+          // Diagnostic interaction run
+          runLines.push(
+            JSON.stringify({
+              planSha256,
+              browserName,
+              runId: `${browserName}-${candidateId}-int-0`,
+              timestampUtc: "2026-12-06T04:02:00.000Z",
+              candidateId,
+              scenarioId: "main-1000",
+              lane: "diagnostic",
+              sharedPreparedDataset: true,
+              capabilities: {
+                candidateId,
+                requestedBackend: candidateId,
+                activeBackend: candidateId === "pixi-webgpu" ? "canvas2d" : candidateId,
+                supported: candidateId !== "pixi-webgpu",
+                hardwareAccelerated: false,
+              },
+              stageTimings: null,
+              hoverLatency: {
+                count: 20,
+                p50Ms: 12.5,
+                p95Ms: 19.2,
+                maxMs: 21.0,
+                uncertaintyMs: 8.5,
+                samplesMs: [12.5, 19.2, 21.0],
+              },
+              pointerSelectLatency: {
+                count: 10,
+                p50Ms: 15.1,
+                p95Ms: 23.4,
+                maxMs: 25.0,
+                uncertaintyMs: 8.5,
+                samplesMs: [15.1, 23.4, 25.0],
+              },
+              keyboardSelectLatency: {
+                count: 10,
+                p50Ms: 13.0,
+                p95Ms: 20.1,
+                maxMs: 22.0,
+                uncertaintyMs: 8.5,
+                samplesMs: [13.0, 20.1, 22.0],
+              },
+              apiSelectLatency: {
+                count: 10,
+                p50Ms: 11.4,
+                p95Ms: 18.0,
+                maxMs: 19.5,
+                uncertaintyMs: 8.5,
+                samplesMs: [11.4, 18.0, 19.5],
+              },
+              noopLatency: {
+                count: 6,
+                p50Ms: 0.4,
+                p95Ms: 0.9,
+                maxMs: 1.1,
+                uncertaintyMs: 8.5,
+                samplesMs: [0.4, 0.9, 1.1],
+              },
+              resourceCountsAfter: null,
+              heapUsedBytes: 45_000_000,
+              correctnessPass: true,
+              errors: [],
+            }),
+          );
+        }
+      }
+
+      const scenariosMeta = [
+        {
+          scenarioId: "ref-compact-eligible-reverse-unequal",
+          datasetId: "eligible-reverse-unequal",
+          blockCount: 1,
+          eligibleBlockCount: 1,
+          observationCount: 2,
+        },
+        {
+          scenarioId: "main-1000",
+          datasetId: "main-1000",
+          blockCount: 1000,
+          eligibleBlockCount: 1000,
+          observationCount: 2000,
+        },
+        {
+          scenarioId: "ref-full-filtered",
+          datasetId: "ath-aly",
+          blockCount: 72,
+          eligibleBlockCount: 72,
+          observationCount: 5120,
+        },
+        {
+          scenarioId: "ref-full-unfiltered",
+          datasetId: "ath-aly",
+          blockCount: 140,
+          eligibleBlockCount: 140,
+          observationCount: 8420,
+        },
+      ];
+
+      const correctnessReports = [];
+      for (const browserName of browsers) {
+        for (const candidateId of candidates) {
+          const isRawPixiChrome = browserName === "chrome" && candidateId === "pixi-webgl";
+          const cap = (
+            manifests[browserName] as {
+              activeBackendByCandidate: Record<
+                string,
+                {
+                  requestedBackend: string;
+                  activeBackend: string | null;
+                  supported: boolean;
+                  unsupportedReason: string | null;
+                  hardwareAccelerated: boolean | null;
+                }
+              >;
+            }
+          ).activeBackendByCandidate[candidateId]!;
+          for (const sc of scenariosMeta) {
+            const failedPx = isRawPixiChrome && sc.scenarioId !== "ref-full-filtered" ? 1842 : 0;
+            const rasterPass = failedPx === 0;
+            correctnessReports.push({
+              browserName,
+              candidateId,
+              scenarioId: sc.scenarioId,
+              datasetId: sc.datasetId,
+              blockCount: sc.blockCount,
+              eligibleBlockCount: sc.eligibleBlockCount,
+              observationCount: sc.observationCount,
+              requestedBackend: cap.requestedBackend,
+              activeBackend: cap.activeBackend,
+              supported: cap.supported,
+              primarySupported: cap.supported,
+              unsupportedReason: cap.unsupportedReason,
+              hardwareAccelerated: cap.hardwareAccelerated,
+              pass: rasterPass,
+              exactAssertionsPass: true,
+              pickingPass: true,
+              pickingProbeCount: 50,
+              pickingFailures: [],
+              raster: {
+                pass: rasterPass,
+                failedNonEdgePixels: failedPx,
+                maxChannelError: rasterPass ? 0 : 196,
+                interiorWitnessFailures: rasterPass ? 0 : 14,
+                seamHoleCount: 0,
+              },
+              lifecyclePass: true,
+              lifecycleFailures: [],
+              accessibilityPass: true,
+              accessibilityFailures: [],
+              notes: [],
+            });
+          }
+        }
+      }
+
+      const calibration = {
+        byBrowser: {
+          chrome: {
+            browserName: "chrome",
+            method: "chrome-cdp-compositor-trace",
+            hasCompositorEvidence: true,
+            frameIntervalMs: 16.667,
+            pass: true,
+            slope: 1.002,
+            maxUncertaintyMs: 9.1,
+            blockedReasons: [],
+            results: [
+              {
+                method: "chrome-cdp-compositor-trace",
+                targetDelayMs: 0,
+                measuredDelayMs: 9.2,
+                biasMs: 9.2,
+                uncertaintyMs: 8.6,
+                sampleCount: 3,
+                pass: true,
+                traceRef: "calibration/chrome-delay-0-sample-0.json",
+                notes: [],
+              },
+              {
+                method: "chrome-cdp-compositor-trace",
+                targetDelayMs: 50,
+                measuredDelayMs: 59.4,
+                biasMs: 9.4,
+                uncertaintyMs: 9.1,
+                sampleCount: 3,
+                pass: true,
+                traceRef: "calibration/chrome-delay-50-sample-0.json",
+                notes: [],
+              },
+            ],
+          },
+          firefox: {
+            browserName: "firefox",
+            method: "firefox-raf-proxy-no-compositor-trace",
+            hasCompositorEvidence: false,
+            frameIntervalMs: 16.667,
+            pass: false,
+            slope: 0.99,
+            maxUncertaintyMs: 12.4,
+            blockedReasons: ["no-compositor-presentation-evidence"],
+            results: [
+              {
+                method: "firefox-raf-proxy-no-compositor-trace",
+                targetDelayMs: 0,
+                measuredDelayMs: 16.5,
+                biasMs: 16.5,
+                uncertaintyMs: 12.4,
+                sampleCount: 3,
+                pass: false,
+                traceRef: "calibration/firefox-delay-0-sample-0.json",
+                notes: ["no-compositor-presentation-evidence"],
+              },
+            ],
+          },
+        },
+      };
+
+      const bundleImport = {
+        checkedAtUtc: "2026-12-06T04:00:01.000Z",
+        totalRawBytes: 512_000,
+        totalGzipBytes: 160_000,
+        assets: {
+          "assets/app-abc.js": { rawBytes: 64_000, gzipBytes: 20_000 },
+          "assets/canvas2d-abc.js": { rawBytes: 12_000, gzipBytes: 4_000 },
+          "assets/zrender-canvas-abc.js": { rawBytes: 136_000, gzipBytes: 44_000 },
+          "assets/pixi-gpu-abc.js": { rawBytes: 300_000, gzipBytes: 92_000 },
+        },
+        bareNodeImportPass: true,
+        bareNodeImportDetail: "bare-node-esm-ok:5-candidates",
+      };
+
+      const cleanup = {
+        results: browsers.flatMap((browserName) =>
+          candidates.map((candidateId) => ({
+            browserName,
+            candidateId,
+            cycles: 100,
+            leaked: false,
+            initialCounts: {
+              canvases: 0,
+              listeners: 0,
+              observers: 0,
+              gpuBuffers: 0,
+              textures: 0,
+              estimatedGpuBytes: 0,
+            },
+            finalCounts: {
+              canvases: 0,
+              listeners: 0,
+              observers: 0,
+              gpuBuffers: 0,
+              textures: 0,
+              estimatedGpuBytes: 0,
+            },
+            heapSamplesBytes: [30_000_000, 31_200_000],
+          })),
+        ),
+      };
+
+      const exploratory = {
+        dots: [
+          {
+            browserName: "chrome",
+            candidateId: "canvas2d",
+            count: 100_000,
+            drawSubmitMs: 48.2,
+            capabilities: { activeBackend: "canvas2d", supported: true },
+          },
+          {
+            browserName: "chrome",
+            candidateId: "pixi-webgl-corrective",
+            count: 1_000_000,
+            drawSubmitMs: 142.7,
+            capabilities: { activeBackend: "pixi-webgl-corrective", supported: true },
+          },
+        ],
+        panZoom: [
+          {
+            browserName: "chrome",
+            candidateId: "canvas2d",
+            frameCount: 20,
+            summary: { count: 20, p50Ms: 16.7, p95Ms: 18.2, maxMs: 19.4, uncertaintyMs: null },
+            frameIntervalsMs: [16.7, 18.2, 19.4],
+          },
+        ],
+      };
+
+      const files: Record<string, string> = {
+        "plan.json": planBytes,
+        "runs.jsonl": runLines.join("\n") + "\n",
+        "correctness.json": JSON.stringify({ reports: correctnessReports }, null, 2) + "\n",
+        "calibration.json": JSON.stringify(calibration, null, 2) + "\n",
+        "bundle-import.json": JSON.stringify(bundleImport, null, 2) + "\n",
+        "cleanup.json": JSON.stringify(cleanup, null, 2) + "\n",
+        "exploratory.json": JSON.stringify(exploratory, null, 2) + "\n",
+      };
+      const fileHashes: Record<string, string> = {};
+      for (const [name, content] of Object.entries(files)) {
+        await fs.writeFile(path.join(tmpDir, name), content, "utf8");
+        fileHashes[name] = crypto.createHash("sha256").update(content).digest("hex");
+      }
+      await fs.writeFile(
+        path.join(tmpDir, "complete.json"),
+        JSON.stringify(
+          {
+            schema: "synvista-s4-benchmark-complete/1",
+            completedAtUtc: "2026-12-06T04:05:00.000Z",
+            planSha256,
+            fileSha256: fileHashes,
+          },
+          null,
+          2,
+        ) + "\n",
+        "utf8",
+      );
+
+      const audit = await auditMod.auditEvidenceDirectory(tmpDir);
+      const md = auditMod.renderAuditMarkdown(audit);
+
+      // 1. Executive Status & Recommendation
+      assert.match(md, /## .*Executive Status/i);
+      assert.ok(md.includes("BLOCKED_ENVIRONMENT"));
+      assert.ok(md.includes("T09"));
+      assert.match(md, /no targets.*silently relaxed/i);
+
+      // 2. Frozen Environment & Protocol Manifest
+      assert.match(md, /## .*Frozen Environment/i);
+      assert.ok(md.includes("Ubuntu 26.04.1 LTS"));
+      assert.ok(md.includes("7.0.0-44-generic"));
+      assert.ok(md.includes("AMD RYZEN AI MAX+ 395"));
+      assert.ok(md.includes("mesa 26.0.8"));
+      assert.ok(md.includes("/opt/google/chrome/google-chrome"));
+      assert.ok(md.includes("/snap/firefox/current/usr/lib/firefox/firefox"));
+      assert.ok(md.includes(lockSha));
+      assert.ok(md.includes(workSha));
+      assert.ok(md.includes(corePrepSha));
+      assert.ok(md.includes(fileHashes["runs.jsonl"]!));
+
+      // 3. Presentation Timing Calibration
+      assert.match(md, /## .*Presentation Timing Calibration/i);
+      assert.ok(md.includes("chrome-cdp-compositor-trace"));
+      assert.ok(md.includes("calibration/chrome-delay-0-sample-0.json"));
+      assert.match(md, /Firefox.*compositor|EventTiming/i);
+
+      // 4. Correctness Admission Matrix
+      assert.match(md, /## .*Correctness Admission Matrix/i);
+      assert.ok(md.includes("8.23.0"));
+      assert.match(md, /1,?842|5,?526/);
+      assert.ok(md.includes("ref-full-filtered"));
+      assert.ok(md.includes("ref-full-unfiltered"));
+      assert.ok(md.includes("72"));
+      assert.ok(md.includes("140"));
+
+      // 5. Decision Matrix (Scored Baseline) — strictly n/a when hardware-blocked!
+      assert.match(md, /## .*Decision Matrix \(Scored Baseline\)/i);
+      const scoredSection = md.slice(
+        md.search(/## .*Decision Matrix \(Scored Baseline\)/i),
+        md.search(/## .*Diagnostic Timing Breakdown/i),
+      );
+      assert.ok(scoredSection.includes("n/a"));
+      assert.ok(
+        !scoredSection.includes("118.4 ms"),
+        "Diagnostic first-display timing leaked into Scored Baseline Decision Matrix!",
+      );
+
+      // 6. Diagnostic Timing Breakdown (Non-Scoring)
+      assert.match(md, /## .*Diagnostic Timing Breakdown \(Non-Scoring\)/i);
+      assert.ok(md.includes("NON-SCORING"));
+      for (const stage of [
+        "validateDetachMs",
+        "fingerprintMs",
+        "indexBuildMs",
+        "summaryMs",
+        "layoutMs",
+        "geometryPrepMs",
+        "rendererInitMs",
+        "drawSubmitMs",
+        "semanticControlsMs",
+        "presentationMs",
+        "firstUsableDisplayFromValidatedMs",
+        "firstUsableDisplayRawMs",
+        "coldModuleLoadMs",
+      ]) {
+        assert.ok(md.includes(stage), `Missing stage ${stage} in diagnostic breakdown`);
+      }
+      assert.match(md, /shared.*independent/i);
+      assert.match(md, /no-op|noop/i);
+      assert.ok(md.includes("118.4"));
+      assert.ok(md.includes("158.9"));
+
+      // 7. Resource Cleanup, Bundle Size & Bare Node Import
+      assert.match(md, /## .*Resource Cleanup, Bundle Size & Bare Node Import/i);
+      assert.ok(md.includes("bare-node-esm-ok:5-candidates"));
+      assert.ok(md.includes("assets/pixi-gpu-abc.js"));
+      assert.ok(md.includes("100"));
+
+      // 8. Exploratory Workloads (Non-Alpha)
+      assert.match(md, /## .*Exploratory Workloads \(Non-Alpha\)/i);
+      assert.ok(md.includes("100,000") || md.includes("100000"));
+      assert.ok(md.includes("1,000,000") || md.includes("1000000"));
+      assert.ok(md.includes("48.2"));
+      assert.ok(md.includes("142.7"));
+
+      // 9. Reproduction & Maintainer Hardware-Scoring Handoff
+      assert.match(md, /## .*Reproduction & Maintainer Hardware-Scoring Handoff/i);
+      assert.ok(md.includes("--mode full"));
+      assert.ok(md.includes("Ryzen AI MAX+ 395"));
+      assert.ok(md.includes("audit.mjs"));
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
 interface BenchmarkCliModule {
@@ -1227,6 +2115,43 @@ interface BenchmarkCliModule {
     failures: readonly string[];
   }>;
   buildCorrectnessScenarios(fullReferenceAvailable: boolean): readonly string[];
+  runCorrectnessSuiteForCandidate(
+    session: {
+      goto(url: string): Promise<void>;
+      evaluate<T, A = unknown>(fn: (arg: A) => T | Promise<T>, arg?: A): Promise<T>;
+      pressKey(key: string): Promise<void>;
+    },
+    appUrl: string,
+    browserName: string,
+    candidateId: string,
+    scenarios: readonly string[],
+  ): Promise<
+    readonly {
+      browserName: string;
+      candidateId: string;
+      scenarioId: string;
+      requestedBackend: string;
+      activeBackend: string | null;
+      supported: boolean;
+      unsupportedReason: string | null;
+      hardwareAccelerated: boolean | null;
+      pass: boolean;
+    }[]
+  >;
+  buildExploratoryPlan(input: {
+    mode: string;
+    browserName: string;
+    candidates: readonly string[];
+    activeBackendByCandidate?: Record<
+      string,
+      { supported?: boolean; activeBackend?: string | null }
+    >;
+  }): {
+    run: boolean;
+    dotCounts: readonly number[];
+    panZoomFrameCount: number;
+    candidates: readonly string[];
+  };
 }
 
 describe("benchmark runner CLI parsing, immutable plan, and lane guardrails", () => {
@@ -1448,5 +2373,179 @@ describe("benchmark runner CLI parsing, immutable plan, and lane guardrails", ()
     assert.ok(withFull.includes("ref-compact-block-only"));
     assert.ok(withFull.includes("ref-full-filtered"));
     assert.ok(withFull.includes("ref-full-unfiltered"));
+  });
+
+  it("preserves requestedBackend, activeBackend, supported, unsupportedReason, and hardwareAccelerated in correctness reports", async () => {
+    const bench = (await import(scriptUrl("benchmark.mjs"))) as BenchmarkCliModule;
+
+    let callIndex = 0;
+    const mockSession = {
+      async goto(): Promise<void> {
+        callIndex = 0;
+      },
+      async evaluate<T, A = unknown>(_fn: (arg: A) => T | Promise<T>, arg?: A): Promise<T> {
+        callIndex += 1;
+        if (callIndex === 1) {
+          // mountScene + probes + raster
+          return {
+            mounted: {
+              capabilities0: {
+                candidateId: "pixi-webgpu",
+                requestedBackend: "pixi-webgpu",
+                activeBackend: "canvas2d",
+                supported: false,
+                unsupportedReason: "WebGPU adapter unavailable",
+                hardwareAccelerated: false,
+                webglRenderer: null,
+                webglVendor: null,
+                webgpuAdapterInfo: null,
+              },
+              status0: {
+                activeBackend: "canvas2d",
+                datasetId: "empty-dataset",
+                eligibleBlockCount: 0,
+              },
+              status1: {
+                activeBackend: "canvas2d",
+                datasetId: "empty-dataset",
+                eligibleBlockCount: 0,
+              },
+            },
+            probeCount: 0,
+            pickingFailures: [],
+            raster0: { pass: true, failedNonEdgePixels: 0 },
+            exactOk: true,
+            datasetId: "empty-dataset",
+            blockCount: 0,
+            observationCount: 0,
+            eligibleBlockCount: 0,
+          } as unknown as T;
+        }
+        if (arg === "inspect") {
+          return {
+            chart0: {
+              hasRoot: true,
+              instanceId: "bench-chart-0",
+              regionAriaLabel: "Chart 0",
+              selectId: "s0",
+              selectAriaLabel: "Chart 0 blocks",
+              hasMatchingLabel: true,
+              clearBtnId: "c0",
+              detailsId: "d0",
+              statusId: "st0",
+              optionCount: 0,
+              eligibleBlockCount: 0,
+              firstRibbonBlockId: null,
+              datasetId: "empty-dataset",
+              selectedValue: "",
+              controllerSelectionBlockId: null,
+              detailsText: "No block selected.",
+              state: "ready",
+              selectFocused: false,
+            },
+            chart1: {
+              hasRoot: true,
+              instanceId: "bench-chart-1",
+              regionAriaLabel: "Chart 1",
+              selectId: "s1",
+              selectAriaLabel: "Chart 1 blocks",
+              hasMatchingLabel: true,
+              clearBtnId: "c1",
+              detailsId: "d1",
+              statusId: "st1",
+              optionCount: 0,
+              eligibleBlockCount: 0,
+              firstRibbonBlockId: null,
+              datasetId: "empty-dataset",
+              selectedValue: "",
+              controllerSelectionBlockId: null,
+              detailsText: "No block selected.",
+              state: "ready",
+              selectFocused: false,
+            },
+          } as unknown as T;
+        }
+        return undefined as unknown as T;
+      },
+      async pressKey(): Promise<void> {},
+    };
+
+    const reports = await bench.runCorrectnessSuiteForCandidate(
+      mockSession,
+      "http://127.0.0.1:4173/",
+      "chrome",
+      "pixi-webgpu",
+      ["empty-dataset"],
+    );
+    assert.equal(reports.length, 1);
+    const rep = reports[0]!;
+    assert.equal(rep.requestedBackend, "pixi-webgpu");
+    assert.equal(rep.activeBackend, "canvas2d");
+    assert.equal(rep.supported, false);
+    assert.equal(rep.unsupportedReason, "WebGPU adapter unavailable");
+    assert.equal(rep.hardwareAccelerated, false);
+  });
+
+  it("plans compact exploratory runs (100k dots + 20 pan/zoom frames) on Chrome for supported candidates in quick mode and full 100k/1M + 60 frames in full mode", async () => {
+    const bench = (await import(scriptUrl("benchmark.mjs"))) as BenchmarkCliModule;
+    const allCandidates = [
+      "canvas2d",
+      "zrender-canvas",
+      "pixi-webgl",
+      "pixi-webgl-corrective",
+      "pixi-webgpu",
+    ];
+    const chromeCaps = {
+      canvas2d: { supported: true, activeBackend: "canvas2d" },
+      "zrender-canvas": { supported: true, activeBackend: "zrender-canvas" },
+      "pixi-webgl": { supported: true, activeBackend: "pixi-webgl" },
+      "pixi-webgl-corrective": { supported: true, activeBackend: "pixi-webgl-corrective" },
+      "pixi-webgpu": { supported: false, activeBackend: "canvas2d" },
+    };
+
+    const quickChrome = bench.buildExploratoryPlan({
+      mode: "quick",
+      browserName: "chrome",
+      candidates: allCandidates,
+      activeBackendByCandidate: chromeCaps,
+    });
+    assert.equal(quickChrome.run, true);
+    assert.deepEqual(quickChrome.dotCounts, [100_000]);
+    assert.equal(quickChrome.panZoomFrameCount, 20);
+    assert.deepEqual(quickChrome.candidates, [
+      "canvas2d",
+      "zrender-canvas",
+      "pixi-webgl",
+      "pixi-webgl-corrective",
+    ]);
+
+    const quickFirefox = bench.buildExploratoryPlan({
+      mode: "quick",
+      browserName: "firefox",
+      candidates: allCandidates,
+      activeBackendByCandidate: chromeCaps,
+    });
+    assert.equal(quickFirefox.run, false);
+    assert.deepEqual(quickFirefox.dotCounts, []);
+    assert.equal(quickFirefox.panZoomFrameCount, 0);
+
+    const fullChrome = bench.buildExploratoryPlan({
+      mode: "full",
+      browserName: "chrome",
+      candidates: allCandidates,
+      activeBackendByCandidate: chromeCaps,
+    });
+    assert.equal(fullChrome.run, true);
+    assert.deepEqual(fullChrome.dotCounts, [100_000, 1_000_000]);
+    assert.equal(fullChrome.panZoomFrameCount, 60);
+    assert.deepEqual(fullChrome.candidates, allCandidates);
+
+    const correctnessMode = bench.buildExploratoryPlan({
+      mode: "correctness",
+      browserName: "chrome",
+      candidates: allCandidates,
+      activeBackendByCandidate: chromeCaps,
+    });
+    assert.equal(correctnessMode.run, false);
   });
 });
