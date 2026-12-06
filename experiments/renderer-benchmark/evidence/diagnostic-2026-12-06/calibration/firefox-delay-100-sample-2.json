@@ -1,0 +1,13 @@
+{
+  "browserName": "firefox",
+  "targetDelayMs": 100,
+  "sampleIndex": 2,
+  "method": "firefox-raf-proxy-no-compositor-trace",
+  "flashResult": {
+    "inputMarkMs": 485.6,
+    "commitMarkMs": 585.78,
+    "rafAfterMs": 585.98
+  },
+  "proxyMs": 100.38,
+  "limitation": "Unprivileged Firefox WebDriver lacks compositor swap presentation timestamps (EventTiming is 8ms quantized); requires Gecko Profiler or high-FPS capture for S4 scored acceptance."
+}

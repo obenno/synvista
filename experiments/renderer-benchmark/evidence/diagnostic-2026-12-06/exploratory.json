@@ -1,0 +1,870 @@
+{
+  "dots": [
+    {
+      "browserName": "chrome",
+      "candidateId": "canvas2d",
+      "count": 100000,
+      "mode": "quick",
+      "drawSubmitMs": 30.224999994039536,
+      "capabilities": {
+        "candidateId": "canvas2d",
+        "requestedBackend": "canvas2d",
+        "activeBackend": "canvas2d",
+        "hardwareAccelerated": null,
+        "webglRenderer": null,
+        "webglVendor": null,
+        "webgpuAdapterInfo": null,
+        "supported": true,
+        "unsupportedReason": null
+      }
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "zrender-canvas",
+      "count": 100000,
+      "mode": "quick",
+      "drawSubmitMs": 9.25500001013279,
+      "capabilities": {
+        "candidateId": "zrender-canvas",
+        "requestedBackend": "zrender-canvas",
+        "activeBackend": "zrender-canvas",
+        "hardwareAccelerated": null,
+        "webglRenderer": null,
+        "webglVendor": null,
+        "webgpuAdapterInfo": null,
+        "supported": true,
+        "unsupportedReason": null
+      }
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "pixi-webgl",
+      "count": 100000,
+      "mode": "quick",
+      "drawSubmitMs": 9.924999997019768,
+      "capabilities": {
+        "candidateId": "pixi-webgl",
+        "requestedBackend": "pixi-webgl",
+        "activeBackend": "pixi-webgl",
+        "hardwareAccelerated": false,
+        "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "webglVendor": "Google Inc. (Google)",
+        "webgpuAdapterInfo": null,
+        "supported": true,
+        "unsupportedReason": null
+      }
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "pixi-webgl-corrective",
+      "count": 100000,
+      "mode": "quick",
+      "drawSubmitMs": 10.620000004768372,
+      "capabilities": {
+        "candidateId": "pixi-webgl-corrective",
+        "requestedBackend": "pixi-webgl-corrective",
+        "activeBackend": "pixi-webgl-corrective",
+        "hardwareAccelerated": false,
+        "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "webglVendor": "Google Inc. (Google)",
+        "webgpuAdapterInfo": null,
+        "supported": true,
+        "unsupportedReason": null
+      }
+    }
+  ],
+  "panZoom": [
+    {
+      "browserName": "chrome",
+      "candidateId": "canvas2d",
+      "mode": "quick",
+      "frameCount": 20,
+      "summary": {
+        "count": 20,
+        "p50Ms": 27.59000000357628,
+        "p95Ms": 48.83499999344349,
+        "maxMs": 68.34000000357628,
+        "uncertaintyMs": null
+      },
+      "frameIntervalsMs": [
+        68.34000000357628,
+        46.875,
+        48.83499999344349,
+        45.185000002384186,
+        39.88500000536442,
+        33.939999997615814,
+        27.59000000357628,
+        22.53999999165535,
+        21.105000004172325,
+        18.554999992251396,
+        17.450000002980232,
+        17.15999999642372,
+        17.140000000596046,
+        18.609999999403954,
+        20.49500000476837,
+        26.905000001192093,
+        35.33499999344349,
+        43.00500001013279,
+        44.65999999642372,
+        43.42499999701977
+      ]
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "zrender-canvas",
+      "mode": "quick",
+      "frameCount": 20,
+      "summary": {
+        "count": 20,
+        "p50Ms": 28.58500000834465,
+        "p95Ms": 50.689999997615814,
+        "maxMs": 70.14500001072884,
+        "uncertaintyMs": null
+      },
+      "frameIntervalsMs": [
+        70.14500001072884,
+        48.45499999821186,
+        50.689999997615814,
+        47.65500000119209,
+        41.0249999910593,
+        35.45000000298023,
+        28.58500000834465,
+        23.634999990463257,
+        21.930000007152557,
+        19.239999994635582,
+        18.555000007152557,
+        17.944999992847443,
+        17.734999999403954,
+        18.894999995827675,
+        21.41500000655651,
+        27.799999997019768,
+        36.525000005960464,
+        43.560000002384186,
+        44.79500000178814,
+        44.45499999821186
+      ]
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "pixi-webgl",
+      "mode": "quick",
+      "frameCount": 20,
+      "summary": {
+        "count": 20,
+        "p50Ms": 206.35500000417233,
+        "p95Ms": 278.1449999958277,
+        "maxMs": 823.8299999982119,
+        "uncertaintyMs": null
+      },
+      "frameIntervalsMs": [
+        823.8299999982119,
+        238.92000000178814,
+        272.6200000047684,
+        278.1449999958277,
+        245.3699999898672,
+        235.34500001370907,
+        221.10999999940395,
+        152.48999999463558,
+        140.3449999988079,
+        128.8100000023842,
+        127.25,
+        114.31000000238419,
+        106.9299999922514,
+        121.17000000178814,
+        124.53499999642372,
+        159.2199999988079,
+        206.35500000417233,
+        237.2250000089407,
+        249.58999998867512,
+        274.4950000047684
+      ]
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "pixi-webgl-corrective",
+      "mode": "quick",
+      "frameCount": 20,
+      "summary": {
+        "count": 20,
+        "p50Ms": 109.17000000178814,
+        "p95Ms": 131.59999999403954,
+        "maxMs": 298.17000000178814,
+        "uncertaintyMs": null
+      },
+      "frameIntervalsMs": [
+        298.17000000178814,
+        126.37999999523163,
+        129.3500000089407,
+        131.59999999403954,
+        121.18999999761581,
+        126.13000001013279,
+        117.07999999821186,
+        101.71499998867512,
+        99.125,
+        102.85999999940395,
+        92.14000000059605,
+        91.66000001132488,
+        88.39499999582767,
+        91.93500000238419,
+        88.36499999463558,
+        94.09000000357628,
+        109.17000000178814,
+        128.64000000059605,
+        122.4050000011921,
+        121.40999999642372
+      ]
+    }
+  ],
+  "resizeUpdate": [
+    {
+      "browserName": "chrome",
+      "candidateId": "canvas2d",
+      "activeBackend": "canvas2d",
+      "supported": true,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 87.13500000536442,
+        "p95Ms": 104.12999999523163,
+        "maxMs": 104.12999999523163,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 22.724999994039536,
+        "p95Ms": 51.65500000119209,
+        "maxMs": 51.65500000119209,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 16.934999987483025,
+        "p95Ms": 22.734999999403954,
+        "maxMs": 22.734999999403954,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 75.88499999046326,
+        "p95Ms": 84.77500000596046,
+        "maxMs": 84.77500000596046,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 8,
+      "raw": {
+        "resizeSamplesMs": [
+          68.83499999344349,
+          104.12999999523163,
+          87.13500000536442,
+          91.23999999463558
+        ],
+        "styleUpdateSamplesMs": [
+          51.65500000119209,
+          20.125,
+          22.724999994039536
+        ],
+        "selectionUpdateSamplesMs": [
+          14.99499998986721,
+          16.934999987483025,
+          17.885000005364418,
+          16,
+          22.734999999403954
+        ],
+        "dataUpdateSamplesMs": [
+          84.77500000596046,
+          75.88499999046326
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 8
+      }
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "zrender-canvas",
+      "activeBackend": "zrender-canvas",
+      "supported": true,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 53.84500001370907,
+        "p95Ms": 83.86499999463558,
+        "maxMs": 83.86499999463558,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 22.08500000834465,
+        "p95Ms": 23.064999997615814,
+        "maxMs": 23.064999997615814,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 17.200000002980232,
+        "p95Ms": 17.305000007152557,
+        "maxMs": 17.305000007152557,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 74.25999999046326,
+        "p95Ms": 80.76999999582767,
+        "maxMs": 80.76999999582767,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 7,
+      "raw": {
+        "resizeSamplesMs": [
+          46.04500000178814,
+          83.86499999463558,
+          54.060000002384186,
+          53.84500001370907
+        ],
+        "styleUpdateSamplesMs": [
+          23.064999997615814,
+          22.08500000834465,
+          21.635000005364418
+        ],
+        "selectionUpdateSamplesMs": [
+          7.780000001192093,
+          17.305000007152557,
+          17.219999998807907,
+          17.200000002980232,
+          17.185000002384186
+        ],
+        "dataUpdateSamplesMs": [
+          80.76999999582767,
+          74.25999999046326
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 7
+      }
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "pixi-webgl",
+      "activeBackend": "pixi-webgl",
+      "supported": true,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 432.35999999940395,
+        "p95Ms": 835.1000000089407,
+        "maxMs": 835.1000000089407,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 108.89000000059605,
+        "p95Ms": 1233.9450000077486,
+        "maxMs": 1233.9450000077486,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 84.76999999582767,
+        "p95Ms": 86.87000000476837,
+        "maxMs": 86.87000000476837,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 164.43000000715256,
+        "p95Ms": 177.17499999701977,
+        "maxMs": 177.17499999701977,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 13,
+      "raw": {
+        "resizeSamplesMs": [
+          44.86499999463558,
+          835.1000000089407,
+          435.79999999701977,
+          432.35999999940395
+        ],
+        "styleUpdateSamplesMs": [
+          1233.9450000077486,
+          107.98999999463558,
+          108.89000000059605
+        ],
+        "selectionUpdateSamplesMs": [
+          10.075000002980232,
+          86.87000000476837,
+          85.84999999403954,
+          84.07500000298023,
+          84.76999999582767
+        ],
+        "dataUpdateSamplesMs": [
+          164.43000000715256,
+          177.17499999701977
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 13
+      }
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "pixi-webgl-corrective",
+      "activeBackend": "pixi-webgl-corrective",
+      "supported": true,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 256.1449999958277,
+        "p95Ms": 437.5100000053644,
+        "maxMs": 437.5100000053644,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 122.31000000238419,
+        "p95Ms": 297.1149999946356,
+        "maxMs": 297.1149999946356,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 70.04500000178814,
+        "p95Ms": 71.29500000178814,
+        "maxMs": 71.29500000178814,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 160.33000001311302,
+        "p95Ms": 165.29500000178814,
+        "maxMs": 165.29500000178814,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 13,
+      "raw": {
+        "resizeSamplesMs": [
+          70.98999999463558,
+          437.5100000053644,
+          256.1449999958277,
+          289.95000000298023
+        ],
+        "styleUpdateSamplesMs": [
+          297.1149999946356,
+          109.8449999988079,
+          122.31000000238419
+        ],
+        "selectionUpdateSamplesMs": [
+          14.385000005364418,
+          67.35500000417233,
+          70.04500000178814,
+          70.07999999821186,
+          71.29500000178814
+        ],
+        "dataUpdateSamplesMs": [
+          165.29500000178814,
+          160.33000001311302
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 13
+      }
+    },
+    {
+      "browserName": "chrome",
+      "candidateId": "pixi-webgpu",
+      "activeBackend": "canvas2d",
+      "supported": false,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 89.60500000417233,
+        "p95Ms": 95.91499999165535,
+        "maxMs": 95.91499999165535,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 19.07999999821186,
+        "p95Ms": 47.644999995827675,
+        "maxMs": 47.644999995827675,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 16.695000007748604,
+        "p95Ms": 16.83499999344349,
+        "maxMs": 16.83499999344349,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 70.26999999582767,
+        "p95Ms": 77.03499999642372,
+        "maxMs": 77.03499999642372,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 8,
+      "raw": {
+        "resizeSamplesMs": [
+          77.75499999523163,
+          95.91499999165535,
+          89.60500000417233,
+          92.79999999701977
+        ],
+        "styleUpdateSamplesMs": [
+          47.644999995827675,
+          19.07999999821186,
+          19.04000000655651
+        ],
+        "selectionUpdateSamplesMs": [
+          10.184999987483025,
+          16.695000007748604,
+          16.70499999821186,
+          16.63000001013279,
+          16.83499999344349
+        ],
+        "dataUpdateSamplesMs": [
+          77.03499999642372,
+          70.26999999582767
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 8
+      }
+    },
+    {
+      "browserName": "firefox",
+      "candidateId": "canvas2d",
+      "activeBackend": "canvas2d",
+      "supported": true,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 85.80000000000001,
+        "p95Ms": 99.6,
+        "maxMs": 99.6,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 20.040000000000077,
+        "p95Ms": 20.06000000000006,
+        "maxMs": 20.06000000000006,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 17,
+        "p95Ms": 17.09999999999991,
+        "maxMs": 17.09999999999991,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 81.83999999999992,
+        "p95Ms": 91.70000000000005,
+        "maxMs": 91.70000000000005,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 0,
+      "raw": {
+        "resizeSamplesMs": [
+          75.12,
+          99.6,
+          85.80000000000001,
+          88.11999999999995
+        ],
+        "styleUpdateSamplesMs": [
+          20.06000000000006,
+          19.279999999999973,
+          20.040000000000077
+        ],
+        "selectionUpdateSamplesMs": [
+          3.919999999999959,
+          17.06000000000006,
+          17.09999999999991,
+          17,
+          16.960000000000036
+        ],
+        "dataUpdateSamplesMs": [
+          91.70000000000005,
+          81.83999999999992
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 0
+      }
+    },
+    {
+      "browserName": "firefox",
+      "candidateId": "zrender-canvas",
+      "activeBackend": "zrender-canvas",
+      "supported": true,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 93.29999999999995,
+        "p95Ms": 99.82000000000005,
+        "maxMs": 99.82000000000005,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 21.67999999999995,
+        "p95Ms": 22.199999999999932,
+        "maxMs": 22.199999999999932,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 18.32000000000005,
+        "p95Ms": 18.879999999999995,
+        "maxMs": 18.879999999999995,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 84.68000000000006,
+        "p95Ms": 88.65999999999997,
+        "maxMs": 88.65999999999997,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 0,
+      "raw": {
+        "resizeSamplesMs": [
+          84.29999999999998,
+          99.82000000000005,
+          93.29999999999995,
+          97.5
+        ],
+        "styleUpdateSamplesMs": [
+          21.67999999999995,
+          21.6400000000001,
+          22.199999999999932
+        ],
+        "selectionUpdateSamplesMs": [
+          3.4200000000000728,
+          18.879999999999995,
+          18.399999999999977,
+          18.17999999999995,
+          18.32000000000005
+        ],
+        "dataUpdateSamplesMs": [
+          88.65999999999997,
+          84.68000000000006
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 0
+      }
+    },
+    {
+      "browserName": "firefox",
+      "candidateId": "pixi-webgl",
+      "activeBackend": "canvas2d",
+      "supported": false,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 88.82,
+        "p95Ms": 94.01999999999998,
+        "maxMs": 94.01999999999998,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 20.120000000000005,
+        "p95Ms": 21.040000000000077,
+        "maxMs": 21.040000000000077,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 17.25999999999999,
+        "p95Ms": 21.960000000000036,
+        "maxMs": 21.960000000000036,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 84.2199999999998,
+        "p95Ms": 87.34000000000015,
+        "maxMs": 87.34000000000015,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 0,
+      "raw": {
+        "resizeSamplesMs": [
+          79.15999999999997,
+          94.01999999999998,
+          89.78000000000003,
+          88.82
+        ],
+        "styleUpdateSamplesMs": [
+          21.040000000000077,
+          20.100000000000023,
+          20.120000000000005
+        ],
+        "selectionUpdateSamplesMs": [
+          5.860000000000014,
+          18.659999999999968,
+          17.25999999999999,
+          21.960000000000036,
+          16.879999999999995
+        ],
+        "dataUpdateSamplesMs": [
+          87.34000000000015,
+          84.2199999999998
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 0
+      }
+    },
+    {
+      "browserName": "firefox",
+      "candidateId": "pixi-webgl-corrective",
+      "activeBackend": "canvas2d",
+      "supported": false,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 91.44,
+        "p95Ms": 93.02000000000004,
+        "maxMs": 93.02000000000004,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 23.200000000000045,
+        "p95Ms": 25.059999999999945,
+        "maxMs": 25.059999999999945,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 17.440000000000055,
+        "p95Ms": 20.819999999999936,
+        "maxMs": 20.819999999999936,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 82.0200000000001,
+        "p95Ms": 93.46000000000004,
+        "maxMs": 93.46000000000004,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 0,
+      "raw": {
+        "resizeSamplesMs": [
+          78.70000000000002,
+          91.44,
+          91.5,
+          93.02000000000004
+        ],
+        "styleUpdateSamplesMs": [
+          19.360000000000014,
+          23.200000000000045,
+          25.059999999999945
+        ],
+        "selectionUpdateSamplesMs": [
+          1.9599999999999227,
+          20.819999999999936,
+          17.620000000000005,
+          17.379999999999995,
+          17.440000000000055
+        ],
+        "dataUpdateSamplesMs": [
+          93.46000000000004,
+          82.0200000000001
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 0
+      }
+    },
+    {
+      "browserName": "firefox",
+      "candidateId": "pixi-webgpu",
+      "activeBackend": "canvas2d",
+      "supported": false,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 89.01999999999998,
+        "p95Ms": 105.45999999999998,
+        "maxMs": 105.45999999999998,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 20.32000000000005,
+        "p95Ms": 22.08000000000004,
+        "maxMs": 22.08000000000004,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 16.879999999999995,
+        "p95Ms": 17.219999999999914,
+        "maxMs": 17.219999999999914,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 83.32000000000005,
+        "p95Ms": 90.88,
+        "maxMs": 90.88,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 0,
+      "raw": {
+        "resizeSamplesMs": [
+          77.05999999999997,
+          105.45999999999998,
+          90.48000000000002,
+          89.01999999999998
+        ],
+        "styleUpdateSamplesMs": [
+          22.08000000000004,
+          19.739999999999895,
+          20.32000000000005
+        ],
+        "selectionUpdateSamplesMs": [
+          0.8799999999999955,
+          17.219999999999914,
+          17.08000000000004,
+          16.879999999999995,
+          16.799999999999955
+        ],
+        "dataUpdateSamplesMs": [
+          90.88,
+          83.32000000000005
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 0
+      }
+    }
+  ]
+}
