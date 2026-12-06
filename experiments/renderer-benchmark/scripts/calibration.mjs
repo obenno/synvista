@@ -349,16 +349,23 @@ export async function runCalibrationProtocol({
   }
 
   if (isChromeCdp) {
-    // Warm up #calibration-canvas GPU swapchain (untraced) so sample 0 does not incur first-frame layer promotion
-    await session
-      .evaluate(async () => {
-        const extras = globalThis.__synvistaBenchExtras;
-        if (extras && typeof extras.runCalibrationFlash === "function") {
-          await extras.runCalibrationFlash(0, "#111827", "warmup");
-          await new Promise((r) => setTimeout(r, 40));
-        }
-      })
-      .catch(() => {});
+    // Warm up #calibration-canvas GPU swapchain AND CDP tracing IPC (discarded warmup)
+    // so sample 0 does not incur first-frame layer promotion or first-trace startup jitter.
+    for (let w = 0; w < 2; w++) {
+      try {
+        await session.startTracing();
+        await session.evaluate(async (idx) => {
+          const extras = globalThis.__synvistaBenchExtras;
+          if (extras && typeof extras.runCalibrationFlash === "function") {
+            await extras.runCalibrationFlash(0, "#111827", `warmup-${idx}`);
+            await new Promise((r) => setTimeout(r, 40));
+          }
+        }, w);
+        await session.stopTracing();
+      } catch {
+        // Ignore non-fatal warmup errors; scored trials report any real failure.
+      }
+    }
   }
 
   for (const targetDelayMs of delaysMs) {
