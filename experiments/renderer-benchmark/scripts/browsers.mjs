@@ -171,6 +171,176 @@ export function parseChromePresentationTrace(
   };
 }
 
+function estimateFrameIntervalMs(presentations, displayRefreshHz) {
+  if (
+    typeof displayRefreshHz === "number" &&
+    Number.isFinite(displayRefreshHz) &&
+    displayRefreshHz > 0
+  ) {
+    return 1000 / displayRefreshHz;
+  }
+  if (presentations.length >= 2) {
+    const deltas = [];
+    for (let i = 1; i < presentations.length; i++) {
+      const dMs = (eventEndTsUs(presentations[i]) - eventEndTsUs(presentations[i - 1])) / 1000;
+      if (dMs >= 4 && dMs <= 40) {
+        deltas.push(dMs);
+      }
+    }
+    if (deltas.length > 0) {
+      deltas.sort((a, b) => a - b);
+      return deltas[Math.floor(deltas.length / 2)];
+    }
+  }
+  return 1000 / 60;
+}
+
+export function parseChromeStepPresentationTrace(traceEvents, stepIds, options = {}) {
+  const events = Array.isArray(traceEvents) ? traceEvents : [];
+  const ids = Array.isArray(stepIds) ? stepIds : [];
+  const markPrefix = options.markPrefix ?? "synvista:action";
+
+  const startByName = new Map();
+  const commitByName = new Map();
+  const presentations = [];
+
+  for (const ev of events) {
+    if (!ev || typeof ev !== "object" || typeof ev.ts !== "number" || !Number.isFinite(ev.ts)) {
+      continue;
+    }
+    if (typeof ev.name === "string" && ev.name.startsWith(`${markPrefix}-start-`)) {
+      const existing = startByName.get(ev.name);
+      if (!existing || ev.ts > existing.ts) startByName.set(ev.name, ev);
+    } else if (typeof ev.name === "string" && ev.name.startsWith(`${markPrefix}-commit-`)) {
+      const existing = commitByName.get(ev.name);
+      if (!existing || ev.ts > existing.ts) commitByName.set(ev.name, ev);
+    } else if (isCompositorPresentationEvent(ev)) {
+      presentations.push(ev);
+    }
+  }
+
+  presentations.sort((a, b) => eventEndTsUs(a) - eventEndTsUs(b));
+
+  const resolved = ids.map((stepId) => {
+    const startEv = startByName.get(`${markPrefix}-start-${stepId}`) ?? null;
+    const commitEv = commitByName.get(`${markPrefix}-commit-${stepId}`) ?? null;
+    return { stepId, startEv, commitEv };
+  });
+
+  const steps = resolved.map((entry, idx) => {
+    const { stepId, startEv, commitEv } = entry;
+    if (!startEv || !commitEv || commitEv.ts < startEv.ts) {
+      return {
+        stepId,
+        startTsUs: startEv ? startEv.ts : null,
+        commitTsUs: commitEv ? commitEv.ts : null,
+        presentTsUs: null,
+        semanticCommitMs: null,
+        presentationMs: null,
+        commitToPresentMs: null,
+        presentationEventName: null,
+      };
+    }
+
+    // Bound search window by the next step's commit timestamp so a no-op step
+    // without a compositor swap never borrows a subsequent step's presentation event.
+    let nextCommitTsUs = Number.POSITIVE_INFINITY;
+    for (let j = idx + 1; j < resolved.length; j++) {
+      const nc = resolved[j].commitEv;
+      if (nc && nc.ts > commitEv.ts) {
+        nextCommitTsUs = nc.ts;
+        break;
+      }
+    }
+
+    const presentEv =
+      presentations.find((ev) => eventEndTsUs(ev) >= commitEv.ts && ev.ts < nextCommitTsUs) ?? null;
+    const presentTsUs = presentEv ? eventEndTsUs(presentEv) : null;
+    const semanticCommitMs = (commitEv.ts - startEv.ts) / 1000;
+    const presentationMs = presentTsUs !== null ? (presentTsUs - startEv.ts) / 1000 : null;
+    const commitToPresentMs = presentTsUs !== null ? (presentTsUs - commitEv.ts) / 1000 : null;
+
+    return {
+      stepId,
+      startTsUs: startEv.ts,
+      commitTsUs: commitEv.ts,
+      presentTsUs,
+      semanticCommitMs,
+      presentationMs,
+      commitToPresentMs,
+      presentationEventName: presentEv ? presentEv.name : null,
+    };
+  });
+
+  const frameIntervalMs = estimateFrameIntervalMs(presentations, options.displayRefreshHz);
+  return {
+    hasPresentationEvidence: steps.some((s) => s.presentTsUs !== null),
+    frameIntervalMs,
+    quantizationUncertaintyMs: 0.5 * frameIntervalMs,
+    steps,
+  };
+}
+
+export function applyChromeMountPresentationTrace(stageTimings, traceEvents, options = {}) {
+  const base = {
+    ...stageTimings,
+    presentationMs: stageTimings?.presentationMs ?? null,
+    firstUsableDisplayFromValidatedMs: stageTimings?.firstUsableDisplayFromValidatedMs ?? null,
+    firstUsableDisplayRawMs: stageTimings?.firstUsableDisplayRawMs ?? null,
+  };
+
+  const parsed = parseChromePresentationTrace(
+    traceEvents,
+    "synvista:mount-start",
+    "synvista:mount-commit",
+    options,
+  );
+  const latest = parsed.pairs.length > 0 ? parsed.pairs[parsed.pairs.length - 1] : null;
+  if (!parsed.hasPresentationEvidence || !latest || latest.presentTsUs === null) {
+    return {
+      ...base,
+      hasPresentationEvidence: false,
+    };
+  }
+
+  const presentTsUs = latest.presentTsUs;
+  const presentationMs = Math.max(0, (presentTsUs - latest.commitTsUs) / 1000);
+  const firstUsableDisplayRawMs = Math.max(0, (presentTsUs - latest.startTsUs) / 1000);
+
+  // Use the EARLIEST synvista:validated-snapshot within [mount-start, mount-commit]
+  // so shared and independent mounts both anchor to chart 0's validated snapshot and
+  // firstUsableDisplayRawMs >= firstUsableDisplayFromValidatedMs >= presentationMs always holds.
+  const events = Array.isArray(traceEvents) ? traceEvents : [];
+  let earliestValidatedTsUs = null;
+  for (const ev of events) {
+    if (
+      ev &&
+      ev.name === "synvista:validated-snapshot" &&
+      typeof ev.ts === "number" &&
+      Number.isFinite(ev.ts) &&
+      ev.ts >= latest.startTsUs &&
+      ev.ts <= latest.commitTsUs
+    ) {
+      if (earliestValidatedTsUs === null || ev.ts < earliestValidatedTsUs) {
+        earliestValidatedTsUs = ev.ts;
+      }
+    }
+  }
+
+  const firstUsableDisplayFromValidatedMs =
+    earliestValidatedTsUs !== null
+      ? Math.max(0, (presentTsUs - earliestValidatedTsUs) / 1000)
+      : firstUsableDisplayRawMs;
+
+  return {
+    ...base,
+    presentationMs,
+    firstUsableDisplayRawMs,
+    firstUsableDisplayFromValidatedMs,
+    hasPresentationEvidence: true,
+  };
+}
+
 async function loadStaticAssets(distAppDir) {
   const assets = new Map();
   const inventory = {};
@@ -239,9 +409,32 @@ async function resolveFullReferenceVariantBuffer(fullRefDir, variant) {
   return null;
 }
 
-export async function startBenchmarkServer({ distAppDir, fullRefDir = null, host = "127.0.0.1" }) {
+export async function startBenchmarkServer({
+  distAppDir,
+  fullRefDir = null,
+  compactDatasetsPath = null,
+  host = "127.0.0.1",
+}) {
   const { assets, inventory } = await loadStaticAssets(distAppDir);
   const fullRefCache = new Map();
+  let compactDatasetsCache = undefined;
+  const compactVariantBufCache = new Map();
+
+  const loadCompactDatasets = async () => {
+    if (compactDatasetsCache !== undefined) return compactDatasetsCache;
+    if (!compactDatasetsPath) {
+      compactDatasetsCache = null;
+      return null;
+    }
+    try {
+      const raw = await readFile(compactDatasetsPath, "utf8");
+      const parsed = JSON.parse(raw);
+      compactDatasetsCache = parsed && typeof parsed === "object" ? parsed : null;
+    } catch {
+      compactDatasetsCache = null;
+    }
+    return compactDatasetsCache;
+  };
 
   const server = createServer(async (req, res) => {
     try {
@@ -251,6 +444,51 @@ export async function startBenchmarkServer({ distAppDir, fullRefDir = null, host
       }
       const reqUrl = new URL(req.url ?? "/", "http://127.0.0.1");
       const pathname = reqUrl.pathname;
+
+      if (pathname.startsWith("/api/compact-reference/")) {
+        const rest = pathname.slice("/api/compact-reference/".length);
+        const parts = rest.split("/");
+        if (parts.length !== 2) {
+          res.writeHead(404, { "Cache-Control": "no-store" }).end("Invalid compact reference path");
+          return;
+        }
+        const caseId = decodeURIComponent(parts[0]);
+        const variant = decodeURIComponent(parts[1]);
+        if (variant !== "referenceFiltered" && variant !== "unfiltered") {
+          res.writeHead(404, { "Cache-Control": "no-store" }).end("Unknown compact variant");
+          return;
+        }
+        const cacheKey = `${caseId}\0${variant}`;
+        let buf = compactVariantBufCache.get(cacheKey);
+        if (buf === undefined) {
+          const allCompact = await loadCompactDatasets();
+          if (
+            allCompact &&
+            Object.hasOwn(allCompact, caseId) &&
+            allCompact[caseId] &&
+            typeof allCompact[caseId] === "object" &&
+            Object.hasOwn(allCompact[caseId], variant)
+          ) {
+            buf = Buffer.from(JSON.stringify(allCompact[caseId][variant]), "utf8");
+          } else {
+            buf = null;
+          }
+          compactVariantBufCache.set(cacheKey, buf);
+        }
+        if (!buf) {
+          res.writeHead(404, { "Cache-Control": "no-store" }).end("Compact reference not found");
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Cross-Origin-Opener-Policy": "same-origin",
+          "Cross-Origin-Embedder-Policy": "require-corp",
+          "Cross-Origin-Resource-Policy": "same-origin",
+        });
+        res.end(req.method === "HEAD" ? undefined : buf);
+        return;
+      }
 
       if (pathname.startsWith("/api/full-reference/")) {
         const variant = decodeURIComponent(pathname.slice("/api/full-reference/".length));

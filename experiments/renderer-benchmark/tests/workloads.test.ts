@@ -214,6 +214,33 @@ describe("workloads: deterministic RNG, synthetic catalog, and @synvista/core co
     assert.ok((counts.get("noop-select") ?? 0) >= 4);
     assert.ok((counts.get("noop-update") ?? 0) >= 2);
     assert.ok(chart0Count > 100 && chart1Count > 100, "must exercise both chart 0 and chart 1");
+
+    // Diagnostic sub-minimum mode for fast quick-lane verification
+    const quickTrace = buildInteractionTrace(
+      bundle0.geometry,
+      bundle1.geometry,
+      bundle0.probes,
+      bundle1.probes,
+      99,
+      {
+        hoverCount: 20,
+        pointerSelectCount: 10,
+        keyboardSelectCount: 10,
+        apiSelectCount: 10,
+        allowDiagnosticSubMinimum: true,
+      },
+    );
+    const quickCounts = new Map<string, number>();
+    for (const step of quickTrace) {
+      quickCounts.set(step.kind, (quickCounts.get(step.kind) ?? 0) + 1);
+    }
+    assert.equal(quickCounts.get("hover"), 20);
+    assert.equal(quickCounts.get("select-pointer"), 10);
+    assert.equal(quickCounts.get("select-keyboard"), 10);
+    // apiSelectCount (10) + 2 explicit pre-noop select-api steps = 12
+    assert.ok(
+      (quickCounts.get("select-api") ?? 0) >= 10 && (quickCounts.get("select-api") ?? 0) <= 12,
+    );
   });
 
   it("builds deterministic exploratory dot clouds and pan/zoom trajectories", () => {

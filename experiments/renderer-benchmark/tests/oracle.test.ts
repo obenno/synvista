@@ -395,4 +395,154 @@ describe("analytical raster oracle: painter order, inverted lobes, and seam dete
     assert.ok(occluded.blockIdsAtPoint.includes("b-occluded"));
     assert.equal(occluded.expectedBlockId, "b-cover");
   });
+
+  it("produces 100% identical raster results with spatial AABB grid acceleration vs brute force across standard, corrupted, and non-standard geometries", () => {
+    const ds = makeMinimalDataset([
+      makeBlock("b-fwd-1", 50, 350, 80, 420, "forward"),
+      makeBlock("b-rev-1", 150, 550, 120, 520, "reverse"),
+      makeBlock("b-unk-1", 400, 750, 450, 800, "unknown"),
+      makeBlock("b-rev-2", 600, 950, 580, 920, "reverse"),
+      makeBlock("b-thin", 960, 961, 960, 961, "forward"),
+    ]);
+    const prep = prepareDataset(ds);
+    assert.equal(prep.ok, true);
+    const geomRes = layoutParallel(prep.value, { width: 240, height: 140 });
+    assert.equal(geomRes.ok, true);
+    const geom = geomRes.value;
+
+    // DPR 2 clean buffer + 4 failure modes
+    const dpr = 2;
+    const widthPx = 240 * dpr;
+    const heightPx = 140 * dpr;
+    const buffers = [
+      renderAnalyticalReferenceBuffer(240, 140, dpr, geom),
+      renderAnalyticalReferenceBuffer(240, 140, dpr, geom, { skipLowerLobeOf: "b-rev-1" }),
+      renderAnalyticalReferenceBuffer(240, 140, dpr, geom, { reverseDrawOrder: true }),
+      renderAnalyticalReferenceBuffer(240, 140, dpr, geom, {
+        punchHoleAt: { xCss: 50, yCss: 70, radiusCss: 3 },
+      }),
+      renderAnalyticalReferenceBuffer(240, 140, dpr, geom, { corruptRgbDelta: 8 }),
+    ];
+
+    for (const buf of buffers) {
+      const accel = evaluateRasterAgainstOracle(
+        buf,
+        widthPx,
+        heightPx,
+        dpr,
+        geom,
+        DEFAULT_RENDER_STYLE,
+        {
+          useSpatialGrid: true,
+        },
+      );
+      const brute = evaluateRasterAgainstOracle(
+        buf,
+        widthPx,
+        heightPx,
+        dpr,
+        geom,
+        DEFAULT_RENDER_STYLE,
+        {
+          useSpatialGrid: false,
+        },
+      );
+      assert.deepEqual(accel, brute);
+    }
+
+    // Non-standard ribbon commands (M/L/L/L/Z polygon) must also match bit-for-bit
+    const nonStdGeom: ParallelGeometry = {
+      ...geom,
+      ribbons: [
+        {
+          ...geom.ribbons[0]!,
+          commands: [
+            { type: "M", x: 40, y: 30 },
+            { type: "L", x: 120, y: 30 },
+            { type: "L", x: 140, y: 110 },
+            { type: "L", x: 60, y: 110 },
+            { type: "Z" },
+          ],
+          bounds: { x: 40, y: 30, width: 100, height: 80 },
+        },
+      ],
+    };
+    const nonStdBuf = renderAnalyticalReferenceBuffer(240, 140, 1, nonStdGeom);
+    const nonStdAccel = evaluateRasterAgainstOracle(
+      nonStdBuf,
+      240,
+      140,
+      1,
+      nonStdGeom,
+      DEFAULT_RENDER_STYLE,
+      { useSpatialGrid: true },
+    );
+    const nonStdBrute = evaluateRasterAgainstOracle(
+      nonStdBuf,
+      240,
+      140,
+      1,
+      nonStdGeom,
+      DEFAULT_RENDER_STYLE,
+      { useSpatialGrid: false },
+    );
+    assert.deepEqual(nonStdAccel, nonStdBrute);
+    assert.equal(nonStdAccel.pass, true);
+  });
+
+  it("accounts for subpixelOutlineWidth when evaluating subpixel track edge bands (as in full Arabidopsis reference scaffolds)", () => {
+    const ds = makeMinimalDataset([makeBlock("b-fwd", 100, 400, 100, 400, "forward")]);
+    const prep = prepareDataset(ds);
+    assert.equal(prep.ok, true);
+    const geomRes = layoutParallel(prep.value, { width: 200, height: 120 });
+    assert.equal(geomRes.ok, true);
+    const baseGeom = geomRes.value;
+    // Append a tiny subpixel scaffold track at x=184, width=0.02 (rendered at width=subpixelOutlineWidth=1 + 1px stroke)
+    const subpixelTrack = {
+      ...baseGeom.tracks[baseGeom.tracks.length - 1]!,
+      sequenceId: "tiny_scaffold",
+      x: 184,
+      width: 0.02,
+      subpixel: true,
+    };
+    const geomWithSubpixelTrack: ParallelGeometry = {
+      ...baseGeom,
+      tracks: [...baseGeom.tracks, subpixelTrack],
+    };
+
+    const dpr = 2;
+    const widthPx = 200 * dpr;
+    const heightPx = 120 * dpr;
+    const buf = renderAnalyticalReferenceBuffer(200, 120, dpr, geomWithSubpixelTrack);
+    // Simulate renderer drawing 1px subpixel track stroke extending to xCss = 185.25
+    const strokeRgb = parseHexColor(DEFAULT_RENDER_STYLE.trackStroke);
+    const ix = Math.floor(185.25 * dpr);
+    const iy = Math.floor((subpixelTrack.y + subpixelTrack.height / 2) * dpr);
+    const idx = (iy * widthPx + ix) * 4;
+    buf[idx] = strokeRgb[0];
+    buf[idx + 1] = strokeRgb[1];
+    buf[idx + 2] = strokeRgb[2];
+    buf[idx + 3] = 255;
+
+    const accel = evaluateRasterAgainstOracle(
+      buf,
+      widthPx,
+      heightPx,
+      dpr,
+      geomWithSubpixelTrack,
+      DEFAULT_RENDER_STYLE,
+      { useSpatialGrid: true },
+    );
+    const brute = evaluateRasterAgainstOracle(
+      buf,
+      widthPx,
+      heightPx,
+      dpr,
+      geomWithSubpixelTrack,
+      DEFAULT_RENDER_STYLE,
+      { useSpatialGrid: false },
+    );
+    assert.deepEqual(accel, brute);
+    assert.equal(accel.pass, true, JSON.stringify(accel.failingSamples.slice(0, 5)));
+  });
 });

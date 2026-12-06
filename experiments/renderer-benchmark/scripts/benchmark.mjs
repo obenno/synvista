@@ -14,10 +14,11 @@ import {
   summarizeSamples,
 } from "./audit.mjs";
 import {
+  applyChromeMountPresentationTrace,
   launchChromeSession,
   launchFirefoxSession,
   launchPlaywrightFunctionalSession,
-  parseChromePresentationTrace,
+  parseChromeStepPresentationTrace,
   resolveNativeChromeBinary,
   resolveNativeFirefoxBinaries,
   startBenchmarkServer,
@@ -128,12 +129,56 @@ export async function writeImmutablePlan(outDir, plan) {
   return hash;
 }
 
-async function prepareFullReferenceDir(requestedDir) {
+export function buildCorrectnessScenarios(fullReferenceAvailable) {
+  return [
+    "edge-cases",
+    "empty-dataset",
+    "block-only-dataset",
+    "ref-compact-eligible-reverse-unequal",
+    "ref-compact-scores-overlap",
+    "ref-compact-block-only",
+    "main-1000",
+    ...(fullReferenceAvailable ? ["ref-full-filtered", "ref-full-unfiltered"] : []),
+  ];
+}
+
+function resolveFullReferenceSourceDir(requestedDir) {
   if (requestedDir) {
-    return { dir: requestedDir, cleanup: async () => {} };
+    return existsSync(path.join(requestedDir, ".external"))
+      ? { mode: "raw", dir: requestedDir }
+      : { mode: "converted", dir: requestedDir };
   }
-  const externalDir = path.join(REPO_ROOT, "fixtures", "reference", "full", ".external");
-  if (!existsSync(externalDir)) {
+  const localRefDir = path.join(REPO_ROOT, "fixtures", "reference", "full");
+  if (existsSync(path.join(localRefDir, ".external"))) {
+    return { mode: "raw", dir: localRefDir };
+  }
+  // In a git worktree, untracked .external/ may reside in the primary repo checkout
+  try {
+    const commonGitDir = execFileSync("git", ["rev-parse", "--git-common-dir"], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
+    }).trim();
+    if (commonGitDir) {
+      const commonRoot = path.resolve(REPO_ROOT, commonGitDir, "..");
+      const commonRefDir = path.join(commonRoot, "fixtures", "reference", "full");
+      if (existsSync(path.join(commonRefDir, ".external"))) {
+        return { mode: "raw", dir: commonRefDir };
+      }
+    }
+  } catch {
+    // ignore if not in a git checkout
+  }
+  return { mode: "none", dir: null };
+}
+
+async function prepareFullReferenceDir(requestedDir) {
+  const resolved = resolveFullReferenceSourceDir(requestedDir);
+  if (resolved.mode === "converted" && resolved.dir) {
+    return { dir: resolved.dir, cleanup: async () => {} };
+  }
+  if (resolved.mode !== "raw" || !resolved.dir) {
     return { dir: null, cleanup: async () => {} };
   }
   // tools/fixtures/convert.mjs --full requires output strictly outside source worktree
@@ -147,7 +192,7 @@ async function prepareFullReferenceDir(requestedDir) {
         path.join(REPO_ROOT, "tools", "fixtures", "convert.mjs"),
         "--full",
         "--reference",
-        path.join(REPO_ROOT, "fixtures", "reference", "full"),
+        resolved.dir,
         "--output",
         targetDir,
       ],
@@ -331,6 +376,178 @@ async function probeCandidateCapabilities(session, appUrl, candidates) {
   return activeBackendByCandidate;
 }
 
+export async function verifyChartAccessibility(session) {
+  const failures = [];
+
+  const readDomSnapshot = async (action = "inspect") =>
+    await session.evaluate((act) => {
+      const api = globalThis.__synvistaBench;
+      const extras = globalThis.__synvistaBenchExtras;
+
+      const inspectSlot = (index) => {
+        const container = document.getElementById(`chart-${index}`);
+        const root = container?.querySelector('[data-synvista-instance][role="region"]') ?? null;
+        const selectEl = root?.querySelector("select") ?? null;
+        const selectId = selectEl?.id || "";
+        const labelEl = selectId ? root?.querySelector(`label[for="${selectId}"]`) : null;
+        const clearBtn = root?.querySelector('button[type="button"]') ?? null;
+        const detailsEl = root?.querySelector("section[aria-live]") ?? null;
+        const statusEl = root?.querySelector('[role="status"][aria-live]') ?? null;
+
+        if (
+          act === "focus-chart-0" &&
+          index === 0 &&
+          selectEl &&
+          typeof selectEl.focus === "function"
+        ) {
+          selectEl.focus();
+        }
+
+        const status = api?.getStatus?.(index) ?? null;
+        const geom = api?.getGeometry?.(index) ?? null;
+        const sel = extras?.getSelection ? extras.getSelection(index) : null;
+        const nonEmptyOptions = selectEl
+          ? Array.from(selectEl.options).filter((o) => o.value !== "").length
+          : 0;
+
+        return {
+          hasRoot: root !== null,
+          instanceId: root?.getAttribute("data-synvista-instance") ?? "",
+          regionAriaLabel: root?.getAttribute("aria-label") ?? "",
+          selectId,
+          selectAriaLabel: selectEl?.getAttribute("aria-label") ?? "",
+          hasMatchingLabel: labelEl !== null,
+          clearBtnId: clearBtn?.id || "",
+          detailsId: detailsEl?.id || "",
+          statusId: statusEl?.id || "",
+          optionCount: nonEmptyOptions,
+          eligibleBlockCount: status?.eligibleBlockCount ?? geom?.ribbons?.length ?? 0,
+          firstRibbonBlockId: geom?.ribbons?.[0]?.blockId ?? null,
+          datasetId: status?.datasetId ?? null,
+          selectedValue: selectEl?.value ?? "",
+          controllerSelectionBlockId: sel?.blockId ?? null,
+          detailsText: detailsEl?.textContent ?? "",
+          state: status?.state ?? null,
+          selectFocused: selectEl !== null && document.activeElement === selectEl,
+        };
+      };
+
+      return {
+        chart0: inspectSlot(0),
+        chart1: inspectSlot(1),
+      };
+    }, action);
+
+  const initial = await readDomSnapshot("inspect");
+  const { chart0: c0, chart1: c1 } = initial ?? {};
+
+  if (!c0 || !c1) {
+    return { pass: false, failures: ["missing-chart-accessibility-snapshot"] };
+  }
+
+  for (const [tag, c] of [
+    ["chart-0", c0],
+    ["chart-1", c1],
+  ]) {
+    if (!c.hasRoot) failures.push(`${tag}:missing-region-root`);
+    if (!c.selectId) failures.push(`${tag}:missing-select-control`);
+    if (!c.selectAriaLabel) failures.push(`${tag}:missing-select-aria-label`);
+    if (!c.hasMatchingLabel) failures.push(`${tag}:missing-matching-label`);
+    if (!c.clearBtnId) failures.push(`${tag}:missing-clear-button`);
+    if (!c.detailsId) failures.push(`${tag}:missing-details-region`);
+    if (!c.statusId) failures.push(`${tag}:missing-status-region`);
+    if (c.optionCount !== c.eligibleBlockCount) {
+      failures.push(`${tag}:option-count-mismatch(${c.optionCount}!=${c.eligibleBlockCount})`);
+    }
+  }
+
+  if (c0.selectId && c1.selectId && c0.selectId === c1.selectId) {
+    failures.push("duplicate-select-id-across-charts");
+  }
+  if (c0.clearBtnId && c1.clearBtnId && c0.clearBtnId === c1.clearBtnId) {
+    failures.push("duplicate-clear-button-id-across-charts");
+  }
+  if (c0.detailsId && c1.detailsId && c0.detailsId === c1.detailsId) {
+    failures.push("duplicate-details-id-across-charts");
+  }
+  if (c0.statusId && c1.statusId && c0.statusId === c1.statusId) {
+    failures.push("duplicate-status-id-across-charts");
+  }
+  if (c0.selectAriaLabel && c1.selectAriaLabel && c0.selectAriaLabel === c1.selectAriaLabel) {
+    failures.push("duplicate-select-aria-label-across-charts");
+  }
+
+  if (c0.eligibleBlockCount > 0 && c0.selectId && failures.length === 0) {
+    const focusedSnap = await readDomSnapshot("focus-chart-0");
+    if (!focusedSnap?.chart0?.selectFocused) {
+      failures.push("chart-0:select-failed-to-receive-focus");
+    } else {
+      await session.pressKey("ArrowDown");
+      const afterArrow = await readDomSnapshot("inspect");
+      const expectedBlockId = c0.firstRibbonBlockId;
+
+      if (afterArrow.chart0.selectedValue !== expectedBlockId) {
+        failures.push(
+          `chart-0:keyboard-arrowdown-select-mismatch(expected=${expectedBlockId},actual=${afterArrow.chart0.selectedValue})`,
+        );
+      }
+      if (afterArrow.chart0.controllerSelectionBlockId !== expectedBlockId) {
+        failures.push(
+          `chart-0:controller-selection-mismatch(expected=${expectedBlockId},actual=${afterArrow.chart0.controllerSelectionBlockId})`,
+        );
+      }
+      if (
+        afterArrow.chart1.selectedValue !== "" ||
+        afterArrow.chart1.controllerSelectionBlockId !== null
+      ) {
+        failures.push(
+          `chart-1:selection-leaked-from-chart-0(value=${afterArrow.chart1.selectedValue},ctrl=${afterArrow.chart1.controllerSelectionBlockId})`,
+        );
+      }
+      const details0 = afterArrow.chart0.detailsText ?? "";
+      if (
+        !details0.includes(`Block: ${expectedBlockId}`) ||
+        !details0.includes("Query (0-based half-open):") ||
+        !details0.includes("Subject (0-based half-open):") ||
+        !details0.includes("Orientation:") ||
+        !details0.includes("Membership coverage:")
+      ) {
+        failures.push("chart-0:details-missing-selectBlock-fields");
+      }
+      if (c0.datasetId && !details0.includes(`Dataset: ${c0.datasetId}`)) {
+        failures.push(`chart-0:details-missing-dataset-id(${c0.datasetId})`);
+      }
+      if (!(afterArrow.chart1.detailsText ?? "").includes("No block selected")) {
+        failures.push("chart-1:details-mutated-unexpectedly");
+      }
+
+      await session.pressKey("Escape");
+      const afterEscape = await readDomSnapshot("inspect");
+      if (
+        afterEscape.chart0.selectedValue !== "" ||
+        afterEscape.chart0.controllerSelectionBlockId !== null
+      ) {
+        failures.push(
+          `chart-0:escape-did-not-clear-selection(value=${afterEscape.chart0.selectedValue},ctrl=${afterEscape.chart0.controllerSelectionBlockId})`,
+        );
+      }
+      if (!(afterEscape.chart0.detailsText ?? "").includes("No block selected")) {
+        failures.push("chart-0:details-not-cleared-after-escape");
+      }
+      if (afterEscape.chart0.state !== "ready" || afterEscape.chart1.state !== "ready") {
+        failures.push(
+          `unexpected-state-after-keyboard:${afterEscape.chart0.state}/${afterEscape.chart1.state}`,
+        );
+      }
+    }
+  }
+
+  return {
+    pass: failures.length === 0,
+    failures,
+  };
+}
+
 async function runCorrectnessSuiteForCandidate(
   session,
   appUrl,
@@ -359,17 +576,7 @@ async function runCorrectnessSuiteForCandidate(
           const raster0 = extras?.evaluateRaster ? await extras.evaluateRaster(0) : null;
           const geom0 = api.getGeometry(0);
           const geom1 = api.getGeometry(1);
-
-          // Native DOM semantic control check
-          const buttons = Array.from(
-            document.querySelectorAll(
-              '[data-synvista-chart="0"] [data-block-id], [data-chart-index="0"] [data-block-id], button[data-block-id]',
-            ),
-          );
-          const firstBtn = buttons[0] ?? null;
-          if (firstBtn && typeof firstBtn.focus === "function") {
-            firstBtn.focus();
-          }
+          const datasetCounts0 = extras?.getDatasetCounts ? extras.getDatasetCounts(0) : null;
 
           return {
             mounted,
@@ -383,36 +590,19 @@ async function runCorrectnessSuiteForCandidate(
               geom1.status === "ready" &&
               mounted.status0.eligibleBlockCount === geom0.ribbons.length &&
               mounted.status1.eligibleBlockCount === geom1.ribbons.length,
-            hasFocusableControl: firstBtn !== null,
-            blockCount: geom0?.ribbons?.length ?? 0,
+            datasetId: datasetCounts0?.datasetId ?? mounted.status0.datasetId ?? null,
+            blockCount: datasetCounts0?.blockCount ?? geom0?.ribbons?.length ?? 0,
+            observationCount: datasetCounts0?.observationCount ?? 0,
+            eligibleBlockCount: geom0?.ribbons?.length ?? 0,
           };
         },
         { cid: candidateId, sid: scenarioId },
       );
 
-      // Exercise real native keyboard selection when blocks exist
-      let accessibilityPass = true;
-      const accessibilityFailures = [];
-      if (mountRes.blockCount > 0) {
-        if (!mountRes.hasFocusableControl) {
-          accessibilityPass = false;
-          accessibilityFailures.push("no-focusable-semantic-block-control-found");
-        } else {
-          await session.pressKey("Enter").catch(() => {});
-          const selCheck = await session.evaluate(() => {
-            const api = globalThis.__synvistaBench;
-            const s0 = api.getStatus(0);
-            const s1 = api.getStatus(1);
-            return { state0: s0?.state, state1: s1?.state };
-          });
-          if (selCheck.state0 !== "ready" || selCheck.state1 !== "ready") {
-            accessibilityPass = false;
-            accessibilityFailures.push(
-              `unexpected-state-after-keyboard:${selCheck.state0}/${selCheck.state1}`,
-            );
-          }
-        }
-      }
+      // Verify dual-chart native <select> accessibility, chart isolation, details, and Escape clear
+      const a11y = await verifyChartAccessibility(session);
+      const accessibilityPass = a11y.pass;
+      const accessibilityFailures = [...a11y.failures];
 
       // Lifecycle gate on main-1000 / edge-cases
       let lifecyclePass = true;
@@ -467,6 +657,12 @@ async function runCorrectnessSuiteForCandidate(
         browserName,
         candidateId,
         scenarioId,
+        datasetId: mountRes.datasetId,
+        blockCount: mountRes.blockCount,
+        observationCount: mountRes.observationCount,
+        eligibleBlockCount: mountRes.eligibleBlockCount,
+        primarySupported: Boolean(mountRes.mounted.capabilities0?.supported),
+        activeBackend: mountRes.mounted.status0?.activeBackend ?? null,
         pass: overallPass,
         exactAssertionsPass: Boolean(mountRes.exactOk),
         pickingPass,
@@ -484,6 +680,12 @@ async function runCorrectnessSuiteForCandidate(
         browserName,
         candidateId,
         scenarioId,
+        datasetId: null,
+        blockCount: 0,
+        observationCount: 0,
+        eligibleBlockCount: 0,
+        primarySupported: false,
+        activeBackend: null,
         pass: false,
         exactAssertionsPass: false,
         pickingPass: false,
@@ -536,44 +738,26 @@ async function runFirstDisplaySample({
     { cid: candidateId, sid: scenarioId, devicePixelRatio: dpr, shared: sharedPreparedDataset },
   );
 
-  let presentationMs = mounted.res.stageTimings.presentationMs ?? null;
-  let firstUsableFromValidatedMs =
-    mounted.res.stageTimings.firstUsableDisplayFromValidatedMs ?? null;
+  let stageTimings = { ...mounted.res.stageTimings };
 
   if (canTrace) {
     const traceEvents = await session.stopTracing();
-    const parsed = parseChromePresentationTrace(
-      traceEvents,
-      "synvista:mount-start",
-      "synvista:mount-commit",
-      { displayRefreshHz },
-    );
-    if (parsed.hasPresentationEvidence && parsed.presentationMs !== null) {
-      presentationMs = parsed.presentationMs;
-      // Validate-to-present: compute from validated-snapshot mark if present
-      const fromValidated = parseChromePresentationTrace(
-        traceEvents,
-        "synvista:validated-snapshot",
-        "synvista:mount-commit",
-        { displayRefreshHz },
-      );
-      if (fromValidated.hasPresentationEvidence && fromValidated.presentationMs !== null) {
-        firstUsableFromValidatedMs = fromValidated.presentationMs;
-      } else {
-        firstUsableFromValidatedMs = parsed.presentationMs;
-      }
-    }
+    const updated = applyChromeMountPresentationTrace(stageTimings, traceEvents, {
+      displayRefreshHz,
+    });
+    stageTimings = {
+      ...stageTimings,
+      presentationMs: updated.presentationMs,
+      firstUsableDisplayRawMs: updated.firstUsableDisplayRawMs,
+      firstUsableDisplayFromValidatedMs: updated.firstUsableDisplayFromValidatedMs,
+    };
   }
 
   await session.evaluate(() => globalThis.__synvistaBench?.disposeAll()).catch(() => {});
 
   return {
     capabilities: mounted.res.capabilities0,
-    stageTimings: {
-      ...mounted.res.stageTimings,
-      presentationMs,
-      firstUsableDisplayFromValidatedMs: firstUsableFromValidatedMs,
-    },
+    stageTimings,
     resourceCountsAfter: mounted.counts,
     heapUsedBytes: mounted.heap,
   };
@@ -631,10 +815,15 @@ async function runInteractionRun({
 
   const canTrace =
     typeof session.startTracing === "function" && typeof session.stopTracing === "function";
-  const chunkSize = 50;
+  const chunkSize = 25;
 
   for (let offset = 0; offset < steps.length; offset += chunkSize) {
-    const chunk = steps.slice(offset, offset + chunkSize);
+    const chunk = steps.slice(offset, offset + chunkSize).map((step, i) => ({
+      ...step,
+      stepId: offset + i,
+      waitForFrame: true,
+    }));
+    const chunkStepIds = chunk.map((s) => s.stepId);
     if (canTrace) {
       await session.startTracing();
     }
@@ -644,35 +833,38 @@ async function runInteractionRun({
       for (const step of batch) {
         const r = await api.runInteractionStep(step);
         out.push({
+          stepId: step.stepId,
           kind: step.kind,
           semanticCommitMs: r.semanticCommitMs,
+          framePresentedMs: r.framePresentedMs ?? null,
           selectedBlockId: r.selectedBlockId,
           hoveredBlockId: r.hoveredBlockId,
         });
       }
-      await new Promise((r) => setTimeout(r, 20));
+      await new Promise((r) => setTimeout(r, 25));
       return out;
     }, chunk);
 
-    let parsedPairs = [];
+    let parsedSteps = [];
     if (canTrace) {
       const traceEvents = await session.stopTracing();
-      const parsed = parseChromePresentationTrace(
-        traceEvents,
-        "synvista:action-start",
-        "synvista:action-commit",
-        { displayRefreshHz },
-      );
-      parsedPairs = parsed.pairs;
+      const parsed = parseChromeStepPresentationTrace(traceEvents, chunkStepIds, {
+        displayRefreshHz,
+      });
+      parsedSteps = parsed.steps;
     }
 
     for (let i = 0; i < chunkResults.length; i++) {
       const item = chunkResults[i];
-      const tracePair = parsedPairs[i];
-      const measuredMs =
-        tracePair && typeof tracePair.presentationMs === "number"
-          ? tracePair.presentationMs
-          : item.semanticCommitMs;
+      const traceStep = parsedSteps[i];
+      const isNoop = item.kind === "noop-select" || item.kind === "noop-update";
+      const measuredMs = canTrace
+        ? traceStep && typeof traceStep.presentationMs === "number"
+          ? traceStep.presentationMs
+          : item.semanticCommitMs
+        : isNoop
+          ? item.semanticCommitMs
+          : (item.framePresentedMs ?? item.semanticCommitMs);
       if (!Number.isFinite(measuredMs)) {
         errors.push(`non-finite-latency:${item.kind}@${offset + i}`);
         continue;
@@ -748,9 +940,17 @@ async function runBenchmarkMain() {
   await writeFile(runsPath, "", { flag: "wx", encoding: "utf8" });
 
   const fullRef = await prepareFullReferenceDir(opts.fullRefDir);
+  const compactDatasetsPath = path.join(
+    REPO_ROOT,
+    "fixtures",
+    "canonical",
+    "compact",
+    "datasets.json",
+  );
   const server = await startBenchmarkServer({
     distAppDir,
     fullRefDir: fullRef.dir,
+    compactDatasetsPath,
   });
 
   const manifests = {};
@@ -866,15 +1066,7 @@ async function runBenchmarkMain() {
       }
 
       // 4b. Correctness admission before timing
-      const correctnessScenarios = [
-        "edge-cases",
-        "empty-dataset",
-        "block-only-dataset",
-        "ref-compact-eligible-reverse-unequal",
-        "ref-compact-scores-overlap",
-        "main-1000",
-        ...(fullRef.dir ? ["ref-full-filtered", "ref-full-unfiltered"] : []),
-      ];
+      const correctnessScenarios = buildCorrectnessScenarios(Boolean(fullRef.dir));
       for (const candidateId of opts.candidates) {
         const reports = await runCorrectnessSuiteForCandidate(
           session,
@@ -948,10 +1140,11 @@ async function runBenchmarkMain() {
               apiSelectCount: 100,
             }
           : {
-              hoverCount: 200,
-              pointerSelectCount: 100,
-              keyboardSelectCount: 100,
-              apiSelectCount: 100,
+              hoverCount: 20,
+              pointerSelectCount: 10,
+              keyboardSelectCount: 10,
+              apiSelectCount: 10,
+              allowDiagnosticSubMinimum: true,
             };
 
       // 4d. Warmups + First-display fresh-instance runs (rotated candidate order)

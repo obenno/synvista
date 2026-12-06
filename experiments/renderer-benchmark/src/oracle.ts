@@ -365,6 +365,9 @@ function refineCubicMinDistSq(
   return Math.min(f1, f2, distSqAt(0.5 * (a + b)));
 }
 
+const CUBIC_DIST_N = 32;
+const CUBIC_DIST_SAMPLES = new Float64Array(CUBIC_DIST_N + 1);
+
 function pointToCubicDistSq(px: number, py: number, c: Cubic2D, bestDistSq: number): number {
   const minX = Math.min(c.x0, c.x1, c.x2, c.x3);
   const maxX = Math.max(c.x0, c.x1, c.x2, c.x3);
@@ -374,8 +377,8 @@ function pointToCubicDistSq(px: number, py: number, c: Cubic2D, bestDistSq: numb
     return bestDistSq;
   }
 
-  const N = 32;
-  const samples = new Float64Array(N + 1);
+  const N = CUBIC_DIST_N;
+  const samples = CUBIC_DIST_SAMPLES;
   let minD = bestDistSq;
   for (let i = 0; i <= N; i++) {
     const t = i / N;
@@ -461,6 +464,102 @@ export function distanceToRibbonBoundary(
     }
   }
   return Math.sqrt(minDistSq);
+}
+
+function isWithinRibbonBoundary(
+  px: number,
+  py: number,
+  ribbon: Pick<GeometryRibbon, "commands">,
+  threshold: number,
+): boolean {
+  const thresholdSq = threshold * threshold;
+  let startX = 0;
+  let startY = 0;
+  let curX = 0;
+  let curY = 0;
+  let hasStart = false;
+  let cubics: Cubic2D[] | null = null;
+
+  for (const cmd of ribbon.commands) {
+    switch (cmd.type) {
+      case "M": {
+        startX = cmd.x;
+        startY = cmd.y;
+        curX = cmd.x;
+        curY = cmd.y;
+        hasStart = true;
+        break;
+      }
+      case "L": {
+        if (pointToSegmentDistSq(px, py, curX, curY, cmd.x, cmd.y) <= thresholdSq) {
+          return true;
+        }
+        curX = cmd.x;
+        curY = cmd.y;
+        break;
+      }
+      case "C": {
+        const seg: Cubic2D = {
+          x0: curX,
+          y0: curY,
+          x1: cmd.x1,
+          y1: cmd.y1,
+          x2: cmd.x2,
+          y2: cmd.y2,
+          x3: cmd.x,
+          y3: cmd.y,
+        };
+        if (cubics === null) cubics = [seg];
+        else cubics.push(seg);
+        curX = cmd.x;
+        curY = cmd.y;
+        break;
+      }
+      case "Z": {
+        if (hasStart) {
+          if (pointToSegmentDistSq(px, py, curX, curY, startX, startY) <= thresholdSq) {
+            return true;
+          }
+          curX = startX;
+          curY = startY;
+        }
+        break;
+      }
+    }
+  }
+
+  if (cubics !== null) {
+    // Allow tiny epsilon above thresholdSq so boundary equality matches Math.sqrt(d) <= threshold
+    const limitSq = thresholdSq + 1e-12;
+    for (let i = 0; i < cubics.length; i++) {
+      const d = pointToCubicDistSq(px, py, cubics[i]!, limitSq);
+      if (Math.sqrt(d) <= threshold) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isCubicXYMonotonic(c: Cubic2D): boolean {
+  const xMono =
+    (c.x0 <= c.x1 && c.x1 <= c.x2 && c.x2 <= c.x3) ||
+    (c.x0 >= c.x1 && c.x1 >= c.x2 && c.x2 >= c.x3);
+  const yMono =
+    (c.y0 <= c.y1 && c.y1 <= c.y2 && c.y2 <= c.y3) ||
+    (c.y0 >= c.y1 && c.y1 >= c.y2 && c.y2 >= c.y3);
+  return xMono && yMono;
+}
+
+function cubicXAtY(c: Cubic2D, y: number): number {
+  if (y <= Math.min(c.y0, c.y3)) {
+    return c.y0 <= c.y3 ? c.x0 : c.x3;
+  }
+  if (y >= Math.max(c.y0, c.y3)) {
+    return c.y0 >= c.y3 ? c.x0 : c.x3;
+  }
+  const t = solveMonotonicCubicY({ p0: c.y0, p1: c.y1, p2: c.y2, p3: c.y3 }, y);
+  return evalCubic1D(c.x0, c.x1, c.x2, c.x3, t);
 }
 
 /**
@@ -638,6 +737,75 @@ export interface RasterEvaluationOptions {
   readonly contourDeviationToleranceCssPx?: number;
   readonly maxRecordedFailures?: number;
   readonly checkTracks?: boolean;
+  readonly useSpatialGrid?: boolean;
+}
+
+interface SpatialGrid2D {
+  readonly cellW: number;
+  readonly cellH: number;
+  readonly cols: number;
+  readonly rows: number;
+  readonly widthCss: number;
+  readonly heightCss: number;
+  readonly cells: Array<number[] | null>;
+}
+
+function createSpatialGrid2D(
+  widthCss: number,
+  heightCss: number,
+  cellW: number,
+  cellH: number,
+): SpatialGrid2D {
+  const cols = Math.max(1, Math.ceil(widthCss / cellW));
+  const rows = Math.max(1, Math.ceil(heightCss / cellH));
+  return {
+    cellW,
+    cellH,
+    cols,
+    rows,
+    widthCss,
+    heightCss,
+    cells: new Array<number[] | null>(cols * rows).fill(null),
+  };
+}
+
+function insertIntoSpatialGrid2D(
+  grid: SpatialGrid2D,
+  index: number,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+): void {
+  if (maxX < 0 || minX >= grid.widthCss || maxY < 0 || minY >= grid.heightCss) {
+    return;
+  }
+  const c0 = Math.max(0, Math.floor(minX / grid.cellW));
+  const c1 = Math.min(grid.cols - 1, Math.floor(maxX / grid.cellW));
+  const r0 = Math.max(0, Math.floor(minY / grid.cellH));
+  const r1 = Math.min(grid.rows - 1, Math.floor(maxY / grid.cellH));
+  for (let r = r0; r <= r1; r++) {
+    const rowOff = r * grid.cols;
+    for (let c = c0; c <= c1; c++) {
+      const idx = rowOff + c;
+      let list = grid.cells[idx];
+      if (!list) {
+        list = [];
+        grid.cells[idx] = list;
+      }
+      list.push(index);
+    }
+  }
+}
+
+function querySpatialGrid2D(
+  grid: SpatialGrid2D,
+  xCss: number,
+  yCss: number,
+): readonly number[] | null {
+  const cx = Math.min(grid.cols - 1, Math.max(0, Math.floor(xCss / grid.cellW)));
+  const cy = Math.min(grid.rows - 1, Math.max(0, Math.floor(yCss / grid.cellH)));
+  return grid.cells[cy * grid.cols + cx] ?? null;
 }
 
 /**
@@ -660,6 +828,7 @@ export function evaluateRasterAgainstOracle(
   const contourDeviationTolerancePx = options?.contourDeviationToleranceCssPx ?? 0.5;
   const maxRecordedFailures = options?.maxRecordedFailures ?? 25;
   const checkTracks = options?.checkTracks ?? true;
+  const useSpatialGrid = options?.useSpatialGrid ?? true;
 
   const expectedLength = widthPx * heightPx * 4;
   if (rgbaBuffer.length < expectedLength) {
@@ -693,6 +862,87 @@ export function evaluateRasterAgainstOracle(
     ),
   );
 
+  // Build exact 2D spatial AABB grids (32x16 CSS px cells) when enabled
+  const widthCss = widthPx / dpr;
+  const heightCss = heightPx / dpr;
+  const cellW = 32;
+  const cellH = 16;
+  let trackGrid: SpatialGrid2D | null = null;
+  let ribbonGrid: SpatialGrid2D | null = null;
+
+  if (useSpatialGrid && widthPx > 0 && heightPx > 0) {
+    if (checkTracks && geometry.tracks.length > 0) {
+      trackGrid = createSpatialGrid2D(widthCss, heightCss, cellW, cellH);
+      for (let ti = 0; ti < geometry.tracks.length; ti++) {
+        const track = geometry.tracks[ti]!;
+        const trackW = Math.max(track.width, track.subpixel ? style.subpixelOutlineWidth : 0);
+        if (trackW <= 0 || track.height <= 0) continue;
+        insertIntoSpatialGrid2D(
+          trackGrid,
+          ti,
+          track.x - edgeBandCssPx,
+          track.y - edgeBandCssPx,
+          track.x + trackW + edgeBandCssPx,
+          track.y + track.height + edgeBandCssPx,
+        );
+      }
+    }
+    if (geometry.ribbons.length > 0) {
+      // Pad by max(edgeBandCssPx, 2.5) so the same grid accelerates pixels, interior witnesses,
+      // and Section 4 unobstructed edge-band checks without ever missing a boundary.
+      const ribbonPad = Math.max(edgeBandCssPx, 2.5);
+      ribbonGrid = createSpatialGrid2D(widthCss, heightCss, cellW, cellH);
+      for (let ri = 0; ri < geometry.ribbons.length; ri++) {
+        const ribbon = geometry.ribbons[ri]!;
+        const b = ribbon.bounds;
+        if (allStandard) {
+          const pr = parsedRibbons[ri]!;
+          if (isCubicXYMonotonic(pr.downCubic) && isCubicXYMonotonic(pr.upCubic)) {
+            const minY = Math.min(b.y, pr.yq) - ribbonPad;
+            const maxY = Math.max(b.y + b.height, pr.ys) + ribbonPad;
+            if (maxY < 0 || minY >= ribbonGrid.heightCss) continue;
+            const r0 = Math.max(0, Math.floor(minY / ribbonGrid.cellH));
+            const r1 = Math.min(ribbonGrid.rows - 1, Math.floor(maxY / ribbonGrid.cellH));
+            for (let r = r0; r <= r1; r++) {
+              const bandYLo = Math.max(pr.yq, r * ribbonGrid.cellH - ribbonPad);
+              const bandYHi = Math.min(pr.ys, (r + 1) * ribbonGrid.cellH + ribbonPad);
+              const dLo = cubicXAtY(pr.downCubic, bandYLo);
+              const dHi = cubicXAtY(pr.downCubic, bandYHi);
+              const uLo = cubicXAtY(pr.upCubic, bandYLo);
+              const uHi = cubicXAtY(pr.upCubic, bandYHi);
+              const minX = Math.min(dLo, dHi, uLo, uHi) - ribbonPad;
+              const maxX = Math.max(dLo, dHi, uLo, uHi) + ribbonPad;
+              if (maxX < 0 || minX >= ribbonGrid.widthCss) continue;
+              const c0 = Math.max(0, Math.floor(minX / ribbonGrid.cellW));
+              const c1 = Math.min(ribbonGrid.cols - 1, Math.floor(maxX / ribbonGrid.cellW));
+              const rowOff = r * ribbonGrid.cols;
+              for (let c = c0; c <= c1; c++) {
+                const idx = rowOff + c;
+                let list = ribbonGrid.cells[idx];
+                if (!list) {
+                  list = [];
+                  ribbonGrid.cells[idx] = list;
+                }
+                list.push(ri);
+              }
+            }
+            continue;
+          }
+        }
+        const minY = allStandard ? Math.min(b.y, parsedRibbons[ri]!.yq) : b.y;
+        const maxY = allStandard ? Math.max(b.y + b.height, parsedRibbons[ri]!.ys) : b.y + b.height;
+        insertIntoSpatialGrid2D(
+          ribbonGrid,
+          ri,
+          b.x - ribbonPad,
+          minY - ribbonPad,
+          b.x + b.width + ribbonPad,
+          maxY + ribbonPad,
+        );
+      }
+    }
+  }
+
   // Horizontal margin multiplier on scanline X to safely decide when exact curve distance is needed
   const slopeGuardMultiplier = 4.0;
   const failingSamples: RasterSampleFailure[] = [];
@@ -704,28 +954,70 @@ export function evaluateRasterAgainstOracle(
 
   const rowXLeft = new Float64Array(parsedRibbons.length);
   const rowXRight = new Float64Array(parsedRibbons.length);
+  const rowDownMinX = new Float64Array(parsedRibbons.length);
+  const rowDownMaxX = new Float64Array(parsedRibbons.length);
+  const rowUpMinX = new Float64Array(parsedRibbons.length);
+  const rowUpMaxX = new Float64Array(parsedRibbons.length);
+  const rowSpanStamp = new Int32Array(parsedRibbons.length).fill(-1);
+  const ribbonXYMonotonic = new Uint8Array(parsedRibbons.length);
+  for (let ri = 0; ri < parsedRibbons.length; ri++) {
+    const pr = parsedRibbons[ri]!;
+    ribbonXYMonotonic[ri] =
+      isCubicXYMonotonic(pr.downCubic) && isCubicXYMonotonic(pr.upCubic) ? 1 : 0;
+  }
   const rowActiveIndices: number[] = [];
+
+  const ensureRowSpan = (ri: number, iy: number, yCss: number, pr: ParsedStandardRibbon): void => {
+    if (rowSpanStamp[ri] === iy) return;
+    rowSpanStamp[ri] = iy;
+    if (yCss > pr.yq && yCss < pr.ys) {
+      const span = ribbonSpanAtY(pr, yCss)!;
+      rowXLeft[ri] = span.xLeft;
+      rowXRight[ri] = span.xRight;
+    } else {
+      rowXLeft[ri] = Number.NaN;
+      rowXRight[ri] = Number.NaN;
+    }
+    if (ribbonXYMonotonic[ri] === 1) {
+      const yLo = Math.max(pr.yq, yCss - edgeBandCssPx);
+      const yHi = Math.min(pr.ys, yCss + edgeBandCssPx);
+      const dLo = cubicXAtY(pr.downCubic, yLo);
+      const dHi = cubicXAtY(pr.downCubic, yHi);
+      const uLo = cubicXAtY(pr.upCubic, yLo);
+      const uHi = cubicXAtY(pr.upCubic, yHi);
+      rowDownMinX[ri] = Math.min(dLo, dHi) - edgeBandCssPx;
+      rowDownMaxX[ri] = Math.max(dLo, dHi) + edgeBandCssPx;
+      rowUpMinX[ri] = Math.min(uLo, uHi) - edgeBandCssPx;
+      rowUpMaxX[ri] = Math.max(uLo, uHi) + edgeBandCssPx;
+    }
+  };
 
   for (let iy = 0; iy < heightPx; iy++) {
     const yCss = (iy + 0.5) / dpr;
 
-    // Precompute active ribbons and scanline intersections for this row
-    rowActiveIndices.length = 0;
-    if (allStandard) {
-      for (let ri = 0; ri < parsedRibbons.length; ri++) {
-        const pr = parsedRibbons[ri]!;
-        if (yCss < pr.yq - edgeBandCssPx || yCss > pr.ys + edgeBandCssPx) continue;
-        rowActiveIndices.push(ri);
-        if (yCss > pr.yq && yCss < pr.ys) {
-          const span = ribbonSpanAtY(pr, yCss)!;
-          rowXLeft[ri] = span.xLeft;
-          rowXRight[ri] = span.xRight;
-        } else {
-          rowXLeft[ri] = Number.NaN;
-          rowXRight[ri] = Number.NaN;
+    // Precompute active ribbons for brute-force path
+    if (!ribbonGrid) {
+      rowActiveIndices.length = 0;
+      if (allStandard) {
+        for (let ri = 0; ri < parsedRibbons.length; ri++) {
+          const pr = parsedRibbons[ri]!;
+          if (yCss < pr.yq - edgeBandCssPx || yCss > pr.ys + edgeBandCssPx) continue;
+          rowActiveIndices.push(ri);
+          ensureRowSpan(ri, iy, yCss, pr);
         }
       }
     }
+
+    const trackRowOff =
+      trackGrid !== null
+        ? Math.min(trackGrid.rows - 1, Math.max(0, Math.floor(yCss / trackGrid.cellH))) *
+          trackGrid.cols
+        : 0;
+    const ribbonRowOff =
+      ribbonGrid !== null
+        ? Math.min(ribbonGrid.rows - 1, Math.max(0, Math.floor(yCss / ribbonGrid.cellH))) *
+          ribbonGrid.cols
+        : 0;
 
     for (let ix = 0; ix < widthPx; ix++) {
       const xCss = (ix + 0.5) / dpr;
@@ -736,36 +1028,80 @@ export function evaluateRasterAgainstOracle(
       let expG = bgRgb[1];
       let expB = bgRgb[2];
 
-      if (checkTracks) {
-        for (const track of geometry.tracks) {
-          if (
-            xCss >= track.x - edgeBandCssPx &&
-            xCss <= track.x + track.width + edgeBandCssPx &&
-            yCss >= track.y - edgeBandCssPx &&
-            yCss <= track.y + track.height + edgeBandCssPx
-          ) {
-            const distTrack = distanceToTrackBoundary(
-              xCss,
-              yCss,
-              track.x,
-              track.y,
-              track.width,
-              track.height,
-            );
-            if (distTrack <= edgeBandCssPx) {
-              inEdgeBand = true;
-              break;
+      if (checkTracks && geometry.tracks.length > 0) {
+        if (trackGrid !== null) {
+          const tcx = Math.min(trackGrid.cols - 1, Math.max(0, Math.floor(xCss / trackGrid.cellW)));
+          const cellTracks = trackGrid.cells[trackRowOff + tcx];
+          if (cellTracks !== null && cellTracks !== undefined) {
+            for (let ci = 0; ci < cellTracks.length; ci++) {
+              const track = geometry.tracks[cellTracks[ci]!]!;
+              const trackW = Math.max(track.width, track.subpixel ? style.subpixelOutlineWidth : 0);
+              if (trackW <= 0 || track.height <= 0) continue;
+              if (
+                xCss >= track.x - edgeBandCssPx &&
+                xCss <= track.x + trackW + edgeBandCssPx &&
+                yCss >= track.y - edgeBandCssPx &&
+                yCss <= track.y + track.height + edgeBandCssPx
+              ) {
+                const distTrack = distanceToTrackBoundary(
+                  xCss,
+                  yCss,
+                  track.x,
+                  track.y,
+                  trackW,
+                  track.height,
+                );
+                if (distTrack <= edgeBandCssPx) {
+                  inEdgeBand = true;
+                  break;
+                }
+                if (
+                  xCss >= track.x &&
+                  xCss <= track.x + trackW &&
+                  yCss >= track.y &&
+                  yCss <= track.y + track.height
+                ) {
+                  const tc = track.side === "query" ? qTrackRgb : sTrackRgb;
+                  expR = tc[0];
+                  expG = tc[1];
+                  expB = tc[2];
+                }
+              }
             }
+          }
+        } else {
+          for (const track of geometry.tracks) {
+            const trackW = Math.max(track.width, track.subpixel ? style.subpixelOutlineWidth : 0);
+            if (trackW <= 0 || track.height <= 0) continue;
             if (
-              xCss >= track.x &&
-              xCss <= track.x + track.width &&
-              yCss >= track.y &&
-              yCss <= track.y + track.height
+              xCss >= track.x - edgeBandCssPx &&
+              xCss <= track.x + trackW + edgeBandCssPx &&
+              yCss >= track.y - edgeBandCssPx &&
+              yCss <= track.y + track.height + edgeBandCssPx
             ) {
-              const tc = track.side === "query" ? qTrackRgb : sTrackRgb;
-              expR = tc[0];
-              expG = tc[1];
-              expB = tc[2];
+              const distTrack = distanceToTrackBoundary(
+                xCss,
+                yCss,
+                track.x,
+                track.y,
+                trackW,
+                track.height,
+              );
+              if (distTrack <= edgeBandCssPx) {
+                inEdgeBand = true;
+                break;
+              }
+              if (
+                xCss >= track.x &&
+                xCss <= track.x + trackW &&
+                yCss >= track.y &&
+                yCss <= track.y + track.height
+              ) {
+                const tc = track.side === "query" ? qTrackRgb : sTrackRgb;
+                expR = tc[0];
+                expG = tc[1];
+                expB = tc[2];
+              }
             }
           }
         }
@@ -775,42 +1111,82 @@ export function evaluateRasterAgainstOracle(
       // 2. Evaluate ribbons in painter order
       let hitAnyRibbon = false;
       if (allStandard) {
-        for (let ai = 0; ai < rowActiveIndices.length; ai++) {
-          const ri = rowActiveIndices[ai]!;
-          const pr = parsedRibbons[ri]!;
-          const b = pr.ribbon.bounds;
-          if (xCss < b.x - edgeBandCssPx || xCss > b.x + b.width + edgeBandCssPx) {
-            continue;
-          }
-
-          const nearVerticalCap =
-            Math.abs(yCss - pr.yq) <= edgeBandCssPx || Math.abs(yCss - pr.ys) <= edgeBandCssPx;
-          const xL = rowXLeft[ri]!;
-          const xR = rowXRight[ri]!;
+        let candidateIndices: readonly number[] | null;
+        if (ribbonGrid !== null) {
+          const rcx = Math.min(
+            ribbonGrid.cols - 1,
+            Math.max(0, Math.floor(xCss / ribbonGrid.cellW)),
+          );
+          candidateIndices = ribbonGrid.cells[ribbonRowOff + rcx] ?? null;
+        } else {
+          candidateIndices = rowActiveIndices;
+        }
+        if (candidateIndices !== null) {
           const margin = edgeBandCssPx * slopeGuardMultiplier;
-          const nearCurveX =
-            Number.isNaN(xL) || Math.abs(xCss - xL) <= margin || Math.abs(xCss - xR) <= margin;
+          for (let ai = 0; ai < candidateIndices.length; ai++) {
+            const ri = candidateIndices[ai]!;
+            const pr = parsedRibbons[ri]!;
+            if (yCss < pr.yq - edgeBandCssPx || yCss > pr.ys + edgeBandCssPx) {
+              continue;
+            }
+            const b = pr.ribbon.bounds;
+            if (xCss < b.x - edgeBandCssPx || xCss > b.x + b.width + edgeBandCssPx) {
+              continue;
+            }
 
-          if (nearVerticalCap || nearCurveX) {
-            const dist = distanceToRibbonBoundary(xCss, yCss, pr.ribbon);
-            if (dist <= edgeBandCssPx) {
+            ensureRowSpan(ri, iy, yCss, pr);
+            const nearVerticalCap =
+              Math.abs(yCss - pr.yq) <= edgeBandCssPx || Math.abs(yCss - pr.ys) <= edgeBandCssPx;
+            const xL = rowXLeft[ri]!;
+            const xR = rowXRight[ri]!;
+            const distToL = Number.isNaN(xL) ? Number.POSITIVE_INFINITY : Math.abs(xCss - xL);
+            const distToR = Number.isNaN(xR) ? Number.POSITIVE_INFINITY : Math.abs(xCss - xR);
+            // Exact O(1) fast-accept: (xL, yCss) and (xR, yCss) lie on the ribbon boundary itself
+            if (distToL <= edgeBandCssPx || distToR <= edgeBandCssPx) {
               inEdgeBand = true;
               break;
             }
-          }
+            const nearCurveX =
+              useSpatialGrid && ribbonXYMonotonic[ri] === 1
+                ? (xCss >= rowDownMinX[ri]! && xCss <= rowDownMaxX[ri]!) ||
+                  (xCss >= rowUpMinX[ri]! && xCss <= rowUpMaxX[ri]!)
+                : Number.isNaN(xL) || distToL <= margin || distToR <= margin;
 
-          if (!Number.isNaN(xL) && xCss > xL && xCss < xR) {
-            hitAnyRibbon = true;
-            const fc = pr.fillRgb;
-            const alpha = pr.ribbon.opacity;
-            const inv = 1 - alpha;
-            expR = fc[0] * alpha + expR * inv;
-            expG = fc[1] * alpha + expG * inv;
-            expB = fc[2] * alpha + expB * inv;
+            if (nearVerticalCap || nearCurveX) {
+              if (isWithinRibbonBoundary(xCss, yCss, pr.ribbon, edgeBandCssPx)) {
+                inEdgeBand = true;
+                break;
+              }
+            }
+
+            if (!Number.isNaN(xL) && xCss > xL && xCss < xR) {
+              hitAnyRibbon = true;
+              const fc = pr.fillRgb;
+              const alpha = pr.ribbon.opacity;
+              const inv = 1 - alpha;
+              expR = fc[0] * alpha + expR * inv;
+              expG = fc[1] * alpha + expG * inv;
+              expB = fc[2] * alpha + expB * inv;
+            }
           }
         }
       } else {
-        for (let ri = 0; ri < geometry.ribbons.length; ri++) {
+        let candidateIndices: readonly number[] | null = null;
+        if (ribbonGrid !== null) {
+          const rcx = Math.min(
+            ribbonGrid.cols - 1,
+            Math.max(0, Math.floor(xCss / ribbonGrid.cellW)),
+          );
+          candidateIndices = ribbonGrid.cells[ribbonRowOff + rcx] ?? null;
+        }
+        const count =
+          ribbonGrid !== null
+            ? candidateIndices
+              ? candidateIndices.length
+              : 0
+            : geometry.ribbons.length;
+        for (let ci = 0; ci < count; ci++) {
+          const ri = ribbonGrid !== null ? candidateIndices![ci]! : ci;
           const ribbon = geometry.ribbons[ri]!;
           const b = ribbon.bounds;
           if (
@@ -913,18 +1289,40 @@ export function evaluateRasterAgainstOracle(
         const pyCss = (iy + 0.5) / dpr;
 
         // Ensure witness point itself is outside all ribbon/track edge bands
+        const witnessCandidates =
+          ribbonGrid !== null ? querySpatialGrid2D(ribbonGrid, pxCss, pyCss) : null;
         let nearAnyEdge = false;
-        for (const other of parsedRibbons) {
-          const ob = other.ribbon.bounds;
-          if (
-            pxCss >= ob.x - edgeBandCssPx &&
-            pxCss <= ob.x + ob.width + edgeBandCssPx &&
-            pyCss >= ob.y - edgeBandCssPx &&
-            pyCss <= ob.y + ob.height + edgeBandCssPx
-          ) {
-            if (distanceToRibbonBoundary(pxCss, pyCss, other.ribbon) <= edgeBandCssPx) {
-              nearAnyEdge = true;
-              break;
+        if (ribbonGrid !== null) {
+          if (witnessCandidates !== null) {
+            for (let ci = 0; ci < witnessCandidates.length; ci++) {
+              const other = parsedRibbons[witnessCandidates[ci]!]!;
+              const ob = other.ribbon.bounds;
+              if (
+                pxCss >= ob.x - edgeBandCssPx &&
+                pxCss <= ob.x + ob.width + edgeBandCssPx &&
+                pyCss >= ob.y - edgeBandCssPx &&
+                pyCss <= ob.y + ob.height + edgeBandCssPx
+              ) {
+                if (distanceToRibbonBoundary(pxCss, pyCss, other.ribbon) <= edgeBandCssPx) {
+                  nearAnyEdge = true;
+                  break;
+                }
+              }
+            }
+          }
+        } else {
+          for (const other of parsedRibbons) {
+            const ob = other.ribbon.bounds;
+            if (
+              pxCss >= ob.x - edgeBandCssPx &&
+              pxCss <= ob.x + ob.width + edgeBandCssPx &&
+              pyCss >= ob.y - edgeBandCssPx &&
+              pyCss <= ob.y + ob.height + edgeBandCssPx
+            ) {
+              if (distanceToRibbonBoundary(pxCss, pyCss, other.ribbon) <= edgeBandCssPx) {
+                nearAnyEdge = true;
+                break;
+              }
             }
           }
         }
@@ -932,9 +1330,20 @@ export function evaluateRasterAgainstOracle(
 
         interiorWitnessCount++;
         let exp: [number, number, number] = [bgRgb[0], bgRgb[1], bgRgb[2]];
-        for (const other of parsedRibbons) {
-          if (windingNumber(pxCss, pyCss, other.ribbon) !== 0) {
-            exp = compositeSourceOver(exp, other.fillRgb, other.ribbon.opacity);
+        if (ribbonGrid !== null) {
+          if (witnessCandidates !== null) {
+            for (let ci = 0; ci < witnessCandidates.length; ci++) {
+              const other = parsedRibbons[witnessCandidates[ci]!]!;
+              if (windingNumber(pxCss, pyCss, other.ribbon) !== 0) {
+                exp = compositeSourceOver(exp, other.fillRgb, other.ribbon.opacity);
+              }
+            }
+          }
+        } else {
+          for (const other of parsedRibbons) {
+            if (windingNumber(pxCss, pyCss, other.ribbon) !== 0) {
+              exp = compositeSourceOver(exp, other.fillRgb, other.ribbon.opacity);
+            }
           }
         }
         const idx = (iy * widthPx + ix) * 4;
@@ -999,22 +1408,48 @@ export function evaluateRasterAgainstOracle(
 
           // Verify unobstructed by any other ribbon or track within 2 CSS px
           let obstructed = false;
-          for (let oj = 0; oj < parsedRibbons.length; oj++) {
-            if (oj === ri) continue;
-            const other = parsedRibbons[oj]!;
-            const ob = other.ribbon.bounds;
-            if (
-              cx >= ob.x - 2.5 &&
-              cx <= ob.x + ob.width + 2.5 &&
-              cy >= ob.y - 2.5 &&
-              cy <= ob.y + ob.height + 2.5
-            ) {
+          if (ribbonGrid !== null && cx >= 0 && cx < widthCss && cy >= 0 && cy < heightCss) {
+            const obsCandidates = querySpatialGrid2D(ribbonGrid, cx, cy);
+            if (obsCandidates !== null) {
+              for (let ci = 0; ci < obsCandidates.length; ci++) {
+                const oj = obsCandidates[ci]!;
+                if (oj === ri) continue;
+                const other = parsedRibbons[oj]!;
+                const ob = other.ribbon.bounds;
+                if (
+                  cx >= ob.x - 2.5 &&
+                  cx <= ob.x + ob.width + 2.5 &&
+                  cy >= ob.y - 2.5 &&
+                  cy <= ob.y + ob.height + 2.5
+                ) {
+                  if (
+                    windingNumber(cx, cy, other.ribbon) !== 0 ||
+                    distanceToRibbonBoundary(cx, cy, other.ribbon) <= 2.5
+                  ) {
+                    obstructed = true;
+                    break;
+                  }
+                }
+              }
+            }
+          } else {
+            for (let oj = 0; oj < parsedRibbons.length; oj++) {
+              if (oj === ri) continue;
+              const other = parsedRibbons[oj]!;
+              const ob = other.ribbon.bounds;
               if (
-                windingNumber(cx, cy, other.ribbon) !== 0 ||
-                distanceToRibbonBoundary(cx, cy, other.ribbon) <= 2.5
+                cx >= ob.x - 2.5 &&
+                cx <= ob.x + ob.width + 2.5 &&
+                cy >= ob.y - 2.5 &&
+                cy <= ob.y + ob.height + 2.5
               ) {
-                obstructed = true;
-                break;
+                if (
+                  windingNumber(cx, cy, other.ribbon) !== 0 ||
+                  distanceToRibbonBoundary(cx, cy, other.ribbon) <= 2.5
+                ) {
+                  obstructed = true;
+                  break;
+                }
               }
             }
           }

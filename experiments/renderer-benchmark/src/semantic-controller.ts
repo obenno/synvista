@@ -302,7 +302,9 @@ export async function createBenchmarkChartController(
     };
   };
 
+  const tLayoutStart = performance.now();
   const initialLayoutRes = computeLayout(prepared, curWidth, curHeight, visibleBlockIds, curStyle);
+  const initialLayoutMs = Math.max(0, performance.now() - tLayoutStart);
   if (!initialLayoutRes.ok || !initialLayoutRes.value) {
     return { ok: false, diagnostics: initialLayoutRes.diagnostics };
   }
@@ -436,6 +438,7 @@ export async function createBenchmarkChartController(
 
   // 2. Mount accessible DOM controls if a container with ownerDocument is provided
   let dom: MountedDom | null = null;
+  let initialSemanticControlsMs = 0;
 
   const syncStatusDom = (): void => {
     if (!dom) return;
@@ -497,6 +500,7 @@ export async function createBenchmarkChartController(
   };
 
   if (container && container.ownerDocument) {
+    const tDomStart = performance.now();
     const doc = container.ownerDocument;
     const root = doc.createElement("div");
     root.setAttribute("data-synvista-instance", instanceId);
@@ -576,6 +580,7 @@ export async function createBenchmarkChartController(
         clearBtn.removeEventListener("click", onClearClick);
       },
     };
+    initialSemanticControlsMs += Math.max(0, performance.now() - tDomStart);
   }
 
   const buildRenderState = (gen: number): RenderState => ({
@@ -1261,7 +1266,11 @@ export async function createBenchmarkChartController(
   };
 
   // 3. Populate semantic list & initialize graphics backend (with automatic Canvas fallback on failure)
-  rebuildBlockListDom();
+  if (dom) {
+    const tRebuildStart = performance.now();
+    rebuildBlockListDom();
+    initialSemanticControlsMs += Math.max(0, performance.now() - tRebuildStart);
+  }
   await initBackendWithFallback(false, failureHooks);
 
   if (!disposed) {
@@ -1275,8 +1284,17 @@ export async function createBenchmarkChartController(
     } else {
       state = "render-error";
     }
-    syncStatusDom();
+    if (dom) {
+      const tStatusStart = performance.now();
+      syncStatusDom();
+      initialSemanticControlsMs += Math.max(0, performance.now() - tStatusStart);
+    }
   }
+
+  params.onInitTimings?.({
+    layoutMs: initialLayoutMs,
+    semanticControlsMs: initialSemanticControlsMs,
+  });
 
   return { ok: true, value: controller, diagnostics: [...diagnostics] };
 }
