@@ -25,6 +25,7 @@ import type {
   ResourceCounts,
   StageTimingBreakdown,
   SynvistaBenchApi,
+  WorkloadScenarioSpec,
 } from "../types.js";
 import {
   SCENARIO_CATALOG,
@@ -41,6 +42,17 @@ interface InstrumentedAdapter extends RendererAdapter {
 
 interface SynvistaBenchExtras {
   getProbes(chartIndex: 0 | 1): ProbePoint[];
+  getSelection(chartIndex: 0 | 1): {
+    readonly datasetId: string;
+    readonly revision: string;
+    readonly blockId: string;
+  } | null;
+  getDatasetCounts(chartIndex: 0 | 1): {
+    readonly datasetId: string;
+    readonly blockCount: number;
+    readonly observationCount: number;
+    readonly eligibleBlockCount: number;
+  } | null;
   evaluateRaster(chartIndex: 0 | 1): Promise<RasterCheckResult>;
   runCalibrationFlash(
     delayMs: number,
@@ -225,6 +237,9 @@ interface MountedChartSlot {
   capabilities: RendererCapabilities;
   dpr: number;
   probes: ProbePoint[];
+  datasetId: string;
+  blockCount: number;
+  observationCount: number;
 }
 
 const slots: [MountedChartSlot | null, MountedChartSlot | null] = [null, null];
@@ -398,6 +413,43 @@ function wrapAdapterForTiming(
   return wrapped;
 }
 
+const fetchedDatasetCache = new Map<string, SyntenyDataset>();
+
+async function resolveScenarioDataset(spec: WorkloadScenarioSpec): Promise<SyntenyDataset> {
+  if (spec.kind === "synthetic") {
+    return buildSyntheticDataset(spec);
+  }
+  const cached = fetchedDatasetCache.get(spec.id);
+  if (cached) {
+    return cached;
+  }
+
+  let endpoint: string;
+  if (spec.kind === "reference-compact") {
+    if (!spec.compactCaseId || !spec.compactVariant) {
+      throw new Error(`Compact scenario ${spec.id} is missing compactCaseId or compactVariant`);
+    }
+    endpoint = `./api/compact-reference/${encodeURIComponent(spec.compactCaseId)}/${encodeURIComponent(spec.compactVariant)}`;
+  } else if (spec.kind === "reference-full") {
+    if (!spec.fullVariant) {
+      throw new Error(`Full reference scenario ${spec.id} is missing fullVariant`);
+    }
+    endpoint = `./api/full-reference/${encodeURIComponent(spec.fullVariant)}`;
+  } else {
+    throw new Error(`Unsupported scenario kind for ${spec.id}`);
+  }
+
+  const resp = await fetch(endpoint, { cache: "no-store" });
+  if (!resp.ok) {
+    throw new Error(
+      `Failed to fetch reference dataset for scenario "${spec.id}" from ${endpoint}: HTTP ${resp.status}`,
+    );
+  }
+  const ds = (await resp.json()) as SyntenyDataset;
+  fetchedDatasetCache.set(spec.id, ds);
+  return ds;
+}
+
 function disposeAllSlots(): void {
   for (let i = 0; i < 2; i++) {
     const slot = slots[i];
@@ -419,10 +471,12 @@ const benchApi: SynvistaBenchApi = {
     const dpr = config.dpr ?? 2;
     const sharedPrepared = config.sharedPreparedDataset ?? true;
     const spec = getScenarioSpec(config.scenarioId);
-    const dataset0 = config.datasetOverride0 ?? buildSyntheticDataset(spec);
+    const dataset0 = config.datasetOverride0 ?? (await resolveScenarioDataset(spec));
     const dataset1 =
       config.datasetOverride1 ??
-      (sharedPrepared ? dataset0 : buildSyntheticDataset({ ...spec, seed: spec.seed + 1000 }));
+      (sharedPrepared || spec.kind !== "synthetic"
+        ? dataset0
+        : buildSyntheticDataset({ ...spec, seed: spec.seed + 1000 }));
 
     const { factory, fallbackFactory, coldModuleLoadMs } = await preloadAdapterFactory(
       config.candidateId,
@@ -466,7 +520,9 @@ const benchApi: SynvistaBenchApi = {
       activeAdapterRef: { current: null as InstrumentedAdapter | null },
     };
 
-    const tCtrlStart = performance.now();
+    const initTimings0 = { layoutMs: 0, semanticControlsMs: 0 };
+    const initTimings1 = { layoutMs: 0, semanticControlsMs: 0 };
+
     const res0 = await createBenchmarkChartController(getChartContainer(0), {
       instanceId: "bench-chart-0",
       label: `Chart 0 (${config.candidateId} / ${config.scenarioId})`,
@@ -477,6 +533,10 @@ const benchApi: SynvistaBenchApi = {
       candidateId: config.candidateId,
       adapterFactory: (id) => wrapAdapterForTiming(factory(id), true, mountMetrics0),
       fallbackAdapterFactory: () => wrapAdapterForTiming(fallbackFactory(), false, mountMetrics0),
+      onInitTimings: (t) => {
+        initTimings0.layoutMs = t.layoutMs;
+        initTimings0.semanticControlsMs = t.semanticControlsMs;
+      },
       ...(config.failureHooks0 ? { failureHooks: config.failureHooks0 } : {}),
     });
 
@@ -490,9 +550,12 @@ const benchApi: SynvistaBenchApi = {
       candidateId: config.candidateId,
       adapterFactory: (id) => wrapAdapterForTiming(factory(id), true, mountMetrics1),
       fallbackAdapterFactory: () => wrapAdapterForTiming(fallbackFactory(), false, mountMetrics1),
+      onInitTimings: (t) => {
+        initTimings1.layoutMs = t.layoutMs;
+        initTimings1.semanticControlsMs = t.semanticControlsMs;
+      },
       ...(config.failureHooks1 ? { failureHooks: config.failureHooks1 } : {}),
     });
-    const tCtrlTotal = performance.now() - tCtrlStart;
 
     if (!res0.ok || !res0.value) {
       throw new Error(`Chart 0 mount failed: ${JSON.stringify(res0.diagnostics)}`);
@@ -510,12 +573,8 @@ const benchApi: SynvistaBenchApi = {
     const rendererInitMs = mountMetrics0.initMs + mountMetrics1.initMs;
     const geometryPrepMs = mountMetrics0.geometryPrepMs + mountMetrics1.geometryPrepMs;
     const drawSubmitMs = mountMetrics0.drawSubmitMs + mountMetrics1.drawSubmitMs;
-    const nonRenderCtrlMs = Math.max(
-      0,
-      tCtrlTotal - rendererInitMs - geometryPrepMs - drawSubmitMs,
-    );
-    const layoutMs = nonRenderCtrlMs * 0.5;
-    const semanticControlsMs = nonRenderCtrlMs * 0.5;
+    const layoutMs = initTimings0.layoutMs + initTimings1.layoutMs;
+    const semanticControlsMs = initTimings0.semanticControlsMs + initTimings1.semanticControlsMs;
 
     const defaultCaps = (id: CandidateId, status: ChartStatus): RendererCapabilities => ({
       candidateId: id,
@@ -565,6 +624,9 @@ const benchApi: SynvistaBenchApi = {
       capabilities: capabilities0,
       dpr,
       probes: geom0 ? buildRepresentativeProbes(geom0, spec.seed + 17) : [],
+      datasetId: dataset0.datasetId,
+      blockCount: dataset0.blocks.length,
+      observationCount: dataset0.observations.length,
     };
     slots[1] = {
       controller: res1.value,
@@ -572,6 +634,9 @@ const benchApi: SynvistaBenchApi = {
       capabilities: capabilities1,
       dpr,
       probes: geom1 ? buildRepresentativeProbes(geom1, spec.seed + 31) : [],
+      datasetId: dataset1.datasetId,
+      blockCount: dataset1.blocks.length,
+      observationCount: dataset1.observations.length,
     };
 
     const stageTimings: StageTimingBreakdown = {
@@ -612,8 +677,13 @@ const benchApi: SynvistaBenchApi = {
       throw new Error(`Chart ${step.chartIndex} is not mounted`);
     }
     const ctrl = slot.controller;
+    const markSuffix = step.stepId !== undefined ? `-${step.stepId}` : "";
+    const startMark = `synvista:action-start${markSuffix}`;
+    const commitMark = `synvista:action-commit${markSuffix}`;
 
-    performance.mark("synvista:action-start");
+    performance.clearMarks(startMark);
+    performance.clearMarks(commitMark);
+    performance.mark(startMark);
     const t0 = performance.now();
 
     switch (step.kind) {
@@ -650,10 +720,21 @@ const benchApi: SynvistaBenchApi = {
     }
 
     const semanticCommitMs = performance.now() - t0;
-    performance.mark("synvista:action-commit");
+    performance.mark(commitMark);
+
+    let framePresentedMs: number | null = null;
+    if (step.waitForFrame) {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 0);
+        });
+      });
+      framePresentedMs = performance.now() - t0;
+    }
 
     return {
       semanticCommitMs,
+      framePresentedMs,
       selectedBlockId: ctrl.getSelection()?.blockId ?? null,
       hoveredBlockId: ctrl.getHoveredBlockId(),
       status: ctrl.getStatus(),
@@ -772,6 +853,21 @@ const benchApi: SynvistaBenchApi = {
 const benchExtras: SynvistaBenchExtras = {
   getProbes(chartIndex) {
     return slots[chartIndex]?.probes ?? [];
+  },
+
+  getSelection(chartIndex) {
+    return slots[chartIndex]?.controller.getSelection() ?? null;
+  },
+
+  getDatasetCounts(chartIndex) {
+    const slot = slots[chartIndex];
+    if (!slot) return null;
+    return {
+      datasetId: slot.datasetId,
+      blockCount: slot.blockCount,
+      observationCount: slot.observationCount,
+      eligibleBlockCount: slot.controller.getStatus().eligibleBlockCount,
+    };
   },
 
   async evaluateRaster(chartIndex) {

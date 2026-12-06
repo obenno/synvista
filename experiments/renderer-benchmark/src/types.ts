@@ -171,6 +171,8 @@ export interface ActionTraceStep {
   readonly targetBlockId: string | null;
   readonly x?: number;
   readonly y?: number;
+  readonly stepId?: string | number;
+  readonly waitForFrame?: boolean;
 }
 
 export interface StageTimingBreakdown {
@@ -386,6 +388,10 @@ export interface ChartControllerOptions {
   readonly adapterFactory: (candidateId: CandidateId) => RendererAdapter;
   readonly fallbackAdapterFactory?: () => RendererAdapter;
   readonly failureHooks?: FailureInjectionHooks;
+  readonly onInitTimings?: (timings: {
+    readonly layoutMs: number;
+    readonly semanticControlsMs: number;
+  }) => void;
 }
 
 export interface ChartControllerUpdate {
@@ -453,6 +459,7 @@ export interface SynvistaBenchApi {
   }>;
   runInteractionStep(step: ActionTraceStep): Promise<{
     readonly semanticCommitMs: number;
+    readonly framePresentedMs?: number | null;
     readonly selectedBlockId: string | null;
     readonly hoveredBlockId: string | null;
     readonly status: ChartStatus;

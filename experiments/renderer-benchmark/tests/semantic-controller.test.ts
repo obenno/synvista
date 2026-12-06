@@ -717,4 +717,44 @@ describe("semantic-controller: GPU init failure, runtime context loss, and secon
     assert.equal(await ctrl.hoverAt(100, 100), null);
     ctrl.dispose();
   });
+
+  it("measures layoutMs and semanticControlsMs independently during initialization", async () => {
+    const ds = makeSimpleDataset("ds-timings", "r1", ["b0", "b1", "b2", "b3"]);
+    let headlessTimings: { layoutMs: number; semanticControlsMs: number } | null = null;
+    const rHeadless = await createBenchmarkChartController(null, {
+      dataset: ds,
+      label: "Headless Timings",
+      candidateId: "canvas2d",
+      adapterFactory: (id) => new StubRendererAdapter(id),
+      onInitTimings: (t) => {
+        headlessTimings = t;
+      },
+    });
+    assert.equal(rHeadless.ok, true);
+    assert.ok(headlessTimings !== null);
+    const ht = headlessTimings as { layoutMs: number; semanticControlsMs: number };
+    assert.ok(Number.isFinite(ht.layoutMs) && ht.layoutMs >= 0);
+    // Without a DOM container, semanticControlsMs MUST be exactly 0 (never an artificial 50/50 split of layoutMs!)
+    assert.equal(ht.semanticControlsMs, 0);
+    rHeadless.value!.dispose();
+
+    const doc = new MockDocument();
+    const host = doc.createElement("div") as unknown as HTMLElement;
+    let domTimings: { layoutMs: number; semanticControlsMs: number } | null = null;
+    const rDom = await createBenchmarkChartController(host, {
+      dataset: ds,
+      label: "DOM Timings",
+      candidateId: "canvas2d",
+      adapterFactory: (id) => new StubRendererAdapter(id),
+      onInitTimings: (t) => {
+        domTimings = t;
+      },
+    });
+    assert.equal(rDom.ok, true);
+    assert.ok(domTimings !== null);
+    const dt = domTimings as { layoutMs: number; semanticControlsMs: number };
+    assert.ok(Number.isFinite(dt.layoutMs) && dt.layoutMs >= 0);
+    assert.ok(Number.isFinite(dt.semanticControlsMs) && dt.semanticControlsMs >= 0);
+    rDom.value!.dispose();
+  });
 });

@@ -1139,13 +1139,23 @@ export function buildInteractionTrace(
     readonly pointerSelectCount?: number;
     readonly keyboardSelectCount?: number;
     readonly apiSelectCount?: number;
+    readonly allowDiagnosticSubMinimum?: boolean;
   },
 ): ActionTraceStep[] {
   const rng = createRng(seed);
-  const hoverCount = Math.max(200, counts?.hoverCount ?? 220);
-  const pointerSelectCount = Math.max(100, counts?.pointerSelectCount ?? 110);
-  const keyboardSelectCount = Math.max(100, counts?.keyboardSelectCount ?? 110);
-  const apiSelectCount = Math.max(100, counts?.apiSelectCount ?? 110);
+  const allowSubMin = counts?.allowDiagnosticSubMinimum === true;
+  const hoverCount = allowSubMin
+    ? Math.max(0, counts?.hoverCount ?? 20)
+    : Math.max(200, counts?.hoverCount ?? 220);
+  const pointerSelectCount = allowSubMin
+    ? Math.max(0, counts?.pointerSelectCount ?? 10)
+    : Math.max(100, counts?.pointerSelectCount ?? 110);
+  const keyboardSelectCount = allowSubMin
+    ? Math.max(0, counts?.keyboardSelectCount ?? 10)
+    : Math.max(100, counts?.keyboardSelectCount ?? 110);
+  const apiSelectCount = allowSubMin
+    ? Math.max(0, counts?.apiSelectCount ?? 10)
+    : Math.max(100, counts?.apiSelectCount ?? 110);
 
   const geoms = [geometry0, geometry1] as const;
   const probesByChart = [probes0, probes1] as const;

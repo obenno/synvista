@@ -123,6 +123,40 @@ interface BrowsersTraceModule {
     commitMarkName: string,
     options?: { displayRefreshHz?: number | null },
   ): ParsedPresentationTrace;
+  parseChromeStepPresentationTrace(
+    traceEvents: readonly ChromeTraceEvent[],
+    stepIds: readonly (string | number)[],
+    options?: { displayRefreshHz?: number | null; markPrefix?: string },
+  ): {
+    hasPresentationEvidence: boolean;
+    frameIntervalMs: number;
+    quantizationUncertaintyMs: number;
+    steps: readonly {
+      stepId: string | number;
+      startTsUs: number | null;
+      commitTsUs: number | null;
+      presentTsUs: number | null;
+      semanticCommitMs: number | null;
+      presentationMs: number | null;
+      commitToPresentMs: number | null;
+      presentationEventName: string | null;
+    }[];
+  };
+  applyChromeMountPresentationTrace(
+    stageTimings: {
+      presentationMs: number | null;
+      firstUsableDisplayFromValidatedMs: number | null;
+      firstUsableDisplayRawMs: number | null;
+      [key: string]: unknown;
+    },
+    traceEvents: readonly ChromeTraceEvent[],
+    options?: { displayRefreshHz?: number | null },
+  ): {
+    presentationMs: number | null;
+    firstUsableDisplayFromValidatedMs: number | null;
+    firstUsableDisplayRawMs: number | null;
+    hasPresentationEvidence: boolean;
+  };
 }
 
 interface CalibrationModule {
@@ -222,6 +256,70 @@ describe("Chrome CDP presentation trace parsing and calibration evaluation", () 
     assert.equal(parsed.presentationEventName, null);
   });
 
+  it("correlates per-step unique action marks independently without leaking later-frame swaps to no-ops", async () => {
+    const browsers = (await import(scriptUrl("browsers.mjs"))) as BrowsersTraceModule;
+
+    const traceEvents: ChromeTraceEvent[] = [
+      // Step 0: start 1000ms, commit 1002ms, swap ends 1012ms -> presentationMs = 12ms
+      { name: "synvista:action-start-0", cat: "blink.user_timing", ph: "R", ts: 1_000_000 },
+      { name: "synvista:action-commit-0", cat: "blink.user_timing", ph: "R", ts: 1_002_000 },
+      { name: "SwapBuffers", cat: "gpu", ph: "X", ts: 1_011_500, dur: 500 },
+      // Step 1 (no-op): start 1020ms, commit 1020.5ms, NO swap before step 2 commits!
+      { name: "synvista:action-start-1", cat: "blink.user_timing", ph: "R", ts: 1_020_000 },
+      { name: "synvista:action-commit-1", cat: "blink.user_timing", ph: "R", ts: 1_020_500 },
+      // Step 2: start 1040ms, commit 1042ms, swap ends 1050ms -> presentationMs = 10ms
+      { name: "synvista:action-start-2", cat: "blink.user_timing", ph: "R", ts: 1_040_000 },
+      { name: "synvista:action-commit-2", cat: "blink.user_timing", ph: "R", ts: 1_042_000 },
+      { name: "SwapBuffers", cat: "gpu", ph: "X", ts: 1_049_500, dur: 500 },
+    ];
+
+    const parsed = browsers.parseChromeStepPresentationTrace(traceEvents, [0, 1, 2], {
+      displayRefreshHz: 60,
+    });
+    assert.equal(parsed.hasPresentationEvidence, true);
+    assert.equal(parsed.steps.length, 3);
+    assert.equal(parsed.steps[0]?.presentationMs, 12);
+    assert.equal(parsed.steps[0]?.semanticCommitMs, 2);
+    // Step 1 had no compositor presentation before step 2 committed -> null, NOT 30ms!
+    assert.equal(parsed.steps[1]?.presentationMs, null);
+    assert.equal(parsed.steps[1]?.semanticCommitMs, 0.5);
+    assert.equal(parsed.steps[2]?.presentationMs, 10);
+    assert.equal(parsed.steps[2]?.semanticCommitMs, 2);
+  });
+
+  it("derives presentationMs, firstUsableDisplayRawMs, and firstUsableDisplayFromValidatedMs from one consistent CDP timestamp", async () => {
+    const browsers = (await import(scriptUrl("browsers.mjs"))) as BrowsersTraceModule;
+
+    // Even if JS rAF reported smaller times (e.g. raw=105, fromVal=80), CDP presentTs=1115ms must update ALL THREE consistently
+    const traceEvents: ChromeTraceEvent[] = [
+      { name: "synvista:mount-start", cat: "blink.user_timing", ph: "R", ts: 1_000_000 },
+      { name: "synvista:validated-snapshot", cat: "blink.user_timing", ph: "R", ts: 1_025_000 },
+      // Second validated-snapshot (when sharedPreparedDataset=false) must NOT shrink fromValidated below first chart's snapshot
+      { name: "synvista:validated-snapshot", cat: "blink.user_timing", ph: "R", ts: 1_060_000 },
+      { name: "synvista:mount-commit", cat: "blink.user_timing", ph: "R", ts: 1_100_000 },
+      { name: "SwapBuffers", cat: "gpu", ph: "X", ts: 1_114_500, dur: 500 },
+    ];
+
+    const updated = browsers.applyChromeMountPresentationTrace(
+      {
+        presentationMs: 5,
+        firstUsableDisplayFromValidatedMs: 80,
+        firstUsableDisplayRawMs: 105,
+      },
+      traceEvents,
+      { displayRefreshHz: 60 },
+    );
+
+    assert.equal(updated.hasPresentationEvidence, true);
+    assert.equal(updated.presentationMs, 15);
+    assert.equal(updated.firstUsableDisplayRawMs, 115);
+    assert.equal(updated.firstUsableDisplayFromValidatedMs, 90);
+    assert.ok(
+      updated.firstUsableDisplayRawMs! >= updated.firstUsableDisplayFromValidatedMs! &&
+        updated.firstUsableDisplayFromValidatedMs! >= updated.presentationMs!,
+    );
+  });
+
   it("evaluates calibration slope, bias, uncertainty, and fails when compositor evidence is absent or slope/uncertainty violates tolerance", async () => {
     const cal = (await import(scriptUrl("calibration.mjs"))) as CalibrationModule;
 
@@ -311,6 +409,7 @@ interface BrowsersServerModule {
   startBenchmarkServer(options: {
     distAppDir: string;
     fullRefDir?: string | null;
+    compactDatasetsPath?: string | null;
   }): Promise<BenchmarkServerHandle>;
   buildChromeLaunchArgs(options: { headless: boolean }): {
     ignoreDefaultArgs: readonly string[];
@@ -345,7 +444,15 @@ describe("loopback benchmark server and browser launch flag hygiene", () => {
         "utf8",
       );
 
-      const server = await browsers.startBenchmarkServer({ distAppDir: distDir, fullRefDir });
+      const compactDatasetsPath = path.resolve(
+        PKG_ROOT,
+        "../../fixtures/canonical/compact/datasets.json",
+      );
+      const server = await browsers.startBenchmarkServer({
+        distAppDir: distDir,
+        fullRefDir,
+        compactDatasetsPath,
+      });
       try {
         assert.match(server.url, /^http:\/\/127\.0\.0\.1:\d+\/$/);
         const expectedHtmlSha = crypto.createHash("sha256").update(indexHtml).digest("hex");
@@ -379,6 +486,52 @@ describe("loopback benchmark server and browser launch flag hygiene", () => {
 
         const badVariantRes = await fetch(`${server.url}api/full-reference/..%2Fsecret`);
         assert.equal(badVariantRes.status, 404);
+
+        // Compact S2 reference fixtures endpoint
+        const compactRevRes = await fetch(
+          `${server.url}api/compact-reference/eligible-reverse-unequal/referenceFiltered`,
+        );
+        assert.equal(compactRevRes.status, 200);
+        assert.equal(compactRevRes.headers.get("cache-control"), "no-store");
+        const compactRev = (await compactRevRes.json()) as {
+          datasetId: string;
+          blocks: unknown[];
+          observations: unknown[];
+        };
+        assert.equal(compactRev.datasetId, "eligible-reverse-unequal");
+        assert.equal(compactRev.blocks.length, 1);
+        assert.equal(compactRev.observations.length, 2);
+
+        const compactScoresRes = await fetch(
+          `${server.url}api/compact-reference/scores-overlap/unfiltered`,
+        );
+        assert.equal(compactScoresRes.status, 200);
+        const compactScores = (await compactScoresRes.json()) as {
+          datasetId: string;
+          blocks: unknown[];
+          observations: unknown[];
+        };
+        assert.equal(compactScores.datasetId, "scores-overlap");
+        assert.equal(compactScores.blocks.length, 1);
+        assert.equal(compactScores.observations.length, 11);
+
+        const compactBlockOnlyRes = await fetch(
+          `${server.url}api/compact-reference/block-only/unfiltered`,
+        );
+        assert.equal(compactBlockOnlyRes.status, 200);
+        const compactBlockOnly = (await compactBlockOnlyRes.json()) as {
+          datasetId: string;
+          blocks: unknown[];
+          observations: unknown[];
+        };
+        assert.equal(compactBlockOnly.datasetId, "block-only");
+        assert.equal(compactBlockOnly.blocks.length, 2);
+        assert.equal(compactBlockOnly.observations.length, 0);
+
+        const badCompactRes = await fetch(
+          `${server.url}api/compact-reference/__proto__/unfiltered`,
+        );
+        assert.equal(badCompactRes.status, 404);
       } finally {
         await server.close();
       }
@@ -1066,6 +1219,14 @@ interface BenchmarkCliModule {
     requestedLane: "scored" | "warmup" | "diagnostic" | "fallback" | "exploratory";
   }): "scored" | "warmup" | "diagnostic" | "fallback" | "exploratory";
   writeImmutablePlan(outDir: string, plan: Record<string, unknown>): Promise<string>;
+  verifyChartAccessibility(session: {
+    evaluate: <T, A = unknown>(fn: (arg: A) => T | Promise<T>, arg?: A) => Promise<T>;
+    pressKey: (key: string) => Promise<void>;
+  }): Promise<{
+    pass: boolean;
+    failures: readonly string[];
+  }>;
+  buildCorrectnessScenarios(fullReferenceAvailable: boolean): readonly string[];
 }
 
 describe("benchmark runner CLI parsing, immutable plan, and lane guardrails", () => {
@@ -1170,5 +1331,122 @@ describe("benchmark runner CLI parsing, immutable plan, and lane guardrails", ()
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it("verifies dual-chart native <select> accessibility, chart isolation on ArrowDown, selectBlock details, and Escape clear", async () => {
+    const bench = (await import(scriptUrl("benchmark.mjs"))) as BenchmarkCliModule;
+
+    // Simulate a stateful browser session where DOM inspection runs in phases
+    const makeMockSession = (opts?: { leakToChart1?: boolean; ignoreEscape?: boolean }) => {
+      let selected0 = "";
+      let selected1 = "";
+      let focused = false;
+      const keysPressed: string[] = [];
+
+      const snapshot = () => ({
+        chart0: {
+          hasRoot: true,
+          instanceId: "bench-chart-0",
+          regionAriaLabel: "Chart 0 (canvas2d / edge-cases)",
+          selectId: "bench-chart-0-block-list",
+          selectAriaLabel: "Chart 0 (canvas2d / edge-cases) block list",
+          hasMatchingLabel: true,
+          clearBtnId: "bench-chart-0-clear",
+          detailsId: "bench-chart-0-details",
+          statusId: "bench-chart-0-status",
+          optionCount: 2,
+          eligibleBlockCount: 2,
+          firstRibbonBlockId: "blk-0",
+          datasetId: "edge-cases",
+          selectedValue: selected0,
+          controllerSelectionBlockId: selected0 || null,
+          detailsText: selected0
+            ? [
+                "Dataset: edge-cases (revision rev-1)",
+                `Block: ${selected0}`,
+                "Query (0-based half-open): asm-q:chrQ1 [0, 100)",
+                "Subject (0-based half-open): asm-s:chrS1 [0, 100)",
+                "Orientation: forward",
+                "Membership coverage: unavailable",
+              ].join("\n")
+            : "No block selected. Coordinates are zero-based half-open [start, end).",
+          state: "ready",
+          selectFocused: focused,
+        },
+        chart1: {
+          hasRoot: true,
+          instanceId: "bench-chart-1",
+          regionAriaLabel: "Chart 1 (canvas2d / edge-cases)",
+          selectId: "bench-chart-1-block-list",
+          selectAriaLabel: "Chart 1 (canvas2d / edge-cases) block list",
+          hasMatchingLabel: true,
+          clearBtnId: "bench-chart-1-clear",
+          detailsId: "bench-chart-1-details",
+          statusId: "bench-chart-1-status",
+          optionCount: 2,
+          eligibleBlockCount: 2,
+          firstRibbonBlockId: "blk-0",
+          datasetId: "edge-cases",
+          selectedValue: selected1,
+          controllerSelectionBlockId: selected1 || null,
+          detailsText: selected1
+            ? `Dataset: edge-cases\nBlock: ${selected1}`
+            : "No block selected. Coordinates are zero-based half-open [start, end).",
+          state: "ready",
+          selectFocused: false,
+        },
+      });
+
+      return {
+        keysPressed,
+        async evaluate<T, A = unknown>(_fn: (arg: A) => T | Promise<T>, arg?: A): Promise<T> {
+          if (arg === "focus-chart-0") {
+            focused = true;
+          }
+          return snapshot() as unknown as T;
+        },
+        async pressKey(key: string): Promise<void> {
+          keysPressed.push(key);
+          if (key === "ArrowDown" && focused) {
+            selected0 = "blk-0";
+            if (opts?.leakToChart1) selected1 = "blk-0";
+          } else if (key === "Escape" && focused && !opts?.ignoreEscape) {
+            selected0 = "";
+          }
+        },
+      };
+    };
+
+    const goodSession = makeMockSession();
+    const goodRes = await bench.verifyChartAccessibility(goodSession);
+    assert.equal(goodRes.pass, true, JSON.stringify(goodRes.failures));
+    assert.deepEqual(goodSession.keysPressed, ["ArrowDown", "Escape"]);
+
+    const leakySession = makeMockSession({ leakToChart1: true });
+    const leakyRes = await bench.verifyChartAccessibility(leakySession);
+    assert.equal(leakyRes.pass, false);
+    assert.ok(leakyRes.failures.some((f) => f.includes("chart-1")));
+
+    const stuckSession = makeMockSession({ ignoreEscape: true });
+    const stuckRes = await bench.verifyChartAccessibility(stuckSession);
+    assert.equal(stuckRes.pass, false);
+    assert.ok(stuckRes.failures.some((f) => f.includes("escape")));
+  });
+
+  it("includes all required S2 compact reference scenarios and appends full reference scenarios when available", async () => {
+    const bench = (await import(scriptUrl("benchmark.mjs"))) as BenchmarkCliModule;
+
+    const withoutFull = bench.buildCorrectnessScenarios(false);
+    assert.ok(withoutFull.includes("ref-compact-eligible-reverse-unequal"));
+    assert.ok(withoutFull.includes("ref-compact-scores-overlap"));
+    assert.ok(withoutFull.includes("ref-compact-block-only"));
+    assert.ok(withoutFull.includes("main-1000"));
+    assert.ok(!withoutFull.includes("ref-full-filtered"));
+    assert.ok(!withoutFull.includes("ref-full-unfiltered"));
+
+    const withFull = bench.buildCorrectnessScenarios(true);
+    assert.ok(withFull.includes("ref-compact-block-only"));
+    assert.ok(withFull.includes("ref-full-filtered"));
+    assert.ok(withFull.includes("ref-full-unfiltered"));
   });
 });
