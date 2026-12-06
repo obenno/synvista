@@ -1,0 +1,123 @@
+{
+  "byBrowser": {
+    "chrome": {
+      "browserName": "chrome",
+      "method": "chrome-cdp-compositor-trace",
+      "hasCompositorEvidence": true,
+      "frameIntervalMs": 16.974,
+      "pass": true,
+      "slope": 1.0029,
+      "maxUncertaintyMs": 9.539,
+      "blockedReasons": [],
+      "results": [
+        {
+          "method": "chrome-cdp-compositor-trace",
+          "targetDelayMs": 0,
+          "measuredDelayMs": 1.236,
+          "biasMs": 1.236,
+          "uncertaintyMs": 9.539,
+          "sampleCount": 3,
+          "pass": true,
+          "traceRef": "calibration/chrome-delay-0-sample-0.json",
+          "notes": [
+            "quantization=±8.49ms",
+            "spread=±1.05ms",
+            "range=[0.69, 2.29]ms"
+          ]
+        },
+        {
+          "method": "chrome-cdp-compositor-trace",
+          "targetDelayMs": 50,
+          "measuredDelayMs": 51.822,
+          "biasMs": 1.822,
+          "uncertaintyMs": 8.753,
+          "sampleCount": 3,
+          "pass": true,
+          "traceRef": "calibration/chrome-delay-50-sample-0.json",
+          "notes": [
+            "quantization=±8.49ms",
+            "spread=±0.27ms",
+            "range=[51.60, 52.09]ms"
+          ]
+        },
+        {
+          "method": "chrome-cdp-compositor-trace",
+          "targetDelayMs": 100,
+          "measuredDelayMs": 101.528,
+          "biasMs": 1.528,
+          "uncertaintyMs": 8.757,
+          "sampleCount": 3,
+          "pass": true,
+          "traceRef": "calibration/chrome-delay-100-sample-0.json",
+          "notes": [
+            "quantization=±8.49ms",
+            "spread=±0.27ms",
+            "range=[101.39, 101.80]ms"
+          ]
+        }
+      ]
+    },
+    "firefox": {
+      "browserName": "firefox",
+      "method": "firefox-raf-proxy-no-compositor-trace",
+      "hasCompositorEvidence": false,
+      "frameIntervalMs": 16.667,
+      "pass": false,
+      "slope": 0.9758,
+      "maxUncertaintyMs": 14.913,
+      "blockedReasons": [
+        "no-compositor-presentation-evidence"
+      ],
+      "results": [
+        {
+          "method": "firefox-raf-proxy-no-compositor-trace",
+          "targetDelayMs": 0,
+          "measuredDelayMs": 2.6,
+          "biasMs": 2.6,
+          "uncertaintyMs": 14.913,
+          "sampleCount": 3,
+          "pass": false,
+          "traceRef": "calibration/firefox-delay-0-sample-0.json",
+          "notes": [
+            "quantization=±8.33ms",
+            "spread=±6.58ms",
+            "range=[0.18, 9.18]ms",
+            "no-compositor-presentation-evidence"
+          ]
+        },
+        {
+          "method": "firefox-raf-proxy-no-compositor-trace",
+          "targetDelayMs": 50,
+          "measuredDelayMs": 50.24,
+          "biasMs": 0.24,
+          "uncertaintyMs": 8.453,
+          "sampleCount": 3,
+          "pass": false,
+          "traceRef": "calibration/firefox-delay-50-sample-0.json",
+          "notes": [
+            "quantization=±8.33ms",
+            "spread=±0.12ms",
+            "range=[50.16, 50.36]ms",
+            "no-compositor-presentation-evidence"
+          ]
+        },
+        {
+          "method": "firefox-raf-proxy-no-compositor-trace",
+          "targetDelayMs": 100,
+          "measuredDelayMs": 100.18,
+          "biasMs": 0.18,
+          "uncertaintyMs": 8.373,
+          "sampleCount": 3,
+          "pass": false,
+          "traceRef": "calibration/firefox-delay-100-sample-0.json",
+          "notes": [
+            "quantization=±8.33ms",
+            "spread=±0.04ms",
+            "range=[100.16, 100.22]ms",
+            "no-compositor-presentation-evidence"
+          ]
+        }
+      ]
+    }
+  }
+}
