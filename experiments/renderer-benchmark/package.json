@@ -1,0 +1,25 @@
+{
+  "name": "@synvista-experiment/renderer-benchmark",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "S4 renderer comparison benchmark foundation, candidates, and evaluation harness",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:app": "../../node_modules/.bin/vite build --config vite.config.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@synvista/core": "file:../../packages/core",
+    "pixi.js": "8.23.0",
+    "zrender": "6.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2"
+  }
+}

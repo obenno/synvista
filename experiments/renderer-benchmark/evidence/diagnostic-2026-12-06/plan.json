@@ -1,0 +1,349 @@
+{
+  "schema": "synvista-s4-benchmark-plan/1",
+  "createdAtUtc": "2026-12-06T05:06:53.783Z",
+  "mode": "quick",
+  "headed": false,
+  "allowSoftwareDiagnostic": true,
+  "browsers": [
+    "chrome",
+    "firefox"
+  ],
+  "candidates": [
+    "canvas2d",
+    "zrender-canvas",
+    "pixi-webgl",
+    "pixi-webgl-corrective",
+    "pixi-webgpu"
+  ],
+  "serverAssetInventory": {
+    "/assets/app-C06OoKjU.js": {
+      "sha256": "43f59735efb41cdf9d62bdbfccda1d5c92b35ee461ba5e15fe1638a411e52947",
+      "bytes": 111019
+    },
+    "/assets/canvas2d-D0lo74Zg.js": {
+      "sha256": "618de603c0b9e8ed3b0801f521faa9612666a41719b2878e749422a7556d34e5",
+      "bytes": 25471
+    },
+    "/assets/pixi-gpu-DnwiKA0s.js": {
+      "sha256": "57257ba325989a1ad8e57a039751535324a4d6817a372bebf37d3f1a33e91689",
+      "bytes": 978270
+    },
+    "/assets/rolldown-runtime-XKyaHtl9.js": {
+      "sha256": "548d1dbf321e7d2ae804fcc158b588706a7c52f8ca175de1490c6ccb4dbe55b7",
+      "bytes": 726
+    },
+    "/assets/zrender-canvas-BfvZEBxQ.js": {
+      "sha256": "4ada3a644869e79e90f496b3cd05ee4828a0921adb5d4f6108ebde5ca9d499ad",
+      "bytes": 231647
+    },
+    "/index.html": {
+      "sha256": "62bc4c662404351187eebf76864a3c2a78a2b0f6850fc75ba83cf88d146a53e9",
+      "bytes": 2616
+    }
+  },
+  "fullReferenceAvailable": true,
+  "manifests": {
+    "chrome": {
+      "manifestVersion": "synvista-s4-env/1",
+      "createdAtUtc": "2026-12-06T05:06:51.353Z",
+      "gitCommit": "c5229e179676c043e51283c2da6cf7c9c71a34e3",
+      "gitDirty": false,
+      "lockfileSha256": "0591065f6ead6836af4bb79ebd01626d2d291d25ccec8e7cc96c3688478168ac",
+      "lockfiles": {
+        "rootPackageLockSha256": "a679704ebe36253b78aba0c90914f54548c0e6bcd38e3a44a6c0c87d12cbbdf0",
+        "benchmarkPackageLockSha256": "5f2515d3da8936659f6c0db7d2c1ba33758e6a10d717f7e4b3ece367280717ab"
+      },
+      "workloadCatalogSha256": "3aa67655f292ad5a35aa30bc1c5cf451c9da37cb72714bc9eb199617cd7dca59",
+      "scenarioCatalogIds": [
+        "main-1000",
+        "main-1000-adversarial",
+        "synth-100-cross0",
+        "synth-100-cross50",
+        "synth-100-cross100",
+        "synth-1000-cross0",
+        "synth-1000-cross50",
+        "synth-1000-cross100",
+        "synth-10000-cross0",
+        "synth-10000-cross50",
+        "synth-10000-cross100",
+        "edge-cases",
+        "empty-dataset",
+        "block-only-dataset",
+        "payload-1x",
+        "payload-10x",
+        "ref-compact-eligible-reverse-unequal",
+        "ref-compact-scores-overlap",
+        "ref-compact-scope-mapping",
+        "ref-compact-block-only",
+        "ref-compact-empty-anchors",
+        "ref-full-filtered",
+        "ref-full-unfiltered"
+      ],
+      "referenceInputHashes": {
+        "compactDatasetsSha256": "2b0eed8d401aa8174955da495f30dea4583e56233b4cf04d9c66c83df5b321fa",
+        "fullReferenceManifestSha256": "a704ede75db74657251bc9d0e8001909bc159f0ce7540f3e9d1a3609f6aff5ee"
+      },
+      "corePrepareSha256": "4dc7652cf86c9a8819793b1bb9bcb24b8bb7b915658d3ee5e6923d8c37a78ccb",
+      "nodeVersion": "v24.19.0",
+      "osPlatform": "linux",
+      "osRelease": "Ubuntu 26.04.1 LTS",
+      "kernelVersion": "7.0.0-44-generic",
+      "cpuModel": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "cpuCores": 32,
+      "totalMemoryBytes": 96330272768,
+      "gpuDevice": "c6:00.0 Display controller [0380]: Advanced Micro Devices, Inc. [AMD/ATI] Strix Halo [Radeon Graphics / Radeon 8050S Graphics / Radeon 8060S Graphics] [1002:1586] (rev c1)",
+      "gpuDriver": "mesa 26.0.8-1ubuntu0.3",
+      "displayEnv": {
+        "display": "",
+        "waylandDisplay": "",
+        "xdgSessionType": "tty"
+      },
+      "displayResolution": "none (headless/tty)",
+      "displayRefreshHz": null,
+      "dpr": 2,
+      "powerMode": "balanced",
+      "acPowerStatus": "unavailable",
+      "thermalReadingsC": {
+        "thermal_zone0:acpitz": 93
+      },
+      "browserName": "chrome",
+      "browserVersion": "Chrome/156.0.8078.47",
+      "browserChannel": "native-chrome",
+      "browserBinaryPath": "/opt/google/chrome/google-chrome",
+      "launchArgs": [
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--headless"
+      ],
+      "hardwareAccelerationVerified": false,
+      "activeBackendByCandidate": {
+        "canvas2d": {
+          "candidateId": "canvas2d",
+          "requestedBackend": "canvas2d",
+          "activeBackend": "canvas2d",
+          "hardwareAccelerated": null,
+          "webglRenderer": null,
+          "webglVendor": null,
+          "webgpuAdapterInfo": null,
+          "supported": true,
+          "unsupportedReason": null
+        },
+        "zrender-canvas": {
+          "candidateId": "zrender-canvas",
+          "requestedBackend": "zrender-canvas",
+          "activeBackend": "zrender-canvas",
+          "hardwareAccelerated": null,
+          "webglRenderer": null,
+          "webglVendor": null,
+          "webgpuAdapterInfo": null,
+          "supported": true,
+          "unsupportedReason": null
+        },
+        "pixi-webgl": {
+          "candidateId": "pixi-webgl",
+          "requestedBackend": "pixi-webgl",
+          "activeBackend": "pixi-webgl",
+          "hardwareAccelerated": false,
+          "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "webglVendor": "Google Inc. (Google)",
+          "webgpuAdapterInfo": null,
+          "supported": true,
+          "unsupportedReason": null
+        },
+        "pixi-webgl-corrective": {
+          "candidateId": "pixi-webgl-corrective",
+          "requestedBackend": "pixi-webgl-corrective",
+          "activeBackend": "pixi-webgl-corrective",
+          "hardwareAccelerated": false,
+          "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "webglVendor": "Google Inc. (Google)",
+          "webgpuAdapterInfo": null,
+          "supported": true,
+          "unsupportedReason": null
+        },
+        "pixi-webgpu": {
+          "candidateId": "pixi-webgpu",
+          "requestedBackend": "pixi-webgpu",
+          "activeBackend": "canvas2d",
+          "hardwareAccelerated": null,
+          "webglRenderer": null,
+          "webglVendor": null,
+          "webgpuAdapterInfo": null,
+          "supported": false,
+          "unsupportedReason": "navigator.gpu.requestAdapter() returned null"
+        }
+      },
+      "libraryVersions": {
+        "synvistaCore": "0.0.0",
+        "zrender": "6.1.0",
+        "pixiJs": "8.23.0"
+      },
+      "protocol": {
+        "warmupRuns": 5,
+        "firstDisplayScoredRuns": 30,
+        "interactionRuns": 5,
+        "hoverTransitionsPerRun": 200,
+        "selectionsPerModalityPerRun": 100,
+        "lifecycleCycles": 100,
+        "nearestRankP95": true
+      },
+      "blockedReasons": [
+        "no-desktop-display-session:DISPLAY-and-WAYLAND_DISPLAY-empty",
+        "software-webgl-renderer:ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      ]
+    },
+    "firefox": {
+      "manifestVersion": "synvista-s4-env/1",
+      "createdAtUtc": "2026-12-06T05:06:53.783Z",
+      "gitCommit": "c5229e179676c043e51283c2da6cf7c9c71a34e3",
+      "gitDirty": false,
+      "lockfileSha256": "0591065f6ead6836af4bb79ebd01626d2d291d25ccec8e7cc96c3688478168ac",
+      "lockfiles": {
+        "rootPackageLockSha256": "a679704ebe36253b78aba0c90914f54548c0e6bcd38e3a44a6c0c87d12cbbdf0",
+        "benchmarkPackageLockSha256": "5f2515d3da8936659f6c0db7d2c1ba33758e6a10d717f7e4b3ece367280717ab"
+      },
+      "workloadCatalogSha256": "3aa67655f292ad5a35aa30bc1c5cf451c9da37cb72714bc9eb199617cd7dca59",
+      "scenarioCatalogIds": [
+        "main-1000",
+        "main-1000-adversarial",
+        "synth-100-cross0",
+        "synth-100-cross50",
+        "synth-100-cross100",
+        "synth-1000-cross0",
+        "synth-1000-cross50",
+        "synth-1000-cross100",
+        "synth-10000-cross0",
+        "synth-10000-cross50",
+        "synth-10000-cross100",
+        "edge-cases",
+        "empty-dataset",
+        "block-only-dataset",
+        "payload-1x",
+        "payload-10x",
+        "ref-compact-eligible-reverse-unequal",
+        "ref-compact-scores-overlap",
+        "ref-compact-scope-mapping",
+        "ref-compact-block-only",
+        "ref-compact-empty-anchors",
+        "ref-full-filtered",
+        "ref-full-unfiltered"
+      ],
+      "referenceInputHashes": {
+        "compactDatasetsSha256": "2b0eed8d401aa8174955da495f30dea4583e56233b4cf04d9c66c83df5b321fa",
+        "fullReferenceManifestSha256": "a704ede75db74657251bc9d0e8001909bc159f0ce7540f3e9d1a3609f6aff5ee"
+      },
+      "corePrepareSha256": "4dc7652cf86c9a8819793b1bb9bcb24b8bb7b915658d3ee5e6923d8c37a78ccb",
+      "nodeVersion": "v24.19.0",
+      "osPlatform": "linux",
+      "osRelease": "Ubuntu 26.04.1 LTS",
+      "kernelVersion": "7.0.0-44-generic",
+      "cpuModel": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "cpuCores": 32,
+      "totalMemoryBytes": 96330272768,
+      "gpuDevice": "c6:00.0 Display controller [0380]: Advanced Micro Devices, Inc. [AMD/ATI] Strix Halo [Radeon Graphics / Radeon 8050S Graphics / Radeon 8060S Graphics] [1002:1586] (rev c1)",
+      "gpuDriver": "mesa 26.0.8-1ubuntu0.3",
+      "displayEnv": {
+        "display": "",
+        "waylandDisplay": "",
+        "xdgSessionType": "tty"
+      },
+      "displayResolution": "none (headless/tty)",
+      "displayRefreshHz": null,
+      "dpr": 2,
+      "powerMode": "balanced",
+      "acPowerStatus": "unavailable",
+      "thermalReadingsC": {
+        "thermal_zone0:acpitz": 92
+      },
+      "browserName": "firefox",
+      "browserVersion": "161.0 (buildID=20261124132728, snap-rev=9269)",
+      "browserChannel": "native-firefox",
+      "browserBinaryPath": "/snap/firefox/current/usr/lib/firefox/firefox",
+      "firefoxBuildId": "20261124132728",
+      "snapRev": "9269",
+      "actualInnerViewport": {
+        "innerWidth": 1680,
+        "innerHeight": 1085
+      },
+      "launchArgs": [
+        "-headless"
+      ],
+      "hardwareAccelerationVerified": false,
+      "activeBackendByCandidate": {
+        "canvas2d": {
+          "candidateId": "canvas2d",
+          "requestedBackend": "canvas2d",
+          "activeBackend": "canvas2d",
+          "hardwareAccelerated": null,
+          "webglRenderer": null,
+          "webglVendor": null,
+          "webgpuAdapterInfo": null,
+          "supported": true,
+          "unsupportedReason": null
+        },
+        "zrender-canvas": {
+          "candidateId": "zrender-canvas",
+          "requestedBackend": "zrender-canvas",
+          "activeBackend": "zrender-canvas",
+          "hardwareAccelerated": null,
+          "webglRenderer": null,
+          "webglVendor": null,
+          "webgpuAdapterInfo": null,
+          "supported": true,
+          "unsupportedReason": null
+        },
+        "pixi-webgl": {
+          "candidateId": "pixi-webgl",
+          "requestedBackend": "pixi-webgl",
+          "activeBackend": "canvas2d",
+          "hardwareAccelerated": null,
+          "webglRenderer": null,
+          "webglVendor": null,
+          "webgpuAdapterInfo": null,
+          "supported": false,
+          "unsupportedReason": "PixiJS WebGLRenderer init failed: This browser does not support WebGL. Try using the canvas renderer"
+        },
+        "pixi-webgl-corrective": {
+          "candidateId": "pixi-webgl-corrective",
+          "requestedBackend": "pixi-webgl-corrective",
+          "activeBackend": "canvas2d",
+          "hardwareAccelerated": null,
+          "webglRenderer": null,
+          "webglVendor": null,
+          "webgpuAdapterInfo": null,
+          "supported": false,
+          "unsupportedReason": "PixiJS WebGLRenderer init failed: This browser does not support WebGL. Try using the canvas renderer"
+        },
+        "pixi-webgpu": {
+          "candidateId": "pixi-webgpu",
+          "requestedBackend": "pixi-webgpu",
+          "activeBackend": "canvas2d",
+          "hardwareAccelerated": null,
+          "webglRenderer": null,
+          "webglVendor": null,
+          "webgpuAdapterInfo": null,
+          "supported": false,
+          "unsupportedReason": "navigator.gpu is unavailable without experimental flags"
+        }
+      },
+      "libraryVersions": {
+        "synvistaCore": "0.0.0",
+        "zrender": "6.1.0",
+        "pixiJs": "8.23.0"
+      },
+      "protocol": {
+        "warmupRuns": 5,
+        "firstDisplayScoredRuns": 30,
+        "interactionRuns": 5,
+        "hoverTransitionsPerRun": 200,
+        "selectionsPerModalityPerRun": 100,
+        "lifecycleCycles": 100,
+        "nearestRankP95": true
+      },
+      "blockedReasons": [
+        "no-desktop-display-session:DISPLAY-and-WAYLAND_DISPLAY-empty",
+        "webgl-context-null-or-unsupported"
+      ]
+    }
+  }
+}

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SynVista S4 Renderer Benchmark Harness</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 12px;
+        min-width: 1200px;
+        min-height: 1000px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      #bench-summary {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: #334155;
+      }
+      .calibration-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #calibration-canvas {
+        width: 96px;
+        height: 48px;
+        border: 1px solid #94a3b8;
+        background: #000000;
+        display: block;
+      }
+      .charts-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      .chart-slot {
+        flex: 0 0 auto;
+        width: 820px;
+        padding: 10px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+      }
+      .chart-slot [data-role="canvas-host"] {
+        width: 800px;
+        height: 400px;
+        position: relative;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+      }
+      .chart-slot label {
+        display: block;
+        margin-top: 8px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .chart-slot select {
+        width: 100%;
+        margin-top: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+      }
+      .chart-slot button {
+        margin-top: 6px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      .chart-slot section {
+        margin-top: 6px;
+        padding: 6px;
+        background: #f1f5f9;
+        border-radius: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        white-space: pre-wrap;
+        min-height: 42px;
+      }
+      .chart-slot [role="status"] {
+        margin-top: 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>SynVista S4 Renderer Comparison Benchmark</h1>
+        <div id="bench-summary">Ready (unmounted)</div>
+      </div>
+      <div class="calibration-wrap">
+        <span style="font-size: 11px; color: #475569">Calibration</span>
+        <canvas id="calibration-canvas" width="96" height="48"></canvas>
+      </div>
+    </header>
+
+    <main class="charts-grid">
+      <div id="chart-0" class="chart-slot" data-chart-index="0"></div>
+      <div id="chart-1" class="chart-slot" data-chart-index="1"></div>
+    </main>
+
+    <div id="lifecycle-sandbox" style="margin-top: 16px; min-height: 1px"></div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

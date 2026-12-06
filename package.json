@@ -28,7 +28,8 @@
     "test": "vitest run",
     "fixtures:check": "node scripts/fixtures/check.mjs",
     "fixtures:convert": "npm run build --workspace @synvista/core --silent && node --experimental-strip-types tools/fixtures/convert.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "benchmark": "node experiments/renderer-benchmark/scripts/benchmark.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0",

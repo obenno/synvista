@@ -1,0 +1,32 @@
+{
+  "schema": "synvista-s4-benchmark-complete/1",
+  "completedAtUtc": "2026-12-06T05:11:55.291Z",
+  "planSha256": "5f60d869e24073ac912f64fb6e7d040922e596c9dd2ddd611522595c787aa3d3",
+  "fileSha256": {
+    "plan.json": "5f60d869e24073ac912f64fb6e7d040922e596c9dd2ddd611522595c787aa3d3",
+    "runs.jsonl": "2310bf5e3278136641d2849ca696741fddb98f99f976e8d9ce6427802b7e9931",
+    "correctness.json": "c8297c0c6cd11316f55fda2c4944802e95aae3c7164c114f6ee2d4329acf64a0",
+    "calibration.json": "b1e84b0ec28bf83dee1008611714f7f5c8e6ce46a1eb566101a705402d726fa3",
+    "bundle-import.json": "8d0f06a3e1e25d726355f784cf244fc1e78dc85a8b045c37f24ac02e8162ef90",
+    "cleanup.json": "aaf9f50a06cf87c78f668355ed31aa23c0ac7cfc9806eda59cddacc2e666f67b",
+    "exploratory.json": "f77a7eabbacf2b82f920f593741f6d65283a8d3db39c28c7e1bf3378e83be384",
+    "calibration/chrome-delay-0-sample-0.json": "c0111fd836dbdbb4d156004ae9e31faf39c951b22985f901f5a1bee8d2135163",
+    "calibration/chrome-delay-0-sample-1.json": "7d6069316dfb4c6865bf9859f9fefca5c3c7e61863a889fda44080f23dd495a0",
+    "calibration/chrome-delay-0-sample-2.json": "efeda4986c87520ec9528d5e3f6fd4f9fd4dd970c40f815e88e9668f49db26ce",
+    "calibration/chrome-delay-100-sample-0.json": "5d466ce84704af2210ad4e0403b5d067a2282d734bcb3248aab17afb04862abf",
+    "calibration/chrome-delay-100-sample-1.json": "b51e5291a756e4e3c6681a898b4990cb5e899e15f2956640701f14e3e2ccdd62",
+    "calibration/chrome-delay-100-sample-2.json": "0876c49d679dbaf267c75a3398db1a3bfd7ec3d6d49c4fdf680f897976cdeeca",
+    "calibration/chrome-delay-50-sample-0.json": "63ceb3e2481e532ba6ea3552ae38112ffcf2a4782a441e0dffdf47fdc1fd3aa2",
+    "calibration/chrome-delay-50-sample-1.json": "a997340e841ea28e386fc5e4424f2eb7a07d8c28a73b7e5bce427fc3256fb40e",
+    "calibration/chrome-delay-50-sample-2.json": "a8e23884522ad8f7c33d7b69f6777f3ca4fd392154acb3cb9266f02b72e4b786",
+    "calibration/firefox-delay-0-sample-0.json": "4c7a3b9b165d14469a25b1cb08ba24aec6a0239c76facfb7a99a02e0597a9354",
+    "calibration/firefox-delay-0-sample-1.json": "8ef1a94228f5026d732782b5255982622b94e9142f9c60dc4096e8a9c5b4317b",
+    "calibration/firefox-delay-0-sample-2.json": "4c373431053c8c222af79bf9ee3d0d7112b99219df770b33642736a84e3eefc3",
+    "calibration/firefox-delay-100-sample-0.json": "82a4fa50f5cbb094f2e14c9165ddc0a6a718c54d0ccdffe3e4c2ef51a909ccd8",
+    "calibration/firefox-delay-100-sample-1.json": "e7d4f3f60ca6e97441acf13060a1fbbde0ad027b57be83d0d4f99bba00492514",
+    "calibration/firefox-delay-100-sample-2.json": "8a855b8c6e4c5465afe993309deca414fb10f359b44d59ba481c9b7b9fda68ae",
+    "calibration/firefox-delay-50-sample-0.json": "5ee6a2b9e4d870446c4cf2d1c606d37c233e0b26c5276ea2b9f58c692d562c1c",
+    "calibration/firefox-delay-50-sample-1.json": "a882597e2f08d429569d9bd280ea159c96069f78b1e5f2877802874c40d65923",
+    "calibration/firefox-delay-50-sample-2.json": "fb96e196e5f06fc2a5bca31b5d73d6d500e6342b5c6b6b5eb1c68fc032e7f64b"
+  }
+}
