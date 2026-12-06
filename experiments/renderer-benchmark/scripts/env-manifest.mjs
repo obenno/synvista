@@ -78,6 +78,61 @@ function safeExec(command, args, options = {}) {
   }
 }
 
+export function parseGdctlShow(output) {
+  if (!output || typeof output !== "string") {
+    return {
+      resolution: "unavailable",
+      refreshHz: null,
+      virtualMonitor: false,
+      monitorId: null,
+      vendor: null,
+      product: null,
+    };
+  }
+
+  const monitorMatch = /Monitor\s+([^\s(]+)(?:\s+\(([^)]+)\))?/i.exec(output);
+  const monitorId = monitorMatch?.[1]?.trim() ?? null;
+  const vendorMatch = /Vendor:\s*(.+)/i.exec(output);
+  const vendor = vendorMatch?.[1]?.trim() ?? monitorMatch?.[2]?.trim() ?? null;
+  const productMatch = /Product:\s*(.+)/i.exec(output);
+  const product = productMatch?.[1]?.trim() ?? null;
+
+  // Extract resolution@refresh from Current mode section first, falling back to any WxH@Hz line
+  const currentModeBlock = /Current mode[\s\S]*?(\d+x\d+)@(\d+(?:\.\d+)?)/i.exec(output);
+  const modeMatch = currentModeBlock ?? /(\d+x\d+)@(\d+(?:\.\d+)?)/.exec(output);
+  if (!modeMatch) {
+    return {
+      resolution: "unavailable",
+      refreshHz: null,
+      virtualMonitor: false,
+      monitorId,
+      vendor,
+      product,
+    };
+  }
+
+  const modeRes = modeMatch[1];
+  const parsedHz = Number.parseFloat(modeMatch[2]);
+  const refreshHz = Number.isFinite(parsedHz) ? parsedHz : null;
+  const virtualMonitor = Boolean(
+    (product && /MetaVirtualMonitor|Virtual/i.test(product)) ||
+    (vendor && /MetaVendor/i.test(vendor)) ||
+    (monitorId && /^Meta-\d+$/i.test(monitorId)),
+  );
+  const resolution = virtualMonitor
+    ? `${modeRes} (Mutter virtual-monitor${monitorId ? ` ${monitorId}` : ""})`
+    : modeRes;
+
+  return {
+    resolution,
+    refreshHz,
+    virtualMonitor,
+    monitorId,
+    vendor,
+    product,
+  };
+}
+
 function parseXrandr(output) {
   if (!output) return { resolution: "unavailable", refreshHz: null };
   // Look for active mode marked with '*' (e.g. "   1920x1080     60.00*+")
@@ -144,11 +199,26 @@ export async function collectHostHardwareInfo(displayEnvOverride = null) {
 
   let displayResolution = "none (headless/tty)";
   let displayRefreshHz = null;
+  let virtualMonitor = false;
   if (displayEnv.display || displayEnv.waylandDisplay) {
-    const xrandrOut = safeExec("xrandr", ["--query"]);
-    const parsed = parseXrandr(xrandrOut);
-    displayResolution = parsed.resolution;
-    displayRefreshHz = parsed.refreshHz;
+    let parsed = null;
+    if (displayEnv.display) {
+      const xrandrOut = safeExec("xrandr", ["--query"]);
+      const xr = parseXrandr(xrandrOut);
+      if (xr.resolution !== "unavailable") {
+        parsed = { ...xr, virtualMonitor: false };
+      }
+    }
+    if (!parsed && displayEnv.waylandDisplay) {
+      const gdctlOut = safeExec("gdctl", ["show"]);
+      const gd = parseGdctlShow(gdctlOut);
+      if (gd.resolution !== "unavailable") {
+        parsed = gd;
+      }
+    }
+    displayResolution = parsed?.resolution ?? "unavailable";
+    displayRefreshHz = parsed?.refreshHz ?? null;
+    virtualMonitor = Boolean(parsed?.virtualMonitor);
   }
 
   const powerMode = safeExec("powerprofilesctl", ["get"]) ?? "unavailable";
@@ -210,6 +280,7 @@ export async function collectHostHardwareInfo(displayEnvOverride = null) {
     displayEnv,
     displayResolution,
     displayRefreshHz,
+    virtualMonitor,
     powerMode,
     acPowerStatus,
     thermalReadingsC,
@@ -360,6 +431,7 @@ export async function buildEnvironmentManifest({
     displayEnv: host.displayEnv,
     displayResolution: host.displayResolution,
     displayRefreshHz: host.displayRefreshHz,
+    virtualMonitor: Boolean(host.virtualMonitor),
     dpr,
     powerMode: host.powerMode,
     acPowerStatus: host.acPowerStatus,

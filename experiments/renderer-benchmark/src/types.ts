@@ -306,6 +306,7 @@ export interface EnvironmentManifest {
   readonly gpuDriver: string;
   readonly displayResolution: string;
   readonly displayRefreshHz: number | null;
+  readonly virtualMonitor?: boolean;
   readonly dpr: number;
   readonly powerMode: string;
   readonly browserName: string;
@@ -465,6 +466,7 @@ export interface SynvistaBenchApi {
     readonly datasetOverride1?: SyntenyDataset;
     readonly failureHooks0?: FailureInjectionHooks;
     readonly failureHooks1?: FailureInjectionHooks;
+    readonly markSuffix?: string | number;
   }): Promise<{
     readonly stageTimings: StageTimingBreakdown;
     readonly capabilities0: RendererCapabilities;

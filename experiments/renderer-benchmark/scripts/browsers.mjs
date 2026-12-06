@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { accessSync, constants as fsConstants, readFileSync, realpathSync } from "node:fs";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import net from "node:net";
 import os from "node:os";
@@ -465,6 +465,406 @@ export function applyChromeMountPresentationTrace(stageTimings, traceEvents, opt
   };
 }
 
+function estimateGeckoFrameIntervalMs(vsyncTimestamps, displayRefreshHz) {
+  if (vsyncTimestamps.length >= 2) {
+    const sorted = [...vsyncTimestamps].sort((a, b) => a - b);
+    const deltas = [];
+    for (let i = 1; i < sorted.length; i++) {
+      const dMs = sorted[i] - sorted[i - 1];
+      if (dMs >= 4 && dMs <= 40) {
+        deltas.push(dMs);
+      }
+    }
+    if (deltas.length > 0) {
+      deltas.sort((a, b) => a - b);
+      return deltas[Math.floor(deltas.length / 2)];
+    }
+  }
+  if (
+    typeof displayRefreshHz === "number" &&
+    Number.isFinite(displayRefreshHz) &&
+    displayRefreshHz > 0
+  ) {
+    return 1000 / displayRefreshHz;
+  }
+  return 1000 / 60;
+}
+
+export function parseFirefoxGeckoProfile(profileJson, markSpecs, options = {}) {
+  const specs = Array.isArray(markSpecs) ? markSpecs : [];
+  const rootStartTime =
+    typeof profileJson?.meta?.startTime === "number" && Number.isFinite(profileJson.meta.startTime)
+      ? profileJson.meta.startTime
+      : 0;
+
+  const userTimingMarks = new Map();
+  const vsyncTimestamps = [];
+  const presentationEvents = [];
+
+  const processes = [];
+  if (profileJson && typeof profileJson === "object") {
+    processes.push({ proc: profileJson, offsetMs: 0, isRoot: true });
+    if (Array.isArray(profileJson.processes)) {
+      for (const proc of profileJson.processes) {
+        if (!proc || typeof proc !== "object") continue;
+        const procStart =
+          typeof proc?.meta?.startTime === "number" && Number.isFinite(proc.meta.startTime)
+            ? proc.meta.startTime
+            : rootStartTime;
+        processes.push({ proc, offsetMs: procStart - rootStartTime, isRoot: false });
+      }
+    }
+  }
+
+  for (const { proc, offsetMs, isRoot } of processes) {
+    const threads = Array.isArray(proc.threads) ? proc.threads : [];
+    for (const thread of threads) {
+      if (!thread || typeof thread !== "object") continue;
+      const markers = thread.markers;
+      const rows = Array.isArray(markers?.data) ? markers.data : [];
+      if (rows.length === 0) continue;
+
+      const schema = markers.schema ?? {};
+      const nameIdx = typeof schema.name === "number" ? schema.name : 0;
+      const startIdx = typeof schema.startTime === "number" ? schema.startTime : 1;
+      const endIdx = typeof schema.endTime === "number" ? schema.endTime : 2;
+      const phaseIdx = typeof schema.phase === "number" ? schema.phase : 3;
+      const dataIdx = typeof schema.data === "number" ? schema.data : 5;
+      const strings = Array.isArray(thread.stringTable)
+        ? thread.stringTable
+        : Array.isArray(thread.stringArray)
+          ? thread.stringArray
+          : [];
+      const threadName = typeof thread.name === "string" ? thread.name : "";
+
+      const openIntervalStacks = new Map();
+
+      for (const row of rows) {
+        if (!Array.isArray(row)) continue;
+        const rawName = row[nameIdx];
+        const markerName =
+          typeof rawName === "number" ? (strings[rawName] ?? "") : String(rawName ?? "");
+        const startRaw = row[startIdx];
+        const endRaw = row[endIdx];
+        const phase = row[phaseIdx];
+        const data = row[dataIdx];
+
+        // Collect UserTiming marks across ALL processes aligned to ROOT clock
+        if (
+          data &&
+          typeof data === "object" &&
+          data.type === "UserTiming" &&
+          data.entryType !== "measure" &&
+          typeof data.name === "string" &&
+          typeof startRaw === "number" &&
+          Number.isFinite(startRaw)
+        ) {
+          const rootMs = offsetMs + startRaw;
+          let list = userTimingMarks.get(data.name);
+          if (!list) {
+            list = [];
+            userTimingMarks.set(data.name, list);
+          }
+          list.push(rootMs);
+        }
+
+        if (!isRoot) continue;
+
+        if (threadName === "Compositor") {
+          if (
+            markerName === "VsyncTimestamp" &&
+            phase === 0 &&
+            typeof startRaw === "number" &&
+            Number.isFinite(startRaw)
+          ) {
+            vsyncTimestamps.push(startRaw);
+          } else if (
+            markerName === "ContentPaint Payload Presented" ||
+            markerName === "CONTENT_FRAME_TIME"
+          ) {
+            const priority = markerName === "ContentPaint Payload Presented" ? 1 : 2;
+            if (
+              phase === 1 &&
+              typeof startRaw === "number" &&
+              Number.isFinite(startRaw) &&
+              typeof endRaw === "number" &&
+              Number.isFinite(endRaw) &&
+              endRaw >= startRaw
+            ) {
+              presentationEvents.push({
+                name: markerName,
+                startRootMs: startRaw,
+                endRootMs: endRaw,
+                source: "Compositor",
+                priority,
+              });
+            } else if (phase === 2 && typeof startRaw === "number" && Number.isFinite(startRaw)) {
+              let stack = openIntervalStacks.get(markerName);
+              if (!stack) {
+                stack = [];
+                openIntervalStacks.set(markerName, stack);
+              }
+              stack.push(startRaw);
+            } else if (phase === 3) {
+              const stack = openIntervalStacks.get(markerName);
+              const openStart = stack && stack.length > 0 ? stack.pop() : null;
+              const endTs =
+                typeof endRaw === "number" && Number.isFinite(endRaw)
+                  ? endRaw
+                  : typeof startRaw === "number" && Number.isFinite(startRaw)
+                    ? startRaw
+                    : null;
+              if (openStart !== null && endTs !== null && endTs >= openStart) {
+                presentationEvents.push({
+                  name: markerName,
+                  startRootMs: openStart,
+                  endRootMs: endTs,
+                  source: "Compositor",
+                  priority,
+                });
+              }
+            }
+          }
+        } else if (threadName === "Renderer") {
+          if (/^Composite(?:\s+#\d+)?$/.test(markerName)) {
+            if (
+              phase === 1 &&
+              typeof startRaw === "number" &&
+              Number.isFinite(startRaw) &&
+              typeof endRaw === "number" &&
+              Number.isFinite(endRaw) &&
+              endRaw >= startRaw
+            ) {
+              presentationEvents.push({
+                name: markerName,
+                startRootMs: startRaw,
+                endRootMs: endRaw,
+                source: "Renderer",
+                priority: 3,
+              });
+            } else if (phase === 2 && typeof startRaw === "number" && Number.isFinite(startRaw)) {
+              let stack = openIntervalStacks.get(markerName);
+              if (!stack) {
+                stack = [];
+                openIntervalStacks.set(markerName, stack);
+              }
+              stack.push(startRaw);
+            } else if (phase === 3) {
+              const stack = openIntervalStacks.get(markerName);
+              const openStart = stack && stack.length > 0 ? stack.pop() : null;
+              const endTs =
+                typeof endRaw === "number" && Number.isFinite(endRaw)
+                  ? endRaw
+                  : typeof startRaw === "number" && Number.isFinite(startRaw)
+                    ? startRaw
+                    : null;
+              if (openStart !== null && endTs !== null && endTs >= openStart) {
+                presentationEvents.push({
+                  name: markerName,
+                  startRootMs: openStart,
+                  endRootMs: endTs,
+                  source: "Renderer",
+                  priority: 3,
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  for (const list of userTimingMarks.values()) {
+    list.sort((a, b) => a - b);
+  }
+  presentationEvents.sort((a, b) => a.endRootMs - b.endRootMs || a.startRootMs - b.startRootMs);
+
+  const frameIntervalMs = estimateGeckoFrameIntervalMs(vsyncTimestamps, options.displayRefreshHz);
+
+  const resolveMarkLatest = (name) => {
+    const list = userTimingMarks.get(name);
+    return list && list.length > 0 ? list[list.length - 1] : null;
+  };
+
+  const resolveValidatedEarliestInWindow = (validatedMark, startRootMs, commitRootMs) => {
+    const searchNames = validatedMark
+      ? validatedMark === "synvista:validated-snapshot"
+        ? ["synvista:validated-snapshot"]
+        : [validatedMark, "synvista:validated-snapshot"]
+      : [];
+    for (const markName of searchNames) {
+      const list = userTimingMarks.get(markName);
+      if (!list) continue;
+      for (const ts of list) {
+        if (ts >= startRootMs - 0.5 && ts <= commitRootMs + 0.5) {
+          return ts;
+        }
+      }
+    }
+    return null;
+  };
+
+  // Pre-resolve start/commit timestamps so sequential bounding can bound by next spec's commit
+  const resolvedSpecs = specs.map((spec) => {
+    const startRootMs = resolveMarkLatest(spec.startMark);
+    const commitRootMs = resolveMarkLatest(spec.commitMark);
+    return { spec, startRootMs, commitRootMs };
+  });
+
+  const results = {};
+  let anyMatched = false;
+
+  for (let i = 0; i < resolvedSpecs.length; i++) {
+    const { spec, startRootMs, commitRootMs } = resolvedSpecs[i];
+    if (startRootMs === null || commitRootMs === null || commitRootMs < startRootMs) {
+      results[spec.key] = {
+        startRootMs,
+        commitRootMs,
+        validatedRootMs: null,
+        presentEndRootMs: null,
+        commitMs: null,
+        commitToPresentMs: null,
+        presentationMs: null,
+        fromValidatedMs: null,
+        matchedEventName: null,
+        hasPresentationEvidence: false,
+      };
+      continue;
+    }
+
+    let nextCommitRootMs = Number.POSITIVE_INFINITY;
+    if (options.sequential) {
+      for (let j = i + 1; j < resolvedSpecs.length; j++) {
+        const nc = resolvedSpecs[j].commitRootMs;
+        if (nc !== null && nc > commitRootMs) {
+          nextCommitRootMs = nc;
+          break;
+        }
+      }
+    }
+
+    let firstContentPaint = null;
+    let firstContentFrameTime = null;
+    let firstComposite = null;
+
+    for (const ev of presentationEvents) {
+      if (ev.endRootMs < commitRootMs) continue;
+      if (ev.startRootMs < startRootMs - 1) continue;
+      if (ev.startRootMs >= nextCommitRootMs) continue;
+
+      if (ev.priority === 1 && !firstContentPaint) {
+        firstContentPaint = ev;
+      } else if (ev.priority === 2 && !firstContentFrameTime) {
+        firstContentFrameTime = ev;
+      } else if (ev.priority === 3 && !firstComposite) {
+        firstComposite = ev;
+      }
+      if (firstContentPaint && firstContentFrameTime && firstComposite) {
+        break;
+      }
+    }
+
+    let matched = null;
+    if (
+      firstContentPaint &&
+      (!firstComposite || firstContentPaint.endRootMs <= firstComposite.endRootMs + frameIntervalMs)
+    ) {
+      matched = firstContentPaint;
+    } else if (
+      firstContentFrameTime &&
+      (!firstComposite ||
+        firstContentFrameTime.endRootMs <= firstComposite.endRootMs + frameIntervalMs)
+    ) {
+      matched = firstContentFrameTime;
+    } else {
+      matched = firstComposite ?? firstContentPaint ?? firstContentFrameTime ?? null;
+    }
+
+    const validatedRootMs = resolveValidatedEarliestInWindow(
+      spec.validatedMark,
+      startRootMs,
+      commitRootMs,
+    );
+    const commitMs = commitRootMs - startRootMs;
+    const presentEndRootMs = matched ? matched.endRootMs : null;
+    const presentationMs = presentEndRootMs !== null ? presentEndRootMs - startRootMs : null;
+    const commitToPresentMs = presentEndRootMs !== null ? presentEndRootMs - commitRootMs : null;
+    const fromValidatedMs =
+      validatedRootMs !== null && presentEndRootMs !== null
+        ? presentEndRootMs - validatedRootMs
+        : null;
+
+    if (matched) anyMatched = true;
+
+    results[spec.key] = {
+      startRootMs,
+      commitRootMs,
+      validatedRootMs,
+      presentEndRootMs,
+      commitMs,
+      commitToPresentMs,
+      presentationMs,
+      fromValidatedMs,
+      matchedEventName: matched ? matched.name : null,
+      hasPresentationEvidence: matched !== null,
+    };
+  }
+
+  return {
+    hasPresentationEvidence: specs.length > 0 ? anyMatched : presentationEvents.length > 0,
+    frameIntervalMs,
+    quantizationUncertaintyMs: 0.5 * frameIntervalMs,
+    compositorEventCount: presentationEvents.length,
+    vsyncCount: vsyncTimestamps.length,
+    results,
+  };
+}
+
+export function applyFirefoxMountPresentationTrace(stageTimings, parsedSample) {
+  const base = {
+    ...stageTimings,
+    presentationMs: null,
+    firstUsableDisplayFromValidatedMs: null,
+    firstUsableDisplayRawMs: null,
+  };
+
+  if (
+    !parsedSample ||
+    !parsedSample.hasPresentationEvidence ||
+    typeof parsedSample.presentationMs !== "number" ||
+    !Number.isFinite(parsedSample.presentationMs) ||
+    typeof parsedSample.commitToPresentMs !== "number" ||
+    !Number.isFinite(parsedSample.commitToPresentMs)
+  ) {
+    return {
+      ...base,
+      hasPresentationEvidence: false,
+    };
+  }
+
+  const presentationMs = Math.max(0, parsedSample.commitToPresentMs);
+  const firstUsableDisplayRawMs = Math.max(presentationMs, parsedSample.presentationMs);
+  const extraChart1ValidateMs =
+    typeof stageTimings?.chart1ValidateDetachMs === "number" &&
+    Number.isFinite(stageTimings.chart1ValidateDetachMs) &&
+    stageTimings.chart1ValidateDetachMs > 0
+      ? stageTimings.chart1ValidateDetachMs
+      : 0;
+  const firstUsableDisplayFromValidatedMs =
+    typeof parsedSample.fromValidatedMs === "number" &&
+    Number.isFinite(parsedSample.fromValidatedMs)
+      ? Math.max(presentationMs, parsedSample.fromValidatedMs - extraChart1ValidateMs)
+      : firstUsableDisplayRawMs;
+
+  return {
+    ...base,
+    presentationMs,
+    firstUsableDisplayRawMs,
+    firstUsableDisplayFromValidatedMs,
+    hasPresentationEvidence: true,
+  };
+}
+
 async function loadStaticAssets(distAppDir) {
   const assets = new Map();
   const inventory = {};
@@ -681,7 +1081,7 @@ export async function startBenchmarkServer({
   };
 }
 
-export function buildChromeLaunchArgs({ headless }) {
+export function buildChromeLaunchArgs({ headless, env = process.env }) {
   // ZERO experimental GPU-enabling flags (S4 strict rule).
   // When headed (!headless), strip Playwright's software/SwiftShader overrides so native vendor GPU defaults apply.
   const ignoreDefaultArgs = headless
@@ -693,9 +1093,14 @@ export function buildChromeLaunchArgs({ headless }) {
         "--disable-gpu",
         "--ozone-platform=headless",
       ];
+  const args = ["--no-first-run", "--no-default-browser-check"];
+  // Pure Wayland backend selection when headed and DISPLAY is unset (display backend selection, NOT an experimental GPU flag)
+  if (!headless && env?.WAYLAND_DISPLAY && !env?.DISPLAY) {
+    args.push("--ozone-platform=wayland");
+  }
   return {
     ignoreDefaultArgs,
-    args: ["--no-first-run", "--no-default-browser-check"],
+    args,
   };
 }
 
@@ -968,12 +1373,28 @@ const WEBDRIVER_KEY_MAP = {
   End: "\uE010",
 };
 
+export async function makeSafeGeckoProfilePath(outDir, tag = "profile") {
+  const home = os.homedir();
+  const resolvedOut = path.resolve(outDir);
+  const safeTag = String(tag).replace(/[^a-zA-Z0-9._-]+/g, "-");
+  const filename = `.tmp-gecko-profile-${safeTag}-${process.pid}-${Date.now()}.json`;
+  // Snap Firefox AppArmor confinement blocks writes to /tmp; keep profile under $HOME!
+  if (resolvedOut === home || resolvedOut.startsWith(home + path.sep)) {
+    await mkdir(resolvedOut, { recursive: true });
+    return path.join(resolvedOut, filename);
+  }
+  const fallbackDir = path.join(home, ".cache", "synvista-gecko-profiles");
+  await mkdir(fallbackDir, { recursive: true });
+  return path.join(fallbackDir, filename);
+}
+
 export async function launchFirefoxSession({
   firefoxBin,
   geckodriverBin,
   headless,
   dpr = 2,
   viewport = { width: 1680, height: 1050 },
+  geckoProfilePath = null,
 }) {
   const resolved = resolveNativeFirefoxBinaries();
   const ffBin = firefoxBin || resolved.firefoxBin;
@@ -997,13 +1418,29 @@ export async function launchFirefoxSession({
     };
   }
 
+  if (geckoProfilePath) {
+    await rm(geckoProfilePath, { force: true }).catch(() => {});
+  }
+
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const ffArgs = headless ? ["-headless"] : [];
   let stderrTail = "";
 
+  const childEnv = { ...process.env };
+  if (!headless && childEnv.WAYLAND_DISPLAY) {
+    childEnv.MOZ_ENABLE_WAYLAND = "1";
+  }
+  if (geckoProfilePath) {
+    childEnv.MOZ_PROFILER_STARTUP = "1";
+    childEnv.MOZ_PROFILER_STARTUP_FILTERS = "GeckoMain,Compositor,Renderer";
+    childEnv.MOZ_PROFILER_STARTUP_FEATURES = "nostacksampling";
+    childEnv.MOZ_PROFILER_SHUTDOWN = geckoProfilePath;
+  }
+
   const child = spawn(gdBin, ["--host", "127.0.0.1", "--port", String(port)], {
     stdio: ["ignore", "ignore", "pipe"],
+    env: childEnv,
   });
   child.stderr.on("data", (chunk) => {
     stderrTail += chunk.toString("utf8");
@@ -1136,10 +1573,21 @@ export async function launchFirefoxSession({
       ? `${baseBrowserVersion} (buildID=${firefoxBuildId ?? "unknown"}${resolved.snapRev ? `, snap-rev=${resolved.snapRev}` : ""})`
       : baseBrowserVersion;
 
+  let closed = false;
+
+  const terminateGeckodriver = async () => {
+    if (child.exitCode === null) {
+      child.kill("SIGTERM");
+      await sleep(100);
+      if (child.exitCode === null) child.kill("SIGKILL");
+    }
+  };
+
   return {
     ok: true,
     browserName: "firefox",
     dpr,
+    geckoProfilePath,
     browserInfo: {
       browserName: "firefox",
       browserVersion,
@@ -1151,8 +1599,9 @@ export async function launchFirefoxSession({
       launchArgs: ffArgs,
       geckodriverBinaryPath: gdBin,
       geckodriverVersion: resolved.geckodriverVersion,
-      presentationLimitation:
-        "Unprivileged WebDriver Firefox lacks CDP compositor presentation traces; EventTiming is quantized to 8ms and rAF is proxy-only.",
+      presentationLimitation: geckoProfilePath
+        ? "Gecko Profiler compositor presentation markers active."
+        : "Unprivileged WebDriver Firefox lacks CDP compositor presentation traces; use Gecko Profiler shutdown capture for compositor evidence.",
     },
     async goto(url) {
       await wdRequest(baseUrl, "POST", `/session/${sessionId}/url`, { url });
@@ -1231,15 +1680,73 @@ export async function launchFirefoxSession({
         ],
       });
     },
+    async closeAndReadGeckoProfile() {
+      if (closed) return null;
+      closed = true;
+      try {
+        if (sessionId) {
+          await wdRequest(baseUrl, "DELETE", `/session/${sessionId}`).catch(() => {});
+        }
+        if (!geckoProfilePath) {
+          return null;
+        }
+        const deadline = Date.now() + 15_000;
+        let lastSize = -1;
+        let stableSince = 0;
+        let parsedProfile = null;
+        while (Date.now() < deadline) {
+          try {
+            const st = await stat(geckoProfilePath);
+            if (st.size > 0) {
+              if (st.size === lastSize) {
+                if (Date.now() - stableSince >= 150) {
+                  try {
+                    const text = await readFile(geckoProfilePath, "utf8");
+                    parsedProfile = JSON.parse(text);
+                    break;
+                  } catch {
+                    // Still flushing JSON
+                  }
+                }
+              } else {
+                lastSize = st.size;
+                stableSince = Date.now();
+              }
+            }
+          } catch {
+            // File not yet created
+          }
+          await sleep(100);
+        }
+        if (!parsedProfile) {
+          // Final attempt right at deadline
+          try {
+            const text = await readFile(geckoProfilePath, "utf8");
+            parsedProfile = JSON.parse(text);
+          } catch {
+            parsedProfile = null;
+          }
+        }
+        return parsedProfile;
+      } finally {
+        await terminateGeckodriver();
+        if (geckoProfilePath) {
+          await rm(geckoProfilePath, { force: true }).catch(() => {});
+        }
+      }
+    },
     async close() {
+      if (closed) return;
+      closed = true;
       try {
         if (sessionId) {
           await wdRequest(baseUrl, "DELETE", `/session/${sessionId}`).catch(() => {});
         }
       } finally {
-        child.kill("SIGTERM");
-        await sleep(100);
-        if (child.exitCode === null) child.kill("SIGKILL");
+        await terminateGeckodriver();
+        if (geckoProfilePath) {
+          await rm(geckoProfilePath, { force: true }).catch(() => {});
+        }
       }
     },
   };

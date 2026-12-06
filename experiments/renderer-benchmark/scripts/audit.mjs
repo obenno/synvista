@@ -1186,6 +1186,11 @@ export function renderAuditMarkdown(audit) {
       `| GPU Device | ${escapeMd(primaryManifest.gpuDevice)} |`,
       `| GPU Driver / Mesa | ${escapeMd(primaryManifest.gpuDriver)} |`,
       `| Display / Refresh / DPR | ${escapeMd(primaryManifest.displayResolution)} / ${refreshStr} / DPR ${primaryManifest.dpr ?? "n/a"} |`,
+      ...(typeof primaryManifest.virtualMonitor === "boolean"
+        ? [
+            `| Virtual Monitor | \`${primaryManifest.virtualMonitor}\`${primaryManifest.virtualMonitor ? " (headless Mutter virtual-monitor)" : ""} |`,
+          ]
+        : []),
       `| Power Mode | \`${escapeMd(primaryManifest.powerMode)}\` |`,
       `| Node / Git Commit | \`${escapeMd(primaryManifest.nodeVersion)}\` / \`${escapeMd(primaryManifest.gitCommit)}\` |`,
       `| Library Versions | \`@synvista/core@${escapeMd(primaryManifest.libraryVersions?.synvistaCore)}\`, \`zrender@${escapeMd(primaryManifest.libraryVersions?.zrender)}\`, \`pixi.js@${escapeMd(primaryManifest.libraryVersions?.pixiJs)}\` |`,
@@ -1297,11 +1302,19 @@ export function renderAuditMarkdown(audit) {
   if (!hasCalRows) {
     lines.push("| n/a | n/a | n/a | n/a | n/a | 0 | FAIL | none |");
   }
-  lines.push(
-    "",
-    "> **Firefox Presentation-Evidence Limitation**: Unprivileged Firefox WebDriver lacks compositor swap presentation timestamps (EventTiming is 8 ms quantized and rAF-only proxies do not prove display presentation). S4 scored acceptance on Firefox requires Gecko Profiler compositor markers or high-FPS optical capture.",
-    "",
-  );
+  if (calByBrowser.firefox?.hasCompositorEvidence) {
+    lines.push(
+      "",
+      `> **Firefox Compositor Presentation Evidence**: Verified via \`${escapeMd(calByBrowser.firefox.method)}\` (Gecko Profiler ROOT \`Compositor\` / \`Renderer\` presentation markers correlated with content-process \`UserTiming\` marks).`,
+      "",
+    );
+  } else {
+    lines.push(
+      "",
+      "> **Firefox Presentation-Evidence Limitation**: Unprivileged Firefox WebDriver lacks compositor swap presentation timestamps (EventTiming is 8 ms quantized and rAF-only proxies do not prove display presentation). S4 scored acceptance on Firefox requires Gecko Profiler compositor markers or high-FPS optical capture.",
+      "",
+    );
+  }
 
   // 4. Correctness Admission Matrix
   lines.push("## 4. Correctness Admission Matrix", "");
