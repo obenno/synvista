@@ -9,10 +9,13 @@ import { gzipSync } from "node:zlib";
 import { auditEvidenceDirectory, rotateCandidates, summarizeSamples } from "./audit.mjs";
 import {
   applyChromeMountPresentationTrace,
+  applyFirefoxMountPresentationTrace,
   launchChromeSession,
   launchFirefoxSession,
   launchPlaywrightFunctionalSession,
+  makeSafeGeckoProfilePath,
   parseChromeStepPresentationTrace,
+  parseFirefoxGeckoProfile,
   resolveNativeChromeBinary,
   resolveNativeFirefoxBinaries,
   startBenchmarkServer,
@@ -846,6 +849,7 @@ async function runFirstDisplaySample({
   displayRefreshHz,
   failureHooks0 = null,
   failureHooks1 = null,
+  markSuffix = null,
 }) {
   await session.goto(appUrl);
   const canTrace =
@@ -854,7 +858,7 @@ async function runFirstDisplaySample({
     await session.startTracing();
   }
   const mounted = await session.evaluate(
-    async ({ cid, sid, devicePixelRatio, shared, fh0, fh1 }) => {
+    async ({ cid, sid, devicePixelRatio, shared, fh0, fh1, mSuffix }) => {
       const api = globalThis.__synvistaBench;
       const res = await api.mountScene({
         candidateId: cid,
@@ -863,6 +867,7 @@ async function runFirstDisplaySample({
         sharedPreparedDataset: shared,
         ...(fh0 ? { failureHooks0: fh0 } : {}),
         ...(fh1 ? { failureHooks1: fh1 } : {}),
+        ...(mSuffix !== null && mSuffix !== undefined ? { markSuffix: mSuffix } : {}),
       });
       await new Promise((r) => setTimeout(r, 32));
       const counts = api.getResourceCounts(0);
@@ -879,6 +884,7 @@ async function runFirstDisplaySample({
       shared: sharedPreparedDataset,
       fh0: failureHooks0,
       fh1: failureHooks1,
+      mSuffix: markSuffix,
     },
   );
 
@@ -904,6 +910,360 @@ async function runFirstDisplaySample({
     stageTimings,
     resourceCountsAfter: mounted.counts,
     heapUsedBytes: mounted.heap,
+  };
+}
+
+async function runProfiledFirefoxFirstDisplayBatch({
+  items,
+  appUrl,
+  outDir,
+  batchTag,
+  dpr = 2,
+  displayRefreshHz = null,
+}) {
+  const geckoProfilePath = await makeSafeGeckoProfilePath(outDir, batchTag);
+  const profiledSession = await launchFirefoxSession({
+    headless: false,
+    dpr,
+    viewport: { width: 1680, height: 1050 },
+    geckoProfilePath,
+  });
+  if (!profiledSession.ok) {
+    throw new Error(
+      `Profiled Firefox batch launch failed (${batchTag}): ${profiledSession.error || profiledSession.blockedReason}`,
+    );
+  }
+
+  const pending = [];
+  let profileJson = null;
+  try {
+    for (const item of items) {
+      const sample = await runFirstDisplaySample({
+        session: profiledSession,
+        appUrl,
+        candidateId: item.candidateId,
+        scenarioId: item.scenarioId,
+        dpr: item.dpr ?? dpr,
+        sharedPreparedDataset: item.sharedPreparedDataset,
+        displayRefreshHz,
+        failureHooks0: item.failureHooks0 ?? null,
+        failureHooks1: item.failureHooks1 ?? null,
+        markSuffix: item.markSuffix,
+      });
+      pending.push({
+        item,
+        sample,
+        markSpec: {
+          key: item.markSuffix,
+          startMark: `synvista:mount-start-${item.markSuffix}`,
+          commitMark: `synvista:mount-commit-${item.markSuffix}`,
+          validatedMark: `synvista:validated-snapshot-${item.markSuffix}`,
+        },
+      });
+    }
+    profileJson = await profiledSession.closeAndReadGeckoProfile();
+  } catch (err) {
+    await profiledSession.close().catch(() => {});
+    throw err;
+  }
+
+  const parsed = parseFirefoxGeckoProfile(
+    profileJson,
+    pending.map((p) => p.markSpec),
+    { displayRefreshHz, sequential: true },
+  );
+
+  return pending.map(({ item, sample }) => {
+    const parsedSample = parsed.results[item.markSuffix] ?? null;
+    const updated = applyFirefoxMountPresentationTrace(sample.stageTimings, parsedSample);
+    const errors = [];
+    if (!updated.hasPresentationEvidence) {
+      errors.push(`missing-compositor-presentation:first-display@${item.markSuffix}`);
+    }
+    return {
+      item,
+      capabilities: sample.capabilities,
+      stageTimings: {
+        ...sample.stageTimings,
+        presentationMs: updated.presentationMs,
+        firstUsableDisplayRawMs: updated.firstUsableDisplayRawMs,
+        firstUsableDisplayFromValidatedMs: updated.firstUsableDisplayFromValidatedMs,
+      },
+      resourceCountsAfter: sample.resourceCountsAfter,
+      heapUsedBytes: sample.heapUsedBytes,
+      errors,
+    };
+  });
+}
+
+async function runProfiledFirefoxInteractionRun({
+  appUrl,
+  outDir,
+  runTag,
+  candidateId,
+  scenarioId,
+  dpr,
+  seed,
+  counts,
+  uncertaintyMs,
+  displayRefreshHz,
+  buildInteractionTrace,
+}) {
+  const geckoProfilePath = await makeSafeGeckoProfilePath(outDir, runTag);
+  const session = await launchFirefoxSession({
+    headless: false,
+    dpr,
+    viewport: { width: 1680, height: 1050 },
+    geckoProfilePath,
+  });
+  if (!session.ok) {
+    throw new Error(
+      `Profiled Firefox interaction launch failed (${runTag}): ${session.error || session.blockedReason}`,
+    );
+  }
+
+  let setup = null;
+  let after = null;
+  const allResults = [];
+  const stepMarkSpecs = [];
+  let profileJson = null;
+
+  try {
+    await session.goto(appUrl);
+    setup = await session.evaluate(
+      async ({ cid, sid, devicePixelRatio }) => {
+        const api = globalThis.__synvistaBench;
+        const extras = globalThis.__synvistaBenchExtras;
+        const mounted = await api.mountScene({
+          candidateId: cid,
+          scenarioId: sid,
+          dpr: devicePixelRatio,
+          sharedPreparedDataset: true,
+        });
+        return {
+          capabilities: mounted.capabilities0,
+          geom0: api.getGeometry(0),
+          geom1: api.getGeometry(1),
+          probes0: extras?.getProbes ? extras.getProbes(0) : [],
+          probes1: extras?.getProbes ? extras.getProbes(1) : [],
+        };
+      },
+      { cid: candidateId, sid: scenarioId, devicePixelRatio: dpr },
+    );
+
+    const steps = buildInteractionTrace(
+      setup.geom0,
+      setup.geom1,
+      setup.probes0,
+      setup.probes1,
+      seed,
+      counts,
+    );
+
+    const hasTrustedPointer =
+      typeof session.mouseMove === "function" && typeof session.clickPoint === "function";
+    const hasTrustedKeyboard = typeof session.pressKey === "function";
+    const lastHoverState = [null, null];
+    const lastSelectState = [null, null];
+
+    for (let idx = 0; idx < steps.length; idx++) {
+      const step = { ...steps[idx], stepId: idx, waitForFrame: true };
+      const prevHover = lastHoverState[step.chartIndex];
+      const prevSel = lastSelectState[step.chartIndex];
+      let r;
+
+      if (step.kind === "hover" && hasTrustedPointer) {
+        const pt = await session.evaluate(
+          ({ id, ci, x, y }) => {
+            const extras = globalThis.__synvistaBenchExtras;
+            extras.armTrustedStep(id, ci, "hover");
+            return extras.getCanvasViewportPoint(ci, x, y);
+          },
+          { id: step.stepId, ci: step.chartIndex, x: step.x ?? 4, y: step.y ?? 4 },
+        );
+        await session.mouseMove(pt.clientX, pt.clientY);
+        r = await session.evaluate(
+          async ({ id }) => await globalThis.__synvistaBenchExtras.awaitTrustedStep(id, true),
+          { id: step.stepId },
+        );
+      } else if (step.kind === "select-pointer" && hasTrustedPointer) {
+        const pt = await session.evaluate(
+          ({ id, ci, x, y }) => {
+            const extras = globalThis.__synvistaBenchExtras;
+            extras.armTrustedStep(id, ci, "select-pointer");
+            return extras.getCanvasViewportPoint(ci, x, y);
+          },
+          { id: step.stepId, ci: step.chartIndex, x: step.x ?? 4, y: step.y ?? 4 },
+        );
+        await session.clickPoint(pt.clientX, pt.clientY);
+        r = await session.evaluate(
+          async ({ id }) => await globalThis.__synvistaBenchExtras.awaitTrustedStep(id, true),
+          { id: step.stepId },
+        );
+      } else if (step.kind === "select-keyboard" && hasTrustedKeyboard) {
+        const nav = await session.evaluate(
+          ({ id, ci, targetId }) => {
+            const extras = globalThis.__synvistaBenchExtras;
+            const prep = extras.prepareKeyboardSelect(ci, targetId);
+            extras.armTrustedStep(id, ci, "select-keyboard");
+            return prep;
+          },
+          { id: step.stepId, ci: step.chartIndex, targetId: step.targetBlockId },
+        );
+        await session.pressKey(nav.key);
+        r = await session.evaluate(
+          async ({ id }) => await globalThis.__synvistaBenchExtras.awaitTrustedStep(id, true),
+          { id: step.stepId },
+        );
+      } else {
+        r = await session.evaluate(
+          async (st) => await globalThis.__synvistaBench.runInteractionStep(st),
+          step,
+        );
+        if (step.kind === "clear") {
+          await session.evaluate(() => new Promise((res) => setTimeout(res, 24)));
+        }
+      }
+
+      const visualChanged =
+        step.kind === "hover"
+          ? r.hoveredBlockId !== prevHover
+          : step.kind === "select-pointer" ||
+              step.kind === "select-keyboard" ||
+              step.kind === "select-api" ||
+              step.kind === "clear"
+            ? r.selectedBlockId !== prevSel
+            : false;
+
+      lastHoverState[step.chartIndex] = r.hoveredBlockId;
+      lastSelectState[step.chartIndex] = r.selectedBlockId;
+
+      allResults.push({
+        stepId: step.stepId,
+        kind: step.kind,
+        visualChanged,
+        semanticCommitMs: r.semanticCommitMs,
+        framePresentedMs: r.framePresentedMs ?? null,
+        selectedBlockId: r.selectedBlockId,
+        hoveredBlockId: r.hoveredBlockId,
+      });
+      stepMarkSpecs.push({
+        key: String(step.stepId),
+        startMark: `synvista:action-start-${step.stepId}`,
+        commitMark: `synvista:action-commit-${step.stepId}`,
+      });
+    }
+
+    // Allow final compositor presentation frame to settle before shutdown profile flush
+    await session.evaluate(() => new Promise((r) => setTimeout(r, 40)));
+
+    after = await session.evaluate(() => {
+      const api = globalThis.__synvistaBench;
+      const counts0 = api.getResourceCounts(0);
+      const heap =
+        typeof performance !== "undefined" && performance.memory
+          ? performance.memory.usedJSHeapSize
+          : null;
+      api.disposeAll();
+      return { counts0, heap };
+    });
+
+    profileJson = await session.closeAndReadGeckoProfile();
+  } catch (err) {
+    await session.close().catch(() => {});
+    throw err;
+  }
+
+  const parsed = parseFirefoxGeckoProfile(profileJson, stepMarkSpecs, {
+    displayRefreshHz,
+    sequential: true,
+  });
+
+  const hoverSamples = [];
+  const pointerSamples = [];
+  const keyboardSamples = [];
+  const apiSamples = [];
+  const clearSamples = [];
+  const noopSamples = [];
+  const semanticCommitByModality = {
+    hover: [],
+    pointerSelect: [],
+    keyboardSelect: [],
+    apiSelect: [],
+    clear: [],
+    noop: [],
+  };
+  const errors = [];
+
+  for (const item of allResults) {
+    const traceStep = parsed.results[String(item.stepId)] ?? null;
+    const isNoop =
+      item.kind === "noop-select" || item.kind === "noop-clear" || item.kind === "noop-update";
+
+    const semMs =
+      traceStep && typeof traceStep.commitMs === "number" && Number.isFinite(traceStep.commitMs)
+        ? traceStep.commitMs
+        : item.semanticCommitMs;
+    if (Number.isFinite(semMs)) {
+      if (item.kind === "hover") semanticCommitByModality.hover.push(semMs);
+      else if (item.kind === "select-pointer") semanticCommitByModality.pointerSelect.push(semMs);
+      else if (item.kind === "select-keyboard") semanticCommitByModality.keyboardSelect.push(semMs);
+      else if (item.kind === "select-api") semanticCommitByModality.apiSelect.push(semMs);
+      else if (item.kind === "clear") semanticCommitByModality.clear.push(semMs);
+      else semanticCommitByModality.noop.push(semMs);
+    }
+
+    // S4 STRICT RULE: NEVER substitute JS duration on a non-noop visual step with missing compositor presentation!
+    let measuredMs = null;
+    if (isNoop) {
+      measuredMs = Number.isFinite(semMs) ? semMs : null;
+    } else if (
+      traceStep?.hasPresentationEvidence &&
+      typeof traceStep.presentationMs === "number" &&
+      Number.isFinite(traceStep.presentationMs)
+    ) {
+      measuredMs = traceStep.presentationMs;
+    } else if (!item.visualChanged) {
+      continue;
+    } else {
+      errors.push(`missing-compositor-presentation:${item.kind}@${item.stepId}`);
+      continue;
+    }
+
+    if (measuredMs === null || !Number.isFinite(measuredMs)) {
+      errors.push(`non-finite-latency:${item.kind}@${item.stepId}`);
+      continue;
+    }
+    if (item.kind === "hover") hoverSamples.push(measuredMs);
+    else if (item.kind === "select-pointer") pointerSamples.push(measuredMs);
+    else if (item.kind === "select-keyboard") keyboardSamples.push(measuredMs);
+    else if (item.kind === "select-api") apiSamples.push(measuredMs);
+    else if (item.kind === "clear") clearSamples.push(measuredMs);
+    else noopSamples.push(measuredMs);
+  }
+
+  const makeDist = (samples, unc = uncertaintyMs) =>
+    samples.length > 0 ? { ...summarizeSamples(samples, unc), samplesMs: samples } : null;
+
+  return {
+    capabilities: setup.capabilities,
+    hoverLatency: makeDist(hoverSamples),
+    pointerSelectLatency: makeDist(pointerSamples),
+    keyboardSelectLatency: makeDist(keyboardSamples),
+    apiSelectLatency: makeDist(apiSamples),
+    clearLatency: makeDist(clearSamples),
+    noopLatency: makeDist(noopSamples, null),
+    semanticCommitLatency: {
+      hover: makeDist(semanticCommitByModality.hover, null),
+      pointerSelect: makeDist(semanticCommitByModality.pointerSelect, null),
+      keyboardSelect: makeDist(semanticCommitByModality.keyboardSelect, null),
+      apiSelect: makeDist(semanticCommitByModality.apiSelect, null),
+      clear: makeDist(semanticCommitByModality.clear, null),
+      noop: makeDist(semanticCommitByModality.noop, null),
+    },
+    resourceCountsAfter: after.counts0,
+    heapUsedBytes: after.heap,
+    errors,
   };
 }
 
@@ -1322,14 +1682,62 @@ async function runBenchmarkMain() {
       }
 
       // 4a. Presentation Calibration BEFORE scoring
-      await session.goto(server.url);
+      const launchProfiledFirefoxForCal =
+        browserName === "firefox" && opts.headed
+          ? async ({ geckoProfilePath }) => {
+              const s = await launchFirefoxSession({
+                headless: false,
+                dpr: 2,
+                viewport: { width: 1680, height: 1050 },
+                geckoProfilePath,
+              });
+              if (!s.ok) {
+                throw new Error(
+                  `Profiled Firefox calibration launch failed: ${s.error || s.blockedReason}`,
+                );
+              }
+              return s;
+            }
+          : null;
+      let activeSession = session;
+      const pauseFirefoxMainSession = async () => {
+        if (browserName === "firefox" && activeSession) {
+          await activeSession.close().catch(() => {});
+          activeSessions.delete(browserName);
+          activeSession = null;
+        }
+      };
+      const ensureBrowserSession = async () => {
+        if (activeSession) return activeSession;
+        const reopened = await openBrowserSession(browserName, {
+          headless: !opts.headed,
+          dpr: 2,
+        });
+        if (!reopened.ok) {
+          throw new Error(
+            `Failed to reopen ${browserName} session: ${reopened.error || reopened.blockedReason}`,
+          );
+        }
+        activeSessions.set(browserName, reopened);
+        activeSession = reopened;
+        return reopened;
+      };
+
+      if (launchProfiledFirefoxForCal) {
+        // Never overlap two Snap Firefox processes on the same Wayland compositor
+        await pauseFirefoxMainSession();
+      } else {
+        await activeSession.goto(server.url);
+      }
       const cal = await runCalibrationProtocol({
-        session,
+        session: activeSession,
         browserName,
         outDir: opts.outDir,
         delaysMs: [0, 50, 100],
         samplesPerDelay: opts.mode === "quick" ? 3 : 5,
         displayRefreshHz: manifest.displayRefreshHz,
+        appUrl: server.url,
+        launchProfiledFirefoxSession: launchProfiledFirefoxForCal,
       });
       calibrationByBrowser[browserName] = cal;
       console.log(
@@ -1340,12 +1748,14 @@ async function runBenchmarkMain() {
         continue;
       }
 
+      const workSession = await ensureBrowserSession();
+
       // 4b. Correctness admission before timing
       const correctnessScenarios = buildCorrectnessScenarios(Boolean(fullRef.dir));
       const candidateCorrectnessPassed = new Map();
       for (const candidateId of opts.candidates) {
         const reports = await runCorrectnessSuiteForCandidate(
-          session,
+          workSession,
           server.url,
           browserName,
           candidateId,
@@ -1362,9 +1772,9 @@ async function runBenchmarkMain() {
       // 4c. 100-cycle create/update/dispose cleanup leak check (representative workload)
       const cleanupScenarioId = opts.mode === "full" ? "main-1000" : "synth-100-cross50";
       for (const candidateId of opts.candidates) {
-        await session.goto(server.url);
+        await workSession.goto(server.url);
         try {
-          const res = await session.evaluate(
+          const res = await workSession.evaluate(
             async ({ cid, sid }) => {
               const extras = globalThis.__synvistaBenchExtras;
               if (!extras || typeof extras.runCleanupCycles !== "function") {
@@ -1450,7 +1860,7 @@ async function runBenchmarkMain() {
       for (let w = 0; w < warmupCount; w++) {
         for (const candidateId of rotateCandidates(opts.candidates, w)) {
           const sample = await runFirstDisplaySample({
-            session,
+            session: workSession,
             appUrl: server.url,
             candidateId,
             scenarioId: "main-1000",
@@ -1485,26 +1895,173 @@ async function runBenchmarkMain() {
         }
       }
 
-      for (let i = 0; i < firstDisplayCount; i++) {
-        for (const candidateId of rotateCandidates(opts.candidates, i)) {
+      const useProfiledFirefox =
+        browserName === "firefox" &&
+        opts.headed &&
+        cal.pass === true &&
+        cal.method === "firefox-gecko-profiler-compositor";
+
+      if (useProfiledFirefox) {
+        await pauseFirefoxMainSession();
+        const sharedItems = [];
+        for (let i = 0; i < firstDisplayCount; i++) {
+          for (const candidateId of rotateCandidates(opts.candidates, i)) {
+            sharedItems.push({
+              runId: `${browserName}-${candidateId}-fd-shared-${i}`,
+              candidateId,
+              scenarioId: "main-1000",
+              dpr: 2,
+              sharedPreparedDataset: true,
+              markSuffix: `fd-shared-${i}-${candidateId}`,
+            });
+          }
+        }
+        const batchSize = 15;
+        for (let bStart = 0; bStart < sharedItems.length; bStart += batchSize) {
+          const batchSlice = sharedItems.slice(bStart, bStart + batchSize);
+          const batchResults = await runProfiledFirefoxFirstDisplayBatch({
+            items: batchSlice,
+            appUrl: server.url,
+            outDir: opts.outDir,
+            batchTag: `ff-fd-shared-${bStart}`,
+            dpr: 2,
+            displayRefreshHz: manifest.displayRefreshHz,
+          });
+          for (const res of batchResults) {
+            const { item } = res;
+            await appendRun({
+              browserName,
+              runId: item.runId,
+              timestampUtc: new Date().toISOString(),
+              candidateId: item.candidateId,
+              scenarioId: item.scenarioId,
+              dpr: item.dpr,
+              lane: resolveEffectiveLane(mainLane, item.candidateId, res.capabilities),
+              sharedPreparedDataset: true,
+              capabilities: res.capabilities,
+              stageTimings: res.stageTimings,
+              hoverLatency: null,
+              pointerSelectLatency: null,
+              keyboardSelectLatency: null,
+              apiSelectLatency: null,
+              clearLatency: null,
+              noopLatency: null,
+              semanticCommitLatency: null,
+              resourceCountsAfter: res.resourceCountsAfter,
+              longTaskCount: null,
+              heapUsedBytes: res.heapUsedBytes,
+              correctnessPass:
+                Boolean(candidateCorrectnessPassed.get(item.candidateId)) &&
+                res.errors.length === 0,
+              errors: res.errors,
+            });
+          }
+        }
+
+        // Independent-dataset first-display batch via Gecko Profiler
+        const indepItems = opts.candidates.map((candidateId) => ({
+          runId: `${browserName}-${candidateId}-fd-indep-0`,
+          candidateId,
+          scenarioId: "main-1000",
+          dpr: 2,
+          sharedPreparedDataset: false,
+          markSuffix: `fd-indep-${candidateId}`,
+        }));
+        const indepResults = await runProfiledFirefoxFirstDisplayBatch({
+          items: indepItems,
+          appUrl: server.url,
+          outDir: opts.outDir,
+          batchTag: "ff-fd-indep",
+          dpr: 2,
+          displayRefreshHz: manifest.displayRefreshHz,
+        });
+        for (const res of indepResults) {
+          const { item } = res;
+          await appendRun({
+            browserName,
+            runId: item.runId,
+            timestampUtc: new Date().toISOString(),
+            candidateId: item.candidateId,
+            scenarioId: item.scenarioId,
+            dpr: item.dpr,
+            lane: resolveEffectiveLane("diagnostic", item.candidateId, res.capabilities),
+            sharedPreparedDataset: false,
+            capabilities: res.capabilities,
+            stageTimings: res.stageTimings,
+            hoverLatency: null,
+            pointerSelectLatency: null,
+            keyboardSelectLatency: null,
+            apiSelectLatency: null,
+            clearLatency: null,
+            noopLatency: null,
+            semanticCommitLatency: null,
+            resourceCountsAfter: res.resourceCountsAfter,
+            longTaskCount: null,
+            heapUsedBytes: res.heapUsedBytes,
+            correctnessPass:
+              Boolean(candidateCorrectnessPassed.get(item.candidateId)) && res.errors.length === 0,
+            errors: res.errors,
+          });
+        }
+      } else {
+        for (let i = 0; i < firstDisplayCount; i++) {
+          for (const candidateId of rotateCandidates(opts.candidates, i)) {
+            const sample = await runFirstDisplaySample({
+              session: workSession,
+              appUrl: server.url,
+              candidateId,
+              scenarioId: "main-1000",
+              dpr: 2,
+              sharedPreparedDataset: true,
+              displayRefreshHz: manifest.displayRefreshHz,
+            });
+            await appendRun({
+              browserName,
+              runId: `${browserName}-${candidateId}-fd-shared-${i}`,
+              timestampUtc: new Date().toISOString(),
+              candidateId,
+              scenarioId: "main-1000",
+              dpr: 2,
+              lane: resolveEffectiveLane(mainLane, candidateId, sample.capabilities),
+              sharedPreparedDataset: true,
+              capabilities: sample.capabilities,
+              stageTimings: sample.stageTimings,
+              hoverLatency: null,
+              pointerSelectLatency: null,
+              keyboardSelectLatency: null,
+              apiSelectLatency: null,
+              clearLatency: null,
+              noopLatency: null,
+              semanticCommitLatency: null,
+              resourceCountsAfter: sample.resourceCountsAfter,
+              longTaskCount: null,
+              heapUsedBytes: sample.heapUsedBytes,
+              correctnessPass: Boolean(candidateCorrectnessPassed.get(candidateId)),
+              errors: [],
+            });
+          }
+        }
+
+        // Independent-dataset first-display run to expose duplicated preparation cost (S4 requirement)
+        for (const candidateId of opts.candidates) {
           const sample = await runFirstDisplaySample({
-            session,
+            session: workSession,
             appUrl: server.url,
             candidateId,
             scenarioId: "main-1000",
             dpr: 2,
-            sharedPreparedDataset: true,
+            sharedPreparedDataset: false,
             displayRefreshHz: manifest.displayRefreshHz,
           });
           await appendRun({
             browserName,
-            runId: `${browserName}-${candidateId}-fd-shared-${i}`,
+            runId: `${browserName}-${candidateId}-fd-indep-0`,
             timestampUtc: new Date().toISOString(),
             candidateId,
             scenarioId: "main-1000",
             dpr: 2,
-            lane: resolveEffectiveLane(mainLane, candidateId, sample.capabilities),
-            sharedPreparedDataset: true,
+            lane: resolveEffectiveLane("diagnostic", candidateId, sample.capabilities),
+            sharedPreparedDataset: false,
             capabilities: sample.capabilities,
             stageTimings: sample.stageTimings,
             hoverLatency: null,
@@ -1523,58 +2080,35 @@ async function runBenchmarkMain() {
         }
       }
 
-      // Independent-dataset first-display run to expose duplicated preparation cost (S4 requirement)
-      for (const candidateId of opts.candidates) {
-        const sample = await runFirstDisplaySample({
-          session,
-          appUrl: server.url,
-          candidateId,
-          scenarioId: "main-1000",
-          dpr: 2,
-          sharedPreparedDataset: false,
-          displayRefreshHz: manifest.displayRefreshHz,
-        });
-        await appendRun({
-          browserName,
-          runId: `${browserName}-${candidateId}-fd-indep-0`,
-          timestampUtc: new Date().toISOString(),
-          candidateId,
-          scenarioId: "main-1000",
-          dpr: 2,
-          lane: resolveEffectiveLane("diagnostic", candidateId, sample.capabilities),
-          sharedPreparedDataset: false,
-          capabilities: sample.capabilities,
-          stageTimings: sample.stageTimings,
-          hoverLatency: null,
-          pointerSelectLatency: null,
-          keyboardSelectLatency: null,
-          apiSelectLatency: null,
-          clearLatency: null,
-          noopLatency: null,
-          semanticCommitLatency: null,
-          resourceCountsAfter: sample.resourceCountsAfter,
-          longTaskCount: null,
-          heapUsedBytes: sample.heapUsedBytes,
-          correctnessPass: Boolean(candidateCorrectnessPassed.get(candidateId)),
-          errors: [],
-        });
-      }
-
       // 4e. Interaction runs (rotated candidate order)
       for (let r = 0; r < interactionRunCount; r++) {
         for (const candidateId of rotateCandidates(opts.candidates, r)) {
-          const res = await runInteractionRun({
-            session,
-            appUrl: server.url,
-            candidateId,
-            scenarioId: "main-1000",
-            dpr: 2,
-            seed: 9000 + r,
-            counts: interactionCounts,
-            uncertaintyMs: cal.maxUncertaintyMs,
-            displayRefreshHz: manifest.displayRefreshHz,
-            buildInteractionTrace,
-          });
+          const res = useProfiledFirefox
+            ? await runProfiledFirefoxInteractionRun({
+                appUrl: server.url,
+                outDir: opts.outDir,
+                runTag: `ff-int-${r}-${candidateId}`,
+                candidateId,
+                scenarioId: "main-1000",
+                dpr: 2,
+                seed: 9000 + r,
+                counts: interactionCounts,
+                uncertaintyMs: cal.maxUncertaintyMs,
+                displayRefreshHz: manifest.displayRefreshHz,
+                buildInteractionTrace,
+              })
+            : await runInteractionRun({
+                session: workSession,
+                appUrl: server.url,
+                candidateId,
+                scenarioId: "main-1000",
+                dpr: 2,
+                seed: 9000 + r,
+                counts: interactionCounts,
+                uncertaintyMs: cal.maxUncertaintyMs,
+                displayRefreshHz: manifest.displayRefreshHz,
+                buildInteractionTrace,
+              });
           await appendRun({
             browserName,
             runId: `${browserName}-${candidateId}-int-${r}`,
@@ -1604,10 +2138,11 @@ async function runBenchmarkMain() {
       }
 
       // 4e-2. Resize and update latency distributions (quick & full)
+      const postSession = await ensureBrowserSession();
       for (const candidateId of opts.candidates) {
-        await session.goto(server.url);
+        await postSession.goto(server.url);
         try {
-          const ru = await session.evaluate(async (cid) => {
+          const ru = await postSession.evaluate(async (cid) => {
             const extras = globalThis.__synvistaBenchExtras;
             if (!extras || typeof extras.runResizeAndUpdateProbe !== "function") return null;
             return await extras.runResizeAndUpdateProbe(cid, "main-1000");
@@ -1723,9 +2258,12 @@ async function runBenchmarkMain() {
           }
         };
 
-        await runMatrixBatch(session, dpr2MatrixScenarios);
+        await runMatrixBatch(postSession, dpr2MatrixScenarios);
 
         // Open a genuine DPR 1 browser context/session so DPR 1 matrix runs execute at true deviceScaleFactor=1
+        if (browserName === "firefox") {
+          await pauseFirefoxMainSession();
+        }
         const dpr1Session = await openBrowserSession(browserName, {
           headless: !opts.headed,
           dpr: 1,
@@ -1739,10 +2277,11 @@ async function runBenchmarkMain() {
         }
 
         // Degraded Canvas fallback timing lane for GPU candidates (S4: reported separately)
+        const fallbackSession = await ensureBrowserSession();
         const gpuCandidates = opts.candidates.filter((c) => c.startsWith("pixi-"));
         for (const candidateId of gpuCandidates) {
           const sample = await runFirstDisplaySample({
-            session,
+            session: fallbackSession,
             appUrl: server.url,
             candidateId,
             scenarioId: "main-1000",
@@ -1787,12 +2326,13 @@ async function runBenchmarkMain() {
         activeBackendByCandidate: manifest.activeBackendByCandidate,
       });
       if (exploratoryPlan.run) {
+        const expSession = await ensureBrowserSession();
         const panZoomFrames = buildPanZoomTrajectory(exploratoryPlan.panZoomFrameCount, 3030);
         for (const candidateId of exploratoryPlan.candidates) {
           for (const dotCount of exploratoryPlan.dotCounts) {
-            await session.goto(server.url);
+            await expSession.goto(server.url);
             try {
-              const dotRes = await session.evaluate(
+              const dotRes = await expSession.evaluate(
                 async ({ cid, cnt }) => {
                   const api = globalThis.__synvistaBench;
                   const out = await api.runExploratoryDots(cid, cnt, 2026);
@@ -1819,9 +2359,9 @@ async function runBenchmarkMain() {
             }
           }
 
-          await session.goto(server.url);
+          await expSession.goto(server.url);
           try {
-            const pzRes = await session.evaluate(
+            const pzRes = await expSession.evaluate(
               async ({ cid, frames }) => {
                 const api = globalThis.__synvistaBench;
                 await api.mountScene({

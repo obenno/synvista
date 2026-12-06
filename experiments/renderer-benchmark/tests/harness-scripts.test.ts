@@ -159,6 +159,53 @@ interface BrowsersTraceModule {
     firstUsableDisplayRawMs: number | null;
     hasPresentationEvidence: boolean;
   };
+  parseFirefoxGeckoProfile(
+    profileJson: unknown,
+    markSpecs: ReadonlyArray<{
+      key: string;
+      startMark: string;
+      commitMark: string;
+      validatedMark?: string;
+    }>,
+    options?: { displayRefreshHz?: number | null; sequential?: boolean },
+  ): {
+    hasPresentationEvidence: boolean;
+    frameIntervalMs: number;
+    quantizationUncertaintyMs: number;
+    compositorEventCount: number;
+    results: Record<
+      string,
+      {
+        presentationMs: number | null;
+        commitToPresentMs: number | null;
+        fromValidatedMs: number | null;
+        commitMs: number | null;
+        presentEndRootMs: number | null;
+        matchedEventName: string | null;
+        hasPresentationEvidence: boolean;
+      }
+    >;
+  };
+  applyFirefoxMountPresentationTrace(
+    stageTimings: {
+      presentationMs: number | null;
+      firstUsableDisplayFromValidatedMs: number | null;
+      firstUsableDisplayRawMs: number | null;
+      chart1ValidateDetachMs?: number;
+      [key: string]: unknown;
+    },
+    parsedSample: {
+      presentationMs: number | null;
+      commitToPresentMs: number | null;
+      fromValidatedMs: number | null;
+      hasPresentationEvidence: boolean;
+    } | null,
+  ): {
+    presentationMs: number | null;
+    firstUsableDisplayFromValidatedMs: number | null;
+    firstUsableDisplayRawMs: number | null;
+    hasPresentationEvidence: boolean;
+  };
 }
 
 interface CalibrationModule {
@@ -201,12 +248,24 @@ interface CalibrationModule {
     delaysMs?: number[];
     samplesPerDelay?: number;
     displayRefreshHz?: number | null;
+    appUrl?: string;
+    launchProfiledFirefoxSession?: (opts: { geckoProfilePath: string }) => Promise<{
+      goto: (url: string) => Promise<void>;
+      evaluate: <T>(fn: (...args: unknown[]) => T, arg?: unknown) => Promise<T>;
+      closeAndReadGeckoProfile: () => Promise<unknown>;
+      close?: () => Promise<void>;
+    }>;
   }): Promise<{
     browserName: string;
     method: string;
     hasCompositorEvidence: boolean;
+    compositorSamples: number;
+    totalSamples: number;
     pass: boolean;
+    slope: number | null;
+    maxUncertaintyMs: number | null;
     blockedReasons: readonly string[];
+    results: ReadonlyArray<{ traceRef: string | null }>;
   }>;
 }
 
@@ -723,7 +782,7 @@ interface BrowsersServerModule {
     fullRefDir?: string | null;
     compactDatasetsPath?: string | null;
   }): Promise<BenchmarkServerHandle>;
-  buildChromeLaunchArgs(options: { headless: boolean }): {
+  buildChromeLaunchArgs(options: { headless: boolean; env?: Record<string, string | undefined> }): {
     ignoreDefaultArgs: readonly string[];
     args: readonly string[];
   };
@@ -875,11 +934,354 @@ describe("loopback benchmark server and browser launch flag hygiene", () => {
     assert.ok(headed.ignoreDefaultArgs.includes("--use-angle=swiftshader-webgl"));
     assert.ok(headed.ignoreDefaultArgs.includes("--enable-unsafe-swiftshader"));
     assert.ok(headed.ignoreDefaultArgs.includes("--disable-gpu"));
+
+    // Pure Wayland (WAYLAND_DISPLAY set, DISPLAY unset) adds --ozone-platform=wayland in headed mode only
+    const waylandHeaded = browsers.buildChromeLaunchArgs({
+      headless: false,
+      env: { WAYLAND_DISPLAY: "wayland-0" },
+    });
+    assert.ok(waylandHeaded.args.includes("--ozone-platform=wayland"));
+    const waylandHeadless = browsers.buildChromeLaunchArgs({
+      headless: true,
+      env: { WAYLAND_DISPLAY: "wayland-0" },
+    });
+    assert.ok(!waylandHeadless.args.includes("--ozone-platform=wayland"));
+    const x11Headed = browsers.buildChromeLaunchArgs({
+      headless: false,
+      env: { DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0" },
+    });
+    assert.ok(!x11Headed.args.includes("--ozone-platform=wayland"));
+  });
+});
+
+describe("Firefox Gecko Profiler v36 compositor presentation parsing", () => {
+  it("aligns content-process UserTiming marks to ROOT clock, matches ContentPaint Payload Presented and paired Composite #1, computes Vsync interval, rejects pre-commit frames, and handles missing compositor markers", async () => {
+    const browsers = (await import(scriptUrl("browsers.mjs"))) as BrowsersTraceModule;
+
+    const schema = { name: 0, startTime: 1, endTime: 2, phase: 3, category: 4, data: 5 };
+    const geckoProfile = {
+      meta: { startTime: 10_000 },
+      threads: [
+        {
+          name: "Compositor",
+          stringTable: ["VsyncTimestamp", "ContentPaint Payload Presented", "CONTENT_FRAME_TIME"],
+          markers: {
+            schema,
+            data: [
+              // 60Hz Vsync timestamps (16.667ms cadence)
+              [0, 1000.0, null, 0, 0, null],
+              [0, 1016.667, null, 0, 0, null],
+              [0, 1033.334, null, 0, 0, null],
+              [0, 1050.001, null, 0, 0, null],
+              // Pre-commit frame ending BEFORE mount-commit (1060ms) -> MUST BE IGNORED
+              [1, 1005.0, 1020.0, 1, 0, null],
+              // Pre-start frame starting BEFORE cal0 start (1200ms) -> MUST BE IGNORED for cal0
+              [1, 1180.0, 1205.0, 1, 0, null],
+              // Valid ContentPaint Payload Presented for mount-0: start 1040 >= 1000-1, end 1072 >= 1060
+              [1, 1040.0, 1072.0, 1, 0, null],
+              // Valid ContentPaint Payload Presented for cal-0: start 1200.5 >= 1200-1, end 1209.5 >= 1201
+              [1, 1200.5, 1209.5, 1, 0, null],
+            ],
+          },
+        },
+        {
+          name: "Renderer",
+          stringTable: ["Composite #1"],
+          markers: {
+            schema,
+            data: [
+              // Paired phase=2/phase=3 Composite #1 for WebGL render (cal-webgl: start=1500, commit=1550)
+              [0, 1552.0, null, 2, 0, null],
+              [0, 1559.5, null, 3, 0, null],
+              // Unpaired phase=2 begin at end -> must NOT match
+              [0, 1800.0, null, 2, 0, null],
+            ],
+          },
+        },
+      ],
+      processes: [
+        {
+          // Content process started 250ms AFTER root process -> procOffsetMs = +250
+          meta: { startTime: 10_250 },
+          threads: [
+            {
+              name: "GeckoMain",
+              stringTable: ["UserTiming"],
+              markers: {
+                schema,
+                data: [
+                  // mount-0: start = 750+250 = 1000, validated = 770+250 = 1020, commit = 810+250 = 1060
+                  [0, 750.0, null, 0, 0, { type: "UserTiming", name: "synvista:mount-start-0" }],
+                  [
+                    0,
+                    770.0,
+                    null,
+                    0,
+                    0,
+                    { type: "UserTiming", name: "synvista:validated-snapshot" },
+                  ],
+                  [0, 810.0, null, 0, 0, { type: "UserTiming", name: "synvista:mount-commit-0" }],
+                  // cal-0: start = 950+250 = 1200, commit = 951+250 = 1201
+                  [0, 950.0, null, 0, 0, { type: "UserTiming", name: "synvista:cal-input-0-0" }],
+                  [0, 951.0, null, 0, 0, { type: "UserTiming", name: "synvista:cal-commit-0-0" }],
+                  // cal-webgl: start = 1250+250 = 1500, commit = 1300+250 = 1550
+                  [0, 1250.0, null, 0, 0, { type: "UserTiming", name: "synvista:cal-input-50-0" }],
+                  [0, 1300.0, null, 0, 0, { type: "UserTiming", name: "synvista:cal-commit-50-0" }],
+                  // unpaired step: start = 1540+250 = 1790, commit = 1545+250 = 1795 (only unpaired phase=2 after)
+                  [0, 1540.0, null, 0, 0, { type: "UserTiming", name: "synvista:action-start-9" }],
+                  [0, 1545.0, null, 0, 0, { type: "UserTiming", name: "synvista:action-commit-9" }],
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const parsed = browsers.parseFirefoxGeckoProfile(geckoProfile, [
+      {
+        key: "mount-0",
+        startMark: "synvista:mount-start-0",
+        commitMark: "synvista:mount-commit-0",
+        validatedMark: "synvista:validated-snapshot",
+      },
+      {
+        key: "cal-0",
+        startMark: "synvista:cal-input-0-0",
+        commitMark: "synvista:cal-commit-0-0",
+      },
+      {
+        key: "cal-webgl",
+        startMark: "synvista:cal-input-50-0",
+        commitMark: "synvista:cal-commit-50-0",
+      },
+      {
+        key: "unpaired",
+        startMark: "synvista:action-start-9",
+        commitMark: "synvista:action-commit-9",
+      },
+    ]);
+
+    assert.equal(parsed.hasPresentationEvidence, true);
+    assert.ok(Math.abs(parsed.frameIntervalMs - 16.667) < 0.05);
+    assert.equal(parsed.compositorEventCount, 5);
+
+    const m0 = parsed.results["mount-0"]!;
+    assert.equal(m0.hasPresentationEvidence, true);
+    assert.equal(m0.matchedEventName, "ContentPaint Payload Presented");
+    assert.equal(m0.presentEndRootMs, 1072);
+    assert.equal(m0.commitMs, 60);
+    assert.equal(m0.commitToPresentMs, 12);
+    assert.equal(m0.presentationMs, 72);
+    assert.equal(m0.fromValidatedMs, 52);
+
+    const appliedMount = browsers.applyFirefoxMountPresentationTrace(
+      {
+        presentationMs: 1,
+        firstUsableDisplayFromValidatedMs: 1,
+        firstUsableDisplayRawMs: 1,
+        chart1ValidateDetachMs: 2,
+      },
+      m0,
+    );
+    assert.equal(appliedMount.hasPresentationEvidence, true);
+    assert.equal(appliedMount.presentationMs, 12);
+    assert.equal(appliedMount.firstUsableDisplayRawMs, 72);
+    assert.equal(appliedMount.firstUsableDisplayFromValidatedMs, 50);
+
+    const c0 = parsed.results["cal-0"]!;
+    assert.equal(c0.hasPresentationEvidence, true);
+    assert.equal(c0.presentEndRootMs, 1209.5);
+    assert.equal(c0.presentationMs, 9.5);
+
+    const cw = parsed.results["cal-webgl"]!;
+    assert.equal(cw.hasPresentationEvidence, true);
+    assert.equal(cw.matchedEventName, "Composite #1");
+    assert.equal(cw.presentEndRootMs, 1559.5);
+    assert.equal(cw.presentationMs, 59.5);
+
+    const unp = parsed.results["unpaired"]!;
+    assert.equal(unp.hasPresentationEvidence, false);
+    assert.equal(unp.presentationMs, null);
+
+    // Profile with ZERO compositor/renderer markers (headless Firefox) -> hasPresentationEvidence=false
+    const noCompProfile = {
+      meta: { startTime: 10_000 },
+      threads: [{ name: "Compositor", stringTable: [], markers: { schema, data: [] } }],
+      processes: geckoProfile.processes,
+    };
+    const parsedEmpty = browsers.parseFirefoxGeckoProfile(noCompProfile, [
+      { key: "cal-0", startMark: "synvista:cal-input-0-0", commitMark: "synvista:cal-commit-0-0" },
+    ]);
+    assert.equal(parsedEmpty.hasPresentationEvidence, false);
+    assert.equal(parsedEmpty.compositorEventCount, 0);
+    assert.equal(parsedEmpty.results["cal-0"]?.hasPresentationEvidence, false);
+    assert.equal(parsedEmpty.results["cal-0"]?.presentationMs, null);
+  });
+
+  it("passes Firefox calibration with real Gecko Profiler compositor markers and fails honestly when markers are missing", async () => {
+    const cal = (await import(scriptUrl("calibration.mjs"))) as CalibrationModule;
+    const tmpOut = await fs.mkdtemp(path.join(os.tmpdir(), "synvista-ff-cal-"));
+    try {
+      const schema = { name: 0, startTime: 1, endTime: 2, phase: 3, category: 4, data: 5 };
+      const buildMockFirefoxCalibration = (includeCompositorMarkers: boolean) => {
+        const recordedSuffixes: string[] = [];
+        const userTimingRows: unknown[][] = [];
+        const compRows: unknown[][] = [
+          [0, 100.0, null, 0, 0, null],
+          [0, 116.667, null, 0, 0, null],
+          [0, 133.334, null, 0, 0, null],
+        ];
+        let clockMs = 1000;
+        let launchCount = 0;
+
+        const launchProfiledFirefoxSession = async ({
+          geckoProfilePath,
+        }: {
+          geckoProfilePath: string;
+        }) => {
+          assert.ok(typeof geckoProfilePath === "string" && geckoProfilePath.length > 0);
+          launchCount++;
+          return {
+            async goto() {},
+            async evaluate<T>(_fn: unknown, arg?: unknown): Promise<T> {
+              const { delayMs, suffix } = (arg ?? {}) as { delayMs: number; suffix: string };
+              recordedSuffixes.push(suffix);
+              const startMs = clockMs;
+              const commitMs = startMs + delayMs + 0.5;
+              const presentEndMs = commitMs + 8.5;
+              clockMs = presentEndMs + 50;
+              // Content process starts at rootStart + 100 -> subtract 100 for local clock
+              userTimingRows.push([
+                0,
+                startMs - 100,
+                null,
+                0,
+                0,
+                { type: "UserTiming", name: `synvista:cal-input-${suffix}` },
+              ]);
+              userTimingRows.push([
+                0,
+                commitMs - 100,
+                null,
+                0,
+                0,
+                { type: "UserTiming", name: `synvista:cal-commit-${suffix}` },
+              ]);
+              if (includeCompositorMarkers) {
+                compRows.push([1, commitMs, presentEndMs, 1, 0, null]);
+              }
+              return {
+                inputMarkMs: startMs,
+                commitMarkMs: commitMs,
+                rafAfterMs: commitMs + 16,
+              } as unknown as T;
+            },
+            async closeAndReadGeckoProfile() {
+              return {
+                meta: { startTime: 50_000 },
+                threads: [
+                  {
+                    name: "Compositor",
+                    stringTable: ["VsyncTimestamp", "ContentPaint Payload Presented"],
+                    markers: { schema, data: compRows },
+                  },
+                ],
+                processes: [
+                  {
+                    meta: { startTime: 50_100 },
+                    threads: [
+                      {
+                        name: "GeckoMain",
+                        stringTable: ["UserTiming"],
+                        markers: { schema, data: userTimingRows },
+                      },
+                    ],
+                  },
+                ],
+              };
+            },
+          };
+        };
+
+        return {
+          launchProfiledFirefoxSession,
+          getLaunchCount: () => launchCount,
+          getRecordedSuffixes: () => recordedSuffixes,
+        };
+      };
+
+      const passDir = path.join(tmpOut, "pass");
+      const mockPass = buildMockFirefoxCalibration(true);
+      const passRes = await cal.runCalibrationProtocol({
+        session: {
+          async evaluate<T>(): Promise<T> {
+            throw new Error("Should use profiled Firefox session, not unprofiled session");
+          },
+        },
+        browserName: "firefox",
+        outDir: passDir,
+        delaysMs: [0, 50, 100],
+        samplesPerDelay: 3,
+        displayRefreshHz: 60,
+        appUrl: "http://127.0.0.1:4173/",
+        launchProfiledFirefoxSession: mockPass.launchProfiledFirefoxSession,
+      });
+
+      assert.equal(
+        mockPass.getLaunchCount(),
+        1,
+        "All calibration flashes must run in ONE profiled Firefox session",
+      );
+      assert.equal(mockPass.getRecordedSuffixes().filter((s) => s !== "warmup").length, 9);
+      assert.equal(passRes.pass, true);
+      assert.equal(passRes.hasCompositorEvidence, true);
+      assert.equal(passRes.method, "firefox-gecko-profiler-compositor");
+      assert.equal(passRes.compositorSamples, 9);
+      assert.equal(passRes.totalSamples, 9);
+      assert.ok(passRes.slope !== null && Math.abs(passRes.slope - 1) < 0.05);
+      assert.ok(passRes.maxUncertaintyMs !== null && passRes.maxUncertaintyMs <= 20);
+      // Trace files written for each sample
+      const traceFiles = await fs.readdir(path.join(passDir, "calibration"));
+      assert.equal(traceFiles.length, 9);
+
+      // Missing compositor markers -> must FAIL honestly with firefox-raf-proxy-no-compositor-trace
+      const failDir = path.join(tmpOut, "fail");
+      const mockFail = buildMockFirefoxCalibration(false);
+      const failRes = await cal.runCalibrationProtocol({
+        session: {
+          async evaluate<T>(): Promise<T> {
+            throw new Error("Should use profiled Firefox session");
+          },
+        },
+        browserName: "firefox",
+        outDir: failDir,
+        delaysMs: [0, 50, 100],
+        samplesPerDelay: 3,
+        displayRefreshHz: 60,
+        appUrl: "http://127.0.0.1:4173/",
+        launchProfiledFirefoxSession: mockFail.launchProfiledFirefoxSession,
+      });
+      assert.equal(failRes.pass, false);
+      assert.equal(failRes.hasCompositorEvidence, false);
+      assert.equal(failRes.method, "firefox-raf-proxy-no-compositor-trace");
+      assert.ok(failRes.blockedReasons.includes("no-compositor-presentation-evidence"));
+    } finally {
+      await fs.rm(tmpOut, { recursive: true, force: true });
+    }
   });
 });
 
 interface EnvManifestModule {
   isSoftwareRenderer(renderer: string | null | undefined): boolean;
+  parseGdctlShow(stdout: string | null | undefined): {
+    resolution: string;
+    refreshHz: number | null;
+    virtualMonitor: boolean;
+    monitorId: string | null;
+    vendor: string | null;
+    product: string | null;
+  };
   evaluateHardwareAcceleration(input: {
     displayEnv: { display: string; waylandDisplay: string };
     browserChannel: string;
@@ -1070,6 +1472,78 @@ describe("environment manifest and strict hardware acceleration classification",
       /^[a-f0-9]{64}$/,
     );
   });
+
+  it("parses gdctl show output for Mutter virtual-monitor Meta-0 and physical monitors, and verifies pure-Wayland hardware Chrome+Firefox", async () => {
+    const envMod = (await import(scriptUrl("env-manifest.mjs"))) as EnvManifestModule;
+
+    const mutterVirtualOut = [
+      "Monitors:",
+      "└──Monitor Meta-0 (MetaVendor)",
+      "   ├──Vendor: MetaVendor",
+      "   ├──Product: MetaVirtualMonitor",
+      "   ├──Current mode",
+      "   │   └──1920x1200@60.000",
+      "   └──Preferences:",
+      "       └──Scale: 1",
+    ].join("\n");
+
+    const parsedVirtual = envMod.parseGdctlShow(mutterVirtualOut);
+    assert.equal(parsedVirtual.resolution, "1920x1200 (Mutter virtual-monitor Meta-0)");
+    assert.equal(parsedVirtual.refreshHz, 60);
+    assert.equal(parsedVirtual.virtualMonitor, true);
+    assert.equal(parsedVirtual.monitorId, "Meta-0");
+    assert.equal(parsedVirtual.vendor, "MetaVendor");
+    assert.equal(parsedVirtual.product, "MetaVirtualMonitor");
+
+    const physicalOut = [
+      "Monitors:",
+      "└──Monitor DP-1 (Dell Inc.)",
+      "   ├──Vendor: DEL",
+      "   ├──Product: DELL U2723QE",
+      "   ├──Current mode",
+      "   │   └──2560x1440@120.000",
+    ].join("\n");
+    const parsedPhysical = envMod.parseGdctlShow(physicalOut);
+    assert.equal(parsedPhysical.resolution, "2560x1440");
+    assert.equal(parsedPhysical.refreshHz, 120);
+    assert.equal(parsedPhysical.virtualMonitor, false);
+    assert.equal(parsedPhysical.monitorId, "DP-1");
+
+    const parsedEmpty = envMod.parseGdctlShow("");
+    assert.equal(parsedEmpty.resolution, "unavailable");
+    assert.equal(parsedEmpty.refreshHz, null);
+    assert.equal(parsedEmpty.virtualMonitor, false);
+
+    // Pure Wayland (DISPLAY unset, WAYLAND_DISPLAY="wayland-0") on Chrome + Firefox hardware WebGL2
+    const chromeWayland = envMod.evaluateHardwareAcceleration({
+      displayEnv: { display: "", waylandDisplay: "wayland-0" },
+      browserChannel: "native-chrome",
+      activeBackendByCandidate: {
+        "pixi-webgl": {
+          supported: true,
+          hardwareAccelerated: true,
+          webglRenderer:
+            "ANGLE (AMD, Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+        },
+      },
+    });
+    assert.equal(chromeWayland.hardwareAccelerationVerified, true);
+    assert.deepEqual(chromeWayland.blockedReasons, []);
+
+    const firefoxWayland = envMod.evaluateHardwareAcceleration({
+      displayEnv: { display: "", waylandDisplay: "wayland-0" },
+      browserChannel: "native-firefox",
+      activeBackendByCandidate: {
+        "pixi-webgl": {
+          supported: true,
+          hardwareAccelerated: true,
+          webglRenderer: "Radeon R9 200 Series, or similar",
+        },
+      },
+    });
+    assert.equal(firefoxWayland.hardwareAccelerationVerified, true);
+    assert.deepEqual(firefoxWayland.blockedReasons, []);
+  });
 });
 
 interface AuditCandidateVerdict {
@@ -1140,8 +1614,9 @@ async function writeSyntheticEvidenceDir(
       totalMemoryBytes: 96_000_000_000,
       gpuDevice: "AMD Radeon 8060S Graphics",
       gpuDriver: "mesa 26.0.8",
-      displayResolution: "1920x1080",
+      displayResolution: "1920x1200 (Mutter virtual-monitor Meta-0)",
       displayRefreshHz: 60,
+      virtualMonitor: true,
       dpr: 2,
       powerMode: "performance",
       browserName: b,
@@ -3043,6 +3518,7 @@ describe("benchmark runner CLI parsing, immutable plan, and lane guardrails", ()
       );
       assert.ok(md.includes("Resize & Update"));
       assert.ok(md.includes("Peak Est. GPU Bytes (main-1000)"));
+      assert.ok(md.includes("Virtual Monitor") && md.includes("Mutter virtual-monitor"));
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }

@@ -1,6 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { parseChromePresentationTrace } from "./browsers.mjs";
+import {
+  makeSafeGeckoProfilePath,
+  parseChromePresentationTrace,
+  parseFirefoxGeckoProfile,
+} from "./browsers.mjs";
 
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -161,13 +165,17 @@ export async function runCalibrationProtocol({
   delaysMs = [0, 50, 100],
   samplesPerDelay = 5,
   displayRefreshHz = null,
+  appUrl = null,
+  launchProfiledFirefoxSession = null,
 }) {
   const calDir = path.join(outDir, "calibration");
   await mkdir(calDir, { recursive: true });
 
   const colors = ["#e11d48", "#2563eb", "#16a34a", "#d97706", "#7c3aed"];
   const isChromeCdp =
-    typeof session.startTracing === "function" && typeof session.stopTracing === "function";
+    typeof session?.startTracing === "function" && typeof session?.stopTracing === "function";
+  const useFirefoxGeckoProfiler =
+    !isChromeCdp && typeof launchProfiledFirefoxSession === "function";
   const samplesByDelay = [];
   let totalSamples = 0;
   let compositorSamples = 0;
@@ -175,6 +183,183 @@ export async function runCalibrationProtocol({
     typeof displayRefreshHz === "number" && displayRefreshHz > 0
       ? 1000 / displayRefreshHz
       : 1000 / 60;
+
+  if (useFirefoxGeckoProfiler) {
+    const geckoProfilePath = await makeSafeGeckoProfilePath(outDir, `${browserName}-cal`);
+    const profiledSession = await launchProfiledFirefoxSession({ geckoProfilePath });
+    const pendingRuns = [];
+    let profileJson = null;
+
+    try {
+      if (appUrl && typeof profiledSession.goto === "function") {
+        await profiledSession.goto(appUrl);
+      }
+
+      // Warm up #calibration-canvas surface & compositor swapchain before timed trials
+      await profiledSession.evaluate(
+        async ({ delayMs, hex, suffix: markSuffix }) => {
+          const extras = globalThis.__synvistaBenchExtras;
+          if (extras && typeof extras.runCalibrationFlash === "function") {
+            await extras.runCalibrationFlash(delayMs, hex, markSuffix);
+            await new Promise((r) => setTimeout(r, 40));
+          }
+        },
+        { delayMs: 0, hex: "#111827", suffix: "warmup" },
+      );
+
+      for (const targetDelayMs of delaysMs) {
+        for (let i = 0; i < samplesPerDelay; i++) {
+          totalSamples++;
+          const colorHex = colors[(i + targetDelayMs) % colors.length];
+          const suffix = `${targetDelayMs}-${i}`;
+          const traceFilename = `${browserName}-delay-${targetDelayMs}-sample-${i}.json`;
+          const traceRelPath = path.join("calibration", traceFilename);
+          const traceAbsPath = path.join(outDir, traceRelPath);
+
+          const flashResult = await profiledSession.evaluate(
+            async ({ delayMs, hex, suffix: markSuffix }) => {
+              const extras = globalThis.__synvistaBenchExtras;
+              if (!extras || typeof extras.runCalibrationFlash !== "function") {
+                throw new Error("__synvistaBenchExtras.runCalibrationFlash is not available");
+              }
+              const res = await extras.runCalibrationFlash(delayMs, hex, markSuffix);
+              // Allow Wayland/WebRender compositor frame to present before next sample
+              await new Promise((r) => setTimeout(r, 40));
+              return res;
+            },
+            { delayMs: targetDelayMs, hex: colorHex, suffix },
+          );
+
+          pendingRuns.push({
+            targetDelayMs,
+            sampleIndex: i,
+            suffix,
+            traceRelPath,
+            traceAbsPath,
+            flashResult,
+            markSpec: {
+              key: suffix,
+              startMark: `synvista:cal-input-${suffix}`,
+              commitMark: `synvista:cal-commit-${suffix}`,
+            },
+          });
+        }
+      }
+
+      profileJson = await profiledSession.closeAndReadGeckoProfile();
+    } catch (err) {
+      if (typeof profiledSession?.close === "function") {
+        await profiledSession.close().catch(() => {});
+      }
+      throw err;
+    }
+
+    const parsed = parseFirefoxGeckoProfile(
+      profileJson,
+      pendingRuns.map((r) => r.markSpec),
+      { displayRefreshHz, sequential: true },
+    );
+    observedFrameIntervalMs = parsed.frameIntervalMs;
+
+    const samplesMap = new Map();
+    for (const targetDelayMs of delaysMs) {
+      samplesMap.set(targetDelayMs, []);
+    }
+
+    for (const run of pendingRuns) {
+      const sampleParsed = parsed.results[run.suffix] ?? null;
+      const hasSampleEvidence = Boolean(
+        sampleParsed?.hasPresentationEvidence &&
+        typeof sampleParsed.presentationMs === "number" &&
+        Number.isFinite(sampleParsed.presentationMs),
+      );
+      const proxyMs =
+        typeof run.flashResult?.rafAfterMs === "number" &&
+        typeof run.flashResult?.inputMarkMs === "number"
+          ? run.flashResult.rafAfterMs - run.flashResult.inputMarkMs
+          : Number.NaN;
+
+      await writeFile(
+        run.traceAbsPath,
+        JSON.stringify(
+          {
+            browserName,
+            targetDelayMs: run.targetDelayMs,
+            sampleIndex: run.sampleIndex,
+            method: hasSampleEvidence
+              ? "firefox-gecko-profiler-compositor"
+              : "firefox-raf-proxy-no-compositor-trace",
+            flashResult: run.flashResult,
+            parsedSample: sampleParsed,
+            frameIntervalMs: parsed.frameIntervalMs,
+            compositorEventCount: parsed.compositorEventCount,
+            vsyncCount: parsed.vsyncCount,
+          },
+          null,
+          2,
+        ) + "\n",
+        "utf8",
+      );
+
+      if (hasSampleEvidence) {
+        compositorSamples++;
+        samplesMap.get(run.targetDelayMs).push({
+          measuredDelayMs: sampleParsed.presentationMs,
+          semanticCommitMs: sampleParsed.commitMs,
+          commitToPresentMs: sampleParsed.commitToPresentMs,
+          traceRef: run.traceRelPath,
+        });
+      } else {
+        samplesMap.get(run.targetDelayMs).push({
+          measuredDelayMs: proxyMs,
+          semanticCommitMs:
+            typeof run.flashResult?.commitMarkMs === "number" &&
+            typeof run.flashResult?.inputMarkMs === "number"
+              ? run.flashResult.commitMarkMs - run.flashResult.inputMarkMs
+              : null,
+          commitToPresentMs: null,
+          traceRef: run.traceRelPath,
+        });
+      }
+    }
+
+    for (const targetDelayMs of delaysMs) {
+      samplesByDelay.push({ targetDelayMs, samples: samplesMap.get(targetDelayMs) ?? [] });
+    }
+
+    const hasCompositorEvidence = totalSamples > 0 && compositorSamples === totalSamples;
+    const method = hasCompositorEvidence
+      ? "firefox-gecko-profiler-compositor"
+      : "firefox-raf-proxy-no-compositor-trace";
+
+    return {
+      browserName,
+      method,
+      hasCompositorEvidence,
+      compositorSamples,
+      totalSamples,
+      frameIntervalMs: Number(observedFrameIntervalMs.toFixed(3)),
+      ...evaluateCalibrationSamples({
+        method,
+        samplesByDelay,
+        frameIntervalMs: observedFrameIntervalMs,
+        hasCompositorEvidence,
+      }),
+    };
+  }
+
+  if (isChromeCdp) {
+    // Warm up #calibration-canvas GPU swapchain (untraced) so sample 0 does not incur first-frame layer promotion
+    await session
+      .evaluate(async () => {
+        const extras = globalThis.__synvistaBenchExtras;
+        if (extras && typeof extras.runCalibrationFlash === "function") {
+          await extras.runCalibrationFlash(0, "#111827", "warmup");
+          await new Promise((r) => setTimeout(r, 40));
+        }
+      })
+      .catch(() => {});
+  }
 
   for (const targetDelayMs of delaysMs) {
     const samples = [];

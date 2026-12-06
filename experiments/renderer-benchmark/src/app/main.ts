@@ -119,6 +119,7 @@ interface SynvistaBenchExtras {
   runCalibrationFlash(
     delayMs: number,
     colorHex: string,
+    markSuffix?: string | number,
   ): Promise<{
     readonly inputMarkMs: number;
     readonly commitMarkMs: number;
@@ -653,10 +654,23 @@ const benchApi: SynvistaBenchApi = {
         ? null
         : JSON.stringify(buildSyntheticDataset({ ...spec, seed: spec.seed + 1000 }));
 
-    performance.clearMarks("synvista:mount-start");
-    performance.clearMarks("synvista:mount-commit");
+    const markSuffixPart =
+      config.markSuffix !== undefined &&
+      config.markSuffix !== null &&
+      String(config.markSuffix) !== ""
+        ? `-${config.markSuffix}`
+        : "";
+    const mountStartMark = `synvista:mount-start${markSuffixPart}`;
+    const mountCommitMark = `synvista:mount-commit${markSuffixPart}`;
+    const validatedSnapshotMark = `synvista:validated-snapshot${markSuffixPart}`;
+
+    performance.clearMarks(mountStartMark);
+    performance.clearMarks(mountCommitMark);
+    if (markSuffixPart) {
+      performance.clearMarks(validatedSnapshotMark);
+    }
     const tMountStart = performance.now();
-    performance.mark("synvista:mount-start");
+    performance.mark(mountStartMark);
 
     const tParseStart = performance.now();
     const dataset0 = JSON.parse(rawJson0) as SyntenyDataset;
@@ -664,6 +678,13 @@ const benchApi: SynvistaBenchApi = {
     const parseMs = Math.max(0, performance.now() - tParseStart);
 
     const prep0 = prepareDatasetMeasured(dataset0);
+    if (markSuffixPart) {
+      try {
+        performance.mark(validatedSnapshotMark, { startTime: prep0.validatedSnapshotTimeMs });
+      } catch {
+        performance.mark(validatedSnapshotMark);
+      }
+    }
     let validateDetachMs = prep0.validateDetachMs;
     let chart1ValidateDetachMs = 0;
     let fingerprintMs = prep0.fingerprintMs;
@@ -787,7 +808,7 @@ const benchApi: SynvistaBenchApi = {
     }
 
     const tCommit = performance.now();
-    performance.mark("synvista:mount-commit");
+    performance.mark(mountCommitMark);
     await nextAnimationFrame();
     const tPresented = performance.now();
 
@@ -1548,26 +1569,39 @@ const benchExtras: SynvistaBenchExtras = {
     );
   },
 
-  async runCalibrationFlash(delayMs: number, colorHex: string) {
+  async runCalibrationFlash(delayMs: number, colorHex: string, markSuffix?: string | number) {
     const calCanvas = document.getElementById("calibration-canvas") as HTMLCanvasElement | null;
     if (!calCanvas) throw new Error("Missing #calibration-canvas");
     const ctx = calCanvas.getContext("2d");
     if (!ctx) throw new Error("Missing 2D context for #calibration-canvas");
 
-    performance.clearMarks("synvista:cal-input");
-    performance.clearMarks("synvista:cal-commit");
+    const suffixPart =
+      markSuffix !== undefined && markSuffix !== null && String(markSuffix) !== ""
+        ? `-${markSuffix}`
+        : "";
+    const inputMark = `synvista:cal-input${suffixPart}`;
+    const commitMark = `synvista:cal-commit${suffixPart}`;
+
+    performance.clearMarks(inputMark);
+    performance.clearMarks(commitMark);
+
+    // Align trial start to a fresh rAF boundary without coarse setTimeout jitter
+    // so repeated calibration flashes share a consistent compositor phase.
+    await nextAnimationFrame();
 
     const inputMarkMs = performance.now();
-    performance.mark("synvista:cal-input");
+    performance.mark(inputMark);
 
     if (delayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
 
     const commitMarkMs = performance.now();
-    performance.mark("synvista:cal-commit");
+    performance.mark(commitMark);
     ctx.fillStyle = colorHex;
     ctx.fillRect(0, 0, calCanvas.width, calCanvas.height);
+    calCanvas.style.backgroundColor = colorHex;
+    setSummaryText(`cal:${markSuffix ?? ""}:${colorHex}`);
 
     await nextAnimationFrame();
     const rafAfterMs = performance.now();
