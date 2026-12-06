@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import crypto from "node:crypto";
 import { existsSync } from "node:fs";
 import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -7,12 +6,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import {
-  auditEvidenceDirectory,
-  renderAuditMarkdown,
-  rotateCandidates,
-  summarizeSamples,
-} from "./audit.mjs";
+import { auditEvidenceDirectory, rotateCandidates, summarizeSamples } from "./audit.mjs";
 import {
   applyChromeMountPresentationTrace,
   launchChromeSession,
@@ -24,7 +18,7 @@ import {
   startBenchmarkServer,
 } from "./browsers.mjs";
 import { runCalibrationProtocol } from "./calibration.mjs";
-import { buildEnvironmentManifest, sha256Buffer } from "./env-manifest.mjs";
+import { buildEnvironmentManifest, collectRepoProvenance, sha256Buffer } from "./env-manifest.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BENCHMARK_DIR = path.resolve(SCRIPT_DIR, "..");
@@ -41,9 +35,19 @@ export const DEFAULT_CANDIDATES = Object.freeze([
 export const DEFAULT_BROWSERS = Object.freeze(["chrome", "firefox"]);
 
 const VALID_MODES = new Set(["correctness", "calibrate", "quick", "full"]);
+const VALID_BROWSERS = new Set(["chrome", "firefox", "playwright-chromium", "playwright-firefox"]);
+const VALID_CANDIDATES = new Set(DEFAULT_CANDIDATES);
 
 function timestampSlug() {
   return new Date().toISOString().replace(/[:.]/g, "-");
+}
+
+function requireNextArg(argv, i, flag) {
+  const next = argv[i + 1];
+  if (!next || next.startsWith("--")) {
+    throw new Error(`Missing value for CLI flag ${flag}`);
+  }
+  return next;
 }
 
 export function parseBenchmarkCliArgs(argv, env = process.env) {
@@ -58,31 +62,51 @@ export function parseBenchmarkCliArgs(argv, env = process.env) {
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--mode" && argv[i + 1]) {
-      mode = argv[++i];
+    if (arg === "--mode") {
+      mode = requireNextArg(argv, i++, arg);
       if (!VALID_MODES.has(mode)) {
         throw new Error(`Invalid --mode "${mode}". Expected correctness|calibrate|quick|full`);
       }
-    } else if (arg === "--out" && argv[i + 1]) {
-      outDir = path.resolve(argv[++i]);
-    } else if (arg === "--browsers" && argv[i + 1]) {
-      browsers = argv[++i]
+    } else if (arg === "--out") {
+      outDir = path.resolve(requireNextArg(argv, i++, arg));
+    } else if (arg === "--browsers") {
+      browsers = requireNextArg(argv, i++, arg)
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
-    } else if (arg === "--candidates" && argv[i + 1]) {
-      candidates = argv[++i]
+      if (browsers.length === 0) {
+        throw new Error("Invalid --browsers: must specify at least one browser");
+      }
+      for (const b of browsers) {
+        if (!VALID_BROWSERS.has(b)) {
+          throw new Error(
+            `Invalid browser "${b}" in --browsers. Expected one of: ${[...VALID_BROWSERS].join(", ")}`,
+          );
+        }
+      }
+    } else if (arg === "--candidates") {
+      candidates = requireNextArg(argv, i++, arg)
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
+      if (candidates.length === 0) {
+        throw new Error("Invalid --candidates: must specify at least one candidate");
+      }
+      for (const c of candidates) {
+        if (!VALID_CANDIDATES.has(c)) {
+          throw new Error(
+            `Invalid candidate "${c}" in --candidates. Expected one of: ${DEFAULT_CANDIDATES.join(", ")}`,
+          );
+        }
+      }
     } else if (arg === "--headed") {
       headed = true;
     } else if (arg === "--headless") {
       headed = false;
     } else if (arg === "--allow-software-diagnostic") {
       allowSoftwareDiagnostic = true;
-    } else if (arg === "--full-ref-dir" && argv[i + 1]) {
-      fullRefDir = path.resolve(argv[++i]);
+    } else if (arg === "--full-ref-dir") {
+      fullRefDir = path.resolve(requireNextArg(argv, i++, arg));
     } else if (arg === "--help" || arg === "-h") {
       return { help: true };
     } else {
@@ -149,20 +173,20 @@ export function buildExploratoryPlan({
   activeBackendByCandidate = {},
 }) {
   const list = Array.isArray(candidates) ? [...candidates] : [];
+  const supported = list.filter((cid) => {
+    const cap = activeBackendByCandidate?.[cid];
+    if (!cap) return true;
+    return cap.supported === true && cap.activeBackend === cid;
+  });
   if (mode === "full") {
     return {
-      run: list.length > 0,
+      run: supported.length > 0,
       dotCounts: [100_000, 1_000_000],
       panZoomFrameCount: 60,
-      candidates: list,
+      candidates: supported,
     };
   }
   if (mode === "quick" && browserName === "chrome") {
-    const supported = list.filter((cid) => {
-      const cap = activeBackendByCandidate?.[cid];
-      if (!cap) return true;
-      return cap.supported === true && cap.activeBackend === cid;
-    });
     return {
       run: supported.length > 0,
       dotCounts: [100_000],
@@ -309,7 +333,7 @@ async function collectBundleAndBareImportReport(distAppDir) {
 
   return {
     checkedAtUtc: new Date().toISOString(),
-    distAppDir,
+    distAppDir: path.relative(REPO_ROOT, distAppDir),
     totalRawBytes,
     totalGzipBytes,
     assets,
@@ -609,23 +633,52 @@ export async function runCorrectnessSuiteForCandidate(
           const probes1 = extras?.getProbes ? extras.getProbes(1) : [];
           const pick0 = await api.runCorrectnessProbe(0, probes0);
           const pick1 = await api.runCorrectnessProbe(1, probes1);
+          const pickingDiagnostics0 = extras?.getPickingDiagnostics
+            ? extras.getPickingDiagnostics(0)
+            : null;
           const raster0 = extras?.evaluateRaster ? await extras.evaluateRaster(0) : null;
+          const raster1 =
+            extras?.evaluateRaster && (sid === "edge-cases" || sid === "main-1000")
+              ? await extras.evaluateRaster(1)
+              : null;
           const geom0 = api.getGeometry(0);
           const geom1 = api.getGeometry(1);
           const datasetCounts0 = extras?.getDatasetCounts ? extras.getDatasetCounts(0) : null;
+
+          const exactCheck0 = extras?.verifyExactAssertions
+            ? extras.verifyExactAssertions(0)
+            : {
+                pass:
+                  geom0 !== null &&
+                  geom0.status === "ready" &&
+                  mounted.status0.eligibleBlockCount === geom0.ribbons.length,
+                failures: [],
+              };
+          const exactCheck1 = extras?.verifyExactAssertions
+            ? extras.verifyExactAssertions(1)
+            : {
+                pass:
+                  geom1 !== null &&
+                  geom1.status === "ready" &&
+                  mounted.status1.eligibleBlockCount === geom1.ribbons.length,
+                failures: [],
+              };
+
+          const extendedChecks =
+            extras?.runExtendedCorrectnessChecks && (sid === "edge-cases" || sid === "main-1000")
+              ? await extras.runExtendedCorrectnessChecks(0)
+              : null;
 
           return {
             mounted,
             probeCount: probes0.length + probes1.length,
             pickingFailures: [...pick0.failures, ...pick1.failures],
+            pickingDiagnostics: pickingDiagnostics0,
             raster0,
-            exactOk:
-              geom0 !== null &&
-              geom1 !== null &&
-              geom0.status === "ready" &&
-              geom1.status === "ready" &&
-              mounted.status0.eligibleBlockCount === geom0.ribbons.length &&
-              mounted.status1.eligibleBlockCount === geom1.ribbons.length,
+            raster1,
+            exactOk: Boolean(exactCheck0.pass && exactCheck1.pass),
+            exactFailures: [...(exactCheck0.failures ?? []), ...(exactCheck1.failures ?? [])],
+            extendedChecks,
             datasetId: datasetCounts0?.datasetId ?? mounted.status0.datasetId ?? null,
             blockCount: datasetCounts0?.blockCount ?? geom0?.ribbons?.length ?? 0,
             observationCount: datasetCounts0?.observationCount ?? 0,
@@ -680,14 +733,29 @@ export async function runCorrectnessSuiteForCandidate(
 
       await session.evaluate(() => globalThis.__synvistaBench?.disposeAll()).catch(() => {});
 
-      const pickingPass = mountRes.pickingFailures.length === 0;
-      const rasterPass = mountRes.raster0 ? Boolean(mountRes.raster0.pass) : true;
+      const extChecks = mountRes.extendedChecks ?? null;
+      const extPickingFail =
+        extChecks && (!extChecks.highlightPriorityPass || !extChecks.cssScalePass);
+      const extLifecycleFail = extChecks && (!extChecks.clippingPass || !extChecks.labelChangePass);
+      const extA11yFail = extChecks && !extChecks.occludedListPass;
+      if (extChecks && Array.isArray(extChecks.failures) && extChecks.failures.length > 0) {
+        for (const f of extChecks.failures) {
+          lifecycleFailures.push(`extended:${f}`);
+        }
+      }
+
+      const pickingPass = mountRes.pickingFailures.length === 0 && !extPickingFail;
+      const raster0Pass = mountRes.raster0 ? Boolean(mountRes.raster0.pass) : true;
+      const raster1Pass = mountRes.raster1 ? Boolean(mountRes.raster1.pass) : true;
+      const rasterPass = raster0Pass && raster1Pass;
+      if (extLifecycleFail) lifecyclePass = false;
+      const finalAccessibilityPass = accessibilityPass && !extA11yFail;
       const overallPass =
         Boolean(mountRes.exactOk) &&
         pickingPass &&
         rasterPass &&
         lifecyclePass &&
-        accessibilityPass;
+        finalAccessibilityPass;
 
       const caps0 = mountRes.mounted.capabilities0 ?? null;
       const resolvedActiveBackend =
@@ -695,6 +763,16 @@ export async function runCorrectnessSuiteForCandidate(
           ? caps0.activeBackend
           : (mountRes.mounted.status0?.activeBackend ?? null);
       const resolvedSupported = Boolean(caps0?.supported);
+
+      const extraNotes = [...lifecycleNotes, ...(resizeNote ? [resizeNote] : [])];
+      if (Array.isArray(mountRes.exactFailures) && mountRes.exactFailures.length > 0) {
+        extraNotes.push(...mountRes.exactFailures.slice(0, 5));
+      }
+      if (mountRes.pickingDiagnostics) {
+        extraNotes.push(
+          `nativePicking:hits=${mountRes.pickingDiagnostics.nativeContainHits},discrepancies=${mountRes.pickingDiagnostics.nativeDiscrepancies},tolFallbacks=${mountRes.pickingDiagnostics.analyticalToleranceFallbackHits}`,
+        );
+      }
 
       reports.push({
         browserName,
@@ -715,12 +793,15 @@ export async function runCorrectnessSuiteForCandidate(
         pickingPass,
         pickingProbeCount: mountRes.probeCount,
         pickingFailures: mountRes.pickingFailures.slice(0, 20),
+        pickingDiagnostics: mountRes.pickingDiagnostics ?? null,
         raster: mountRes.raster0,
+        rasterChart1: mountRes.raster1 ?? null,
+        extendedChecks: extChecks,
         lifecyclePass,
         lifecycleFailures,
-        accessibilityPass,
+        accessibilityPass: finalAccessibilityPass,
         accessibilityFailures,
-        notes: [...lifecycleNotes, ...(resizeNote ? [resizeNote] : [])],
+        notes: extraNotes,
       });
     } catch (err) {
       const errMessage = err instanceof Error ? err.message : String(err);
@@ -763,6 +844,8 @@ async function runFirstDisplaySample({
   dpr,
   sharedPreparedDataset,
   displayRefreshHz,
+  failureHooks0 = null,
+  failureHooks1 = null,
 }) {
   await session.goto(appUrl);
   const canTrace =
@@ -771,13 +854,15 @@ async function runFirstDisplaySample({
     await session.startTracing();
   }
   const mounted = await session.evaluate(
-    async ({ cid, sid, devicePixelRatio, shared }) => {
+    async ({ cid, sid, devicePixelRatio, shared, fh0, fh1 }) => {
       const api = globalThis.__synvistaBench;
       const res = await api.mountScene({
         candidateId: cid,
         scenarioId: sid,
         dpr: devicePixelRatio,
         sharedPreparedDataset: shared,
+        ...(fh0 ? { failureHooks0: fh0 } : {}),
+        ...(fh1 ? { failureHooks1: fh1 } : {}),
       });
       await new Promise((r) => setTimeout(r, 32));
       const counts = api.getResourceCounts(0);
@@ -787,7 +872,14 @@ async function runFirstDisplaySample({
           : null;
       return { res, counts, heap };
     },
-    { cid: candidateId, sid: scenarioId, devicePixelRatio: dpr, shared: sharedPreparedDataset },
+    {
+      cid: candidateId,
+      sid: scenarioId,
+      devicePixelRatio: dpr,
+      shared: sharedPreparedDataset,
+      fh0: failureHooks0,
+      fh1: failureHooks1,
+    },
   );
 
   let stageTimings = { ...mounted.res.stageTimings };
@@ -862,12 +954,27 @@ async function runInteractionRun({
   const pointerSamples = [];
   const keyboardSamples = [];
   const apiSamples = [];
+  const clearSamples = [];
   const noopSamples = [];
+  const semanticCommitByModality = {
+    hover: [],
+    pointerSelect: [],
+    keyboardSelect: [],
+    apiSelect: [],
+    clear: [],
+    noop: [],
+  };
   const errors = [];
 
   const canTrace =
     typeof session.startTracing === "function" && typeof session.stopTracing === "function";
+  const hasTrustedPointer =
+    typeof session.mouseMove === "function" && typeof session.clickPoint === "function";
+  const hasTrustedKeyboard = typeof session.pressKey === "function";
   const chunkSize = 25;
+
+  const lastHoverState = [null, null];
+  const lastSelectState = [null, null];
 
   for (let offset = 0; offset < steps.length; offset += chunkSize) {
     const chunk = steps.slice(offset, offset + chunkSize).map((step, i) => ({
@@ -879,23 +986,93 @@ async function runInteractionRun({
     if (canTrace) {
       await session.startTracing();
     }
-    const chunkResults = await session.evaluate(async (batch) => {
-      const api = globalThis.__synvistaBench;
-      const out = [];
-      for (const step of batch) {
-        const r = await api.runInteractionStep(step);
-        out.push({
-          stepId: step.stepId,
-          kind: step.kind,
-          semanticCommitMs: r.semanticCommitMs,
-          framePresentedMs: r.framePresentedMs ?? null,
-          selectedBlockId: r.selectedBlockId,
-          hoveredBlockId: r.hoveredBlockId,
-        });
+
+    const chunkResults = [];
+    for (const step of chunk) {
+      const prevHover = lastHoverState[step.chartIndex];
+      const prevSel = lastSelectState[step.chartIndex];
+      let r;
+
+      if (step.kind === "hover" && hasTrustedPointer) {
+        const pt = await session.evaluate(
+          ({ id, ci, x, y }) => {
+            const extras = globalThis.__synvistaBenchExtras;
+            extras.armTrustedStep(id, ci, "hover");
+            return extras.getCanvasViewportPoint(ci, x, y);
+          },
+          { id: step.stepId, ci: step.chartIndex, x: step.x ?? 4, y: step.y ?? 4 },
+        );
+        await session.mouseMove(pt.clientX, pt.clientY);
+        r = await session.evaluate(
+          async ({ id }) => await globalThis.__synvistaBenchExtras.awaitTrustedStep(id, true),
+          { id: step.stepId },
+        );
+      } else if (step.kind === "select-pointer" && hasTrustedPointer) {
+        const pt = await session.evaluate(
+          ({ id, ci, x, y }) => {
+            const extras = globalThis.__synvistaBenchExtras;
+            extras.armTrustedStep(id, ci, "select-pointer");
+            return extras.getCanvasViewportPoint(ci, x, y);
+          },
+          { id: step.stepId, ci: step.chartIndex, x: step.x ?? 4, y: step.y ?? 4 },
+        );
+        await session.clickPoint(pt.clientX, pt.clientY);
+        r = await session.evaluate(
+          async ({ id }) => await globalThis.__synvistaBenchExtras.awaitTrustedStep(id, true),
+          { id: step.stepId },
+        );
+      } else if (step.kind === "select-keyboard" && hasTrustedKeyboard) {
+        const nav = await session.evaluate(
+          ({ id, ci, targetId }) => {
+            const extras = globalThis.__synvistaBenchExtras;
+            const prep = extras.prepareKeyboardSelect(ci, targetId);
+            extras.armTrustedStep(id, ci, "select-keyboard");
+            return prep;
+          },
+          { id: step.stepId, ci: step.chartIndex, targetId: step.targetBlockId },
+        );
+        await session.pressKey(nav.key);
+        r = await session.evaluate(
+          async ({ id }) => await globalThis.__synvistaBenchExtras.awaitTrustedStep(id, true),
+          { id: step.stepId },
+        );
+      } else {
+        r = await session.evaluate(
+          async (st) => await globalThis.__synvistaBench.runInteractionStep(st),
+          step,
+        );
+        if (step.kind === "clear") {
+          // Allow clear redraw to reach compositor swap before immediately-following noop-clear commits
+          await session.evaluate(() => new Promise((res) => setTimeout(res, 24)));
+        }
       }
-      await new Promise((r) => setTimeout(r, 25));
-      return out;
-    }, chunk);
+
+      const visualChanged =
+        step.kind === "hover"
+          ? r.hoveredBlockId !== prevHover
+          : step.kind === "select-pointer" ||
+              step.kind === "select-keyboard" ||
+              step.kind === "select-api" ||
+              step.kind === "clear"
+            ? r.selectedBlockId !== prevSel
+            : false;
+
+      lastHoverState[step.chartIndex] = r.hoveredBlockId;
+      lastSelectState[step.chartIndex] = r.selectedBlockId;
+
+      chunkResults.push({
+        stepId: step.stepId,
+        kind: step.kind,
+        visualChanged,
+        semanticCommitMs: r.semanticCommitMs,
+        framePresentedMs: r.framePresentedMs ?? null,
+        selectedBlockId: r.selectedBlockId,
+        hoveredBlockId: r.hoveredBlockId,
+      });
+    }
+
+    // Allow final compositor frame in chunk to complete before stopping trace
+    await session.evaluate(() => new Promise((r) => setTimeout(r, 32)));
 
     let parsedSteps = [];
     if (canTrace) {
@@ -909,15 +1086,45 @@ async function runInteractionRun({
     for (let i = 0; i < chunkResults.length; i++) {
       const item = chunkResults[i];
       const traceStep = parsedSteps[i];
-      const isNoop = item.kind === "noop-select" || item.kind === "noop-update";
-      const measuredMs = canTrace
-        ? traceStep && typeof traceStep.presentationMs === "number"
-          ? traceStep.presentationMs
-          : item.semanticCommitMs
-        : isNoop
+      const isNoop =
+        item.kind === "noop-select" || item.kind === "noop-clear" || item.kind === "noop-update";
+
+      // Record semantic commit latency separately for every step (S4)
+      const semMs =
+        canTrace && traceStep && typeof traceStep.semanticCommitMs === "number"
+          ? traceStep.semanticCommitMs
+          : item.semanticCommitMs;
+      if (Number.isFinite(semMs)) {
+        if (item.kind === "hover") semanticCommitByModality.hover.push(semMs);
+        else if (item.kind === "select-pointer") semanticCommitByModality.pointerSelect.push(semMs);
+        else if (item.kind === "select-keyboard")
+          semanticCommitByModality.keyboardSelect.push(semMs);
+        else if (item.kind === "select-api") semanticCommitByModality.apiSelect.push(semMs);
+        else if (item.kind === "clear") semanticCommitByModality.clear.push(semMs);
+        else semanticCommitByModality.noop.push(semMs);
+      }
+
+      // S4 STRICT RULE: When canTrace is true, NEVER silently substitute semanticCommitMs on a non-noop step with missing presentationMs!
+      let measuredMs = null;
+      if (canTrace) {
+        if (isNoop) {
+          measuredMs = Number.isFinite(semMs) ? semMs : null;
+        } else if (traceStep && typeof traceStep.presentationMs === "number") {
+          measuredMs = traceStep.presentationMs;
+        } else if (!item.visualChanged) {
+          // Pointer/click landed on same state -> no redraw scheduled; skip without substituting JS duration
+          continue;
+        } else {
+          errors.push(`missing-compositor-presentation:${item.kind}@${item.stepId}`);
+          continue;
+        }
+      } else {
+        measuredMs = isNoop
           ? item.semanticCommitMs
           : (item.framePresentedMs ?? item.semanticCommitMs);
-      if (!Number.isFinite(measuredMs)) {
+      }
+
+      if (measuredMs === null || !Number.isFinite(measuredMs)) {
         errors.push(`non-finite-latency:${item.kind}@${offset + i}`);
         continue;
       }
@@ -925,6 +1132,7 @@ async function runInteractionRun({
       else if (item.kind === "select-pointer") pointerSamples.push(measuredMs);
       else if (item.kind === "select-keyboard") keyboardSamples.push(measuredMs);
       else if (item.kind === "select-api") apiSamples.push(measuredMs);
+      else if (item.kind === "clear") clearSamples.push(measuredMs);
       else noopSamples.push(measuredMs);
     }
   }
@@ -940,8 +1148,8 @@ async function runInteractionRun({
     return { counts0, heap };
   });
 
-  const makeDist = (samples) =>
-    samples.length > 0 ? { ...summarizeSamples(samples, uncertaintyMs), samplesMs: samples } : null;
+  const makeDist = (samples, unc = uncertaintyMs) =>
+    samples.length > 0 ? { ...summarizeSamples(samples, unc), samplesMs: samples } : null;
 
   return {
     capabilities: setup.capabilities,
@@ -949,7 +1157,16 @@ async function runInteractionRun({
     pointerSelectLatency: makeDist(pointerSamples),
     keyboardSelectLatency: makeDist(keyboardSamples),
     apiSelectLatency: makeDist(apiSamples),
-    noopLatency: makeDist(noopSamples),
+    clearLatency: makeDist(clearSamples),
+    noopLatency: makeDist(noopSamples, null),
+    semanticCommitLatency: {
+      hover: makeDist(semanticCommitByModality.hover, null),
+      pointerSelect: makeDist(semanticCommitByModality.pointerSelect, null),
+      keyboardSelect: makeDist(semanticCommitByModality.keyboardSelect, null),
+      apiSelect: makeDist(semanticCommitByModality.apiSelect, null),
+      clear: makeDist(semanticCommitByModality.clear, null),
+      noop: makeDist(semanticCommitByModality.noop, null),
+    },
     resourceCountsAfter: after.counts0,
     heapUsedBytes: after.heap,
     errors,
@@ -987,23 +1204,8 @@ async function runBenchmarkMain() {
   );
   const { buildInteractionTrace, buildPanZoomTrajectory } = workloadsMod;
 
-  await mkdir(opts.outDir, { recursive: true });
-  const runsPath = path.join(opts.outDir, "runs.jsonl");
-  await writeFile(runsPath, "", { flag: "wx", encoding: "utf8" });
-
-  const fullRef = await prepareFullReferenceDir(opts.fullRefDir);
-  const compactDatasetsPath = path.join(
-    REPO_ROOT,
-    "fixtures",
-    "canonical",
-    "compact",
-    "datasets.json",
-  );
-  const server = await startBenchmarkServer({
-    distAppDir,
-    fullRefDir: fullRef.dir,
-    compactDatasetsPath,
-  });
+  // Freeze git/repo provenance ONCE BEFORE creating opts.outDir or writing any files (prevents self-poisoning gitDirty!)
+  const frozenProvenance = await collectRepoProvenance(REPO_ROOT, BENCHMARK_DIR);
 
   const manifests = {};
   const calibrationByBrowser = {};
@@ -1011,8 +1213,28 @@ async function runBenchmarkMain() {
   const cleanupResults = [];
   const exploratory = { dots: [], panZoom: [], resizeUpdate: [] };
   const activeSessions = new Map();
+  let fullRef = { dir: null, cleanup: async () => {} };
+  let server = null;
 
   try {
+    await mkdir(opts.outDir, { recursive: true });
+    const runsPath = path.join(opts.outDir, "runs.jsonl");
+    await writeFile(runsPath, "", { flag: "wx", encoding: "utf8" });
+
+    fullRef = await prepareFullReferenceDir(opts.fullRefDir);
+    const compactDatasetsPath = path.join(
+      REPO_ROOT,
+      "fixtures",
+      "canonical",
+      "compact",
+      "datasets.json",
+    );
+    server = await startBenchmarkServer({
+      distAppDir,
+      fullRefDir: fullRef.dir,
+      compactDatasetsPath,
+    });
+
     // 1. Collect bundle & bare Node ESM import report
     const bundleImport = await collectBundleAndBareImportReport(distAppDir);
 
@@ -1056,6 +1278,7 @@ async function runBenchmarkMain() {
         dpr: 2,
         browserInfo: session.browserInfo,
         activeBackendByCandidate,
+        frozenProvenance,
         extraBlockedReasons: extraBlocked,
       });
     }
@@ -1119,6 +1342,7 @@ async function runBenchmarkMain() {
 
       // 4b. Correctness admission before timing
       const correctnessScenarios = buildCorrectnessScenarios(Boolean(fullRef.dir));
+      const candidateCorrectnessPassed = new Map();
       for (const candidateId of opts.candidates) {
         const reports = await runCorrectnessSuiteForCandidate(
           session,
@@ -1128,28 +1352,37 @@ async function runBenchmarkMain() {
           correctnessScenarios,
         );
         correctnessReports.push(...reports);
-        const passedAll = reports.every((r) => r.pass);
+        const passedAll = reports.length > 0 && reports.every((r) => r.pass);
+        candidateCorrectnessPassed.set(candidateId, passedAll);
         console.log(
           `[${browserName}] correctness ${candidateId}: ${passedAll ? "PASS" : "FAIL"} (${reports.filter((r) => r.pass).length}/${reports.length})`,
         );
       }
 
-      // 4c. 100-cycle cleanup leak check
+      // 4c. 100-cycle create/update/dispose cleanup leak check (representative workload)
+      const cleanupScenarioId = opts.mode === "full" ? "main-1000" : "synth-100-cross50";
       for (const candidateId of opts.candidates) {
         await session.goto(server.url);
         try {
-          const res = await session.evaluate(async (cid) => {
-            const extras = globalThis.__synvistaBenchExtras;
-            if (!extras || typeof extras.runCleanupCycles !== "function") {
-              return { cycles: 0, leaked: true, error: "runCleanupCycles missing" };
-            }
-            return await extras.runCleanupCycles(cid, 100, "edge-cases");
-          }, candidateId);
+          const res = await session.evaluate(
+            async ({ cid, sid }) => {
+              const extras = globalThis.__synvistaBenchExtras;
+              if (!extras || typeof extras.runCleanupCycles !== "function") {
+                return { cycles: 0, leaked: true, error: "runCleanupCycles missing" };
+              }
+              return await extras.runCleanupCycles(cid, 100, sid);
+            },
+            { cid: candidateId, sid: cleanupScenarioId },
+          );
           cleanupResults.push({ browserName, candidateId, ...res });
         } catch (err) {
           cleanupResults.push({
             browserName,
             candidateId,
+            scenarioId: cleanupScenarioId,
+            requestedBackend: candidateId,
+            activeBackend: null,
+            supported: false,
             cycles: 0,
             leaked: true,
             error: err instanceof Error ? err.message : String(err),
@@ -1179,6 +1412,20 @@ async function runBenchmarkMain() {
         calibrationPass: cal.pass,
         requestedLane: "scored",
       });
+
+      const resolveEffectiveLane = (baseLane, candidateId, capabilities) => {
+        if (baseLane === "warmup" || baseLane === "exploratory" || baseLane === "fallback") {
+          return baseLane;
+        }
+        if (
+          !capabilities ||
+          capabilities.supported !== true ||
+          capabilities.activeBackend !== candidateId
+        ) {
+          return "fallback";
+        }
+        return baseLane;
+      };
 
       const warmupCount = opts.mode === "full" ? 5 : 1;
       const firstDisplayCount = opts.mode === "full" ? 30 : 3;
@@ -1217,6 +1464,7 @@ async function runBenchmarkMain() {
             timestampUtc: new Date().toISOString(),
             candidateId,
             scenarioId: "main-1000",
+            dpr: 2,
             lane: "warmup",
             sharedPreparedDataset: true,
             capabilities: sample.capabilities,
@@ -1225,11 +1473,13 @@ async function runBenchmarkMain() {
             pointerSelectLatency: null,
             keyboardSelectLatency: null,
             apiSelectLatency: null,
+            clearLatency: null,
             noopLatency: null,
+            semanticCommitLatency: null,
             resourceCountsAfter: sample.resourceCountsAfter,
             longTaskCount: null,
             heapUsedBytes: sample.heapUsedBytes,
-            correctnessPass: true,
+            correctnessPass: Boolean(candidateCorrectnessPassed.get(candidateId)),
             errors: [],
           });
         }
@@ -1252,7 +1502,8 @@ async function runBenchmarkMain() {
             timestampUtc: new Date().toISOString(),
             candidateId,
             scenarioId: "main-1000",
-            lane: mainLane,
+            dpr: 2,
+            lane: resolveEffectiveLane(mainLane, candidateId, sample.capabilities),
             sharedPreparedDataset: true,
             capabilities: sample.capabilities,
             stageTimings: sample.stageTimings,
@@ -1260,11 +1511,13 @@ async function runBenchmarkMain() {
             pointerSelectLatency: null,
             keyboardSelectLatency: null,
             apiSelectLatency: null,
+            clearLatency: null,
             noopLatency: null,
+            semanticCommitLatency: null,
             resourceCountsAfter: sample.resourceCountsAfter,
             longTaskCount: null,
             heapUsedBytes: sample.heapUsedBytes,
-            correctnessPass: true,
+            correctnessPass: Boolean(candidateCorrectnessPassed.get(candidateId)),
             errors: [],
           });
         }
@@ -1287,7 +1540,8 @@ async function runBenchmarkMain() {
           timestampUtc: new Date().toISOString(),
           candidateId,
           scenarioId: "main-1000",
-          lane: "diagnostic",
+          dpr: 2,
+          lane: resolveEffectiveLane("diagnostic", candidateId, sample.capabilities),
           sharedPreparedDataset: false,
           capabilities: sample.capabilities,
           stageTimings: sample.stageTimings,
@@ -1295,11 +1549,13 @@ async function runBenchmarkMain() {
           pointerSelectLatency: null,
           keyboardSelectLatency: null,
           apiSelectLatency: null,
+          clearLatency: null,
           noopLatency: null,
+          semanticCommitLatency: null,
           resourceCountsAfter: sample.resourceCountsAfter,
           longTaskCount: null,
           heapUsedBytes: sample.heapUsedBytes,
-          correctnessPass: true,
+          correctnessPass: Boolean(candidateCorrectnessPassed.get(candidateId)),
           errors: [],
         });
       }
@@ -1325,7 +1581,8 @@ async function runBenchmarkMain() {
             timestampUtc: new Date().toISOString(),
             candidateId,
             scenarioId: "main-1000",
-            lane: mainLane,
+            dpr: 2,
+            lane: resolveEffectiveLane(mainLane, candidateId, res.capabilities),
             sharedPreparedDataset: true,
             capabilities: res.capabilities,
             stageTimings: null,
@@ -1333,11 +1590,14 @@ async function runBenchmarkMain() {
             pointerSelectLatency: res.pointerSelectLatency,
             keyboardSelectLatency: res.keyboardSelectLatency,
             apiSelectLatency: res.apiSelectLatency,
+            clearLatency: res.clearLatency,
             noopLatency: res.noopLatency,
+            semanticCommitLatency: res.semanticCommitLatency,
             resourceCountsAfter: res.resourceCountsAfter,
             longTaskCount: null,
             heapUsedBytes: res.heapUsedBytes,
-            correctnessPass: res.errors.length === 0,
+            correctnessPass:
+              Boolean(candidateCorrectnessPassed.get(candidateId)) && res.errors.length === 0,
             errors: res.errors,
           });
         }
@@ -1353,9 +1613,12 @@ async function runBenchmarkMain() {
             return await extras.runResizeAndUpdateProbe(cid, "main-1000");
           }, candidateId);
           if (ru) {
+            const cap = manifest.activeBackendByCandidate?.[candidateId];
             exploratory.resizeUpdate.push({
               browserName,
               candidateId,
+              activeBackend: cap?.activeBackend ?? null,
+              supported: cap?.supported ?? null,
               scenarioId: "main-1000",
               resizeSummary:
                 ru.resizeSamplesMs?.length > 0 ? summarizeSamples(ru.resizeSamplesMs) : null,
@@ -1387,15 +1650,23 @@ async function runBenchmarkMain() {
         }
       }
 
-      // 4f. Scaling & payload matrix (full mode)
+      // 4f. Scaling, payload, S2 reference matrix & degraded Canvas fallback lane (full mode)
       if (opts.mode === "full") {
-        const matrixScenarios = [
+        // Full 18-cell (100|1000|10000) x (0%|50%|100%) x (DPR 1|2) matrix + adversarial + payload 1x/10x + S2 reference
+        const syntheticGridScenarios = [
+          "synth-100-cross0",
+          "synth-100-cross50",
+          "synth-100-cross100",
+          "synth-1000-cross0",
+          "synth-1000-cross50",
+          "synth-1000-cross100",
+          "synth-10000-cross0",
+          "synth-10000-cross50",
+          "synth-10000-cross100",
+        ];
+        const dpr2MatrixScenarios = [
+          ...syntheticGridScenarios.map((scenarioId) => ({ scenarioId, dpr: 2 })),
           { scenarioId: "main-1000-adversarial", dpr: 2 },
-          { scenarioId: "synth-100-cross50", dpr: 1 },
-          { scenarioId: "synth-100-cross50", dpr: 2 },
-          { scenarioId: "synth-1000-cross0", dpr: 1 },
-          { scenarioId: "synth-1000-cross100", dpr: 2 },
-          { scenarioId: "synth-10000-cross50", dpr: 2 },
           { scenarioId: "payload-1x", dpr: 2 },
           { scenarioId: "payload-10x", dpr: 2 },
           { scenarioId: "ref-compact-scope-mapping", dpr: 2 },
@@ -1406,39 +1677,105 @@ async function runBenchmarkMain() {
               ]
             : []),
         ];
-        for (const item of matrixScenarios) {
-          for (const candidateId of opts.candidates) {
-            const sample = await runFirstDisplaySample({
-              session,
-              appUrl: server.url,
-              candidateId,
-              scenarioId: item.scenarioId,
-              dpr: item.dpr,
-              sharedPreparedDataset: true,
-              displayRefreshHz: manifest.displayRefreshHz,
-            });
-            await appendRun({
-              browserName,
-              runId: `${browserName}-${candidateId}-matrix-${item.scenarioId}-dpr${item.dpr}`,
-              timestampUtc: new Date().toISOString(),
-              candidateId,
-              scenarioId: item.scenarioId,
-              lane: "diagnostic",
-              sharedPreparedDataset: true,
-              capabilities: sample.capabilities,
-              stageTimings: sample.stageTimings,
-              hoverLatency: null,
-              pointerSelectLatency: null,
-              keyboardSelectLatency: null,
-              apiSelectLatency: null,
-              noopLatency: null,
-              resourceCountsAfter: sample.resourceCountsAfter,
-              longTaskCount: null,
-              heapUsedBytes: sample.heapUsedBytes,
-              correctnessPass: true,
-              errors: [],
-            });
+        const dpr1MatrixScenarios = syntheticGridScenarios.map((scenarioId) => ({
+          scenarioId,
+          dpr: 1,
+        }));
+
+        const runMatrixBatch = async (targetSession, items) => {
+          for (let idx = 0; idx < items.length; idx++) {
+            const item = items[idx];
+            for (const candidateId of rotateCandidates(opts.candidates, idx)) {
+              const sample = await runFirstDisplaySample({
+                session: targetSession,
+                appUrl: server.url,
+                candidateId,
+                scenarioId: item.scenarioId,
+                dpr: item.dpr,
+                sharedPreparedDataset: true,
+                displayRefreshHz: manifest.displayRefreshHz,
+              });
+              await appendRun({
+                browserName,
+                runId: `${browserName}-${candidateId}-matrix-${item.scenarioId}-dpr${item.dpr}`,
+                timestampUtc: new Date().toISOString(),
+                candidateId,
+                scenarioId: item.scenarioId,
+                dpr: item.dpr,
+                lane: resolveEffectiveLane("diagnostic", candidateId, sample.capabilities),
+                sharedPreparedDataset: true,
+                capabilities: sample.capabilities,
+                stageTimings: sample.stageTimings,
+                hoverLatency: null,
+                pointerSelectLatency: null,
+                keyboardSelectLatency: null,
+                apiSelectLatency: null,
+                clearLatency: null,
+                noopLatency: null,
+                semanticCommitLatency: null,
+                resourceCountsAfter: sample.resourceCountsAfter,
+                longTaskCount: null,
+                heapUsedBytes: sample.heapUsedBytes,
+                correctnessPass: Boolean(candidateCorrectnessPassed.get(candidateId)),
+                errors: [],
+              });
+            }
           }
+        };
+
+        await runMatrixBatch(session, dpr2MatrixScenarios);
+
+        // Open a genuine DPR 1 browser context/session so DPR 1 matrix runs execute at true deviceScaleFactor=1
+        const dpr1Session = await openBrowserSession(browserName, {
+          headless: !opts.headed,
+          dpr: 1,
+        });
+        if (dpr1Session.ok) {
+          try {
+            await runMatrixBatch(dpr1Session, dpr1MatrixScenarios);
+          } finally {
+            await dpr1Session.close().catch(() => {});
+          }
+        }
+
+        // Degraded Canvas fallback timing lane for GPU candidates (S4: reported separately)
+        const gpuCandidates = opts.candidates.filter((c) => c.startsWith("pixi-"));
+        for (const candidateId of gpuCandidates) {
+          const sample = await runFirstDisplaySample({
+            session,
+            appUrl: server.url,
+            candidateId,
+            scenarioId: "main-1000",
+            dpr: 2,
+            sharedPreparedDataset: true,
+            displayRefreshHz: manifest.displayRefreshHz,
+            failureHooks0: { failInit: true },
+            failureHooks1: { failInit: true },
+          });
+          await appendRun({
+            browserName,
+            runId: `${browserName}-${candidateId}-degraded-fallback-fd-0`,
+            timestampUtc: new Date().toISOString(),
+            candidateId,
+            scenarioId: "main-1000",
+            dpr: 2,
+            lane: "fallback",
+            sharedPreparedDataset: true,
+            capabilities: sample.capabilities,
+            stageTimings: sample.stageTimings,
+            hoverLatency: null,
+            pointerSelectLatency: null,
+            keyboardSelectLatency: null,
+            apiSelectLatency: null,
+            clearLatency: null,
+            noopLatency: null,
+            semanticCommitLatency: null,
+            resourceCountsAfter: sample.resourceCountsAfter,
+            longTaskCount: null,
+            heapUsedBytes: sample.heapUsedBytes,
+            correctnessPass: Boolean(candidateCorrectnessPassed.get(candidateId)),
+            errors: [],
+          });
         }
       }
 
@@ -1545,10 +1882,23 @@ async function runBenchmarkMain() {
       "cleanup.json",
       "exploratory.json",
     ];
+
+    // Also seal ALL calibration/*.json trace files into complete.json's fileSha256!
+    const calDir = path.join(opts.outDir, "calibration");
+    try {
+      const calEntries = (await readdir(calDir, { withFileTypes: true }))
+        .filter((e) => e.isFile() && e.name.endsWith(".json"))
+        .map((e) => path.posix.join("calibration", e.name))
+        .sort();
+      sealedFiles.push(...calEntries);
+    } catch {
+      // calibration/ directory absent when no browsers launched
+    }
+
     const fileSha256 = {};
     for (const filename of sealedFiles) {
       const buf = await readFile(path.join(opts.outDir, filename));
-      fileSha256[filename] = crypto.createHash("sha256").update(buf).digest("hex");
+      fileSha256[filename] = sha256Buffer(buf);
     }
 
     await writeFile(
@@ -1566,9 +1916,8 @@ async function runBenchmarkMain() {
       { flag: "wx", encoding: "utf8" },
     );
 
-    // 6. Run independent readback auditor automatically and write audit-report.md
+    // 6. Run independent readback auditor automatically to verify integrity (without duplicating REPORT.md inside evidenceDir)
     const audit = await auditEvidenceDirectory(opts.outDir);
-    await writeFile(path.join(opts.outDir, "audit-report.md"), renderAuditMarkdown(audit), "utf8");
     console.log(
       `Benchmark complete. Status=${audit.decisionStatus}, Recommended=${audit.recommendedCandidate ?? "none"}, Evidence=${opts.outDir}`,
     );
@@ -1576,7 +1925,9 @@ async function runBenchmarkMain() {
     for (const session of activeSessions.values()) {
       await session.close().catch(() => {});
     }
-    await server.close().catch(() => {});
+    if (server) {
+      await server.close().catch(() => {});
+    }
     await fullRef.cleanup().catch(() => {});
     await sleep(20);
   }

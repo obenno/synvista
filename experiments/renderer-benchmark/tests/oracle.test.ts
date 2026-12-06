@@ -545,4 +545,69 @@ describe("analytical raster oracle: painter order, inverted lobes, and seam dete
     assert.deepEqual(accel, brute);
     assert.equal(accel.pass, true, JSON.stringify(accel.failingSamples.slice(0, 5)));
   });
+
+  it("enforces strict <= 0.5 CSS px contour deviation (without 0.5/dpr relaxation) and gets edgeBandSamples > 0 on main-1000", async () => {
+    // 1. A ribbon shifted by 0.65 CSS px at DPR 2 MUST FAIL strict <= 0.5 CSS px tolerance!
+    const ds = makeMinimalDataset([makeBlock("b-shift", 200, 600, 200, 600, "forward")]);
+    const prep = prepareDataset(ds);
+    assert.equal(prep.ok, true);
+    const geomRes = layoutParallel(prep.value, { width: 200, height: 120 });
+    assert.equal(geomRes.ok, true);
+    const geom = geomRes.value;
+
+    const dpr = 2;
+    const shiftedGeom: ParallelGeometry = {
+      ...geom,
+      ribbons: geom.ribbons.map((r) => ({
+        ...r,
+        bounds: { ...r.bounds, x: r.bounds.x + 0.65 },
+        commands: r.commands.map((cmd) => {
+          if (cmd.type === "M" || cmd.type === "L") {
+            return { ...cmd, x: cmd.x + 0.65 };
+          }
+          if (cmd.type === "C") {
+            return { ...cmd, x1: cmd.x1 + 0.65, x2: cmd.x2 + 0.65, x: cmd.x + 0.65 };
+          }
+          return cmd;
+        }),
+      })),
+    };
+    const shiftedBuf = renderAnalyticalReferenceBuffer(200, 120, dpr, shiftedGeom);
+    const resShift = evaluateRasterAgainstOracle(
+      shiftedBuf,
+      200 * dpr,
+      120 * dpr,
+      dpr,
+      geom,
+      DEFAULT_RENDER_STYLE,
+    );
+    assert.ok(resShift.edgeBandSamples > 0);
+    assert.ok(
+      resShift.maxContourDeviationPx > 0.5,
+      `Expected strict contour deviation > 0.5 CSS px for 0.65px shift, got ${resShift.maxContourDeviationPx}`,
+    );
+    assert.equal(resShift.pass, false);
+
+    // 2. main-1000 MUST achieve edgeBandSamples > 0
+    const { buildWorkloadBundle } = await import("../src/workloads.js");
+    const mainBundle = buildWorkloadBundle("main-1000");
+    const mainBuf = renderAnalyticalReferenceBuffer(
+      mainBundle.spec.width,
+      mainBundle.spec.height,
+      1,
+      mainBundle.geometry,
+    );
+    const mainEval = evaluateRasterAgainstOracle(
+      mainBuf,
+      mainBundle.spec.width,
+      mainBundle.spec.height,
+      1,
+      mainBundle.geometry,
+      DEFAULT_RENDER_STYLE,
+    );
+    assert.ok(
+      mainEval.edgeBandSamples > 0,
+      `Expected edgeBandSamples > 0 on main-1000, got ${mainEval.edgeBandSamples}`,
+    );
+  });
 });

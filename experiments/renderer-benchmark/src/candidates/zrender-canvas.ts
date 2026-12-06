@@ -514,6 +514,7 @@ export function createZRenderCanvasAdapter(): ZRenderCanvasAdapter {
           geometry,
           curWidth,
           curHeight,
+          state.sequenceLabels,
         );
         return;
       }
@@ -536,6 +537,7 @@ export function createZRenderCanvasAdapter(): ZRenderCanvasAdapter {
         geometry,
         curWidth,
         curHeight,
+        state.sequenceLabels,
       );
     },
 
@@ -615,6 +617,7 @@ export function createZRenderCanvasAdapter(): ZRenderCanvasAdapter {
         lastGeometry,
         curWidth,
         curHeight,
+        lastRenderState?.sequenceLabels,
       );
     },
 

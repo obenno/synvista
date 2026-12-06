@@ -209,8 +209,9 @@ describe("workloads: deterministic RNG, synthetic catalog, and @synvista/core co
       (counts.get("select-keyboard") ?? 0) >= 100,
       `keyboard=${counts.get("select-keyboard")}`,
     );
-    assert.ok((counts.get("select-api") ?? 0) >= 100, `api=${counts.get("select-api")}`);
-    assert.ok((counts.get("clear") ?? 0) >= 4);
+    assert.equal(counts.get("select-api"), 110, `api=${counts.get("select-api")}`);
+    assert.equal(counts.get("clear"), 2, `clear=${counts.get("clear")}`);
+    assert.equal(counts.get("noop-clear"), 2, `noop-clear=${counts.get("noop-clear")}`);
     assert.ok((counts.get("noop-select") ?? 0) >= 4);
     assert.ok((counts.get("noop-update") ?? 0) >= 2);
     assert.ok(chart0Count > 100 && chart1Count > 100, "must exercise both chart 0 and chart 1");
@@ -237,10 +238,10 @@ describe("workloads: deterministic RNG, synthetic catalog, and @synvista/core co
     assert.equal(quickCounts.get("hover"), 20);
     assert.equal(quickCounts.get("select-pointer"), 10);
     assert.equal(quickCounts.get("select-keyboard"), 10);
-    // apiSelectCount (10) + 2 explicit pre-noop select-api steps = 12
-    assert.ok(
-      (quickCounts.get("select-api") ?? 0) >= 10 && (quickCounts.get("select-api") ?? 0) <= 12,
-    );
+    // Exact apiSelectCount (10) — no extra no-op select-api steps polluting apiSamples!
+    assert.equal(quickCounts.get("select-api"), 10);
+    assert.equal(quickCounts.get("clear"), 2);
+    assert.equal(quickCounts.get("noop-clear"), 2);
   });
 
   it("builds deterministic exploratory dot clouds and pan/zoom trajectories", () => {

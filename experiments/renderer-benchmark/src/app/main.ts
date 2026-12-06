@@ -1,5 +1,6 @@
 import {
   prepareDataset,
+  selectBlock as coreSelectBlock,
   type ParallelGeometry,
   type PreparedDataset,
   type SyntenyDataset,
@@ -40,6 +41,14 @@ interface InstrumentedAdapter extends RendererAdapter {
   getLastGeometryPrepMs?(): number;
 }
 
+const VALID_CANDIDATES: ReadonlySet<CandidateId> = new Set<CandidateId>([
+  "canvas2d",
+  "zrender-canvas",
+  "pixi-webgl",
+  "pixi-webgl-corrective",
+  "pixi-webgpu",
+]);
+
 interface SynvistaBenchExtras {
   getProbes(chartIndex: 0 | 1): ProbePoint[];
   getSelection(chartIndex: 0 | 1): {
@@ -53,6 +62,59 @@ interface SynvistaBenchExtras {
     readonly observationCount: number;
     readonly eligibleBlockCount: number;
   } | null;
+  getPickingDiagnostics(chartIndex: 0 | 1): {
+    readonly nativeContainHits: number;
+    readonly nativeDiscrepancies: number;
+    readonly analyticalToleranceFallbackHits: number;
+  } | null;
+  flushPendingRender(chartIndex: 0 | 1): Promise<void>;
+  getCanvasViewportPoint(
+    chartIndex: 0 | 1,
+    cssX: number,
+    cssY: number,
+  ): {
+    readonly clientX: number;
+    readonly clientY: number;
+    readonly rectWidth: number;
+    readonly rectHeight: number;
+  };
+  prepareKeyboardSelect(
+    chartIndex: 0 | 1,
+    targetBlockId: string | null,
+  ): {
+    readonly key: "ArrowDown" | "ArrowUp" | "Escape";
+    readonly targetBlockId: string | null;
+    readonly targetIndex: number;
+  };
+  armTrustedStep(
+    stepId: string | number,
+    chartIndex: 0 | 1,
+    kind: "hover" | "select-pointer" | "select-keyboard",
+  ): void;
+  awaitTrustedStep(
+    stepId: string | number,
+    waitForFrame?: boolean,
+  ): Promise<{
+    readonly semanticCommitMs: number;
+    readonly framePresentedMs: number | null;
+    readonly selectedBlockId: string | null;
+    readonly hoveredBlockId: string | null;
+    readonly status: ChartStatus;
+    readonly domTriggered: boolean;
+  }>;
+  verifyExactAssertions(chartIndex: 0 | 1): {
+    readonly pass: boolean;
+    readonly failures: string[];
+  };
+  runExtendedCorrectnessChecks(chartIndex: 0 | 1): Promise<{
+    readonly pass: boolean;
+    readonly highlightPriorityPass: boolean;
+    readonly occludedListPass: boolean;
+    readonly clippingPass: boolean;
+    readonly cssScalePass: boolean;
+    readonly labelChangePass: boolean;
+    readonly failures: string[];
+  }>;
   evaluateRaster(chartIndex: 0 | 1): Promise<RasterCheckResult>;
   runCalibrationFlash(
     delayMs: number,
@@ -73,9 +135,15 @@ interface SynvistaBenchExtras {
     scenarioId?: string,
   ): Promise<{
     readonly cycles: number;
+    readonly scenarioId: string;
+    readonly requestedBackend: CandidateId;
+    readonly activeBackend: string | null;
+    readonly supported: boolean;
     readonly initialCounts: ResourceCounts;
     readonly finalCounts: ResourceCounts;
     readonly leaked: boolean;
+    readonly leftoverChildren: number;
+    readonly leftoverCanvases: number;
     readonly heapSamplesBytes: number[];
   }>;
   runResizeAndUpdateProbe(
@@ -115,35 +183,118 @@ const CHART_HEIGHT = 400;
 // Dynamic candidate loaders ensure clean production code splitting per candidate
 const loadedModuleCache = new Map<string, Promise<unknown>>();
 
+function getCachedImport<T>(key: string, loader: () => Promise<T>): Promise<T> {
+  let p = loadedModuleCache.get(key) as Promise<T> | undefined;
+  if (!p) {
+    p = loader();
+    loadedModuleCache.set(key, p);
+  }
+  return p;
+}
+
+function createLazyCanvasFallbackAdapter(): InstrumentedAdapter {
+  let inner: InstrumentedAdapter | null = null;
+  let disposed = false;
+  return {
+    candidateId: "canvas2d",
+    async init(container, size, dpr, hooks) {
+      const mod = await getCachedImport("canvas2d", () => import("../candidates/canvas2d.js"));
+      inner = mod.createCanvas2DAdapter();
+      if (disposed) {
+        inner.dispose();
+        return inner.getCapabilities();
+      }
+      return await inner.init(container, size, dpr, hooks);
+    },
+    render(geometry, state) {
+      return inner?.render(geometry, state);
+    },
+    pick(x, y) {
+      return inner ? inner.pick(x, y) : null;
+    },
+    resize(w, h, dpr) {
+      return inner?.resize(w, h, dpr);
+    },
+    simulateContextLoss() {
+      return inner?.simulateContextLoss();
+    },
+    renderDots(points, width, height, dpr) {
+      return inner?.renderDots?.(points, width, height, dpr);
+    },
+    setTransform(tx, ty, scale) {
+      return inner?.setTransform?.(tx, ty, scale);
+    },
+    getCapabilities() {
+      return (
+        inner?.getCapabilities() ?? {
+          candidateId: "canvas2d",
+          requestedBackend: "canvas2d",
+          activeBackend: null,
+          hardwareAccelerated: false,
+          webglRenderer: null,
+          webglVendor: null,
+          webgpuAdapterInfo: null,
+          supported: false,
+          unsupportedReason: "Lazy Canvas fallback not initialized",
+        }
+      );
+    },
+    getResourceCounts() {
+      return (
+        inner?.getResourceCounts() ?? {
+          canvases: 0,
+          listeners: 0,
+          observers: 0,
+          gpuBuffers: 0,
+          textures: 0,
+          graphicsObjects: 0,
+          estimatedGpuBytes: 0,
+          disposed,
+        }
+      );
+    },
+    getCanvas() {
+      return inner?.getCanvas?.() ?? null;
+    },
+    getPickingDiagnostics() {
+      return (
+        inner?.getPickingDiagnostics?.() ?? {
+          nativeContainHits: 0,
+          nativeDiscrepancies: 0,
+          analyticalToleranceFallbackHits: 0,
+        }
+      );
+    },
+    getLastGeometryPrepMs() {
+      return inner?.getLastGeometryPrepMs?.() ?? 0;
+    },
+    dispose() {
+      disposed = true;
+      inner?.dispose();
+    },
+  };
+}
+
 async function loadCandidateAdapter(candidateId: CandidateId): Promise<{
   adapter: InstrumentedAdapter;
   loadMs: number;
 }> {
   const start = performance.now();
   if (candidateId === "canvas2d") {
-    let p = loadedModuleCache.get("canvas2d");
-    if (!p) {
-      p = import("../candidates/canvas2d.js");
-      loadedModuleCache.set("canvas2d", p);
-    }
-    const mod = (await p) as typeof import("../candidates/canvas2d.js");
+    const mod = await getCachedImport("canvas2d", () => import("../candidates/canvas2d.js"));
     return { adapter: mod.createCanvas2DAdapter(), loadMs: performance.now() - start };
   }
   if (candidateId === "zrender-canvas") {
-    let p = loadedModuleCache.get("zrender-canvas");
-    if (!p) {
-      p = import("../candidates/zrender-canvas.js");
-      loadedModuleCache.set("zrender-canvas", p);
-    }
-    const mod = (await p) as typeof import("../candidates/zrender-canvas.js");
+    const [mod] = await Promise.all([
+      getCachedImport("zrender-canvas", () => import("../candidates/zrender-canvas.js")),
+      getCachedImport("zrender-lib", () => import("zrender")),
+    ]);
     return { adapter: mod.createZRenderCanvasAdapter(), loadMs: performance.now() - start };
   }
-  let p = loadedModuleCache.get("pixi-gpu");
-  if (!p) {
-    p = import("../candidates/pixi-gpu.js");
-    loadedModuleCache.set("pixi-gpu", p);
-  }
-  const mod = (await p) as typeof import("../candidates/pixi-gpu.js");
+  const [mod] = await Promise.all([
+    getCachedImport("pixi-gpu", () => import("../candidates/pixi-gpu.js")),
+    getCachedImport("pixi-lib", () => import("pixi.js")),
+  ]);
   return { adapter: mod.createPixiGpuAdapter(candidateId), loadMs: performance.now() - start };
 }
 
@@ -152,47 +303,32 @@ async function preloadAdapterFactory(candidateId: CandidateId): Promise<{
   fallbackFactory: () => InstrumentedAdapter;
   coldModuleLoadMs: number;
 }> {
+  // Load ONLY the requested candidate and its underlying library (never preload canvas2d for GPU/ZRender candidates!)
   const start = performance.now();
-  const canvasModPromise =
-    loadedModuleCache.get("canvas2d") ??
-    (() => {
-      const p = import("../candidates/canvas2d.js");
-      loadedModuleCache.set("canvas2d", p);
-      return p;
-    })();
-  const canvasMod = (await canvasModPromise) as typeof import("../candidates/canvas2d.js");
-
+  let canvasMod: typeof import("../candidates/canvas2d.js") | null = null;
   let zrenderMod: typeof import("../candidates/zrender-canvas.js") | null = null;
   let pixiMod: typeof import("../candidates/pixi-gpu.js") | null = null;
 
-  if (candidateId === "zrender-canvas") {
-    const p =
-      loadedModuleCache.get("zrender-canvas") ??
-      (() => {
-        const next = import("../candidates/zrender-canvas.js");
-        loadedModuleCache.set("zrender-canvas", next);
-        return next;
-      })();
-    zrenderMod = (await p) as typeof import("../candidates/zrender-canvas.js");
-  } else if (
-    candidateId === "pixi-webgl" ||
-    candidateId === "pixi-webgl-corrective" ||
-    candidateId === "pixi-webgpu"
-  ) {
-    const p =
-      loadedModuleCache.get("pixi-gpu") ??
-      (() => {
-        const next = import("../candidates/pixi-gpu.js");
-        loadedModuleCache.set("pixi-gpu", next);
-        return next;
-      })();
-    pixiMod = (await p) as typeof import("../candidates/pixi-gpu.js");
+  if (candidateId === "canvas2d") {
+    canvasMod = await getCachedImport("canvas2d", () => import("../candidates/canvas2d.js"));
+  } else if (candidateId === "zrender-canvas") {
+    const [mod] = await Promise.all([
+      getCachedImport("zrender-canvas", () => import("../candidates/zrender-canvas.js")),
+      getCachedImport("zrender-lib", () => import("zrender")),
+    ]);
+    zrenderMod = mod;
+  } else {
+    const [mod] = await Promise.all([
+      getCachedImport("pixi-gpu", () => import("../candidates/pixi-gpu.js")),
+      getCachedImport("pixi-lib", () => import("pixi.js")),
+    ]);
+    pixiMod = mod;
   }
 
   const coldModuleLoadMs = performance.now() - start;
 
   const factory = (id: CandidateId): InstrumentedAdapter => {
-    if (id === "canvas2d") return canvasMod.createCanvas2DAdapter();
+    if (id === "canvas2d" && canvasMod) return canvasMod.createCanvas2DAdapter();
     if (id === "zrender-canvas" && zrenderMod) return zrenderMod.createZRenderCanvasAdapter();
     if (
       (id === "pixi-webgl" || id === "pixi-webgl-corrective" || id === "pixi-webgpu") &&
@@ -200,12 +336,13 @@ async function preloadAdapterFactory(candidateId: CandidateId): Promise<{
     ) {
       return pixiMod.createPixiGpuAdapter(id);
     }
-    return canvasMod.createCanvas2DAdapter();
+    return createLazyCanvasFallbackAdapter();
   };
 
   return {
     factory,
-    fallbackFactory: () => canvasMod.createCanvas2DAdapter(),
+    fallbackFactory: () =>
+      canvasMod ? canvasMod.createCanvas2DAdapter() : createLazyCanvasFallbackAdapter(),
     coldModuleLoadMs,
   };
 }
@@ -237,10 +374,24 @@ interface MountedChartSlot {
   capabilities: RendererCapabilities;
   dpr: number;
   probes: ProbePoint[];
+  dataset: SyntenyDataset;
   datasetId: string;
   blockCount: number;
   observationCount: number;
 }
+
+interface ArmedTrustedStep {
+  readonly stepId: string | number;
+  readonly chartIndex: 0 | 1;
+  readonly kind: "hover" | "select-pointer" | "select-keyboard";
+  startedAtMs: number | null;
+  committed: boolean;
+  semanticCommitMs: number | null;
+  resolve: () => void;
+  readonly promise: Promise<void>;
+}
+
+let armedTrustedStep: ArmedTrustedStep | null = null;
 
 const slots: [MountedChartSlot | null, MountedChartSlot | null] = [null, null];
 
@@ -403,6 +554,9 @@ function wrapAdapterForTiming(
       return inner.getResourceCounts();
     },
     ...(inner.getCanvas ? { getCanvas: inner.getCanvas.bind(inner) } : {}),
+    ...(inner.getPickingDiagnostics
+      ? { getPickingDiagnostics: inner.getPickingDiagnostics.bind(inner) }
+      : {}),
     dispose() {
       inner.dispose();
     },
@@ -413,15 +567,18 @@ function wrapAdapterForTiming(
   return wrapped;
 }
 
+const fetchedDatasetJsonCache = new Map<string, string>();
 const fetchedDatasetCache = new Map<string, SyntenyDataset>();
 
-async function resolveScenarioDataset(spec: WorkloadScenarioSpec): Promise<SyntenyDataset> {
-  if (spec.kind === "synthetic") {
-    return buildSyntheticDataset(spec);
-  }
-  const cached = fetchedDatasetCache.get(spec.id);
+async function resolveScenarioRawJson(spec: WorkloadScenarioSpec): Promise<string> {
+  const cached = fetchedDatasetJsonCache.get(spec.id);
   if (cached) {
     return cached;
+  }
+  if (spec.kind === "synthetic") {
+    const raw = JSON.stringify(buildSyntheticDataset(spec));
+    fetchedDatasetJsonCache.set(spec.id, raw);
+    return raw;
   }
 
   let endpoint: string;
@@ -445,7 +602,21 @@ async function resolveScenarioDataset(spec: WorkloadScenarioSpec): Promise<Synte
       `Failed to fetch reference dataset for scenario "${spec.id}" from ${endpoint}: HTTP ${resp.status}`,
     );
   }
-  const ds = (await resp.json()) as SyntenyDataset;
+  const raw = await resp.text();
+  fetchedDatasetJsonCache.set(spec.id, raw);
+  return raw;
+}
+
+async function resolveScenarioDataset(spec: WorkloadScenarioSpec): Promise<SyntenyDataset> {
+  if (spec.kind === "synthetic") {
+    return buildSyntheticDataset(spec);
+  }
+  const cached = fetchedDatasetCache.get(spec.id);
+  if (cached) {
+    return cached;
+  }
+  const raw = await resolveScenarioRawJson(spec);
+  const ds = JSON.parse(raw) as SyntenyDataset;
   fetchedDatasetCache.set(spec.id, ds);
   return ds;
 }
@@ -471,24 +642,30 @@ const benchApi: SynvistaBenchApi = {
     const dpr = config.dpr ?? 2;
     const sharedPrepared = config.sharedPreparedDataset ?? true;
     const spec = getScenarioSpec(config.scenarioId);
-    const dataset0 = config.datasetOverride0 ?? (await resolveScenarioDataset(spec));
-    const dataset1 =
-      config.datasetOverride1 ??
-      (sharedPrepared || spec.kind !== "synthetic"
-        ? dataset0
-        : buildSyntheticDataset({ ...spec, seed: spec.seed + 1000 }));
 
-    const { factory, fallbackFactory, coldModuleLoadMs } = await preloadAdapterFactory(
-      config.candidateId,
-    );
+    // Prepare serialized JSON payload outside the clock so parseMs measures genuine JSON.parse cost
+    const rawJson0 = config.datasetOverride0
+      ? JSON.stringify(config.datasetOverride0)
+      : await resolveScenarioRawJson(spec);
+    const rawJson1 = config.datasetOverride1
+      ? JSON.stringify(config.datasetOverride1)
+      : sharedPrepared || spec.kind !== "synthetic"
+        ? null
+        : JSON.stringify(buildSyntheticDataset({ ...spec, seed: spec.seed + 1000 }));
 
     performance.clearMarks("synvista:mount-start");
     performance.clearMarks("synvista:mount-commit");
     const tMountStart = performance.now();
     performance.mark("synvista:mount-start");
 
+    const tParseStart = performance.now();
+    const dataset0 = JSON.parse(rawJson0) as SyntenyDataset;
+    const dataset1 = rawJson1 !== null ? (JSON.parse(rawJson1) as SyntenyDataset) : dataset0;
+    const parseMs = Math.max(0, performance.now() - tParseStart);
+
     const prep0 = prepareDatasetMeasured(dataset0);
     let validateDetachMs = prep0.validateDetachMs;
+    let chart1ValidateDetachMs = 0;
     let fingerprintMs = prep0.fingerprintMs;
     let indexBuildMs = prep0.indexBuildMs;
     let summaryMs = prep0.summaryMs;
@@ -496,12 +673,52 @@ const benchApi: SynvistaBenchApi = {
     let prepared1: PreparedDataset = prep0.prepared;
     if (!sharedPrepared) {
       const prep1 = prepareDatasetMeasured(dataset1);
+      chart1ValidateDetachMs = prep1.validateDetachMs;
       validateDetachMs += prep1.validateDetachMs;
       fingerprintMs += prep1.fingerprintMs;
       indexBuildMs += prep1.indexBuildMs;
       summaryMs += prep1.summaryMs;
       prepared1 = prep1.prepared;
     }
+
+    // S4: required lazy backend module import remains INSIDE the first-display clock after validated snapshot
+    const { factory, fallbackFactory, coldModuleLoadMs } = await preloadAdapterFactory(
+      config.candidateId,
+    );
+
+    const makeDomInteractionHook =
+      (chartIndex: 0 | 1) =>
+      (ev: {
+        readonly kind: "hover" | "select-pointer" | "select-keyboard";
+        readonly phase: "start" | "commit";
+      }) => {
+        const armed = armedTrustedStep;
+        if (!armed || armed.chartIndex !== chartIndex || armed.kind !== ev.kind) return;
+        const startMark = `synvista:action-start-${armed.stepId}`;
+        const commitMark = `synvista:action-commit-${armed.stepId}`;
+        if (ev.phase === "start" && armed.startedAtMs === null) {
+          performance.clearMarks(startMark);
+          performance.mark(startMark);
+          armed.startedAtMs = performance.now();
+        } else if (ev.phase === "commit" && !armed.committed) {
+          armed.semanticCommitMs =
+            armed.startedAtMs !== null ? Math.max(0, performance.now() - armed.startedAtMs) : 0;
+          performance.clearMarks(commitMark);
+          performance.mark(commitMark);
+          armed.committed = true;
+          armed.resolve();
+        }
+      };
+
+    const extractSeqLabels = (ds: SyntenyDataset): Record<string, string> => {
+      const out: Record<string, string> = {};
+      for (const s of ds.sequences) {
+        if (typeof s.label === "string" && s.label.length > 0) {
+          out[`${s.assemblyId}\0${s.id}`] = s.label;
+        }
+      }
+      return out;
+    };
 
     const mountMetrics0 = {
       initMs: 0,
@@ -530,6 +747,7 @@ const benchApi: SynvistaBenchApi = {
       height: CHART_HEIGHT,
       dpr,
       dataset: prep0.prepared,
+      sequenceLabels: extractSeqLabels(dataset0),
       candidateId: config.candidateId,
       adapterFactory: (id) => wrapAdapterForTiming(factory(id), true, mountMetrics0),
       fallbackAdapterFactory: () => wrapAdapterForTiming(fallbackFactory(), false, mountMetrics0),
@@ -537,6 +755,7 @@ const benchApi: SynvistaBenchApi = {
         initTimings0.layoutMs = t.layoutMs;
         initTimings0.semanticControlsMs = t.semanticControlsMs;
       },
+      onDomInteraction: makeDomInteractionHook(0),
       ...(config.failureHooks0 ? { failureHooks: config.failureHooks0 } : {}),
     });
 
@@ -547,6 +766,7 @@ const benchApi: SynvistaBenchApi = {
       height: CHART_HEIGHT,
       dpr,
       dataset: prepared1,
+      sequenceLabels: extractSeqLabels(dataset1),
       candidateId: config.candidateId,
       adapterFactory: (id) => wrapAdapterForTiming(factory(id), true, mountMetrics1),
       fallbackAdapterFactory: () => wrapAdapterForTiming(fallbackFactory(), false, mountMetrics1),
@@ -554,6 +774,7 @@ const benchApi: SynvistaBenchApi = {
         initTimings1.layoutMs = t.layoutMs;
         initTimings1.semanticControlsMs = t.semanticControlsMs;
       },
+      onDomInteraction: makeDomInteractionHook(1),
       ...(config.failureHooks1 ? { failureHooks: config.failureHooks1 } : {}),
     });
 
@@ -624,6 +845,7 @@ const benchApi: SynvistaBenchApi = {
       capabilities: capabilities0,
       dpr,
       probes: geom0 ? buildRepresentativeProbes(geom0, spec.seed + 17) : [],
+      dataset: dataset0,
       datasetId: dataset0.datasetId,
       blockCount: dataset0.blocks.length,
       observationCount: dataset0.observations.length,
@@ -634,14 +856,17 @@ const benchApi: SynvistaBenchApi = {
       capabilities: capabilities1,
       dpr,
       probes: geom1 ? buildRepresentativeProbes(geom1, spec.seed + 31) : [],
+      dataset: dataset1,
       datasetId: dataset1.datasetId,
       blockCount: dataset1.blocks.length,
       observationCount: dataset1.observations.length,
     };
 
-    const stageTimings: StageTimingBreakdown = {
-      parseMs: 0,
+    const presentationProxyMs = Math.max(0, tPresented - tCommit);
+    const stageTimings: StageTimingBreakdown & { readonly chart1ValidateDetachMs: number } = {
+      parseMs,
       validateDetachMs,
+      chart1ValidateDetachMs,
       fingerprintMs,
       indexBuildMs,
       summaryMs,
@@ -650,8 +875,11 @@ const benchApi: SynvistaBenchApi = {
       rendererInitMs,
       drawSubmitMs,
       semanticControlsMs,
-      presentationMs: Math.max(0, tPresented - tCommit),
-      firstUsableDisplayFromValidatedMs: Math.max(0, tPresented - prep0.validatedSnapshotTimeMs),
+      presentationMs: presentationProxyMs,
+      firstUsableDisplayFromValidatedMs: Math.max(
+        presentationProxyMs,
+        tPresented - prep0.validatedSnapshotTimeMs - chart1ValidateDetachMs,
+      ),
       firstUsableDisplayRawMs: Math.max(0, tPresented - tMountStart),
       coldModuleLoadMs,
     };
@@ -701,6 +929,7 @@ const benchApi: SynvistaBenchApi = {
         }
         selectEl.value = step.targetBlockId ?? "";
         selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        await ctrl.flushPendingRender();
         break;
       }
       case "select-api":
@@ -710,9 +939,12 @@ const benchApi: SynvistaBenchApi = {
         } else {
           ctrl.clearSelection("api");
         }
+        await ctrl.flushPendingRender();
         break;
       case "clear":
+      case "noop-clear":
         ctrl.clearSelection("api");
+        await ctrl.flushPendingRender();
         break;
       case "noop-update":
         await ctrl.update({});
@@ -867,6 +1099,427 @@ const benchExtras: SynvistaBenchExtras = {
       blockCount: slot.blockCount,
       observationCount: slot.observationCount,
       eligibleBlockCount: slot.controller.getStatus().eligibleBlockCount,
+    };
+  },
+
+  getPickingDiagnostics(chartIndex) {
+    return slots[chartIndex]?.adapter?.getPickingDiagnostics?.() ?? null;
+  },
+
+  async flushPendingRender(chartIndex) {
+    await slots[chartIndex]?.controller.flushPendingRender();
+  },
+
+  getCanvasViewportPoint(chartIndex, cssX, cssY) {
+    const slot = slots[chartIndex];
+    const container = getChartContainer(chartIndex);
+    const canvas =
+      slot?.adapter?.getCanvas?.() ??
+      container.querySelector("canvas") ??
+      container.querySelector('[data-role="canvas-host"]');
+    if (!canvas) {
+      throw new Error(`No canvas element found for chart ${chartIndex}`);
+    }
+    if (typeof canvas.scrollIntoView === "function") {
+      canvas.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    const rect = canvas.getBoundingClientRect();
+    const geom = slot?.controller.getGeometry();
+    const logicalW = geom?.width && geom.width > 0 ? geom.width : CHART_WIDTH;
+    const logicalH = geom?.height && geom.height > 0 ? geom.height : CHART_HEIGHT;
+    return {
+      clientX: rect.left + (cssX / logicalW) * rect.width,
+      clientY: rect.top + (cssY / logicalH) * rect.height,
+      rectWidth: rect.width,
+      rectHeight: rect.height,
+    };
+  },
+
+  prepareKeyboardSelect(chartIndex, targetBlockId) {
+    const container = getChartContainer(chartIndex);
+    const selectEl = container.querySelector("select");
+    if (!selectEl) {
+      throw new Error(`Missing accessible <select> in chart ${chartIndex}`);
+    }
+    if (typeof selectEl.scrollIntoView === "function") {
+      selectEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    selectEl.focus();
+    const opts = Array.from(selectEl.options);
+    if (targetBlockId === null) {
+      return { key: "Escape", targetBlockId: null, targetIndex: 0 };
+    }
+    const targetIdx = opts.findIndex((o) => o.value === targetBlockId);
+    if (targetIdx <= 0) {
+      // Fallback: move down from index 0 if target not found
+      selectEl.selectedIndex = 0;
+      return {
+        key: "ArrowDown",
+        targetBlockId: opts[1]?.value ?? null,
+        targetIndex: Math.min(1, opts.length - 1),
+      };
+    }
+    // Position <select> immediately adjacent WITHOUT firing change, so a single trusted ArrowDown/ArrowUp selects targetBlockId
+    if (targetIdx > 0) {
+      selectEl.selectedIndex = targetIdx - 1;
+      return { key: "ArrowDown", targetBlockId, targetIndex: targetIdx };
+    }
+    selectEl.selectedIndex = Math.min(opts.length - 1, targetIdx + 1);
+    return { key: "ArrowUp", targetBlockId, targetIndex: targetIdx };
+  },
+
+  armTrustedStep(stepId, chartIndex, kind) {
+    let resolveFn!: () => void;
+    const promise = new Promise<void>((res) => {
+      resolveFn = res;
+    });
+    const startMark = `synvista:action-start-${stepId}`;
+    const commitMark = `synvista:action-commit-${stepId}`;
+    performance.clearMarks(startMark);
+    performance.clearMarks(commitMark);
+    armedTrustedStep = {
+      stepId,
+      chartIndex,
+      kind,
+      startedAtMs: null,
+      committed: false,
+      semanticCommitMs: null,
+      resolve: resolveFn,
+      promise,
+    };
+  },
+
+  async awaitTrustedStep(stepId, waitForFrame = true) {
+    const armed = armedTrustedStep;
+    const chartIndex = armed?.chartIndex ?? 0;
+    const slot = slots[chartIndex];
+    if (!slot) {
+      throw new Error(`Chart ${chartIndex} is not mounted`);
+    }
+    let domTriggered = false;
+    if (armed && armed.stepId === stepId) {
+      await Promise.race([armed.promise, new Promise<void>((r) => setTimeout(r, 120))]);
+      domTriggered = armed.committed;
+    }
+    await slot.controller.flushPendingRender();
+
+    const startTime = armed?.startedAtMs;
+    const semanticCommitMs = armed?.semanticCommitMs ?? 0;
+    let framePresentedMs: number | null = null;
+    if (waitForFrame) {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 0);
+        });
+      });
+      framePresentedMs =
+        startTime !== null && startTime !== undefined
+          ? Math.max(semanticCommitMs, performance.now() - startTime)
+          : semanticCommitMs;
+    }
+    if (armedTrustedStep?.stepId === stepId) {
+      armedTrustedStep = null;
+    }
+    return {
+      semanticCommitMs,
+      framePresentedMs,
+      selectedBlockId: slot.controller.getSelection()?.blockId ?? null,
+      hoveredBlockId: slot.controller.getHoveredBlockId(),
+      status: slot.controller.getStatus(),
+      domTriggered,
+    };
+  },
+
+  verifyExactAssertions(chartIndex) {
+    const failures: string[] = [];
+    const slot = slots[chartIndex];
+    if (!slot) {
+      return { pass: false, failures: [`Chart ${chartIndex} not mounted`] };
+    }
+    const geom = slot.controller.getGeometry();
+    const status = slot.controller.getStatus();
+    const ds = slot.dataset;
+    if (!geom || geom.status !== "ready" || status.state !== "ready") {
+      return {
+        pass: false,
+        failures: [`Chart ${chartIndex} not ready (status=${status.state}, geom=${geom?.status})`],
+      };
+    }
+
+    // 1. Eligible block count & unique block IDs matching source dataset
+    if (status.eligibleBlockCount !== geom.ribbons.length) {
+      failures.push(
+        `eligibleBlockCount mismatch: status=${status.eligibleBlockCount}, ribbons=${geom.ribbons.length}`,
+      );
+    }
+    const dsBlockMap = new Map(ds.blocks.map((b) => [b.id, b]));
+    const seenIds = new Set<string>();
+    for (const r of geom.ribbons) {
+      if (seenIds.has(r.blockId)) {
+        failures.push(`Duplicate ribbon blockId: ${r.blockId}`);
+      }
+      seenIds.add(r.blockId);
+      const srcBlock = dsBlockMap.get(r.blockId);
+      if (!srcBlock) {
+        failures.push(`Ribbon blockId ${r.blockId} missing from source dataset`);
+        continue;
+      }
+      if (r.orientation !== srcBlock.orientation) {
+        failures.push(
+          `Orientation mismatch on ${r.blockId}: geom=${r.orientation}, ds=${srcBlock.orientation}`,
+        );
+      }
+      if (r.dashed !== (srcBlock.orientation === "unknown")) {
+        failures.push(`Dashed flag mismatch on ${r.blockId}: dashed=${r.dashed}`);
+      }
+      const expectedOrientLabel = srcBlock.orientation === "unknown" ? "orientation unknown" : null;
+      if (r.orientationLabel !== expectedOrientLabel) {
+        failures.push(
+          `orientationLabel mismatch on ${r.blockId}: got ${String(r.orientationLabel)}`,
+        );
+      }
+    }
+
+    // 2. Role sequence order matches comparison.query / comparison.subject
+    const querySeqOrder = ds.comparison.query.sequenceIds;
+    const subjectSeqOrder = ds.comparison.subject.sequenceIds;
+    const checkTrackOrder = (side: "query" | "subject", expectedOrder: readonly string[]) => {
+      const tracks = geom.tracks.filter((t) => t.side === side);
+      let lastIdx = -1;
+      for (const tr of tracks) {
+        const idx = expectedOrder.indexOf(tr.sequence.sequenceId);
+        if (idx < 0) {
+          failures.push(
+            `${side} track ${tr.sequence.sequenceId} not in comparison.${side}.sequenceIds`,
+          );
+        } else if (idx <= lastIdx) {
+          failures.push(`${side} track order violated at ${tr.sequence.sequenceId}`);
+        }
+        lastIdx = idx;
+      }
+    };
+    checkTrackOrder("query", querySeqOrder);
+    checkTrackOrder("subject", subjectSeqOrder);
+
+    // 3. Shared-scale equal-length widths across non-subpixel tracks
+    if (geom.scale > 0) {
+      for (const tr of geom.tracks) {
+        if (tr.subpixel) continue;
+        const domainLen = tr.domain.end - tr.domain.start;
+        if (domainLen > 0) {
+          const expectedWidth = domainLen * geom.scale;
+          if (Math.abs(tr.width - expectedWidth) > 0.5) {
+            failures.push(
+              `Shared-scale width mismatch on ${tr.side}:${tr.sequence.sequenceId}: got=${tr.width.toFixed(3)}, expected=${expectedWidth.toFixed(3)}`,
+            );
+          }
+        }
+      }
+    }
+
+    // 4. Exact genomic bounds (including huge 2^40+1 offsets) & selectBlock resolution + option labels
+    const selectEl = getChartContainer(chartIndex).querySelector("select");
+    const sampleIndices = new Set<number>();
+    if (geom.ribbons.length > 0) {
+      sampleIndices.add(0);
+      sampleIndices.add(geom.ribbons.length - 1);
+      sampleIndices.add(Math.floor(geom.ribbons.length / 2));
+      for (let i = 0; i < geom.ribbons.length && sampleIndices.size < 12; i++) {
+        const b = dsBlockMap.get(geom.ribbons[i]!.blockId);
+        if (b && (b.orientation === "unknown" || b.query.start > 1e9)) {
+          sampleIndices.add(i);
+        }
+      }
+    }
+    const prevSel = slot.controller.getSelection()?.blockId ?? null;
+    for (const idx of sampleIndices) {
+      const r = geom.ribbons[idx]!;
+      const srcBlock = dsBlockMap.get(r.blockId)!;
+      const selRes = slot.controller.selectBlock(r.blockId, "api");
+      if (!selRes.ok || !selRes.value) {
+        failures.push(`selectBlock(${r.blockId}) failed`);
+        continue;
+      }
+      const det = selRes.value.block;
+      if (
+        det.query.start !== srcBlock.query.start ||
+        det.query.end !== srcBlock.query.end ||
+        det.subject.start !== srcBlock.subject.start ||
+        det.subject.end !== srcBlock.subject.end
+      ) {
+        failures.push(`Exact genomic bounds mismatch on ${r.blockId}`);
+      }
+      if (selectEl && srcBlock.orientation === "unknown") {
+        const opt = Array.from(selectEl.options).find((o) => o.value === r.blockId);
+        if (!opt || !opt.textContent?.includes("orientation unknown")) {
+          failures.push(`Option label missing "orientation unknown" for ${r.blockId}`);
+        }
+      }
+    }
+    if (prevSel) {
+      slot.controller.selectBlock(prevSel, "api");
+    } else {
+      slot.controller.clearSelection("api");
+    }
+
+    return { pass: failures.length === 0, failures };
+  },
+
+  async runExtendedCorrectnessChecks(chartIndex) {
+    const failures: string[] = [];
+    const slot = slots[chartIndex];
+    if (!slot) {
+      return {
+        pass: false,
+        highlightPriorityPass: false,
+        occludedListPass: false,
+        clippingPass: false,
+        cssScalePass: false,
+        labelChangePass: false,
+        failures: [`Chart ${chartIndex} not mounted`],
+      };
+    }
+    const ctrl = slot.controller;
+    const container = getChartContainer(chartIndex);
+    const canvasHost = container.querySelector('[data-role="canvas-host"]') as HTMLElement | null;
+    const selectEl = container.querySelector("select");
+    const detailsEl = container.querySelector("section");
+
+    // 1. Highlight priority: selecting/highlighting an underlying ribbon MUST NOT alter overlap hit priority!
+    let highlightPriorityPass = true;
+    const overlapProbe = slot.probes.find(
+      (p) =>
+        (p.kind === "overlap" || p.kind === "occluded-list-only") && p.blockIdsAtPoint.length >= 2,
+    );
+    if (overlapProbe && overlapProbe.expectedBlockId) {
+      const underlyingId = overlapProbe.blockIdsAtPoint.find(
+        (id) => id !== overlapProbe.expectedBlockId,
+      );
+      if (underlyingId) {
+        ctrl.selectBlock(underlyingId, "api");
+        await ctrl.flushPendingRender();
+        const pickedAfterHighlight = slot.adapter
+          ? await slot.adapter.pick(overlapProbe.x, overlapProbe.y)
+          : await ctrl.hoverAt(overlapProbe.x, overlapProbe.y);
+        if (pickedAfterHighlight !== overlapProbe.expectedBlockId) {
+          highlightPriorityPass = false;
+          failures.push(
+            `Highlighting underlying ribbon ${underlyingId} altered overlap pick winner: expected ${overlapProbe.expectedBlockId}, got ${String(pickedAfterHighlight)}`,
+          );
+        }
+        ctrl.clearSelection("api");
+        await ctrl.flushPendingRender();
+      }
+    }
+
+    // 2. Occluded-list reachability: select occluded/underlying block through the <select> control
+    let occludedListPass = true;
+    const occludedProbe = slot.probes.find((p) => p.kind === "occluded-list-only") ?? overlapProbe;
+    if (occludedProbe && selectEl) {
+      const hiddenId =
+        occludedProbe.blockIdsAtPoint.find((id) => id !== occludedProbe.expectedBlockId) ??
+        occludedProbe.expectedBlockId;
+      if (hiddenId) {
+        selectEl.value = hiddenId;
+        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        await ctrl.flushPendingRender();
+        if (
+          ctrl.getSelection()?.blockId !== hiddenId ||
+          !detailsEl?.textContent?.includes(hiddenId)
+        ) {
+          occludedListPass = false;
+          failures.push(`Occluded block ${hiddenId} not reachable via <select>`);
+        }
+        ctrl.clearSelection("api");
+        await ctrl.flushPendingRender();
+      }
+    }
+
+    // 3. Clipping: canvasHost must clip overflow and remain bounded to logical viewport dimensions
+    let clippingPass = true;
+    if (canvasHost) {
+      const cs = window.getComputedStyle(canvasHost);
+      const rectBefore = canvasHost.getBoundingClientRect();
+      if (cs.overflow !== "hidden" && cs.overflowX !== "hidden") {
+        clippingPass = false;
+        failures.push(`canvasHost overflow is not hidden (got ${cs.overflow})`);
+      }
+      if (slot.adapter?.setTransform) {
+        await slot.adapter.setTransform(200, 100, 2);
+        const rectAfter = canvasHost.getBoundingClientRect();
+        await slot.adapter.setTransform(0, 0, 1);
+        if (
+          Math.abs(rectAfter.width - rectBefore.width) > 1 ||
+          Math.abs(rectAfter.height - rectBefore.height) > 1
+        ) {
+          clippingPass = false;
+          failures.push("Overflowing transformed scene expanded canvasHost layout box");
+        }
+      }
+    }
+
+    // 4. CSS scaling: apply transform: scale(0.5) and verify DOM pointer event maps clientX/clientY accurately
+    let cssScalePass = true;
+    const interiorProbe = slot.probes.find(
+      (p) => p.kind === "interior" && p.expectedBlockId !== null,
+    );
+    if (canvasHost && interiorProbe && interiorProbe.expectedBlockId) {
+      const prevTransform = canvasHost.style.transform;
+      const prevOrigin = canvasHost.style.transformOrigin;
+      try {
+        canvasHost.style.transformOrigin = "0 0";
+        canvasHost.style.transform = "scale(0.5)";
+        const targetEl = canvasHost.querySelector("canvas") ?? canvasHost;
+        const rect = targetEl.getBoundingClientRect();
+        const geom = ctrl.getGeometry();
+        const logW = geom?.width ?? CHART_WIDTH;
+        const logH = geom?.height ?? CHART_HEIGHT;
+        const clientX = rect.left + (interiorProbe.x / logW) * rect.width;
+        const clientY = rect.top + (interiorProbe.y / logH) * rect.height;
+        ctrl.clearSelection("api");
+        await ctrl.flushPendingRender();
+        canvasHost.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX, clientY }));
+        await new Promise((r) => setTimeout(r, 15));
+        await ctrl.flushPendingRender();
+        if (ctrl.getSelection()?.blockId !== interiorProbe.expectedBlockId) {
+          cssScalePass = false;
+          failures.push(
+            `CSS scale(0.5) pointer click picked ${String(ctrl.getSelection()?.blockId)}, expected ${interiorProbe.expectedBlockId}`,
+          );
+        }
+      } finally {
+        canvasHost.style.transform = prevTransform;
+        canvasHost.style.transformOrigin = prevOrigin;
+        ctrl.clearSelection("api");
+        await ctrl.flushPendingRender();
+      }
+    }
+
+    // 5. Label changes: updating sequenceLabels must immediately update [data-role="track-labels"] DOM
+    let labelChangePass = true;
+    const geom = ctrl.getGeometry();
+    const firstWideTrack = geom?.tracks.find((t) => t.width >= 18);
+    if (canvasHost && firstWideTrack) {
+      const customLabel = `LBL-${firstWideTrack.sequence.sequenceId}-UPDATED`;
+      const seqKey = `${firstWideTrack.sequence.assemblyId}\0${firstWideTrack.sequence.sequenceId}`;
+      await ctrl.update({ sequenceLabels: { [seqKey]: customLabel } });
+      const overlay = canvasHost.querySelector('[data-role="track-labels"]');
+      const hasUpdatedLabel = overlay !== null && (overlay.textContent ?? "").includes(customLabel);
+      if (!hasUpdatedLabel) {
+        labelChangePass = false;
+        failures.push(`Label update "${customLabel}" not reflected in track-labels overlay`);
+      }
+      await ctrl.update({ sequenceLabels: {} });
+    }
+
+    return {
+      pass: failures.length === 0,
+      highlightPriorityPass,
+      occludedListPass,
+      clippingPass,
+      cssScalePass,
+      labelChangePass,
+      failures,
     };
   },
 
@@ -1194,6 +1847,46 @@ const benchExtras: SynvistaBenchExtras = {
         failures.push("Failed to mount context loss test instance");
       }
 
+      // 6b. Semantic interaction DURING recovering state (S4: visual picking disabled while <select>/selectBlock succeeds and recovered frame reflects new selection)
+      if (candidateId !== "canvas2d") {
+        const rRecov = await createBenchmarkChartController(h1, {
+          label: "RecoveringInteraction",
+          width: CHART_WIDTH,
+          height: CHART_HEIGHT,
+          dpr: 1,
+          dataset: baseDs,
+          candidateId,
+          adapterFactory: factory,
+          fallbackAdapterFactory: fallbackFactory,
+          failureHooks: { delayRenderMs: 35 },
+        });
+        if (rRecov.ok && rRecov.value) {
+          const cr = rRecov.value;
+          cr.selectBlock(firstBlockId, "api");
+          const lossPromise = cr.simulateContextLoss();
+          // Give simulateContextLoss a microtask to enter recovering state while fallback render is delayed
+          await new Promise((r) => setTimeout(r, 5));
+          const stateDuring = cr.getStatus().state;
+          const hoverDuring = await cr.hoverAt(100, 100);
+          const selDuring = cr.selectBlock(secondBlockId, "keyboard");
+          await lossPromise;
+          if (stateDuring === "recovering" && hoverDuring !== null) {
+            failures.push("Visual picking remained active during recovering state");
+          }
+          if (!selDuring.ok || cr.getSelection()?.blockId !== secondBlockId) {
+            failures.push("Semantic selection failed during recovering state");
+          }
+          if (cr.getStatus().state !== "ready" || cr.getStatus().activeBackend !== "canvas2d") {
+            failures.push(
+              `Recovery did not finish cleanly after in-recovery selection: state=${cr.getStatus().state}`,
+            );
+          }
+          cr.dispose();
+        } else {
+          failures.push("Failed to mount recovering-interaction test instance");
+        }
+      }
+
       // 7. Secondary Canvas failure -> render-error while semantic selection controls still work
       const rDoubleFail = await createBenchmarkChartController(h1, {
         label: "SecondaryFail",
@@ -1236,7 +1929,7 @@ const benchExtras: SynvistaBenchExtras = {
   ) {
     const { factory, fallbackFactory } = await preloadAdapterFactory(candidateId);
     const spec = getScenarioSpec(scenarioId);
-    const dataset = buildSyntheticDataset(spec);
+    const dataset = await resolveScenarioDataset(spec);
     const sandbox = document.getElementById("lifecycle-sandbox")!;
     const host = document.createElement("div");
     host.style.width = `${CHART_WIDTH}px`;
@@ -1256,11 +1949,16 @@ const benchExtras: SynvistaBenchExtras = {
 
     let initialCounts: ResourceCounts = zeroCounts;
     let finalCounts: ResourceCounts = zeroCounts;
+    let activeBackend: string | null = null;
+    let supported = false;
+    let leftoverChildren = 0;
+    let leftoverCanvases = 0;
     const heapSamplesBytes: number[] = [];
 
     try {
       for (let i = 0; i < cycles; i++) {
         let trackedAdapter: InstrumentedAdapter | null = null;
+        let primaryCaps: RendererCapabilities | null = null;
         const res = await createBenchmarkChartController(host, {
           label: `Cleanup-${i}`,
           width: CHART_WIDTH,
@@ -1282,9 +1980,19 @@ const benchExtras: SynvistaBenchExtras = {
         if (!res.ok || !res.value) {
           throw new Error(`Cleanup cycle ${i} failed to mount`);
         }
-        if (i === 0 && trackedAdapter) {
-          initialCounts = (trackedAdapter as InstrumentedAdapter).getResourceCounts();
+        if (i === 0) {
+          const st = res.value.getStatus();
+          activeBackend = st.activeBackend;
+          primaryCaps = (trackedAdapter as InstrumentedAdapter | null)?.getCapabilities() ?? null;
+          supported = activeBackend === candidateId && (primaryCaps ? primaryCaps.supported : true);
+          if (trackedAdapter) {
+            initialCounts = (trackedAdapter as InstrumentedAdapter).getResourceCounts();
+          }
         }
+        // S4: every create/update/dispose cycle MUST execute an update() before dispose()
+        await res.value.update({
+          style: { forwardFill: i % 2 === 0 ? "#2563eb" : "#1d4ed8" },
+        });
         res.value.dispose();
         if (trackedAdapter) {
           finalCounts = (trackedAdapter as InstrumentedAdapter).getResourceCounts();
@@ -1292,13 +2000,17 @@ const benchExtras: SynvistaBenchExtras = {
         const heap = getHeapUsedBytes();
         if (heap !== null) heapSamplesBytes.push(heap);
       }
+
+      // Check leaked DOM nodes inside host BEFORE removing host!
+      leftoverChildren = host.childElementCount;
+      leftoverCanvases = host.querySelectorAll("canvas").length;
     } finally {
       host.remove();
     }
 
-    const leftoverNodes = sandbox.querySelectorAll("canvas").length;
     const leaked =
-      leftoverNodes > 0 ||
+      leftoverChildren > 0 ||
+      leftoverCanvases > 0 ||
       !finalCounts.disposed ||
       finalCounts.canvases !== 0 ||
       finalCounts.listeners !== 0 ||
@@ -1310,9 +2022,15 @@ const benchExtras: SynvistaBenchExtras = {
 
     return {
       cycles,
+      scenarioId,
+      requestedBackend: candidateId,
+      activeBackend,
+      supported,
       initialCounts,
       finalCounts,
       leaked,
+      leftoverChildren,
+      leftoverCanvases,
       heapSamplesBytes,
     };
   },
@@ -1320,8 +2038,11 @@ const benchExtras: SynvistaBenchExtras = {
   async runResizeAndUpdateProbe(candidateId: CandidateId, scenarioId = "synth-100-cross50") {
     const { factory, fallbackFactory } = await preloadAdapterFactory(candidateId);
     const spec = getScenarioSpec(scenarioId);
-    const ds1 = buildSyntheticDataset(spec);
-    const ds2 = buildSyntheticDataset({ ...spec, seed: spec.seed + 77 });
+    const ds1 = await resolveScenarioDataset(spec);
+    const ds2 =
+      spec.kind === "synthetic"
+        ? buildSyntheticDataset({ ...spec, seed: spec.seed + 77 })
+        : { ...ds1, revision: `${ds1.revision}-probe-2` };
     const sandbox = document.getElementById("lifecycle-sandbox")!;
     const host = document.createElement("div");
     host.style.width = `${CHART_WIDTH}px`;
@@ -1375,21 +2096,39 @@ const benchExtras: SynvistaBenchExtras = {
         resizeSamplesMs.push(performance.now() - t0);
       }
 
-      // Zero-size suspend -> resume
+      // Zero-size suspend -> resume MUST preserve active selection without emitting filtered-out (S3)
+      const targetBlockId = ds1.blocks[0]?.id ?? null;
+      let spuriousFilteredOut = false;
+      ctrl.on("selectionchange", (ev) => {
+        if (ev.reason === "filtered-out") spuriousFilteredOut = true;
+      });
+      if (targetBlockId) {
+        ctrl.selectBlock(targetBlockId, "api");
+      }
       await ctrl.resize(0, 0, 2);
       const suspendedState = ctrl.getStatus().state;
+      const selWhileSuspended = ctrl.getSelection()?.blockId ?? null;
       await ctrl.resize(800, 400, 2);
       const resumedState = ctrl.getStatus().state;
-      zeroSizeResumePass = suspendedState === "suspended" && resumedState === "ready";
+      const selAfterResume = ctrl.getSelection()?.blockId ?? null;
+      zeroSizeResumePass =
+        suspendedState === "suspended" &&
+        resumedState === "ready" &&
+        !spuriousFilteredOut &&
+        selWhileSuspended === targetBlockId &&
+        selAfterResume === targetBlockId;
 
-      // DPR switch 1 -> 2 -> 1
+      // Full DPR switch 1 -> 2 -> 1
       await ctrl.resize(800, 400, 1);
       const c1 = (activeAdapter as InstrumentedAdapter | null)?.getCanvas?.();
       const wDpr1 = c1?.width ?? 0;
       await ctrl.resize(800, 400, 2);
       const c2 = (activeAdapter as InstrumentedAdapter | null)?.getCanvas?.();
       const wDpr2 = c2?.width ?? 0;
-      dprSwitchPass = wDpr1 === 800 && wDpr2 === 1600;
+      await ctrl.resize(800, 400, 1);
+      const c3 = (activeAdapter as InstrumentedAdapter | null)?.getCanvas?.();
+      const wDpr1Back = c3?.width ?? 0;
+      dprSwitchPass = wDpr1 === 800 && wDpr2 === 1600 && wDpr1Back === 800;
 
       // Style updates
       const colors = ["#2563eb", "#0ea5e9", "#3b82f6"];
@@ -1404,6 +2143,7 @@ const benchExtras: SynvistaBenchExtras = {
       for (let i = 0; i < Math.min(5, ds1.blocks.length); i++) {
         const t0 = performance.now();
         ctrl.selectBlock(ds1.blocks[i]!.id, "api");
+        await ctrl.flushPendingRender();
         await nextAnimationFrame();
         selectionUpdateSamplesMs.push(performance.now() - t0);
       }
@@ -1457,7 +2197,11 @@ window.__synvistaBenchExtras = benchExtras;
 // Optional URL query parameter auto-mount for quick interactive inspection:
 // ?candidate=canvas2d&scenario=main-1000&dpr=2
 const params = new URLSearchParams(window.location.search);
-const autoCandidate = params.get("candidate") as CandidateId | null;
+const autoCandidateRaw = params.get("candidate");
+const autoCandidate =
+  autoCandidateRaw && VALID_CANDIDATES.has(autoCandidateRaw as CandidateId)
+    ? (autoCandidateRaw as CandidateId)
+    : null;
 const autoScenario = params.get("scenario");
 const autoDprRaw = params.get("dpr");
 if (autoCandidate && autoScenario) {

@@ -1,7 +1,7 @@
-import crypto from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { sha256Buffer } from "./env-manifest.mjs";
 
 export const SIMPLICITY_ORDER = Object.freeze([
   "canvas2d",
@@ -37,6 +37,7 @@ const REQUIRED_EVIDENCE_FILES = [
 const REQUIRED_NATIVE_BROWSERS = ["chrome", "firefox"];
 
 const STAGE_TIMING_FIELDS = Object.freeze([
+  "parseMs",
   "validateDetachMs",
   "fingerprintMs",
   "indexBuildMs",
@@ -52,8 +53,19 @@ const STAGE_TIMING_FIELDS = Object.freeze([
   "coldModuleLoadMs",
 ]);
 
-function sha256Text(bufOrText) {
-  return crypto.createHash("sha256").update(bufOrText).digest("hex");
+function validateAndSortFinite(values, errMsg) {
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new Error(errMsg);
+  }
+  const sorted = [];
+  for (const v of values) {
+    if (typeof v !== "number" || !Number.isFinite(v)) {
+      throw new Error(`Non-finite sample value encountered: ${String(v)}`);
+    }
+    sorted.push(v);
+  }
+  sorted.sort((a, b) => a - b);
+  return sorted;
 }
 
 function summarizeStageRuns(stageRuns) {
@@ -64,10 +76,47 @@ function summarizeStageRuns(stageRuns) {
       .filter((v) => typeof v === "number" && Number.isFinite(v));
     stages[field] = vals.length > 0 ? summarizeSamples(vals, null) : null;
   }
+  // Per-run prep sum p50 (sum of validateDetach + fingerprint + indexBuild + summary per run)
+  const prepSums = [];
+  for (const r of stageRuns) {
+    const st = r.stageTimings;
+    if (!st) continue;
+    const parts = [st.validateDetachMs, st.fingerprintMs, st.indexBuildMs, st.summaryMs].filter(
+      (v) => typeof v === "number" && Number.isFinite(v),
+    );
+    if (parts.length > 0) {
+      prepSums.push(parts.reduce((a, b) => a + b, 0));
+    }
+  }
+  const activeBackends = [
+    ...new Set(stageRuns.map((r) => r.capabilities?.activeBackend).filter((v) => v !== undefined)),
+  ];
+  const anyFallback = stageRuns.some(
+    (r) =>
+      r.lane === "fallback" ||
+      (r.capabilities &&
+        (r.capabilities.supported === false || r.capabilities.activeBackend !== r.candidateId)),
+  );
   return {
     runCount: stageRuns.length,
     stages,
+    prepSumSummary: prepSums.length > 0 ? summarizeSamples(prepSums, null) : null,
+    activeBackends,
+    anyFallback,
   };
+}
+
+function summarizeNestedSemanticCommit(interactionRuns, modalityKey) {
+  const pooled = [];
+  for (const r of interactionRuns) {
+    const dist = r.semanticCommitLatency?.[modalityKey];
+    if (Array.isArray(dist?.samplesMs)) {
+      for (const v of dist.samplesMs) {
+        if (typeof v === "number" && Number.isFinite(v)) pooled.push(v);
+      }
+    }
+  }
+  return pooled.length > 0 ? summarizeSamples(pooled, null) : null;
 }
 
 function summarizeInteractionField(interactionRuns, fieldName) {
@@ -91,7 +140,7 @@ function buildCorrectnessSummary(correctnessReports, browsers, orderedCandidates
     byBrowserCandidate[browserName] = {};
     for (const candidateId of orderedCandidates) {
       const reps = correctnessReports.filter(
-        (r) => (r.browserName ?? browserName) === browserName && r.candidateId === candidateId,
+        (r) => r.browserName === browserName && r.candidateId === candidateId,
       );
       const manifestCap = manifests[browserName]?.activeBackendByCandidate?.[candidateId] ?? null;
       const firstRep = reps[0] ?? null;
@@ -158,6 +207,7 @@ function buildCorrectnessSummary(correctnessReports, browsers, orderedCandidates
         if (rep.lifecyclePass === true) lifecyclePassCount += 1;
         if (rep.accessibilityPass === true) accessibilityPassCount += 1;
 
+        const pickDiag = rep.pickingDiagnostics ?? null;
         scenarios.push({
           scenarioId: rep.scenarioId,
           datasetId: rep.datasetId ?? null,
@@ -178,6 +228,8 @@ function buildCorrectnessSummary(correctnessReports, browsers, orderedCandidates
           pickingPass: rep.pickingPass === true,
           pickingProbeCount: typeof rep.pickingProbeCount === "number" ? rep.pickingProbeCount : 0,
           pickingFailureCount: pickFailCount,
+          nativePickingDiscrepancies:
+            typeof pickDiag?.nativeDiscrepancies === "number" ? pickDiag.nativeDiscrepancies : null,
           rasterPass,
           failedNonEdgePixels: failedPx,
           interiorWitnessFailures: witnessFails,
@@ -215,23 +267,26 @@ function buildCorrectnessSummary(correctnessReports, browsers, orderedCandidates
 
 function buildDiagnosticTimings(runs, browsers, orderedCandidates) {
   const byBrowserCandidate = {};
+  const matrixScenarios = [];
+  const fallbackRuns = [];
+
   for (const browserName of browsers) {
     byBrowserCandidate[browserName] = {};
     for (const candidateId of orderedCandidates) {
       const candRuns = runs.filter(
         (r) =>
-          r.candidateId === candidateId &&
-          (r.browserName ?? "chrome") === browserName &&
-          r.lane !== "warmup",
+          r.candidateId === candidateId && r.browserName === browserName && r.lane !== "warmup",
       );
       const mainRuns = candRuns.filter((r) => r.scenarioId === "main-1000");
-      const sharedFdRuns = mainRuns.filter(
+      const mainNonFallback = mainRuns.filter((r) => r.lane !== "fallback");
+      const mainFallback = mainRuns.filter((r) => r.lane === "fallback");
+      const fdPool = mainNonFallback.length > 0 ? mainNonFallback : mainRuns;
+
+      const sharedFdRuns = fdPool.filter(
         (r) => r.stageTimings && r.sharedPreparedDataset !== false,
       );
-      const indepFdRuns = mainRuns.filter(
-        (r) => r.stageTimings && r.sharedPreparedDataset === false,
-      );
-      const interactionRuns = mainRuns.filter(
+      const indepFdRuns = fdPool.filter((r) => r.stageTimings && r.sharedPreparedDataset === false);
+      const interactionRuns = fdPool.filter(
         (r) =>
           r.hoverLatency ||
           r.pointerSelectLatency ||
@@ -240,9 +295,65 @@ function buildDiagnosticTimings(runs, browsers, orderedCandidates) {
           r.noopLatency,
       );
 
+      if (mainFallback.length > 0) {
+        const fbFd = mainFallback.filter((r) => r.stageTimings);
+        const fbInt = mainFallback.filter(
+          (r) =>
+            r.hoverLatency ||
+            r.pointerSelectLatency ||
+            r.keyboardSelectLatency ||
+            r.apiSelectLatency,
+        );
+        fallbackRuns.push({
+          browserName,
+          candidateId,
+          activeBackend: mainFallback[0]?.capabilities?.activeBackend ?? "canvas2d",
+          firstDisplay: summarizeStageRuns(fbFd),
+          interactions: {
+            runCount: fbInt.length,
+            hover: summarizeInteractionField(fbInt, "hoverLatency"),
+            pointerSelect: summarizeInteractionField(fbInt, "pointerSelectLatency"),
+            keyboardSelect: summarizeInteractionField(fbInt, "keyboardSelectLatency"),
+            apiSelect: summarizeInteractionField(fbInt, "apiSelectLatency"),
+          },
+        });
+      }
+
+      // Collect non-main-1000 matrix scenarios grouped by (scenarioId, dpr)
+      const nonMainByKey = new Map();
+      for (const r of candRuns) {
+        if (r.scenarioId === "main-1000" || !r.stageTimings) continue;
+        const key = `${r.scenarioId}\0${r.dpr ?? 2}`;
+        let list = nonMainByKey.get(key);
+        if (!list) {
+          list = [];
+          nonMainByKey.set(key, list);
+        }
+        list.push(r);
+      }
+      for (const [key, group] of nonMainByKey.entries()) {
+        const [scenarioId, dprStr] = key.split("\0");
+        const sum = summarizeStageRuns(group);
+        matrixScenarios.push({
+          browserName,
+          candidateId,
+          scenarioId,
+          dpr: Number(dprStr),
+          runCount: group.length,
+          activeBackend: group[0]?.capabilities?.activeBackend ?? null,
+          anyFallback: sum.anyFallback,
+          prepSumP50Ms: sum.prepSumSummary?.p50Ms ?? null,
+          layoutP50Ms: sum.stages.layoutMs?.p50Ms ?? null,
+          geometryPrepP50Ms: sum.stages.geometryPrepMs?.p50Ms ?? null,
+          drawSubmitP50Ms: sum.stages.drawSubmitMs?.p50Ms ?? null,
+          fromValidatedP50Ms: sum.stages.firstUsableDisplayFromValidatedMs?.p50Ms ?? null,
+          rawP50Ms: sum.stages.firstUsableDisplayRawMs?.p50Ms ?? null,
+        });
+      }
+
       let peakEstimatedGpuBytes = null;
       let peakHeapUsedBytes = null;
-      for (const r of candRuns) {
+      for (const r of mainRuns) {
         const gpuBytes = r.resourceCountsAfter?.estimatedGpuBytes;
         if (typeof gpuBytes === "number" && Number.isFinite(gpuBytes)) {
           peakEstimatedGpuBytes =
@@ -256,24 +367,39 @@ function buildDiagnosticTimings(runs, browsers, orderedCandidates) {
         }
       }
 
+      const anyInteractionFallback = interactionRuns.some(
+        (r) =>
+          r.lane === "fallback" ||
+          (r.capabilities &&
+            (r.capabilities.supported === false || r.capabilities.activeBackend !== candidateId)),
+      );
+
       byBrowserCandidate[browserName][candidateId] = {
         sharedFirstDisplay: summarizeStageRuns(sharedFdRuns),
         independentFirstDisplay: summarizeStageRuns(indepFdRuns),
         interactions: {
           runCount: interactionRuns.length,
           lanes: [...new Set(interactionRuns.map((r) => r.lane ?? "unknown"))],
+          anyFallback: anyInteractionFallback,
           hover: summarizeInteractionField(interactionRuns, "hoverLatency"),
           pointerSelect: summarizeInteractionField(interactionRuns, "pointerSelectLatency"),
           keyboardSelect: summarizeInteractionField(interactionRuns, "keyboardSelectLatency"),
           apiSelect: summarizeInteractionField(interactionRuns, "apiSelectLatency"),
+          clear: summarizeInteractionField(interactionRuns, "clearLatency"),
           noop: summarizeInteractionField(interactionRuns, "noopLatency"),
+          semanticCommit: {
+            hover: summarizeNestedSemanticCommit(interactionRuns, "hover"),
+            pointerSelect: summarizeNestedSemanticCommit(interactionRuns, "pointerSelect"),
+            keyboardSelect: summarizeNestedSemanticCommit(interactionRuns, "keyboardSelect"),
+            apiSelect: summarizeNestedSemanticCommit(interactionRuns, "apiSelect"),
+          },
         },
         peakEstimatedGpuBytes,
         peakHeapUsedBytes,
       };
     }
   }
-  return { byBrowserCandidate };
+  return { byBrowserCandidate, matrixScenarios, fallbackRuns };
 }
 
 function normalizeCleanupResults(cleanupResults) {
@@ -295,6 +421,10 @@ function normalizeCleanupResults(cleanupResults) {
     return {
       browserName: entry.browserName ?? "unknown",
       candidateId: entry.candidateId,
+      scenarioId: entry.scenarioId ?? null,
+      requestedBackend: entry.requestedBackend ?? entry.candidateId,
+      activeBackend: entry.activeBackend !== undefined ? entry.activeBackend : null,
+      supported: entry.supported !== undefined ? Boolean(entry.supported) : null,
       cycles: typeof entry.cycles === "number" ? entry.cycles : 0,
       leaked: entry.leaked !== false,
       initialCounts: entry.initialCounts ?? null,
@@ -353,6 +483,8 @@ function buildExploratoryDetails(exploratory) {
     ? exploratory.resizeUpdate.map((r) => ({
         browserName: r.browserName ?? "unknown",
         candidateId: r.candidateId,
+        activeBackend: r.activeBackend ?? null,
+        supported: r.supported !== undefined ? r.supported : null,
         scenarioId: r.scenarioId ?? "main-1000",
         resizeSummary: r.resizeSummary ?? null,
         styleUpdateSummary: r.styleUpdateSummary ?? null,
@@ -369,37 +501,23 @@ function buildExploratoryDetails(exploratory) {
 }
 
 export function nearestRankPercentile(values, percentile) {
-  if (!Array.isArray(values) || values.length === 0) {
-    throw new Error("nearestRankPercentile requires a non-empty array of finite numbers");
-  }
   if (!Number.isFinite(percentile) || percentile <= 0 || percentile > 100) {
     throw new Error(`Invalid percentile: ${percentile}`);
   }
-  const sorted = [];
-  for (const v of values) {
-    if (typeof v !== "number" || !Number.isFinite(v)) {
-      throw new Error(`Non-finite sample value encountered: ${String(v)}`);
-    }
-    sorted.push(v);
-  }
-  sorted.sort((a, b) => a - b);
+  const sorted = validateAndSortFinite(
+    values,
+    "nearestRankPercentile requires a non-empty array of finite numbers",
+  );
   const rank = Math.ceil((percentile / 100) * sorted.length) - 1;
   const clamped = Math.max(0, Math.min(sorted.length - 1, rank));
   return sorted[clamped];
 }
 
 export function summarizeSamples(samplesMs, uncertaintyMs = null) {
-  if (!Array.isArray(samplesMs) || samplesMs.length === 0) {
-    throw new Error("summarizeSamples requires at least one finite sample");
-  }
-  const sorted = [];
-  for (const v of samplesMs) {
-    if (typeof v !== "number" || !Number.isFinite(v)) {
-      throw new Error(`Non-finite sample value encountered: ${String(v)}`);
-    }
-    sorted.push(v);
-  }
-  sorted.sort((a, b) => a - b);
+  const sorted = validateAndSortFinite(
+    samplesMs,
+    "summarizeSamples requires at least one finite sample",
+  );
   const rank = (p) => {
     const idx = Math.ceil((p / 100) * sorted.length) - 1;
     return sorted[Math.max(0, Math.min(sorted.length - 1, idx))];
@@ -509,7 +627,7 @@ export async function auditEvidenceDirectory(evidenceDir) {
     } catch (err) {
       throw new Error(`Missing required evidence file ${filename}: ${err.message}`);
     }
-    const actualHash = sha256Text(rawBytes);
+    const actualHash = sha256Buffer(rawBytes);
     if (actualHash !== expectedHash) {
       throw new Error(
         `SHA-256 mismatch for ${filename}: expected ${expectedHash}, actual ${actualHash}`,
@@ -518,9 +636,37 @@ export async function auditEvidenceDirectory(evidenceDir) {
     loadedText[filename] = rawBytes.toString("utf8");
   }
 
-  if (complete.planSha256 && complete.planSha256 !== complete.fileSha256["plan.json"]) {
+  // Verify EVERY additional sealed file in complete.fileSha256 (including calibration/*.json traces)
+  for (const [relFile, expectedHash] of Object.entries(complete.fileSha256)) {
+    if (REQUIRED_EVIDENCE_FILES.includes(relFile)) continue;
+    if (typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash)) {
+      throw new Error(`complete.json has invalid SHA-256 for sealed file: ${relFile}`);
+    }
+    const absPath = path.resolve(dir, relFile);
+    if (!absPath.startsWith(dir + path.sep)) {
+      throw new Error(`Sealed file escapes evidence directory: ${relFile}`);
+    }
+    let rawBytes;
+    try {
+      rawBytes = await readFile(absPath);
+    } catch (err) {
+      throw new Error(`Missing sealed evidence file ${relFile}: ${err.message}`);
+    }
+    const actualHash = sha256Buffer(rawBytes);
+    if (actualHash !== expectedHash) {
+      throw new Error(
+        `SHA-256 mismatch for ${relFile}: expected ${expectedHash}, actual ${actualHash}`,
+      );
+    }
+  }
+
+  if (
+    typeof complete.planSha256 !== "string" ||
+    !/^[a-f0-9]{64}$/.test(complete.planSha256) ||
+    complete.planSha256 !== complete.fileSha256["plan.json"]
+  ) {
     throw new Error(
-      `SHA-256 mismatch between complete.planSha256 (${complete.planSha256}) and plan.json (${complete.fileSha256["plan.json"]})`,
+      `Missing or mismatched complete.planSha256 (${String(complete.planSha256)}) vs plan.json (${complete.fileSha256["plan.json"]})`,
     );
   }
 
@@ -531,21 +677,35 @@ export async function auditEvidenceDirectory(evidenceDir) {
   const cleanup = JSON.parse(loadedText["cleanup.json"]);
   const exploratory = JSON.parse(loadedText["exploratory.json"]);
 
+  // Verify every referenced calibration/*.json traceRef is sealed in complete.fileSha256 and verified on disk
+  for (const [bName, calEntry] of Object.entries(calibration?.byBrowser ?? {})) {
+    for (const r of calEntry?.results ?? []) {
+      if (typeof r?.traceRef === "string" && r.traceRef.length > 0) {
+        const normalizedRef = r.traceRef.replaceAll("\\", "/");
+        if (!Object.hasOwn(complete.fileSha256, normalizedRef)) {
+          throw new Error(
+            `Unsealed calibration traceRef "${normalizedRef}" (${bName}) is missing from complete.json fileSha256`,
+          );
+        }
+      }
+    }
+  }
+
   const runLines = loadedText["runs.jsonl"]
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
   const runs = runLines.map((line, idx) => {
     const row = JSON.parse(line);
-    if (row.planSha256 && row.planSha256 !== complete.fileSha256["plan.json"]) {
+    if (typeof row.planSha256 !== "string" || row.planSha256 !== complete.fileSha256["plan.json"]) {
       throw new Error(
-        `SHA-256 mismatch in runs.jsonl line ${idx + 1}: row.planSha256=${row.planSha256} != plan.json=${complete.fileSha256["plan.json"]}`,
+        `Missing or mismatched planSha256 in runs.jsonl line ${idx + 1}: row.planSha256=${String(row.planSha256)} != plan.json=${complete.fileSha256["plan.json"]}`,
       );
     }
     return row;
   });
 
-  // 1. Environment & calibration checks on required native browsers (Chrome + Firefox)
+  // 1. Environment, provenance & calibration checks on required native browsers (Chrome + Firefox)
   const blockedReasons = [];
   const manifests = plan.manifests ?? {};
   const calibrationByBrowser = calibration.byBrowser ?? {};
@@ -555,6 +715,12 @@ export async function auditEvidenceDirectory(evidenceDir) {
     if (!manifest) {
       blockedReasons.push(`missing-environment-manifest:${browserName}`);
       continue;
+    }
+    if (
+      manifest.gitDirty === true ||
+      (typeof manifest.gitCommit === "string" && manifest.gitCommit.endsWith("-dirty"))
+    ) {
+      blockedReasons.push(`git-dirty-working-tree:${browserName}:${manifest.gitCommit ?? "dirty"}`);
     }
     if (manifest.browserChannel === "playwright-functional") {
       blockedReasons.push(`non-native-browser-channel:${browserName}:${manifest.browserChannel}`);
@@ -602,19 +768,32 @@ export async function auditEvidenceDirectory(evidenceDir) {
       failedGates.push("bare-node-import-failed");
     }
 
-    // Cleanup check
+    // Per-browser cleanup check across ALL REQUIRED_NATIVE_BROWSERS
     const candCleanup = cleanupResults.filter((c) => c.candidateId === candidateId);
-    if (candCleanup.length === 0) {
-      failedGates.push("cleanup-missing");
-    } else {
-      for (const entry of candCleanup) {
-        if (entry.leaked !== false) {
-          failedGates.push("cleanup-resource-leak");
-        }
-        if (typeof entry.cycles !== "number" || entry.cycles < S4_BUDGETS.minCleanupCycles) {
-          failedGates.push(
-            `cleanup-insufficient-cycles(${entry.cycles ?? 0}<${S4_BUDGETS.minCleanupCycles})`,
-          );
+    for (const browserName of REQUIRED_NATIVE_BROWSERS) {
+      const bCleanup = candCleanup.filter((c) => c.browserName === browserName);
+      if (bCleanup.length === 0) {
+        failedGates.push(`${browserName}:cleanup-missing`);
+      } else {
+        for (const entry of bCleanup) {
+          if (entry.leaked !== false) {
+            failedGates.push(`${browserName}:cleanup-resource-leak`);
+          }
+          if (typeof entry.cycles !== "number" || entry.cycles < S4_BUDGETS.minCleanupCycles) {
+            failedGates.push(
+              `${browserName}:cleanup-insufficient-cycles(${entry.cycles ?? 0}<${S4_BUDGETS.minCleanupCycles})`,
+            );
+          }
+          if (
+            entry.supported === false ||
+            (entry.activeBackend !== undefined &&
+              entry.activeBackend !== null &&
+              entry.activeBackend !== candidateId)
+          ) {
+            failedGates.push(
+              `${browserName}:cleanup-backend-mismatch(active=${entry.activeBackend ?? "null"})`,
+            );
+          }
         }
       }
     }
@@ -630,13 +809,13 @@ export async function auditEvidenceDirectory(evidenceDir) {
       }
     }
 
-    // Correctness gates
+    // Correctness gates (strict browserName === matching, no ?? fallback)
     const candReports = correctnessReports.filter((r) => r.candidateId === candidateId);
     if (candReports.length === 0) {
       failedGates.push("correctness-missing");
     } else {
       for (const browserName of REQUIRED_NATIVE_BROWSERS) {
-        const bReports = candReports.filter((r) => (r.browserName ?? browserName) === browserName);
+        const bReports = candReports.filter((r) => r.browserName === browserName);
         if (bReports.length === 0) {
           failedGates.push(`${browserName}:correctness-missing`);
         }
@@ -662,12 +841,14 @@ export async function auditEvidenceDirectory(evidenceDir) {
         if (rep.exactAssertionsPass !== true) failedGates.push(`${tag}:exact-assertions-failed`);
         if (rep.pickingPass !== true) failedGates.push(`${tag}:picking-failed`);
         if (rep.raster && rep.raster.pass !== true) failedGates.push(`${tag}:raster-failed`);
+        if (rep.rasterChart1 && rep.rasterChart1.pass !== true)
+          failedGates.push(`${tag}:raster-chart1-failed`);
         if (rep.lifecyclePass !== true) failedGates.push(`${tag}:lifecycle-failed`);
         if (rep.accessibilityPass !== true) failedGates.push(`${tag}:accessibility-failed`);
       }
     }
 
-    // Timing metrics per browser (strictly main-1000 scored lane for baseline acceptance; also compute diagnostic summaries)
+    // Timing metrics per browser (strictly main-1000 scored lane for baseline acceptance)
     const perBrowser = {};
     for (const browserName of REQUIRED_NATIVE_BROWSERS) {
       const cal = calibrationByBrowser[browserName];
@@ -676,13 +857,47 @@ export async function auditEvidenceDirectory(evidenceDir) {
           ? cal.maxUncertaintyMs
           : null;
 
+      const warmupRuns = runs.filter(
+        (r) =>
+          r.candidateId === candidateId &&
+          r.browserName === browserName &&
+          r.scenarioId === "main-1000" &&
+          r.lane === "warmup",
+      );
+
       const scoredMainRuns = runs.filter(
         (r) =>
           r.candidateId === candidateId &&
-          (r.browserName ?? "chrome") === browserName &&
+          r.browserName === browserName &&
           r.scenarioId === "main-1000" &&
           r.lane === "scored",
       );
+
+      if (scoredMainRuns.length > 0 && warmupRuns.length < 5) {
+        failedGates.push(`${browserName}:insufficient-warmups(${warmupRuns.length}<5)`);
+      }
+
+      // Check candidate rotation across scored first-display runs when >1 candidate is evaluated
+      if (orderedCandidates.length > 1 && scoredMainRuns.length > 0) {
+        const allBrowserScoredFd = runs.filter(
+          (r) =>
+            r.browserName === browserName &&
+            r.scenarioId === "main-1000" &&
+            r.lane === "scored" &&
+            r.stageTimings &&
+            typeof r.stageTimings.firstUsableDisplayFromValidatedMs === "number",
+        );
+        const batchSize = orderedCandidates.length;
+        if (allBrowserScoredFd.length >= batchSize * 2) {
+          const leaders = new Set();
+          for (let bi = 0; bi + batchSize <= allBrowserScoredFd.length; bi += batchSize) {
+            leaders.add(allBrowserScoredFd[bi].candidateId);
+          }
+          if (leaders.size < 2) {
+            failedGates.push(`${browserName}:candidate-order-not-rotated`);
+          }
+        }
+      }
 
       const firstDisplayRuns = scoredMainRuns.filter(
         (r) =>
@@ -692,13 +907,31 @@ export async function auditEvidenceDirectory(evidenceDir) {
         (r) => r.hoverLatency && Array.isArray(r.hoverLatency.samplesMs),
       );
 
-      // Check for errors or failed correctness on any scored run
+      // Strict checks on every scored run: sharedPreparedDataset, DPR 2, activeBackend truthfulness, correctness, errors
+      let firstDisplayFailureCount = 0;
       for (const run of scoredMainRuns) {
+        if (run.sharedPreparedDataset !== true) {
+          failedGates.push(`${browserName}:run-${run.runId}:scored-not-shared-prepared`);
+        }
+        if (run.dpr !== undefined && run.dpr !== 2) {
+          failedGates.push(`${browserName}:run-${run.runId}:main-1000-dpr-not-2(${run.dpr})`);
+        }
+        if (
+          !run.capabilities ||
+          run.capabilities.supported !== true ||
+          run.capabilities.activeBackend !== candidateId
+        ) {
+          failedGates.push(
+            `${browserName}:run-${run.runId}:scored-backend-mismatch(active=${run.capabilities?.activeBackend ?? "null"})`,
+          );
+        }
         if (run.correctnessPass !== true) {
           failedGates.push(`${browserName}:run-${run.runId}:correctness-failed`);
+          if (run.stageTimings) firstDisplayFailureCount++;
         }
         if (Array.isArray(run.errors) && run.errors.length > 0) {
           failedGates.push(`${browserName}:run-${run.runId}:runtime-errors`);
+          if (run.stageTimings) firstDisplayFailureCount++;
         }
       }
 
@@ -764,19 +997,29 @@ export async function auditEvidenceDirectory(evidenceDir) {
       });
 
       perBrowser[browserName] = {
+        warmupCount: warmupRuns.length,
         scoredFirstDisplayCount: firstDisplayRuns.length,
+        firstDisplayFailureCount,
         scoredInteractionRunCount: interactionRuns.length,
         firstDisplayPooledP50Ms: firstDisplaySummary?.p50Ms ?? null,
         firstDisplayPooledP95Ms: firstDisplaySummary?.p95Ms ?? null,
         firstDisplayMaxMs: firstDisplaySummary?.maxMs ?? null,
         hoverWorstRunP95Ms: hoverEval.worstRunP95Ms,
+        hoverPooled: hoverEval.pooled,
         hoverPooledP95Ms: hoverEval.pooled?.p95Ms ?? null,
+        hoverPerRun: hoverEval.perRunSummaries,
         pointerWorstRunP95Ms: pointerEval.worstRunP95Ms,
+        pointerPooled: pointerEval.pooled,
         pointerPooledP95Ms: pointerEval.pooled?.p95Ms ?? null,
+        pointerPerRun: pointerEval.perRunSummaries,
         keyboardWorstRunP95Ms: keyboardEval.worstRunP95Ms,
+        keyboardPooled: keyboardEval.pooled,
         keyboardPooledP95Ms: keyboardEval.pooled?.p95Ms ?? null,
+        keyboardPerRun: keyboardEval.perRunSummaries,
         apiWorstRunP95Ms: apiEval.worstRunP95Ms,
+        apiPooled: apiEval.pooled,
         apiPooledP95Ms: apiEval.pooled?.p95Ms ?? null,
+        apiPerRun: apiEval.perRunSummaries,
         uncertaintyMs,
       };
     }
@@ -1128,8 +1371,20 @@ export function renderAuditMarkdown(audit) {
     );
     for (const r of refRows) {
       const counts = `${fmtInt(r.blockCount)} / ${fmtInt(r.eligibleBlockCount)} / ${fmtInt(r.observationCount)}`;
+      const isFallback =
+        r.supported === false || (r.activeBackend !== null && r.activeBackend !== r.candidateId);
+      const backendLabel = isFallback
+        ? `\`${escapeMd(r.activeBackend ?? "null")}\` (fallback)`
+        : `\`${escapeMd(r.activeBackend ?? r.candidateId)}\``;
+      const passLabel = isFallback
+        ? r.pass
+          ? "FALLBACK PASS"
+          : "FALLBACK FAIL"
+        : r.pass
+          ? "PASS"
+          : "FAIL";
       lines.push(
-        `| \`${r.browserName}\` | \`${r.candidateId}\` | \`${r.scenarioId}\` | \`${escapeMd(r.datasetId)}\` | ${counts} | \`${escapeMd(r.activeBackend ?? "null")}\` | ${r.pass ? "PASS" : "FAIL"} | ${fmtInt(r.failedNonEdgePixels)} |`,
+        `| \`${r.browserName}\` | \`${r.candidateId}\` | \`${r.scenarioId}\` | \`${escapeMd(r.datasetId)}\` | ${counts} | ${backendLabel} | ${passLabel} | ${fmtInt(r.failedNonEdgePixels)} |`,
       );
     }
   } else {
@@ -1139,40 +1394,87 @@ export function renderAuditMarkdown(audit) {
   }
   lines.push("");
 
-  // 5. Decision Matrix (Scored Baseline)
+  // 5. Decision Matrix (Scored Baseline) — separate modalities + p95 + U + First Display max/failures
   lines.push("## 5. Decision Matrix (Scored Baseline)", "");
   if (!audit.hardwareBaselineEligible) {
     lines.push(
-      "> **HARDWARE BASELINE BLOCKED**: All scored baseline timing columns below are strictly `n/a` because hardware acceleration and/or compositor presentation calibration were not verified on native desktop browsers.",
+      "> **HARDWARE BASELINE BLOCKED**: All scored baseline timing columns below are strictly `n/a` because hardware acceleration, clean git provenance, and/or compositor presentation calibration were not verified on native desktop browsers.",
       "",
     );
   }
+  const fmtP95PlusU = (val, unc) => {
+    if (!audit.hardwareBaselineEligible || typeof val !== "number") return "n/a";
+    if (typeof unc === "number" && Number.isFinite(unc)) {
+      return `${val.toFixed(1)} (+${unc.toFixed(1)} = ${(val + unc).toFixed(1)}) ms`;
+    }
+    return `${val.toFixed(1)} ms`;
+  };
+  const fmtFdCell = (bStats) => {
+    if (!audit.hardwareBaselineEligible || typeof bStats.firstDisplayPooledP95Ms !== "number") {
+      return "n/a";
+    }
+    const p95Part = fmtP95PlusU(bStats.firstDisplayPooledP95Ms, bStats.uncertaintyMs);
+    const maxPart = fmtMs(bStats.firstDisplayMaxMs);
+    const fails = bStats.firstDisplayFailureCount ?? 0;
+    return `${p95Part} / max ${maxPart} / fails ${fails}`;
+  };
+
   lines.push(
-    "| Candidate | Qualifies | Chrome 1st Display p95 | Chrome Hover worst-run p95 | Chrome Select worst p95 | Firefox 1st Display p95 | Firefox Hover worst-run p95 | Firefox Select worst p95 | Failed Gates |",
-    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+    "| Candidate | Qualifies | Browser | 1st Display p95 (+U) / max / fails | Hover worst-run p95 (+U) | Pointer Select worst-run p95 (+U) | Keyboard Select worst-run p95 (+U) | API Select worst-run p95 (+U) | Failed Gates |",
+    "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
   );
   for (const [id, v] of Object.entries(audit.candidates ?? {})) {
-    const ch = v.perBrowser.chrome ?? {};
-    const ff = v.perBrowser.firefox ?? {};
-    const maxSel = (bStats) => {
-      const vals = [
-        bStats.pointerWorstRunP95Ms,
-        bStats.keyboardWorstRunP95Ms,
-        bStats.apiWorstRunP95Ms,
-      ].filter((x) => typeof x === "number");
-      return vals.length > 0 ? Math.max(...vals) : null;
-    };
-    const showScored = (val) => (audit.hardwareBaselineEligible ? fmtMs(val) : "n/a");
     const gateSummary =
       v.failedGates.length === 0
         ? "none"
         : v.failedGates.slice(0, 4).join("; ") +
           (v.failedGates.length > 4 ? ` (+${v.failedGates.length - 4} more)` : "");
-    lines.push(
-      `| \`${id}\` | ${v.qualifies ? "PASS" : "FAIL"} | ${showScored(ch.firstDisplayPooledP95Ms)} | ${showScored(ch.hoverWorstRunP95Ms)} | ${showScored(maxSel(ch))} | ${showScored(ff.firstDisplayPooledP95Ms)} | ${showScored(ff.hoverWorstRunP95Ms)} | ${showScored(maxSel(ff))} | ${escapeMd(gateSummary)} |`,
-    );
+    for (const bName of REQUIRED_NATIVE_BROWSERS) {
+      const bStats = v.perBrowser[bName] ?? {};
+      lines.push(
+        `| \`${id}\` | ${v.qualifies ? "PASS" : "FAIL"} | \`${bName}\` | ${fmtFdCell(bStats)} | ${fmtP95PlusU(bStats.hoverWorstRunP95Ms, bStats.uncertaintyMs)} | ${fmtP95PlusU(bStats.pointerWorstRunP95Ms, bStats.uncertaintyMs)} | ${fmtP95PlusU(bStats.keyboardWorstRunP95Ms, bStats.uncertaintyMs)} | ${fmtP95PlusU(bStats.apiWorstRunP95Ms, bStats.uncertaintyMs)} | ${escapeMd(gateSummary)} |`,
+      );
+    }
   }
   lines.push("");
+
+  // Per-run & pooled scored interaction breakdown when scored interaction runs exist
+  const scoredPerRunRows = [];
+  for (const [id, v] of Object.entries(audit.candidates ?? {})) {
+    for (const bName of REQUIRED_NATIVE_BROWSERS) {
+      const bStats = v.perBrowser[bName];
+      if (!bStats || (bStats.scoredInteractionRunCount ?? 0) === 0) continue;
+      for (const [modLabel, perRunKey, pooledKey] of [
+        ["Hover", "hoverPerRun", "hoverPooled"],
+        ["Pointer Select", "pointerPerRun", "pointerPooled"],
+        ["Keyboard Select", "keyboardPerRun", "keyboardPooled"],
+        ["API Select", "apiPerRun", "apiPooled"],
+      ]) {
+        const perRun = bStats[perRunKey] ?? [];
+        const pooled = bStats[pooledKey] ?? null;
+        if (perRun.length === 0 && !pooled) continue;
+        const perRunStr = perRun
+          .map(
+            (r, idx) =>
+              `r${idx}(n=${r.count}): ${r.p50Ms.toFixed(1)}/${r.p95Ms.toFixed(1)}/${r.maxMs.toFixed(1)}`,
+          )
+          .join("; ");
+        scoredPerRunRows.push(
+          `| \`${bName}\` | \`${id}\` | ${modLabel} | ${pooled ? `${fmtDistTriplet(pooled)} (n=${pooled.count})` : "n/a"} | ${escapeMd(perRunStr || "n/a")} |`,
+        );
+      }
+    }
+  }
+  if (scoredPerRunRows.length > 0) {
+    lines.push(
+      "### Per-Run & Pooled Scored Interaction Distributions (`main-1000`, p50 / p95 / max ms)",
+      "",
+      "| Browser | Candidate | Modality | Pooled (p50 / p95 / max) | Per-Run (p50/p95/max ms) |",
+      "| --- | --- | --- | ---: | --- |",
+      ...scoredPerRunRows,
+      "",
+    );
+  }
 
   // 6. Diagnostic Timing Breakdown (Non-Scoring)
   lines.push(
@@ -1182,53 +1484,47 @@ export function renderAuditMarkdown(audit) {
     "",
     "### Per-Stage First-Display Breakdown (`main-1000`, Shared Prepared Dataset, p50 ms)",
     "",
-    `| Browser | Candidate | n | ${STAGE_TIMING_FIELDS.join(" | ")} |`,
-    `| --- | --- | ---: | ${STAGE_TIMING_FIELDS.map(() => "---:").join(" | ")} |`,
+    `| Browser | Candidate | Active Backend | n | ${STAGE_TIMING_FIELDS.join(" | ")} |`,
+    `| --- | --- | --- | ---: | ${STAGE_TIMING_FIELDS.map(() => "---:").join(" | ")} |`,
   );
   const diagByBC = audit.diagnosticTimings?.byBrowserCandidate ?? {};
   for (const b of browsers) {
     for (const cid of orderedCandidates) {
       const shared = diagByBC[b]?.[cid]?.sharedFirstDisplay;
       const runCount = shared?.runCount ?? 0;
+      const ab = shared?.activeBackends?.[0] ?? null;
+      const backendStr = shared?.anyFallback
+        ? `\`${escapeMd(ab ?? "canvas2d")}\` (fallback)`
+        : `\`${escapeMd(ab ?? cid)}\``;
       const cells = STAGE_TIMING_FIELDS.map((field) => fmtNum(shared?.stages?.[field]?.p50Ms));
-      lines.push(`| \`${b}\` | \`${cid}\` | ${runCount} | ${cells.join(" | ")} |`);
+      lines.push(`| \`${b}\` | \`${cid}\` | ${backendStr} | ${runCount} | ${cells.join(" | ")} |`);
     }
   }
   lines.push("");
 
   lines.push(
-    "### Shared vs Independent Preparation (`main-1000`, p50 ms)",
+    "### Shared vs Independent Preparation (`main-1000`, per-run p50 ms)",
     "",
-    "| Browser | Candidate | Shared Prep Sum | Indep Prep Sum | Shared From-Validated | Indep From-Validated | Shared Raw | Indep Raw | Duplicated Prep Delta |",
-    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "| Browser | Candidate | Shared Prep Sum (p50) | Indep Prep Sum (p50) | Prep Delta (Indep − Shared) | Shared From-Validated | Indep From-Validated | Shared Raw | Indep Raw | Raw Presentation Delta |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
   );
-  const prepSumMs = (stageBlock) => {
-    if (!stageBlock?.stages) return null;
-    const keys = ["validateDetachMs", "fingerprintMs", "indexBuildMs", "summaryMs"];
-    let total = 0;
-    let found = 0;
-    for (const k of keys) {
-      const v = stageBlock.stages[k]?.p50Ms;
-      if (typeof v === "number" && Number.isFinite(v)) {
-        total += v;
-        found += 1;
-      }
-    }
-    return found > 0 ? total : null;
-  };
   for (const b of browsers) {
     for (const cid of orderedCandidates) {
       const d = diagByBC[b]?.[cid];
-      const shPrep = prepSumMs(d?.sharedFirstDisplay);
-      const inPrep = prepSumMs(d?.independentFirstDisplay);
+      const shPrep = d?.sharedFirstDisplay?.prepSumSummary?.p50Ms ?? null;
+      const inPrep = d?.independentFirstDisplay?.prepSumSummary?.p50Ms ?? null;
+      const prepDelta =
+        typeof shPrep === "number" && typeof inPrep === "number" ? inPrep - shPrep : null;
       const shFv = d?.sharedFirstDisplay?.stages?.firstUsableDisplayFromValidatedMs?.p50Ms ?? null;
       const inFv =
         d?.independentFirstDisplay?.stages?.firstUsableDisplayFromValidatedMs?.p50Ms ?? null;
       const shRaw = d?.sharedFirstDisplay?.stages?.firstUsableDisplayRawMs?.p50Ms ?? null;
       const inRaw = d?.independentFirstDisplay?.stages?.firstUsableDisplayRawMs?.p50Ms ?? null;
-      const delta = typeof shRaw === "number" && typeof inRaw === "number" ? inRaw - shRaw : null;
+      const rawDelta =
+        typeof shRaw === "number" && typeof inRaw === "number" ? inRaw - shRaw : null;
+      const candLabel = d?.sharedFirstDisplay?.anyFallback ? `\`${cid}\` (fallback)` : `\`${cid}\``;
       lines.push(
-        `| \`${b}\` | \`${cid}\` | ${fmtMs(shPrep)} | ${fmtMs(inPrep)} | ${fmtMs(shFv)} | ${fmtMs(inFv)} | ${fmtMs(shRaw)} | ${fmtMs(inRaw)} | ${delta === null ? "n/a" : `${delta >= 0 ? "+" : ""}${delta.toFixed(1)} ms`} |`,
+        `| \`${b}\` | ${candLabel} | ${fmtMs(shPrep)} | ${fmtMs(inPrep)} | ${prepDelta === null ? "n/a" : `${prepDelta >= 0 ? "+" : ""}${prepDelta.toFixed(1)} ms`} | ${fmtMs(shFv)} | ${fmtMs(inFv)} | ${fmtMs(shRaw)} | ${fmtMs(inRaw)} | ${rawDelta === null ? "n/a" : `${rawDelta >= 0 ? "+" : ""}${rawDelta.toFixed(1)} ms`} |`,
       );
     }
   }
@@ -1245,10 +1541,92 @@ export function renderAuditMarkdown(audit) {
       const inter = diagByBC[b]?.[cid]?.interactions;
       const laneStr =
         inter && inter.lanes.length > 0 ? `${inter.runCount} (${inter.lanes.join(",")})` : "0";
+      const candLabel = inter?.anyFallback ? `\`${cid}\` (fallback)` : `\`${cid}\``;
       lines.push(
-        `| \`${b}\` | \`${cid}\` | ${laneStr} | ${fmtDistTriplet(inter?.hover)} | ${fmtDistTriplet(inter?.pointerSelect)} | ${fmtDistTriplet(inter?.keyboardSelect)} | ${fmtDistTriplet(inter?.apiSelect)} | ${fmtDistTriplet(inter?.noop)} |`,
+        `| \`${b}\` | ${candLabel} | ${laneStr} | ${fmtDistTriplet(inter?.hover)} | ${fmtDistTriplet(inter?.pointerSelect)} | ${fmtDistTriplet(inter?.keyboardSelect)} | ${fmtDistTriplet(inter?.apiSelect)} | ${fmtDistTriplet(inter?.noop)} |`,
       );
     }
+  }
+  lines.push("");
+
+  // Separate Semantic Commit Latency table (when present)
+  const semCommitRows = [];
+  for (const b of browsers) {
+    for (const cid of orderedCandidates) {
+      const sc = diagByBC[b]?.[cid]?.interactions?.semanticCommit;
+      if (!sc || (!sc.hover && !sc.pointerSelect && !sc.keyboardSelect && !sc.apiSelect)) continue;
+      semCommitRows.push(
+        `| \`${b}\` | \`${cid}\` | ${fmtDistTriplet(sc.hover)} | ${fmtDistTriplet(sc.pointerSelect)} | ${fmtDistTriplet(sc.keyboardSelect)} | ${fmtDistTriplet(sc.apiSelect)} |`,
+      );
+    }
+  }
+  if (semCommitRows.length > 0) {
+    lines.push(
+      "### Semantic Commit Latencies (Separate from Presentation, `main-1000`, p50 / p95 / max ms)",
+      "",
+      "| Browser | Candidate | Hover Commit | Pointer Commit | Keyboard Commit | API Commit |",
+      "| --- | --- | ---: | ---: | ---: | ---: |",
+      ...semCommitRows,
+      "",
+    );
+  }
+
+  // Degraded Canvas Fallback Timing section (S4)
+  const fallbackRuns = audit.diagnosticTimings?.fallbackRuns ?? [];
+  lines.push("### Degraded Canvas Fallback Timing (Reported Separately)", "");
+  if (fallbackRuns.length > 0) {
+    lines.push(
+      "| Browser | Requested Candidate | Active Fallback Backend | 1st Display From-Validated (p50) | 1st Display Raw (p50) | Hover (p50/p95/max) | Pointer Select (p50/p95/max) |",
+      "| --- | --- | --- | ---: | ---: | ---: | ---: |",
+    );
+    for (const fb of fallbackRuns) {
+      lines.push(
+        `| \`${fb.browserName}\` | \`${fb.candidateId}\` | \`${escapeMd(fb.activeBackend)}\` | ${fmtMs(fb.firstDisplay?.stages?.firstUsableDisplayFromValidatedMs?.p50Ms)} | ${fmtMs(fb.firstDisplay?.stages?.firstUsableDisplayRawMs?.p50Ms)} | ${fmtDistTriplet(fb.interactions?.hover)} | ${fmtDistTriplet(fb.interactions?.pointerSelect)} |`,
+      );
+    }
+  } else {
+    lines.push("_No degraded Canvas fallback timing runs recorded in this capture._");
+  }
+  lines.push("");
+
+  // Non-main-1000 Scaling, Payload & S2 Reference Matrix (when present)
+  const matrixRows = audit.diagnosticTimings?.matrixScenarios ?? [];
+  if (matrixRows.length > 0) {
+    lines.push(
+      "### Scaling, Payload & S2 Reference Scenario Matrix (p50 ms)",
+      "",
+      "| Browser | Candidate | Scenario | DPR | n | Active Backend | Prep Sum | Layout | Geometry Prep | Draw Submit | From-Validated | Raw Display |",
+      "| --- | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    );
+    for (const m of matrixRows) {
+      const abLabel = m.anyFallback
+        ? `\`${escapeMd(m.activeBackend ?? "canvas2d")}\` (fallback)`
+        : `\`${escapeMd(m.activeBackend ?? m.candidateId)}\``;
+      lines.push(
+        `| \`${m.browserName}\` | \`${m.candidateId}\` | \`${m.scenarioId}\` | ${m.dpr} | ${m.runCount} | ${abLabel} | ${fmtMs(m.prepSumP50Ms)} | ${fmtMs(m.layoutP50Ms)} | ${fmtMs(m.geometryPrepP50Ms)} | ${fmtMs(m.drawSubmitP50Ms)} | ${fmtMs(m.fromValidatedP50Ms)} | ${fmtMs(m.rawP50Ms)} |`,
+      );
+    }
+    lines.push("");
+  }
+
+  // Resize & Update Distributions + Main-Thread Long Tasks (S4)
+  const resizeUpdateRows = audit.exploratoryDetails?.resizeUpdate ?? [];
+  lines.push("### Resize & Update Distributions and Main-Thread Long Tasks (`main-1000`)", "");
+  if (resizeUpdateRows.length > 0) {
+    lines.push(
+      "| Browser | Candidate | Resize (p50/p95/max) | Style Update (p50/p95/max) | Selection Update (p50/p95/max) | Data Update (p50/p95/max) | 0×0 Suspend/Resume | DPR 1→2→1 | Long Tasks |",
+      "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: |",
+    );
+    for (const r of resizeUpdateRows) {
+      const isFb =
+        r.supported === false || (r.activeBackend !== null && r.activeBackend !== r.candidateId);
+      const candLabel = isFb ? `\`${r.candidateId}\` (fallback)` : `\`${r.candidateId}\``;
+      lines.push(
+        `| \`${r.browserName}\` | ${candLabel} | ${fmtDistTriplet(r.resizeSummary)} | ${fmtDistTriplet(r.styleUpdateSummary)} | ${fmtDistTriplet(r.selectionUpdateSummary)} | ${fmtDistTriplet(r.dataUpdateSummary)} | ${r.zeroSizeResumePass === true ? "PASS" : r.zeroSizeResumePass === false ? "FAIL" : "n/a"} | ${r.dprSwitchPass === true ? "PASS" : r.dprSwitchPass === false ? "FAIL" : "n/a"} | ${fmtInt(r.longTaskCount)} |`,
+      );
+    }
+  } else {
+    lines.push("_No resize/update probe results recorded in exploratory.json._");
   }
   lines.push("");
 
@@ -1257,8 +1635,8 @@ export function renderAuditMarkdown(audit) {
   lines.push(
     "### 100-Cycle Create / Update / Dispose Leak Check",
     "",
-    "| Browser | Candidate | Cycles | Leaked | Final Canvases / Listeners / Observers | Initial Heap | Final Heap | Heap Delta | Peak Est. GPU Bytes |",
-    "| --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: |",
+    "| Browser | Candidate | Active Backend | Cycles | Leaked | Final Canvases / Listeners / Observers | Initial Heap | Final Heap | Heap Delta | Peak Est. GPU Bytes (main-1000) |",
+    "| --- | --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: |",
   );
   const cleanups = audit.cleanupResults ?? [];
   if (cleanups.length > 0) {
@@ -1269,26 +1647,50 @@ export function renderAuditMarkdown(audit) {
         : c.error
           ? `err: ${c.error}`
           : "n/a";
+      const isFb =
+        c.supported === false || (c.activeBackend !== null && c.activeBackend !== c.candidateId);
+      const backendStr = isFb
+        ? `\`${escapeMd(c.activeBackend ?? "null")}\` (fallback)`
+        : `\`${escapeMd(c.activeBackend ?? c.candidateId)}\``;
       const peakGpu =
         diagByBC[c.browserName]?.[c.candidateId]?.peakEstimatedGpuBytes ?? c.estimatedGpuBytes;
       const deltaStr =
         typeof c.heapDeltaBytes === "number"
-          ? `${c.heapDeltaBytes >= 0 ? "+" : ""}${(c.heapDeltaBytes / (1024 * 1024)).toFixed(2)} MiB`
+          ? `${c.heapDeltaBytes >= 0 ? "+" : ""}${(c.heapDeltaBytes / (1024 * 1024)).toFixed(2)} MiB${c.heapDeltaBytes > 0 ? " (investigate)" : ""}`
           : "n/a";
       lines.push(
-        `| \`${c.browserName}\` | \`${c.candidateId}\` | ${fmtInt(c.cycles)} | ${c.leaked ? "LEAKED" : "CLEAN"} | ${escapeMd(countsStr)} | ${fmtMiB(c.initialHeapBytes)} | ${fmtMiB(c.finalHeapBytes)} | ${deltaStr} | ${fmtBytes(peakGpu)} |`,
+        `| \`${c.browserName}\` | \`${c.candidateId}\` | ${backendStr} | ${fmtInt(c.cycles)} | ${c.leaked ? "LEAKED" : "CLEAN"} | ${escapeMd(countsStr)} | ${fmtMiB(c.initialHeapBytes)} | ${fmtMiB(c.finalHeapBytes)} | ${deltaStr} | ${fmtBytes(peakGpu)} |`,
       );
     }
   } else {
-    lines.push("| n/a | n/a | 0 | MISSING | n/a | n/a | n/a | n/a | n/a |");
+    lines.push("| n/a | n/a | n/a | 0 | MISSING | n/a | n/a | n/a | n/a | n/a |");
   }
   lines.push("");
 
   const bi = audit.bundleImport ?? {};
+  let bareImportSummary = escapeMd(bi.bareNodeImportDetail ?? "n/a");
+  if (
+    typeof bi.bareNodeImportDetail === "string" &&
+    bi.bareNodeImportDetail.trim().startsWith("{")
+  ) {
+    try {
+      const parsedBi = JSON.parse(bi.bareNodeImportDetail);
+      const candCount = Array.isArray(parsedBi.candidatesChecked)
+        ? parsedBi.candidatesChecked.length
+        : 0;
+      const prepHash =
+        typeof parsedBi.corePrepareSha256 === "string"
+          ? parsedBi.corePrepareSha256.slice(0, 12)
+          : "n/a";
+      bareImportSummary = `candidates=${candCount}, browserGlobalsUndefined=${Boolean(parsedBi.browserGlobalsUndefined)}, corePrepareSha256=${prepHash}…`;
+    } catch {
+      bareImportSummary = escapeMd(bi.bareNodeImportDetail.slice(0, 140));
+    }
+  }
   lines.push(
     "### Bare Node ESM Import & Production Bundle Sizes",
     "",
-    `- **Bare Node ESM Import**: ${bi.bareNodeImportPass === true ? "**PASS**" : "**FAIL**"} (\`${escapeMd(bi.bareNodeImportDetail ?? "n/a")}\`)`,
+    `- **Bare Node ESM Import**: ${bi.bareNodeImportPass === true ? "**PASS**" : "**FAIL**"} (${bareImportSummary})`,
     `- **Total Production Bundle (\`dist-app\`)**: Raw ${fmtBytes(bi.totalRawBytes)} | Gzip ${fmtBytes(bi.totalGzipBytes)}`,
     "",
     "| Production Chunk / Asset | Raw Size | Gzip Size |",
@@ -1355,8 +1757,7 @@ export function renderAuditMarkdown(audit) {
     "",
     "```bash",
     "npm run build --workspace @synvista/core",
-    "(cd experiments/renderer-benchmark && npm run build)",
-    "npx vite build --config experiments/renderer-benchmark/vite.config.mjs",
+    "(cd experiments/renderer-benchmark && npm run build && npm run build:app)",
     "```",
     "",
     "### 2. Diagnostic Verification Capture (Headless / Software, Non-Scoring)",

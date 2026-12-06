@@ -445,6 +445,8 @@ describe("candidate factories, bare Node ESM safety, and hardware classification
     assert.equal(classifyHardwareAcceleration("llvmpipe (LLVM 19.1.7, 256 bits)"), false);
     assert.equal(classifyHardwareAcceleration("Mesa Offscreen"), false);
     assert.equal(classifyHardwareAcceleration("Microsoft Basic Render Driver"), false);
+    assert.equal(classifyHardwareAcceleration("ANGLE (Generic, Software Rasterizer)"), false);
+    assert.equal(classifyHardwareAcceleration("Subzero Emulated GPU"), false);
     assert.equal(
       classifyHardwareAcceleration(
         "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi, strix_halo, ACO, DRM 3.64), OpenGL 4.6)",
@@ -452,6 +454,70 @@ describe("candidate factories, bare Node ESM safety, and hardware classification
       true,
     );
     assert.equal(classifyHardwareAcceleration(null), null);
+  });
+
+  it("renders sequence.label when present in syncTrackLabelOverlay and falls back to sequenceId", async () => {
+    const { syncTrackLabelOverlay } = await import("../src/candidates/track-labels.js");
+    const makeEl = (tag: string) => {
+      const el = {
+        tagName: tag.toUpperCase(),
+        style: {} as Record<string, string>,
+        attributes: new Map<string, string>(),
+        children: [] as unknown[],
+        textContent: "",
+        ownerDocument: null as unknown,
+        setAttribute(k: string, v: string) {
+          this.attributes.set(k, v);
+        },
+        appendChild(c: unknown) {
+          this.children.push(c);
+          return c;
+        },
+        replaceChildren(...nodes: unknown[]) {
+          this.children = [...nodes];
+        },
+      };
+      return el;
+    };
+    const fakeDoc = {
+      createElement(tag: string) {
+        const el = makeEl(tag);
+        el.ownerDocument = fakeDoc;
+        return el;
+      },
+    };
+    const host = fakeDoc.createElement("div");
+    const geom = {
+      status: "ready",
+      tracks: [
+        {
+          side: "query",
+          sequence: { assemblyId: "q", sequenceId: "chr1", label: "Chromosome 1A" },
+          x: 10,
+          y: 30,
+          width: 100,
+          height: 12,
+        },
+        {
+          side: "subject",
+          sequence: { assemblyId: "s", sequenceId: "chr2", label: null },
+          x: 10,
+          y: 200,
+          width: 100,
+          height: 12,
+        },
+      ],
+    };
+    const overlay = syncTrackLabelOverlay(
+      host as unknown as HTMLElement,
+      null,
+      geom as never,
+      800,
+      400,
+    ) as unknown as { children: Array<{ textContent: string }> };
+    assert.equal(overlay.children.length, 2);
+    assert.equal(overlay.children[0]!.textContent, "Chromosome 1A");
+    assert.equal(overlay.children[1]!.textContent, "chr2");
   });
 });
 

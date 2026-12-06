@@ -111,6 +111,7 @@ export default {
   build: {
     outDir: path.resolve(benchRoot, "dist-app"),
     emptyOutDir: true,
+    modulePreload: false,
     target: "es2022",
     sourcemap: false,
     minify: true,

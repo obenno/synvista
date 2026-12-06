@@ -36,7 +36,10 @@ class StubRendererAdapter implements RendererAdapter {
   disposeCalls = 0;
   lastGeometry: ParallelGeometry | null = null;
   lastRenderState: RenderState | null = null;
+  lastPickCoords: { x: number; y: number } | null = null;
+  lastResize: { width: number; height: number; dpr: number } | null = null;
   hooks: FailureInjectionHooks = {};
+  nextInitDeferred: ReturnType<typeof makeDeferred<void>> | null = null;
   nextRenderDeferred: ReturnType<typeof makeDeferred<void>> | null = null;
   nextPickDeferred: ReturnType<typeof makeDeferred<string | null>> | null = null;
   private disposed = false;
@@ -54,6 +57,11 @@ class StubRendererAdapter implements RendererAdapter {
   ): Promise<RendererCapabilities> {
     this.initCalls++;
     this.hooks = hooks ?? {};
+    if (this.nextInitDeferred) {
+      const d = this.nextInitDeferred;
+      this.nextInitDeferred = null;
+      await d.promise;
+    }
     if (this.hooks.failInit) {
       throw new Error(`Injected init failure on ${this.candidateId}`);
     }
@@ -79,6 +87,7 @@ class StubRendererAdapter implements RendererAdapter {
 
   async pick(cssX: number, cssY: number): Promise<string | null> {
     this.pickCalls++;
+    this.lastPickCoords = { x: cssX, y: cssY };
     if (this.nextPickDeferred) {
       const d = this.nextPickDeferred;
       this.nextPickDeferred = null;
@@ -91,8 +100,9 @@ class StubRendererAdapter implements RendererAdapter {
     return pickRibbonOracle(this.lastGeometry.ribbons, cssX, cssY, this.lastGeometry.hitTolerance);
   }
 
-  async resize(_width: number, _height: number, _dpr: number): Promise<void> {
+  async resize(width: number, height: number, dpr: number): Promise<void> {
     this.resizeCalls++;
+    this.lastResize = { width, height, dpr };
   }
 
   async simulateContextLoss(): Promise<void> {
@@ -148,6 +158,8 @@ interface MockElement {
   listeners: Map<string, Array<(ev: unknown) => void>>;
   ownerDocument: MockDocument;
   focused: boolean;
+  replaceChildrenCalls: number;
+  rect: { left: number; top: number; width: number; height: number };
   setAttribute(k: string, v: string): void;
   getAttribute(k: string): string | null;
   appendChild(child: MockElement): MockElement;
@@ -156,7 +168,9 @@ interface MockElement {
   replaceChildren(...nodes: MockElement[]): void;
   addEventListener(type: string, fn: (ev: unknown) => void): void;
   removeEventListener(type: string, fn: (ev: unknown) => void): void;
-  dispatchEvent(ev: { type: string; key?: string }): void;
+  dispatchEvent(ev: { type: string; key?: string; clientX?: number; clientY?: number }): void;
+  getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+  querySelector(selector: string): MockElement | null;
   focus(): void;
 }
 
@@ -177,6 +191,8 @@ class MockDocument {
       listeners: new Map(),
       ownerDocument: doc,
       focused: false,
+      replaceChildrenCalls: 0,
+      rect: { left: 0, top: 0, width: 800, height: 400 },
       setAttribute(k, v) {
         this.attributes.set(k, v);
         if (k === "id") this.id = v;
@@ -201,6 +217,7 @@ class MockDocument {
         this.parentNode?.removeChild(this);
       },
       replaceChildren(...nodes) {
+        this.replaceChildrenCalls++;
         for (const c of this.children) c.parentNode = null;
         this.children = [];
         for (const n of nodes) this.appendChild(n);
@@ -219,6 +236,17 @@ class MockDocument {
       dispatchEvent(ev) {
         const list = this.listeners.get(ev.type) ?? [];
         for (const fn of [...list]) fn(ev);
+      },
+      getBoundingClientRect() {
+        return this.rect;
+      },
+      querySelector(selector: string) {
+        const tag = selector.toUpperCase();
+        for (const child of this.children) {
+          const found = findElement(child, (e) => e.tagName === tag);
+          if (found) return found;
+        }
+        return null;
       },
       focus() {
         this.focused = true;
@@ -756,5 +784,153 @@ describe("semantic-controller: GPU init failure, runtime context loss, and secon
     assert.ok(Number.isFinite(dt.layoutMs) && dt.layoutMs >= 0);
     assert.ok(Number.isFinite(dt.semanticControlsMs) && dt.semanticControlsMs >= 0);
     rDom.value!.dispose();
+  });
+
+  it("preserves selection and eligibleBlockIds on zero-size suspend, resizes adapter to 0x0, and resumes intact", async () => {
+    const doc = new MockDocument();
+    const host = doc.createElement("div");
+    const ds = makeSimpleDataset("ds-suspend", "r1", ["b0", "b1", "b2"]);
+    let adapter!: StubRendererAdapter;
+    const res = await createBenchmarkChartController(host as unknown as HTMLElement, {
+      dataset: ds,
+      label: "Suspend Test",
+      candidateId: "canvas2d",
+      adapterFactory: (id) => {
+        adapter = new StubRendererAdapter(id);
+        return adapter;
+      },
+    });
+    assert.equal(res.ok, true);
+    const ctrl = res.value!;
+    const selEvents: string[] = [];
+    ctrl.on("selectionchange", (ev) => selEvents.push(`${ev.reason}:${ev.blockId}`));
+
+    assert.equal(ctrl.selectBlock("b1", "api").ok, true);
+    assert.deepEqual(selEvents, ["api:b1"]);
+
+    // Resize to 0x0 -> suspended; MUST preserve selection and eligible blocks, emit NO filtered-out, AND call adapter.resize(0,0,dpr)
+    const suspRes = await ctrl.resize(0, 0, 2);
+    assert.equal(suspRes.ok, true);
+    assert.equal(ctrl.getStatus().state, "suspended");
+    assert.equal(ctrl.getSelection()?.blockId, "b1");
+    assert.deepEqual(selEvents, ["api:b1"]);
+    assert.deepEqual(adapter.lastResize, { width: 0, height: 0, dpr: 2 });
+
+    // Semantic selection remains usable while suspended
+    assert.equal(ctrl.selectBlock("b2", "keyboard").ok, true);
+    assert.equal(ctrl.getSelection()?.blockId, "b2");
+
+    // Resume to 800x400 -> selection survives without revision change
+    const resumeRes = await ctrl.resize(800, 400, 2);
+    assert.equal(resumeRes.ok, true);
+    assert.equal(ctrl.getStatus().state, "ready");
+    assert.equal(ctrl.getSelection()?.blockId, "b2");
+    assert.deepEqual(adapter.lastResize, { width: 800, height: 400, dpr: 2 });
+    ctrl.dispose();
+  });
+
+  it("skips <select> DOM rebuild on pure style/resize updates, awaits render in clickAt/flushPendingRender, and maps CSS-scaled DOM pointer events", async () => {
+    const doc = new MockDocument();
+    const host = doc.createElement("div");
+    const ds = makeSimpleDataset("ds-dom-perf", "r1", ["b0", "b1", "b2"]);
+    let adapter!: StubRendererAdapter;
+    const res = await createBenchmarkChartController(host as unknown as HTMLElement, {
+      dataset: ds,
+      label: "DOM Perf & Pointer",
+      width: 800,
+      height: 400,
+      candidateId: "canvas2d",
+      adapterFactory: (id) => {
+        adapter = new StubRendererAdapter(id);
+        return adapter;
+      },
+    });
+    assert.equal(res.ok, true);
+    const ctrl = res.value!;
+    const selectEl = findElement(host, (e) => e.tagName === "SELECT")!;
+    const canvasHost = findElement(host, (e) => e.getAttribute("data-role") === "canvas-host")!;
+    assert.equal(selectEl.replaceChildrenCalls, 1);
+
+    // Pure style update & resize MUST NOT rebuild <select> DOM
+    await ctrl.update({ style: { forwardFill: "#123456" } });
+    await ctrl.resize(900, 450, 2);
+    assert.equal(selectEl.replaceChildrenCalls, 1);
+
+    // clickAt awaits async adapter.render()
+    const renderDef = makeDeferred<void>();
+    adapter.nextRenderDeferred = renderDef;
+    const geom = ctrl.getGeometry()!;
+    const targetRibbon = geom.ribbons[0]!;
+    const hitX = targetRibbon.bounds.x + targetRibbon.bounds.width / 2;
+    const hitY = targetRibbon.bounds.y + targetRibbon.bounds.height / 2;
+    let clickSettled = false;
+    const clickPromise = ctrl.clickAt(hitX, hitY).then((r) => {
+      clickSettled = true;
+      return r;
+    });
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(clickSettled, false, "clickAt must wait for pending async render");
+    renderDef.resolve();
+    const clickRes = await clickPromise;
+    assert.equal(clickSettled, true);
+    assert.equal(clickRes.ok, true);
+
+    // CSS-scaled pointer event on canvasHost (0.5x scale: rect 450x225 for 900x450 logical size)
+    canvasHost.rect = { left: 100, top: 50, width: 450, height: 225 };
+    canvasHost.dispatchEvent({ type: "pointermove", clientX: 100 + 225, clientY: 50 + 112.5 });
+    await new Promise((r) => setTimeout(r, 10));
+    assert.ok(adapter.lastPickCoords !== null);
+    assert.ok(Math.abs(adapter.lastPickCoords!.x - 450) < 0.01);
+    assert.ok(Math.abs(adapter.lastPickCoords!.y - 225) < 0.01);
+
+    // flushPendingRender awaits render triggered by selectBlock
+    const flushDef = makeDeferred<void>();
+    adapter.nextRenderDeferred = flushDef;
+    ctrl.selectBlock("b2", "api");
+    let flushed = false;
+    const flushPromise = ctrl.flushPendingRender().then(() => {
+      flushed = true;
+    });
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(flushed, false);
+    flushDef.resolve();
+    await flushPromise;
+    assert.equal(flushed, true);
+
+    // Dispose cleans up canvasHost pointer listeners
+    ctrl.dispose();
+    assert.equal(canvasHost.listeners.get("pointermove")?.length ?? 0, 0);
+    assert.equal(canvasHost.listeners.get("click")?.length ?? 0, 0);
+  });
+
+  it("disposes newly initialized adapter immediately if controller is disposed during async init", async () => {
+    const ds = makeSimpleDataset("ds-race", "r1", ["b0"]);
+    const initDef = makeDeferred<void>();
+    const fallbackAdapter = new StubRendererAdapter("canvas2d");
+    fallbackAdapter.nextInitDeferred = initDef;
+    const primaryAdapter = new StubRendererAdapter("pixi-webgl");
+
+    const res = await createBenchmarkChartController(null, {
+      dataset: ds,
+      label: "Dispose Race",
+      candidateId: "pixi-webgl",
+      adapterFactory: () => primaryAdapter,
+      fallbackAdapterFactory: () => fallbackAdapter,
+    });
+    assert.equal(res.ok, true);
+    const ctrl = res.value!;
+
+    // Trigger context loss -> starts async fallbackAdapter.init()
+    const lossPromise = ctrl.simulateContextLoss();
+    await new Promise((r) => setTimeout(r, 10));
+    // Dispose while fallbackAdapter.init() is still pending
+    ctrl.dispose();
+    initDef.resolve();
+    await lossPromise;
+    assert.equal(
+      fallbackAdapter.disposeCalls,
+      1,
+      "Fallback adapter must be disposed immediately when init resolves after controller dispose",
+    );
   });
 });

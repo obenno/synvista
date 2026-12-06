@@ -1,24 +1,23 @@
 import { execFileSync, spawn } from "node:child_process";
-import crypto from "node:crypto";
 import { once } from "node:events";
-import { accessSync, constants as fsConstants } from "node:fs";
+import { accessSync, constants as fsConstants, readFileSync, realpathSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { sha256Buffer } from "./env-manifest.mjs";
 
-const PRESENTATION_EVENT_PATTERNS = [
-  /^PipelineReporter$/i,
+const SWAP_PRESENTATION_EVENT_PATTERNS = [
   /^SwapBuffers$/i,
   /SwapBuffers$/i,
   /^Presentation$/i,
   /DisplayCompositor/i,
   /DrawAndSwap$/i,
-  /^DrawFrame$/i,
-  /DirectRenderer::DrawFrame$/i,
 ];
+
+const MAX_STDERR_BYTES = 32 * 1024;
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -42,34 +41,202 @@ export const CDP_TRACE_CATEGORIES = [
   "benchmark",
 ];
 
-function sha256Buffer(buf) {
-  return crypto.createHash("sha256").update(buf).digest("hex");
+function getPipelineReporterState(ev) {
+  return ev?.args?.frame_reporter?.state ?? ev?.args?.chrome_frame_reporter?.state ?? null;
 }
 
-function isCompositorPresentationEvent(ev) {
-  if (!ev || typeof ev !== "object" || typeof ev.name !== "string" || typeof ev.ts !== "number") {
-    return false;
-  }
-  const name = ev.name;
-  const matched = PRESENTATION_EVENT_PATTERNS.some((re) => re.test(name));
-  if (!matched) {
-    return false;
-  }
-  if (/^PipelineReporter$/i.test(name)) {
-    const state = ev.args?.chrome_frame_reporter?.state;
-    if (
-      typeof state === "string" &&
-      (state.includes("DROPPED") || state.includes("NO_UPDATE_DESIRED"))
-    ) {
-      return false;
-    }
-  }
-  return true;
+function isRejectedPipelineState(state) {
+  return (
+    typeof state === "string" && (state.includes("DROPPED") || state.includes("NO_UPDATE_DESIRED"))
+  );
+}
+
+function getAsyncEventKey(ev) {
+  const pidPart = typeof ev.pid === "number" ? String(ev.pid) : "none";
+  const idPart = ev.id2?.local ?? ev.id2?.global ?? ev.id ?? "none";
+  return `${pidPart}:${String(idPart)}`;
 }
 
 function eventEndTsUs(ev) {
   const dur = typeof ev.dur === "number" && Number.isFinite(ev.dur) && ev.dur > 0 ? ev.dur : 0;
   return ev.ts + dur;
+}
+
+function extractCompositorPresentationRecords(events) {
+  const records = [];
+  const asyncEvents = [];
+
+  for (let idx = 0; idx < events.length; idx++) {
+    const ev = events[idx];
+    if (
+      !ev ||
+      typeof ev !== "object" ||
+      typeof ev.name !== "string" ||
+      typeof ev.ts !== "number" ||
+      !Number.isFinite(ev.ts)
+    ) {
+      continue;
+    }
+
+    if (/^PipelineReporter$/i.test(ev.name)) {
+      if (ev.ph === "X") {
+        const state = getPipelineReporterState(ev);
+        if (!isRejectedPipelineState(state)) {
+          records.push({
+            name: ev.name,
+            startTsUs: ev.ts,
+            beginTsUs: ev.ts,
+            submitTsUs: null,
+            endTsUs: eventEndTsUs(ev),
+            pid: typeof ev.pid === "number" ? ev.pid : null,
+            isPipelineReporter: true,
+          });
+        }
+      } else if (ev.ph === "b" || ev.ph === "e") {
+        asyncEvents.push({ ev, idx });
+      }
+      continue;
+    }
+
+    if (ev.name === "SubmitCompositorFrameToPresentationCompositorFrame" && ev.ph === "b") {
+      asyncEvents.push({ ev, idx });
+      continue;
+    }
+
+    // For non-PipelineReporter compositor swap events, only accept completed "X" slices
+    if (ev.ph === "X" && SWAP_PRESENTATION_EVENT_PATTERNS.some((re) => re.test(ev.name))) {
+      records.push({
+        name: ev.name,
+        startTsUs: ev.ts,
+        beginTsUs: ev.ts,
+        submitTsUs: ev.ts,
+        endTsUs: eventEndTsUs(ev),
+        pid: typeof ev.pid === "number" ? ev.pid : null,
+        isPipelineReporter: false,
+      });
+    }
+  }
+
+  // Pair PipelineReporter ph="b" and ph="e" chronologically per (pid, id2.local ?? id)
+  asyncEvents.sort((a, b) => {
+    if (a.ev.ts !== b.ev.ts) return a.ev.ts - b.ev.ts;
+    const rank = (e) => {
+      if (e.name === "PipelineReporter" && e.ph === "b") return 0;
+      if (e.name === "SubmitCompositorFrameToPresentationCompositorFrame") return 1;
+      return 2;
+    };
+    const dr = rank(a.ev) - rank(b.ev);
+    return dr !== 0 ? dr : a.idx - b.idx;
+  });
+
+  const openPipelines = new Map();
+  for (const { ev } of asyncEvents) {
+    const key = getAsyncEventKey(ev);
+    if (ev.name === "PipelineReporter" && ev.ph === "b") {
+      let stack = openPipelines.get(key);
+      if (!stack) {
+        stack = [];
+        openPipelines.set(key, stack);
+      }
+      stack.push({
+        beginTsUs: ev.ts,
+        submitTsUs: null,
+        state: getPipelineReporterState(ev),
+        pid: typeof ev.pid === "number" ? ev.pid : null,
+        name: ev.name,
+      });
+    } else if (ev.name === "SubmitCompositorFrameToPresentationCompositorFrame") {
+      const stack = openPipelines.get(key);
+      const top = stack && stack.length > 0 ? stack[stack.length - 1] : null;
+      if (top && top.submitTsUs === null && ev.ts >= top.beginTsUs) {
+        top.submitTsUs = ev.ts;
+      }
+    } else if (ev.name === "PipelineReporter" && ev.ph === "e") {
+      const stack = openPipelines.get(key);
+      const open = stack && stack.length > 0 ? stack.pop() : null;
+      if (!open || ev.ts < open.beginTsUs) {
+        continue;
+      }
+      const state = open.state ?? getPipelineReporterState(ev);
+      if (isRejectedPipelineState(state)) {
+        continue;
+      }
+      records.push({
+        name: open.name,
+        startTsUs: open.submitTsUs ?? open.beginTsUs,
+        beginTsUs: open.beginTsUs,
+        submitTsUs: open.submitTsUs,
+        endTsUs: ev.ts,
+        pid: open.pid,
+        isPipelineReporter: true,
+      });
+    }
+  }
+
+  records.sort((a, b) => a.endTsUs - b.endTsUs || a.startTsUs - b.startTsUs);
+  return records;
+}
+
+function findMatchingPresentationRecord(
+  presentations,
+  commitEv,
+  nextCommitTsUs = Number.POSITIVE_INFINITY,
+) {
+  const commitPid = typeof commitEv?.pid === "number" ? commitEv.pid : null;
+  let firstPipe = null;
+  let firstSwap = null;
+
+  for (const rec of presentations) {
+    if (rec.startTsUs < commitEv.ts || rec.endTsUs < commitEv.ts) {
+      continue;
+    }
+    if (rec.startTsUs >= nextCommitTsUs) {
+      continue;
+    }
+    if (rec.isPipelineReporter) {
+      if (commitPid !== null && rec.pid !== null && rec.pid !== commitPid) {
+        continue;
+      }
+      if (!firstPipe) {
+        firstPipe = rec;
+      }
+    } else if (!firstSwap) {
+      firstSwap = rec;
+    }
+    if (firstPipe && firstSwap) {
+      break;
+    }
+  }
+
+  // Prefer completed PipelineReporter ph="e" when it belongs to the same frame (started/submitted <= swap end)
+  if (firstPipe && (!firstSwap || firstPipe.startTsUs <= firstSwap.endTsUs)) {
+    return firstPipe;
+  }
+  return firstSwap ?? firstPipe ?? null;
+}
+
+function estimateFrameIntervalMs(presentations, displayRefreshHz) {
+  if (
+    typeof displayRefreshHz === "number" &&
+    Number.isFinite(displayRefreshHz) &&
+    displayRefreshHz > 0
+  ) {
+    return 1000 / displayRefreshHz;
+  }
+  if (presentations.length >= 2) {
+    const deltas = [];
+    for (let i = 1; i < presentations.length; i++) {
+      const dMs = (presentations[i].endTsUs - presentations[i - 1].endTsUs) / 1000;
+      if (dMs >= 4 && dMs <= 40) {
+        deltas.push(dMs);
+      }
+    }
+    if (deltas.length > 0) {
+      deltas.sort((a, b) => a - b);
+      return deltas[Math.floor(deltas.length / 2)];
+    }
+  }
+  return 1000 / 60;
 }
 
 export function parseChromePresentationTrace(
@@ -81,7 +248,6 @@ export function parseChromePresentationTrace(
   const events = Array.isArray(traceEvents) ? traceEvents : [];
   const starts = [];
   const commits = [];
-  const presentations = [];
 
   for (const ev of events) {
     if (!ev || typeof ev !== "object" || typeof ev.ts !== "number" || !Number.isFinite(ev.ts)) {
@@ -91,14 +257,13 @@ export function parseChromePresentationTrace(
       starts.push(ev);
     } else if (ev.name === commitMarkName) {
       commits.push(ev);
-    } else if (isCompositorPresentationEvent(ev)) {
-      presentations.push(ev);
     }
   }
 
+  const presentations = extractCompositorPresentationRecords(events);
+
   starts.sort((a, b) => a.ts - b.ts);
   commits.sort((a, b) => a.ts - b.ts);
-  presentations.sort((a, b) => eventEndTsUs(a) - eventEndTsUs(b));
 
   const pairs = [];
   let commitCursor = 0;
@@ -114,8 +279,8 @@ export function parseChromePresentationTrace(
     const commitEv = commits[commitCursor];
     commitCursor++;
 
-    const presentEv = presentations.find((ev) => eventEndTsUs(ev) >= commitEv.ts) ?? null;
-    const presentTsUs = presentEv ? eventEndTsUs(presentEv) : null;
+    const presentRec = findMatchingPresentationRecord(presentations, commitEv);
+    const presentTsUs = presentRec ? presentRec.endTsUs : null;
     const semanticCommitMs = (commitEv.ts - startEv.ts) / 1000;
     const presentationMs = presentTsUs !== null ? (presentTsUs - startEv.ts) / 1000 : null;
     const commitToPresentMs = presentTsUs !== null ? (presentTsUs - commitEv.ts) / 1000 : null;
@@ -127,34 +292,11 @@ export function parseChromePresentationTrace(
       semanticCommitMs,
       presentationMs,
       commitToPresentMs,
-      presentationEventName: presentEv ? presentEv.name : null,
+      presentationEventName: presentRec ? presentRec.name : null,
     });
   }
 
-  let frameIntervalMs =
-    typeof options.displayRefreshHz === "number" &&
-    Number.isFinite(options.displayRefreshHz) &&
-    options.displayRefreshHz > 0
-      ? 1000 / options.displayRefreshHz
-      : null;
-
-  if (frameIntervalMs === null && presentations.length >= 2) {
-    const deltas = [];
-    for (let i = 1; i < presentations.length; i++) {
-      const dMs = (eventEndTsUs(presentations[i]) - eventEndTsUs(presentations[i - 1])) / 1000;
-      if (dMs >= 4 && dMs <= 40) {
-        deltas.push(dMs);
-      }
-    }
-    if (deltas.length > 0) {
-      deltas.sort((a, b) => a - b);
-      frameIntervalMs = deltas[Math.floor(deltas.length / 2)];
-    }
-  }
-  if (frameIntervalMs === null) {
-    frameIntervalMs = 1000 / 60;
-  }
-
+  const frameIntervalMs = estimateFrameIntervalMs(presentations, options.displayRefreshHz);
   const quantizationUncertaintyMs = 0.5 * frameIntervalMs;
   const latest = pairs.length > 0 ? pairs[pairs.length - 1] : null;
   const hasPresentationEvidence = pairs.some((p) => p.presentTsUs !== null);
@@ -171,30 +313,6 @@ export function parseChromePresentationTrace(
   };
 }
 
-function estimateFrameIntervalMs(presentations, displayRefreshHz) {
-  if (
-    typeof displayRefreshHz === "number" &&
-    Number.isFinite(displayRefreshHz) &&
-    displayRefreshHz > 0
-  ) {
-    return 1000 / displayRefreshHz;
-  }
-  if (presentations.length >= 2) {
-    const deltas = [];
-    for (let i = 1; i < presentations.length; i++) {
-      const dMs = (eventEndTsUs(presentations[i]) - eventEndTsUs(presentations[i - 1])) / 1000;
-      if (dMs >= 4 && dMs <= 40) {
-        deltas.push(dMs);
-      }
-    }
-    if (deltas.length > 0) {
-      deltas.sort((a, b) => a - b);
-      return deltas[Math.floor(deltas.length / 2)];
-    }
-  }
-  return 1000 / 60;
-}
-
 export function parseChromeStepPresentationTrace(traceEvents, stepIds, options = {}) {
   const events = Array.isArray(traceEvents) ? traceEvents : [];
   const ids = Array.isArray(stepIds) ? stepIds : [];
@@ -202,7 +320,6 @@ export function parseChromeStepPresentationTrace(traceEvents, stepIds, options =
 
   const startByName = new Map();
   const commitByName = new Map();
-  const presentations = [];
 
   for (const ev of events) {
     if (!ev || typeof ev !== "object" || typeof ev.ts !== "number" || !Number.isFinite(ev.ts)) {
@@ -214,12 +331,10 @@ export function parseChromeStepPresentationTrace(traceEvents, stepIds, options =
     } else if (typeof ev.name === "string" && ev.name.startsWith(`${markPrefix}-commit-`)) {
       const existing = commitByName.get(ev.name);
       if (!existing || ev.ts > existing.ts) commitByName.set(ev.name, ev);
-    } else if (isCompositorPresentationEvent(ev)) {
-      presentations.push(ev);
     }
   }
 
-  presentations.sort((a, b) => eventEndTsUs(a) - eventEndTsUs(b));
+  const presentations = extractCompositorPresentationRecords(events);
 
   const resolved = ids.map((stepId) => {
     const startEv = startByName.get(`${markPrefix}-start-${stepId}`) ?? null;
@@ -253,9 +368,8 @@ export function parseChromeStepPresentationTrace(traceEvents, stepIds, options =
       }
     }
 
-    const presentEv =
-      presentations.find((ev) => eventEndTsUs(ev) >= commitEv.ts && ev.ts < nextCommitTsUs) ?? null;
-    const presentTsUs = presentEv ? eventEndTsUs(presentEv) : null;
+    const presentRec = findMatchingPresentationRecord(presentations, commitEv, nextCommitTsUs);
+    const presentTsUs = presentRec ? presentRec.endTsUs : null;
     const semanticCommitMs = (commitEv.ts - startEv.ts) / 1000;
     const presentationMs = presentTsUs !== null ? (presentTsUs - startEv.ts) / 1000 : null;
     const commitToPresentMs = presentTsUs !== null ? (presentTsUs - commitEv.ts) / 1000 : null;
@@ -268,7 +382,7 @@ export function parseChromeStepPresentationTrace(traceEvents, stepIds, options =
       semanticCommitMs,
       presentationMs,
       commitToPresentMs,
-      presentationEventName: presentEv ? presentEv.name : null,
+      presentationEventName: presentRec ? presentRec.name : null,
     };
   });
 
@@ -327,9 +441,19 @@ export function applyChromeMountPresentationTrace(stageTimings, traceEvents, opt
     }
   }
 
+  const extraChart1ValidateMs =
+    typeof stageTimings?.chart1ValidateDetachMs === "number" &&
+    Number.isFinite(stageTimings.chart1ValidateDetachMs) &&
+    stageTimings.chart1ValidateDetachMs > 0
+      ? stageTimings.chart1ValidateDetachMs
+      : 0;
+
   const firstUsableDisplayFromValidatedMs =
     earliestValidatedTsUs !== null
-      ? Math.max(0, (presentTsUs - earliestValidatedTsUs) / 1000)
+      ? Math.max(
+          presentationMs,
+          (presentTsUs - earliestValidatedTsUs) / 1000 - extraChart1ValidateMs,
+        )
       : firstUsableDisplayRawMs;
 
   return {
@@ -624,8 +748,27 @@ export function resolveNativeFirefoxBinaries() {
   const geckodriverVersion = geckodriverExists
     ? queryVersionCommand(geckodriverBin, ["--version"])
     : "missing";
+  let snapRev = null;
+  let buildId = null;
+  let resolvedBinaryPath = firefoxBin;
+  if (firefoxExists) {
+    try {
+      resolvedBinaryPath = realpathSync(firefoxBin);
+      const revMatch = /\/snap\/firefox\/(\d+)\//.exec(resolvedBinaryPath);
+      if (revMatch) snapRev = revMatch[1];
+      const appIniPath = path.join(path.dirname(resolvedBinaryPath), "application.ini");
+      const appIni = readFileSync(appIniPath, "utf8");
+      const bidMatch = /^BuildID=(\S+)/m.exec(appIni);
+      if (bidMatch) buildId = bidMatch[1];
+    } catch {
+      // application.ini or realpath optional
+    }
+  }
   return {
     firefoxBin,
+    resolvedBinaryPath,
+    snapRev,
+    buildId,
     geckodriverBin,
     firefoxExists,
     geckodriverExists,
@@ -647,24 +790,47 @@ export async function launchChromeSession({
   const profileDir = await mkdtemp(path.join(os.tmpdir(), "synvista-chrome-profile-"));
   const { ignoreDefaultArgs, args } = buildChromeLaunchArgs({ headless });
 
-  const context = await chromium.launchPersistentContext(profileDir, {
-    executablePath: executablePath || undefined,
-    headless,
-    ignoreDefaultArgs,
-    args,
-    viewport,
-    deviceScaleFactor: dpr,
-    timeout: 30_000,
-  });
-
-  const page = context.pages()[0] ?? (await context.newPage());
-  const cdp = await context.newCDPSession(page);
+  let context = null;
+  let page = null;
+  let cdp = null;
   let browserVersion = "unknown";
+  let browserRevision = null;
+  let effectiveLaunchArgs = [...args, ...(headless ? ["--headless"] : [])];
+
   try {
-    const ver = await cdp.send("Browser.getVersion");
-    browserVersion = ver.product || ver.jsVersion || "unknown";
-  } catch {
-    browserVersion = "unknown";
+    context = await chromium.launchPersistentContext(profileDir, {
+      executablePath: executablePath || undefined,
+      headless,
+      ignoreDefaultArgs,
+      args,
+      viewport,
+      deviceScaleFactor: dpr,
+      timeout: 30_000,
+    });
+
+    page = context.pages()[0] ?? (await context.newPage());
+    cdp = await context.newCDPSession(page);
+    try {
+      const ver = await cdp.send("Browser.getVersion");
+      browserVersion = ver.product || ver.jsVersion || "unknown";
+      browserRevision = ver.revision || null;
+    } catch {
+      browserVersion = "unknown";
+    }
+    try {
+      const procArgs = await cdp.send("SystemInfo.getProcessInfo").catch(() => null);
+      if (procArgs && Array.isArray(procArgs.processInfo)) {
+        // Keep configured args explicit; effective Chrome flags are already bounded by ignoreDefaultArgs
+      }
+    } catch {
+      // ignore optional CDP SystemInfo
+    }
+  } catch (error) {
+    if (context) {
+      await context.close().catch(() => {});
+    }
+    await rm(profileDir, { recursive: true, force: true }).catch(() => {});
+    throw error;
   }
 
   let tracingActive = false;
@@ -686,12 +852,14 @@ export async function launchChromeSession({
   return {
     ok: true,
     browserName: "chrome",
+    dpr,
     browserInfo: {
       browserName: "chrome",
       browserVersion,
+      browserRevision,
       browserChannel: channel,
       browserBinaryPath: executablePath || "playwright-bundled-chromium",
-      launchArgs: [...args, ...(headless ? ["--headless"] : [])],
+      launchArgs: effectiveLaunchArgs,
       ignoredDefaultArgs: ignoreDefaultArgs,
       profileDir,
     },
@@ -706,7 +874,6 @@ export async function launchChromeSession({
     async startTracing() {
       if (tracingActive) return;
       collectedChunks = [];
-      tracingActive = true;
       await cdp.send("Tracing.start", {
         transferMode: "ReportEvents",
         traceConfig: {
@@ -714,15 +881,20 @@ export async function launchChromeSession({
           includedCategories: CDP_TRACE_CATEGORIES,
         },
       });
+      tracingActive = true;
     },
     async stopTracing() {
       if (!tracingActive) return [];
       const done = new Promise((resolve) => {
         traceCompleteResolve = resolve;
       });
-      await cdp.send("Tracing.end");
-      await Promise.race([done, sleep(5000)]);
-      tracingActive = false;
+      try {
+        await cdp.send("Tracing.end");
+        await Promise.race([done, sleep(5000)]);
+      } finally {
+        traceCompleteResolve = null;
+        tracingActive = false;
+      }
       const events = collectedChunks;
       collectedChunks = [];
       return events;
@@ -828,12 +1000,17 @@ export async function launchFirefoxSession({
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const ffArgs = headless ? ["-headless"] : [];
-  const stderrChunks = [];
+  let stderrTail = "";
 
   const child = spawn(gdBin, ["--host", "127.0.0.1", "--port", String(port)], {
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["ignore", "ignore", "pipe"],
   });
-  child.stderr.on("data", (chunk) => stderrChunks.push(chunk.toString("utf8")));
+  child.stderr.on("data", (chunk) => {
+    stderrTail += chunk.toString("utf8");
+    if (stderrTail.length > MAX_STDERR_BYTES) {
+      stderrTail = stderrTail.slice(-MAX_STDERR_BYTES);
+    }
+  });
 
   // Wait for geckodriver /status readiness
   let ready = false;
@@ -857,12 +1034,13 @@ export async function launchFirefoxSession({
       ok: false,
       browserName: "firefox",
       blockedReason: "geckodriver-failed-to-start",
-      error: stderrChunks.join("").trim() || "geckodriver did not become ready",
+      error: stderrTail.trim() || "geckodriver did not become ready",
       browserInfo: {
         browserName: "firefox",
         browserVersion: resolved.version,
         browserChannel: "native-firefox",
         browserBinaryPath: ffBin,
+        snapRev: resolved.snapRev,
         launchArgs: ffArgs,
       },
     };
@@ -870,6 +1048,8 @@ export async function launchFirefoxSession({
 
   let sessionId = null;
   let capabilities = {};
+  let firefoxBuildId = null;
+  let actualInnerViewport = null;
   try {
     // ZERO experimental GPU-enabling flags/prefs
     const sessionResp = await wdRequest(baseUrl, "POST", "/session", {
@@ -890,13 +1070,47 @@ export async function launchFirefoxSession({
     capabilities = sessionResp.capabilities ?? {};
     await wdRequest(baseUrl, "POST", `/session/${sessionId}/window/rect`, {
       width: viewport.width,
-      height: viewport.height + 80,
+      height: viewport.height + 120,
     }).catch(() => {});
+
+    // Verify actual inner viewport (and adjust outer height if browser chrome shrinks innerHeight < viewport.height)
+    const probe = await wdRequest(baseUrl, "POST", `/session/${sessionId}/execute/sync`, {
+      script:
+        "return { innerWidth: window.innerWidth, innerHeight: window.innerHeight, outerWidth: window.outerWidth, outerHeight: window.outerHeight, buildID: navigator.buildID || null };",
+      args: [],
+    }).catch(() => null);
+    if (probe && typeof probe === "object") {
+      firefoxBuildId =
+        resolved.buildId || (typeof probe.buildID === "string" ? probe.buildID : null);
+      const needW = Math.max(viewport.width, 1200);
+      const needH = Math.max(viewport.height, 1000);
+      if (probe.innerHeight < needH || probe.innerWidth < needW) {
+        const chromeH = Math.max(0, (probe.outerHeight ?? needH) - (probe.innerHeight ?? 0));
+        const chromeW = Math.max(0, (probe.outerWidth ?? needW) - (probe.innerWidth ?? 0));
+        await wdRequest(baseUrl, "POST", `/session/${sessionId}/window/rect`, {
+          width: needW + chromeW,
+          height: needH + chromeH,
+        }).catch(() => {});
+        const recheck = await wdRequest(baseUrl, "POST", `/session/${sessionId}/execute/sync`, {
+          script: "return { innerWidth: window.innerWidth, innerHeight: window.innerHeight };",
+          args: [],
+        }).catch(() => null);
+        actualInnerViewport = recheck ?? {
+          innerWidth: probe.innerWidth,
+          innerHeight: probe.innerHeight,
+        };
+      } else {
+        actualInnerViewport = {
+          innerWidth: probe.innerWidth,
+          innerHeight: probe.innerHeight,
+        };
+      }
+    }
   } catch (error) {
     child.kill("SIGKILL");
     const msg = error instanceof Error ? error.message : String(error);
     const blockedReason = /DISPLAY|x11|Xauthority|headless|connect|session not created/i.test(
-      `${msg} ${stderrChunks.join(" ")}`,
+      `${msg} ${stderrTail}`,
     )
       ? "native-firefox-display-or-snap-confinement-blocked"
       : "native-firefox-session-creation-failed";
@@ -904,25 +1118,34 @@ export async function launchFirefoxSession({
       ok: false,
       browserName: "firefox",
       blockedReason,
-      error: `${msg}${stderrChunks.length > 0 ? ` | stderr: ${stderrChunks.join("").trim().slice(0, 400)}` : ""}`,
+      error: `${msg}${stderrTail.length > 0 ? ` | stderr: ${stderrTail.trim().slice(0, 400)}` : ""}`,
       browserInfo: {
         browserName: "firefox",
         browserVersion: resolved.version,
         browserChannel: "native-firefox",
         browserBinaryPath: ffBin,
+        snapRev: resolved.snapRev,
         launchArgs: ffArgs,
       },
     };
   }
 
-  const browserVersion = capabilities.browserVersion || resolved.version;
+  const baseBrowserVersion = capabilities.browserVersion || resolved.version;
+  const browserVersion =
+    firefoxBuildId || resolved.snapRev
+      ? `${baseBrowserVersion} (buildID=${firefoxBuildId ?? "unknown"}${resolved.snapRev ? `, snap-rev=${resolved.snapRev}` : ""})`
+      : baseBrowserVersion;
 
   return {
     ok: true,
     browserName: "firefox",
+    dpr,
     browserInfo: {
       browserName: "firefox",
       browserVersion,
+      firefoxBuildId,
+      snapRev: resolved.snapRev,
+      actualInnerViewport,
       browserChannel: "native-firefox",
       browserBinaryPath: ffBin,
       launchArgs: ffArgs,

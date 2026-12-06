@@ -2,9 +2,11 @@ import type { GeometryPathCommand, GeometryRibbon, ParallelGeometry } from "@syn
 import type * as PixiNS from "pixi.js";
 import {
   DEFAULT_RENDER_STYLE,
+  distanceToRibbonBoundary,
   evalCubic1D,
   evalCubicDeriv1D,
   pickRibbonOracle,
+  windingNumber,
 } from "../oracle.js";
 import type {
   DotCloudData,
@@ -17,7 +19,8 @@ import type {
 } from "../types.js";
 import { syncTrackLabelOverlay } from "./track-labels.js";
 
-const SOFTWARE_RENDERER_RE = /swiftshader|llvmpipe|softpipe|mesa offscreen|basic render/i;
+export const SOFTWARE_RENDERER_RE =
+  /\bsoftware\b|subzero|swiftshader|llvmpipe|softpipe|mesa offscreen|basic render/i;
 
 export interface Point2D {
   readonly x: number;
@@ -654,9 +657,16 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
   let lastGeometry: ParallelGeometry | null = null;
   let lastStyleKey: string | null = null;
   let lastStyle: RenderStyle = DEFAULT_RENDER_STYLE;
+  let lastSequenceLabels: Readonly<Record<string, string>> | undefined;
   let lastGeometryPrepMs = 0;
 
   let cachedDecompositions = new Map<string, RibbonLobeDecomposition>();
+  let ribbonById = new Map<string, GeometryRibbon>();
+  let rawPickContextCache = new Map<string, PixiNS.GraphicsContext>();
+  let webgpuDevice: { lost?: Promise<unknown>; destroy?: () => void } | null = null;
+  let nativeContainHits = 0;
+  let nativeDiscrepancies = 0;
+  let analyticalToleranceFallbackHits = 0;
   let trackedGpuBuffers = 0;
   let trackedTextures = 0;
   let trackedGraphicsObjects = 0;
@@ -688,6 +698,15 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
     destroyContainerChildren(highlightLayer);
     destroyContainerChildren(dotLayer);
     cachedDecompositions.clear();
+    ribbonById.clear();
+    for (const ctx of rawPickContextCache.values()) {
+      try {
+        ctx.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+    rawPickContextCache.clear();
     trackedGpuBuffers = 0;
     trackedTextures = 0;
     trackedGraphicsObjects = 0;
@@ -699,6 +718,18 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
     if (!pixiMod || !baseLayer) return;
     destroyContainerChildren(baseLayer);
     cachedDecompositions.clear();
+    ribbonById.clear();
+    for (const ctx of rawPickContextCache.values()) {
+      try {
+        ctx.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+    rawPickContextCache.clear();
+    for (const ribbon of geometry.ribbons) {
+      ribbonById.set(ribbon.blockId, ribbon);
+    }
     trackedGpuBuffers = 0;
     trackedTextures = 0;
     trackedGraphicsObjects = 0;
@@ -726,9 +757,8 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
     trackedGraphicsObjects += 1;
 
     if (!useCorrective) {
-      // Uncorrected raw PixiJS WebGL Graphics cubic Bézier contour path
+      // Uncorrected raw PixiJS WebGL Graphics cubic Bézier contour path with inline painter-order outlines
       const ribbonGraphics = new pixiMod.Graphics();
-      const outlineGraphics = new pixiMod.Graphics();
       const unkStrokeColor = hexToNumber(style.unknownStroke);
 
       for (const ribbon of geometry.ribbons) {
@@ -742,12 +772,12 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
           const dec = decomposeRibbonToPolygons(ribbon, 0.25);
           cachedDecompositions.set(ribbon.blockId, dec);
           for (const chain of dec.outlineChains) {
-            drawDashedPolyline(outlineGraphics, chain, 4, 3);
+            drawDashedPolyline(ribbonGraphics, chain, 4, 3);
           }
-          outlineGraphics.stroke({ color: unkStrokeColor, width: 1, alpha: 1 });
+          ribbonGraphics.stroke({ color: unkStrokeColor, width: 1, alpha: 1 });
         } else if (ribbon.displayTreatment === "subpixel-outline") {
-          traceRawRibbonCommands(outlineGraphics, ribbon.commands);
-          outlineGraphics.stroke({
+          traceRawRibbonCommands(ribbonGraphics, ribbon.commands);
+          ribbonGraphics.stroke({
             color: fillNum,
             width: Math.max(1, style.subpixelOutlineWidth),
             alpha: Math.min(1, ribbon.opacity + 0.35),
@@ -756,16 +786,15 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
       }
 
       baseLayer.addChild(ribbonGraphics);
-      baseLayer.addChild(outlineGraphics);
-      trackedGraphicsObjects += 2;
-      trackedGpuBuffers += 4;
+      trackedGraphicsObjects += 1;
+      trackedGpuBuffers += 2;
       estimatedGpuBytes += geometry.ribbons.length * 1024;
       lastGeometryPrepMs = performance.now() - prepStart;
       return;
     }
 
     // Corrective winding-aware lobe decomposition + origin-relative Float32-safe mesh triangulation
-    // Batch consecutive ribbons with identical (color, opacity) and compatible local origin
+    // Flush fill mesh batches around dashed/subpixel outlines to preserve exact painter order
     interface MeshBatch {
       colorNum: number;
       alpha: number;
@@ -775,11 +804,33 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
       indices: number[];
     }
 
-    const batches: MeshBatch[] = [];
+    let pendingBatches: MeshBatch[] = [];
     let currentBatch: MeshBatch | null = null;
-    const outlineGraphics = new pixiMod.Graphics();
-    let hasOutlines = false;
     const unkStrokeColor = hexToNumber(style.unknownStroke);
+
+    const flushPendingBatches = (): void => {
+      for (const batch of pendingBatches) {
+        if (batch.indices.length === 0) continue;
+        const positions = new Float32Array(batch.positions);
+        const uvs = new Float32Array(positions.length);
+        uvs.fill(0.5);
+        const indices = new Uint32Array(batch.indices);
+        const meshGeom = new pixiMod!.MeshGeometry({ positions, uvs, indices });
+        const mesh = new pixiMod!.Mesh({
+          geometry: meshGeom,
+          texture: pixiMod!.Texture.WHITE,
+        });
+        mesh.position.set(batch.originX, batch.originY);
+        mesh.tint = batch.colorNum;
+        mesh.alpha = batch.alpha;
+        baseLayer!.addChild(mesh);
+        trackedGpuBuffers += 3;
+        trackedGraphicsObjects += 1;
+        estimatedGpuBytes += positions.byteLength + uvs.byteLength + indices.byteLength;
+      }
+      pendingBatches = [];
+      currentBatch = null;
+    };
 
     for (const ribbon of geometry.ribbons) {
       const dec = decomposeRibbonToPolygons(ribbon, 0.15);
@@ -807,7 +858,7 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
             positions: [],
             indices: [],
           };
-          batches.push(currentBatch);
+          pendingBatches.push(currentBatch);
         }
 
         const batch = currentBatch!;
@@ -824,67 +875,50 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
         }
       }
 
-      if (ribbon.dashed) {
-        hasOutlines = true;
-        for (const chain of dec.outlineChains) {
-          drawDashedPolyline(outlineGraphics, chain, 4, 3);
+      if (ribbon.dashed || ribbon.displayTreatment === "subpixel-outline") {
+        // Flush fills drawn up to this ribbon, then emit this ribbon's outline inline in painter order
+        flushPendingBatches();
+        const inlineOutline = new pixiMod.Graphics();
+        if (ribbon.dashed) {
+          for (const chain of dec.outlineChains) {
+            drawDashedPolyline(inlineOutline, chain, 4, 3);
+          }
+          inlineOutline.stroke({ color: unkStrokeColor, width: 1, alpha: 1 });
+        } else {
+          for (const chain of dec.outlineChains) {
+            drawSolidPolyline(inlineOutline, chain);
+          }
+          inlineOutline.stroke({
+            color: fillNum,
+            width: Math.max(1, style.subpixelOutlineWidth),
+            alpha: Math.min(1, ribbon.opacity + 0.35),
+          });
         }
-        outlineGraphics.stroke({ color: unkStrokeColor, width: 1, alpha: 1 });
-      } else if (ribbon.displayTreatment === "subpixel-outline") {
-        hasOutlines = true;
-        for (const chain of dec.outlineChains) {
-          drawSolidPolyline(outlineGraphics, chain);
-        }
-        outlineGraphics.stroke({
-          color: fillNum,
-          width: Math.max(1, style.subpixelOutlineWidth),
-          alpha: Math.min(1, ribbon.opacity + 0.35),
-        });
+        baseLayer.addChild(inlineOutline);
+        trackedGraphicsObjects += 1;
+        trackedGpuBuffers += 2;
       }
     }
 
-    for (const batch of batches) {
-      if (batch.indices.length === 0) continue;
-      const positions = new Float32Array(batch.positions);
-      const uvs = new Float32Array(positions.length);
-      uvs.fill(0.5);
-      const indices = new Uint32Array(batch.indices);
-      const meshGeom = new pixiMod.MeshGeometry({ positions, uvs, indices });
-      const mesh = new pixiMod.Mesh({
-        geometry: meshGeom,
-        texture: pixiMod.Texture.WHITE,
-      });
-      mesh.position.set(batch.originX, batch.originY);
-      mesh.tint = batch.colorNum;
-      mesh.alpha = batch.alpha;
-      baseLayer.addChild(mesh);
-      trackedGpuBuffers += 3;
-      trackedGraphicsObjects += 1;
-      estimatedGpuBytes += positions.byteLength + uvs.byteLength + indices.byteLength;
-    }
-
-    if (hasOutlines) {
-      baseLayer.addChild(outlineGraphics);
-      trackedGraphicsObjects += 1;
-      trackedGpuBuffers += 2;
-    } else {
-      outlineGraphics.destroy({ context: true });
-    }
-
+    flushPendingBatches();
     lastGeometryPrepMs = performance.now() - prepStart;
   };
 
-  const rebuildHighlightLayer = (geometry: ParallelGeometry, state: RenderState): void => {
+  const rebuildHighlightLayer = (_geometry: ParallelGeometry, state: RenderState): void => {
     if (!pixiMod || !highlightLayer) return;
     destroyContainerChildren(highlightLayer);
     if (!state.hoveredBlockId && !state.selectedBlockId) return;
 
     const g = new pixiMod.Graphics();
     const drawHighlightFor = (blockId: string, strokeHex: string, widthPx: number): void => {
-      const ribbon = geometry.ribbons.find((r) => r.blockId === blockId);
+      const ribbon = ribbonById.get(blockId);
       if (!ribbon) return;
       const strokeColor = hexToNumber(strokeHex);
-      const dec = cachedDecompositions.get(blockId) ?? decomposeRibbonToPolygons(ribbon, 0.2);
+      let dec = cachedDecompositions.get(blockId);
+      if (!dec) {
+        dec = decomposeRibbonToPolygons(ribbon, 0.2);
+        cachedDecompositions.set(blockId, dec);
+      }
       for (const chain of dec.outlineChains) {
         drawSolidPolyline(g, chain);
       }
@@ -1055,6 +1089,19 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
 
         renderer = gpuRenderer;
         canvasEl = gpuRenderer.canvas;
+        const internalDevice = (
+          gpuRenderer as unknown as {
+            gpu?: { device?: { lost?: Promise<unknown>; destroy?: () => void } };
+          }
+        ).gpu?.device;
+        webgpuDevice = internalDevice ?? null;
+        if (webgpuDevice?.lost && typeof webgpuDevice.lost.then === "function") {
+          void webgpuDevice.lost.then(() => {
+            if (!disposed) {
+              contextLost = true;
+            }
+          });
+        }
         applyCanvasCssSize(size.width, size.height);
         if (container) {
           container.replaceChildren(canvasEl);
@@ -1174,11 +1221,21 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
       }
 
       lastStyle = state.style;
+      lastSequenceLabels = state.sequenceLabels;
       renderer.background.color = hexToNumber(state.style.backgroundColor);
 
       if (geometry.status === "suspended" || curWidth <= 0 || curHeight <= 0) {
         lastGeometry = geometry;
         clearSceneResources();
+        renderer.render(stage);
+        labelOverlay = syncTrackLabelOverlay(
+          hostContainer,
+          labelOverlay,
+          geometry,
+          curWidth,
+          curHeight,
+          lastSequenceLabels,
+        );
         return;
       }
 
@@ -1200,6 +1257,7 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
         geometry,
         curWidth,
         curHeight,
+        lastSequenceLabels,
       );
     },
 
@@ -1210,7 +1268,59 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
       if (disposed || !lastGeometry || lastGeometry.status !== "ready") {
         return null;
       }
+      if (!useCorrective && pixiMod) {
+        // Measure native PixiJS GraphicsContext.containsPoint parity behavior on candidate ribbons
+        const tol = lastStyle.hitTolerance;
+        const ribbons = lastGeometry.ribbons;
+        const pt = new pixiMod.Point(cssX, cssY);
+        for (let i = ribbons.length - 1; i >= 0; i--) {
+          const r = ribbons[i]!;
+          const b = r.bounds;
+          if (
+            cssX < b.x - tol ||
+            cssX > b.x + b.width + tol ||
+            cssY < b.y - tol ||
+            cssY > b.y + b.height + tol
+          ) {
+            continue;
+          }
+          let ctx = rawPickContextCache.get(r.blockId);
+          if (!ctx) {
+            ctx = new pixiMod.GraphicsContext();
+            traceRawRibbonCommands(ctx as unknown as PixiNS.Graphics, r.commands);
+            ctx.fill({ color: 0xffffff, alpha: 1 });
+            rawPickContextCache.set(r.blockId, ctx);
+          }
+          let pixiHit = false;
+          try {
+            pixiHit = ctx.containsPoint(pt);
+          } catch {
+            pixiHit = false;
+          }
+          const exactInterior = windingNumber(cssX, cssY, r) !== 0;
+          if (pixiHit !== exactInterior && !r.dashed && r.displayTreatment !== "subpixel-outline") {
+            nativeDiscrepancies++;
+          }
+          if (exactInterior) {
+            if (pixiHit) nativeContainHits++;
+            return r.blockId;
+          }
+          if (distanceToRibbonBoundary(cssX, cssY, r) <= tol) {
+            analyticalToleranceFallbackHits++;
+            return r.blockId;
+          }
+        }
+        return null;
+      }
       return pickRibbonOracle(lastGeometry.ribbons, cssX, cssY, lastStyle.hitTolerance);
+    },
+
+    getPickingDiagnostics() {
+      return {
+        nativeContainHits,
+        nativeDiscrepancies,
+        analyticalToleranceFallbackHits,
+      };
     },
 
     resize(width: number, height: number, dpr: number): void {
@@ -1222,6 +1332,17 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
       const safeH = Math.max(1, Math.round(height));
       renderer.resize(safeW, safeH, dpr);
       applyCanvasCssSize(width, height);
+      if (stage) {
+        renderer.render(stage);
+      }
+      labelOverlay = syncTrackLabelOverlay(
+        hostContainer,
+        labelOverlay,
+        lastGeometry,
+        curWidth,
+        curHeight,
+        lastSequenceLabels,
+      );
     },
 
     simulateContextLoss(): void {
@@ -1231,6 +1352,12 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
         const loseExt = gl?.getExtension("WEBGL_lose_context");
         if (loseExt) {
           loseExt.loseContext();
+        }
+      } else if (isWebGpu && webgpuDevice?.destroy) {
+        try {
+          webgpuDevice.destroy();
+        } catch {
+          // Ignore already-destroyed device
         }
       }
       clearSceneResources();
@@ -1264,7 +1391,7 @@ export function createPixiGpuAdapter(candidateId: PixiCandidateId): PixiGpuAdapt
         hexToNumber(DEFAULT_RENDER_STYLE.unknownFill),
       ];
 
-      const half = 1.0;
+      const half = 0.75;
       for (let cat = 0; cat < 3; cat++) {
         const count = catCounts[cat]!;
         if (count === 0) continue;

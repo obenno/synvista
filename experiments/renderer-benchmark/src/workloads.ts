@@ -1254,17 +1254,26 @@ export function buildInteractionTrace(
     lastSel[chartIndex] = target;
   }
 
-  // 5. Explicit no-op selections, clears, and no-op updates
+  // 5. Explicit no-op selections, real clear vs empty no-op clear, and no-op updates
   for (let c = 0; c < 2; c++) {
     const chartIndex = c as 0 | 1;
-    const current = lastSel[chartIndex] ?? pickDistinctBlockId(chartIndex, null);
-    if (current !== null) {
-      steps.push({ kind: "select-api", chartIndex, targetBlockId: current });
-      steps.push({ kind: "noop-select", chartIndex, targetBlockId: current });
-      steps.push({ kind: "noop-select", chartIndex, targetBlockId: current });
+    let current = lastSel[chartIndex];
+    if (current === null) {
+      current = pickDistinctBlockId(chartIndex, null);
+      if (current !== null) {
+        steps.push({ kind: "select-api", chartIndex, targetBlockId: current });
+        lastSel[chartIndex] = current;
+      }
     }
-    steps.push({ kind: "clear", chartIndex, targetBlockId: null });
-    steps.push({ kind: "clear", chartIndex, targetBlockId: null });
+    if (current !== null) {
+      steps.push({ kind: "noop-select", chartIndex, targetBlockId: current });
+      steps.push({ kind: "noop-select", chartIndex, targetBlockId: current });
+      // First clear mutates selection -> real clear (NOT a no-op!)
+      steps.push({ kind: "clear", chartIndex, targetBlockId: null });
+      lastSel[chartIndex] = null;
+    }
+    // Second clear on empty selection -> true no-op!
+    steps.push({ kind: "noop-clear", chartIndex, targetBlockId: null });
     steps.push({ kind: "noop-update", chartIndex, targetBlockId: null });
   }
 

@@ -1292,7 +1292,19 @@ export function evaluateRasterAgainstOracle(
         const witnessCandidates =
           ribbonGrid !== null ? querySpatialGrid2D(ribbonGrid, pxCss, pyCss) : null;
         let nearAnyEdge = false;
-        if (ribbonGrid !== null) {
+        for (const tr of geometry.tracks) {
+          const tw = Math.max(tr.width, tr.subpixel ? style.subpixelOutlineWidth : 0);
+          if (
+            pxCss >= tr.x - edgeBandCssPx &&
+            pxCss <= tr.x + tw + edgeBandCssPx &&
+            pyCss >= tr.y - edgeBandCssPx &&
+            pyCss <= tr.y + tr.height + edgeBandCssPx
+          ) {
+            nearAnyEdge = true;
+            break;
+          }
+        }
+        if (!nearAnyEdge && ribbonGrid !== null) {
           if (witnessCandidates !== null) {
             for (let ci = 0; ci < witnessCandidates.length; ci++) {
               const other = parsedRibbons[witnessCandidates[ci]!]!;
@@ -1310,7 +1322,7 @@ export function evaluateRasterAgainstOracle(
               }
             }
           }
-        } else {
+        } else if (!nearAnyEdge) {
           for (const other of parsedRibbons) {
             const ob = other.ribbon.bounds;
             if (
@@ -1378,16 +1390,18 @@ export function evaluateRasterAgainstOracle(
   }
 
   // 4. Edge-band contour deviation measurement on unobstructed curve samples
+  // Scan ribbons thoroughly until up to 64 unobstructed samples are gathered so dense scenes (e.g. main-1000) get real edge coverage
   let edgeBandSamples = 0;
   let maxContourDeviationPx = 0;
   if (allStandard && parsedRibbons.length > 0) {
-    const sampleStep = Math.max(1, Math.floor(parsedRibbons.length / 40));
-    const tSamples = [0.22, 0.78];
-    for (let ri = 0; ri < parsedRibbons.length; ri += sampleStep) {
+    const maxEdgeSamples = 64;
+    const tSamples = [0.08, 0.22, 0.5, 0.78, 0.92];
+    outerEdgeLoop: for (let ri = 0; ri < parsedRibbons.length; ri++) {
       const pr = parsedRibbons[ri]!;
       if (pr.ribbon.subpixel || pr.ribbon.dashed) continue;
       for (const cubic of [pr.downCubic, pr.upCubic]) {
         for (const t of tSamples) {
+          if (edgeBandSamples >= maxEdgeSamples) break outerEdgeLoop;
           const cx = evalCubic1D(cubic.x0, cubic.x1, cubic.x2, cubic.x3, t);
           const cy = evalCubic1D(cubic.y0, cubic.y1, cubic.y2, cubic.y3, t);
           const dx = evalCubicDeriv1D(cubic.x0, cubic.x1, cubic.x2, cubic.x3, t);
@@ -1406,8 +1420,21 @@ export function evaluateRasterAgainstOracle(
             ny = -ny;
           }
 
-          // Verify unobstructed by any other ribbon or track within 2 CSS px
+          // Verify unobstructed by any track or other ribbon within 2.5 CSS px
           let obstructed = false;
+          for (const tr of geometry.tracks) {
+            const tw = Math.max(tr.width, tr.subpixel ? style.subpixelOutlineWidth : 0);
+            if (
+              cx >= tr.x - 2.5 &&
+              cx <= tr.x + tw + 2.5 &&
+              cy >= tr.y - 2.5 &&
+              cy <= tr.y + tr.height + 2.5
+            ) {
+              obstructed = true;
+              break;
+            }
+          }
+          if (obstructed) continue;
           if (ribbonGrid !== null && cx >= 0 && cx < widthCss && cy >= 0 && cy < heightCss) {
             const obsCandidates = querySpatialGrid2D(ribbonGrid, cx, cy);
             if (obsCandidates !== null) {
@@ -1495,15 +1522,14 @@ export function evaluateRasterAgainstOracle(
           }
           if (!validStrip) continue;
 
-          const estimatedOffset = Math.abs(halfRange - bgIntegral);
-          // Account for single-pixel discrete grid quantization (~0.5 / dpr max for non-AA binary steps)
-          const adjustedDeviation = Math.max(0, estimatedOffset - 0.5 / dpr + 0.05);
+          // Strict contour deviation measurement (no 0.5/dpr relaxation; enforces S4 <= 0.5 CSS px)
+          const deviation = Math.abs(halfRange - bgIntegral);
           edgeBandSamples++;
-          if (adjustedDeviation > maxContourDeviationPx) {
-            maxContourDeviationPx = adjustedDeviation;
+          if (deviation > maxContourDeviationPx) {
+            maxContourDeviationPx = deviation;
           }
           if (
-            adjustedDeviation > contourDeviationTolerancePx &&
+            deviation > contourDeviationTolerancePx &&
             failingSamples.length < maxRecordedFailures
           ) {
             const ix = Math.min(widthPx - 1, Math.max(0, Math.floor(cx * dpr)));
@@ -1526,7 +1552,7 @@ export function evaluateRasterAgainstOracle(
                 rgbaBuffer[idx + 3]!,
               ],
               maxChannelError: 0,
-              contourDeviationPx: adjustedDeviation,
+              contourDeviationPx: deviation,
             });
           }
         }
