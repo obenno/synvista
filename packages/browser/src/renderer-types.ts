@@ -43,6 +43,18 @@ export interface RendererAdapter {
   dispose(): void;
 }
 
+export interface CandidatePrepareContext {
+  readonly updateSeq: number;
+  readonly datasetId: string;
+  readonly revision: string;
+  readonly geometry: ParallelGeometry;
+  readonly backend: ActiveBackend;
+}
+
+export interface CandidateResourceHandle {
+  release(): void;
+}
+
 /**
  * Internal/test-only seam for deterministic failure injection, delayed rendering/picking,
  * and context-loss simulation. Never exposed as a public biological API (S4).
@@ -54,6 +66,19 @@ export interface InternalChartTestHooks {
   readonly failRenderOnCanvas?: boolean | string;
   readonly delayRenderMs?: number;
   readonly delayPickMs?: number;
+  readonly prepareCandidate?: (
+    ctx: CandidatePrepareContext,
+  ) => Promise<CandidateResourceHandle | void>;
+  readonly beforeRenderFrame?: (info: {
+    readonly generation: number;
+    readonly backend: ActiveBackend;
+    readonly selectedBlockId: string | null;
+  }) => Promise<void>;
+  readonly beforePick?: (info: {
+    readonly generation: number;
+    readonly cssX: number;
+    readonly cssY: number;
+  }) => Promise<void>;
   readonly webglAdapterFactory?: () => RendererAdapter;
   readonly canvasAdapterFactory?: () => RendererAdapter;
   readonly onContextLossControllerReady?: (triggerLoss: (reason?: string) => void) => void;

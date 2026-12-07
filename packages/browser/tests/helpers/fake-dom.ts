@@ -141,6 +141,15 @@ export class FakeElement {
     this.ownerDocument.activeElement = this;
   }
 
+  contains(other: FakeElement | null): boolean {
+    let cur = other;
+    while (cur !== null) {
+      if (cur === this) return true;
+      cur = cur.parentNode;
+    }
+    return false;
+  }
+
   querySelector(selector: string): FakeElement | null {
     return this.querySelectorAll(selector)[0] ?? null;
   }

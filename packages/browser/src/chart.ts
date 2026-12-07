@@ -10,6 +10,7 @@ import { createCanvas2DAdapter } from "./backends/canvas2d.js";
 import { createPixiWebGLAdapter } from "./backends/pixi-webgl.js";
 import { mountChartDom, type MountedChartDom } from "./dom.js";
 import type {
+  CandidateResourceHandle,
   InternalChartTestHooks,
   RenderFrameState,
   RendererAdapter,
@@ -205,9 +206,27 @@ export async function createParallelChartInternal(
     );
   }
 
+  if (
+    options.colors !== undefined &&
+    (typeof options.colors !== "object" || options.colors === null || Array.isArray(options.colors))
+  ) {
+    preErrors.push(
+      makeDiagnostic(
+        "invalid-style",
+        "error",
+        ["colors"],
+        "colors must be an object mapping color tokens to #RGB or #RRGGBB hex strings.",
+      ),
+    );
+  }
+
   const colors: ParallelChartColors = Object.freeze({
     ...DEFAULT_CHART_COLORS,
-    ...(options.colors ?? {}),
+    ...(typeof options.colors === "object" &&
+    options.colors !== null &&
+    !Array.isArray(options.colors)
+      ? options.colors
+      : {}),
   });
   const initialStyle: ResolvedChartStyle = Object.freeze({
     colors,
@@ -314,18 +333,25 @@ export async function createParallelChartInternal(
   let usingFallbackCanvas = requestedBackend === "canvas";
   let recoveringInProgress = false;
   let committedGeneration = 1;
-  let pendingGeneration = 1;
+  let latestUpdateSeq = 0;
+  let pendingUpdateCount = 0;
   let selectedBlockId: string | null = null;
   let hoveredBlockId: string | null = null;
   let diagnostics: BrowserDiagnostic[] = [...initialLayoutRes.diagnostics];
+  let lastAnnouncement: string | null = null;
   let disposed = false;
   let inNotification = false;
   let inDiagnosticError = false;
 
+  interface ListenerEntry<T> {
+    readonly fn: (payload: T) => void;
+    active: boolean;
+  }
+
   const listeners: {
-    selectionchange: Array<(ev: SelectionChangeEvent) => void>;
-    statuschange: Array<(ev: ChartEventMap["statuschange"]) => void>;
-    diagnostic: Array<(ev: BrowserDiagnostic) => void>;
+    selectionchange: Array<ListenerEntry<SelectionChangeEvent>>;
+    statuschange: Array<ListenerEntry<ChartEventMap["statuschange"]>>;
+    diagnostic: Array<ListenerEntry<BrowserDiagnostic>>;
   } = {
     selectionchange: [],
     statuschange: [],
@@ -360,27 +386,38 @@ export async function createParallelChartInternal(
       eligibleBlockCount: eligibleBlockOrder.length,
       emptyLabel: geometry.emptyLabel,
       diagnostics,
+      announcement: lastAnnouncement,
     });
   };
 
-  const emitDiagnosticInternal = (diag: BrowserDiagnostic): void => {
+  const dispatchDiagnosticListeners = (diag: BrowserDiagnostic): void => {
     if (disposed) return;
-    diagnostics = [...diagnostics, diag];
-    syncStatusDom();
     if (inDiagnosticError) return;
     const prevNotif = inNotification;
     inNotification = true;
+    inDiagnosticError = true;
     try {
-      for (const fn of [...listeners.diagnostic]) {
+      for (const entry of [...listeners.diagnostic]) {
         if (disposed) break;
-        if (!listeners.diagnostic.includes(fn)) continue;
+        if (!entry.active) continue;
         try {
-          fn(diag);
-        } catch {
-          // Guard against recursive failure if a diagnostic listener throws
+          entry.fn(diag);
+        } catch (err) {
+          // Record once without recursing into diagnostic listeners again
+          diagnostics = [
+            ...diagnostics,
+            makeDiagnostic(
+              "listener-error",
+              "warning",
+              ["listeners", "diagnostic"],
+              `diagnostic listener threw: ${err instanceof Error ? err.message : String(err)}`,
+            ),
+          ];
+          syncStatusDom();
         }
       }
     } finally {
+      inDiagnosticError = false;
       inNotification = prevNotif;
     }
   };
@@ -391,60 +428,60 @@ export async function createParallelChartInternal(
     newDiags: readonly BrowserDiagnostic[] = [],
   ): void => {
     if (disposed) return;
+    const batchDiags: BrowserDiagnostic[] = [...newDiags];
+    if (newDiags.length > 0) {
+      diagnostics = [...diagnostics, ...newDiags];
+      syncStatusDom();
+    }
+
     const prevNotif = inNotification;
     inNotification = true;
     try {
       if (selEvent !== null) {
         const frozenSel = Object.freeze({ ...selEvent });
-        for (const fn of [...listeners.selectionchange]) {
+        for (const entry of [...listeners.selectionchange]) {
           if (disposed) return;
-          if (!listeners.selectionchange.includes(fn)) continue;
+          if (!entry.active) continue;
           try {
-            fn(frozenSel);
+            entry.fn(frozenSel);
           } catch (err) {
-            if (!inDiagnosticError) {
-              inDiagnosticError = true;
-              emitDiagnosticInternal(
-                makeDiagnostic(
-                  "listener-error",
-                  "warning",
-                  ["listeners", "selectionchange"],
-                  `selectionchange listener threw: ${err instanceof Error ? err.message : String(err)}`,
-                ),
-              );
-              inDiagnosticError = false;
-            }
+            const errDiag = makeDiagnostic(
+              "listener-error",
+              "warning",
+              ["listeners", "selectionchange"],
+              `selectionchange listener threw: ${err instanceof Error ? err.message : String(err)}`,
+            );
+            diagnostics = [...diagnostics, errDiag];
+            syncStatusDom();
+            batchDiags.push(errDiag);
           }
         }
       }
 
       if (statusReason !== null && !disposed) {
         const payload = Object.freeze({ status: makeStatus(), reason: statusReason });
-        for (const fn of [...listeners.statuschange]) {
+        for (const entry of [...listeners.statuschange]) {
           if (disposed) return;
-          if (!listeners.statuschange.includes(fn)) continue;
+          if (!entry.active) continue;
           try {
-            fn(payload);
+            entry.fn(payload);
           } catch (err) {
-            if (!inDiagnosticError) {
-              inDiagnosticError = true;
-              emitDiagnosticInternal(
-                makeDiagnostic(
-                  "listener-error",
-                  "warning",
-                  ["listeners", "statuschange"],
-                  `statuschange listener threw: ${err instanceof Error ? err.message : String(err)}`,
-                ),
-              );
-              inDiagnosticError = false;
-            }
+            const errDiag = makeDiagnostic(
+              "listener-error",
+              "warning",
+              ["listeners", "statuschange"],
+              `statuschange listener threw: ${err instanceof Error ? err.message : String(err)}`,
+            );
+            diagnostics = [...diagnostics, errDiag];
+            syncStatusDom();
+            batchDiags.push(errDiag);
           }
         }
       }
 
-      for (const d of newDiags) {
+      for (const d of batchDiags) {
         if (disposed) return;
-        emitDiagnosticInternal(d);
+        dispatchDiagnosticListeners(d);
       }
     } finally {
       inNotification = prevNotif;
@@ -580,6 +617,14 @@ export async function createParallelChartInternal(
   };
 
   const renderAdapterFrame = async (target: RendererAdapter, gen: number): Promise<void> => {
+    if (testHooks?.beforeRenderFrame) {
+      await testHooks.beforeRenderFrame({
+        generation: gen,
+        backend: target.backendId,
+        selectedBlockId,
+      });
+      if (disposed || gen !== committedGeneration || adapter !== target) return;
+    }
     if (testHooks?.delayRenderMs && testHooks.delayRenderMs > 0) {
       await delay(testHooks.delayRenderMs);
       if (disposed || gen !== committedGeneration || adapter !== target) return;
@@ -614,7 +659,7 @@ export async function createParallelChartInternal(
       }
 
       // Fence any stale async picks or renders tied to the lost backend
-      committedGeneration = ++pendingGeneration;
+      committedGeneration++;
 
       if (!usingFallbackCanvas) {
         state = "recovering";
@@ -629,26 +674,45 @@ export async function createParallelChartInternal(
         ]);
 
         if (disposed) return;
+        const initWidth = curWidth;
+        const initHeight = curHeight;
+        const initDpr = curDpr;
         await initBackendWithFallback(true);
         if (disposed) return;
 
         if (adapter !== null) {
           const recoveredAdapter: RendererAdapter = adapter;
-          const renderSelection = selectedBlockId;
-          const recoveryGen = committedGeneration;
           try {
-            if (geometry.status === "ready") {
-              await renderAdapterFrame(recoveredAdapter, recoveryGen);
-              // If user changed selection via semantic controls during recovery, reflect it!
-              if (
-                !disposed &&
-                adapter === recoveredAdapter &&
-                selectedBlockId !== renderSelection
-              ) {
-                await renderAdapterFrame(recoveredAdapter, committedGeneration);
+            let renderedW = initWidth;
+            let renderedH = initHeight;
+            let renderedDpr = initDpr;
+            let attempts = 0;
+            while (!disposed && adapter === recoveredAdapter && attempts < 8) {
+              attempts++;
+              if (curWidth !== renderedW || curHeight !== renderedH || curDpr !== renderedDpr) {
+                recoveredAdapter.resize(curWidth, curHeight, curDpr);
+                renderedW = curWidth;
+                renderedH = curHeight;
+                renderedDpr = curDpr;
               }
-            } else {
-              await recoveredAdapter.render(geometry, buildFrameState(recoveryGen));
+              const renderSelection = selectedBlockId;
+              const recoveryGen = committedGeneration;
+              if (geometry.status === "ready") {
+                await renderAdapterFrame(recoveredAdapter, recoveryGen);
+              } else {
+                await recoveredAdapter.render(geometry, buildFrameState(recoveryGen));
+              }
+              if (
+                disposed ||
+                adapter !== recoveredAdapter ||
+                (selectedBlockId === renderSelection &&
+                  committedGeneration === recoveryGen &&
+                  curWidth === renderedW &&
+                  curHeight === renderedH &&
+                  curDpr === renderedDpr)
+              ) {
+                break;
+              }
             }
             if (disposed || adapter !== recoveredAdapter) return;
             state = geometry.status === "suspended" ? "suspended" : "ready";
@@ -759,6 +823,17 @@ export async function createParallelChartInternal(
     if (disposed || state !== "ready" || !adapter || recoveringInProgress) return null;
     const currentAdapter = adapter;
     const gen = committedGeneration;
+    if (testHooks?.beforePick) {
+      await testHooks.beforePick({ generation: gen, cssX, cssY });
+      if (
+        disposed ||
+        state !== "ready" ||
+        gen !== committedGeneration ||
+        adapter !== currentAdapter
+      ) {
+        return null;
+      }
+    }
     if (testHooks?.delayPickMs && testHooks.delayPickMs > 0) {
       await delay(testHooks.delayPickMs);
       if (
@@ -823,7 +898,9 @@ export async function createParallelChartInternal(
     }
 
     selectedBlockId = blockId;
+    lastAnnouncement = `Selected block ${blockId}.`;
     dom?.syncSelection(prepared, geometry, selectedBlockId);
+    syncStatusDom();
     deliverBatch(
       {
         datasetId: prepared.datasetId,
@@ -861,7 +938,9 @@ export async function createParallelChartInternal(
     }
 
     selectedBlockId = null;
+    lastAnnouncement = "Selection cleared.";
     dom?.syncSelection(prepared, geometry, selectedBlockId);
+    syncStatusDom();
     deliverBatch(
       {
         datasetId: prepared.datasetId,
@@ -1019,8 +1098,7 @@ export async function createParallelChartInternal(
       return failResult(nextLayoutRes.diagnostics);
     }
 
-    const gen = ++pendingGeneration;
-    committedGeneration = gen;
+    const gen = ++committedGeneration;
     curWidth = nextSize.width;
     curHeight = nextSize.height;
     curDpr = nextDpr;
@@ -1101,9 +1179,25 @@ export async function createParallelChartInternal(
           ),
         ]);
       }
-      if (typeof input !== "object" || input === null) {
+      if (typeof input !== "object" || input === null || Array.isArray(input)) {
         return failResult([
           makeDiagnostic("invalid-option", "error", ["input"], "Update input must be an object."),
+        ]);
+      }
+
+      if (
+        input.options !== undefined &&
+        (typeof input.options !== "object" ||
+          input.options === null ||
+          Array.isArray(input.options))
+      ) {
+        return failResult([
+          makeDiagnostic(
+            "invalid-option",
+            "error",
+            ["options"],
+            "Update options must be an object when provided.",
+          ),
         ]);
       }
 
@@ -1132,9 +1226,24 @@ export async function createParallelChartInternal(
         );
       }
 
-      const nextColors: ParallelChartColors = opts?.colors
-        ? Object.freeze({ ...curStyle.colors, ...opts.colors })
-        : curStyle.colors;
+      if (
+        opts?.colors !== undefined &&
+        (typeof opts.colors !== "object" || opts.colors === null || Array.isArray(opts.colors))
+      ) {
+        optErrors.push(
+          makeDiagnostic(
+            "invalid-style",
+            "error",
+            ["colors"],
+            "colors must be an object mapping color tokens to #RGB or #RRGGBB hex strings.",
+          ),
+        );
+      }
+
+      const nextColors: ParallelChartColors =
+        opts?.colors && typeof opts.colors === "object" && !Array.isArray(opts.colors)
+          ? Object.freeze({ ...curStyle.colors, ...opts.colors })
+          : curStyle.colors;
       const nextStyle: ResolvedChartStyle = Object.freeze({
         colors: nextColors,
         opacity: opts?.opacity !== undefined ? opts.opacity : curStyle.opacity,
@@ -1233,7 +1342,7 @@ export async function createParallelChartInternal(
 
       // Suppress no-op updates when nothing changed and no concurrent update is pending
       if (
-        pendingGeneration === committedGeneration &&
+        pendingUpdateCount === 0 &&
         nextPrepared.datasetId === prepared.datasetId &&
         nextPrepared.revision === prepared.revision &&
         nextPrepared.fingerprint === prepared.fingerprint &&
@@ -1250,17 +1359,60 @@ export async function createParallelChartInternal(
         return okResult(makeStatus());
       }
 
-      const myGen = ++pendingGeneration;
+      const myUpdateSeq = ++latestUpdateSeq;
+      pendingUpdateCount++;
 
-      // Private async preparation boundary allowing newer valid updates to supersede cleanly
-      await Promise.resolve();
+      // Private async candidate preparation boundary (allows superseding & precommit failure abort)
+      let candidateHandle: CandidateResourceHandle | null = null;
+      try {
+        if (testHooks?.prepareCandidate) {
+          const handle = await testHooks.prepareCandidate({
+            updateSeq: myUpdateSeq,
+            datasetId: nextPrepared.datasetId,
+            revision: nextPrepared.revision,
+            geometry: nextLayoutRes.value,
+            backend: activeBackend,
+          });
+          candidateHandle = handle ?? null;
+        } else {
+          await Promise.resolve();
+        }
+      } catch (err) {
+        if (disposed) {
+          return failResult([
+            makeDiagnostic("disposed-instance", "error", [], "Chart instance was disposed."),
+          ]);
+        }
+        if (myUpdateSeq !== latestUpdateSeq) {
+          return failResult([
+            makeDiagnostic(
+              "superseded-update",
+              "warning",
+              [],
+              "Update was superseded by a newer valid update.",
+            ),
+          ]);
+        }
+        return failResult([
+          makeDiagnostic(
+            "candidate-prepare-failed",
+            "error",
+            ["update"],
+            `Candidate preparation failed before commit; previous committed state preserved: ${err instanceof Error ? err.message : String(err)}`,
+          ),
+        ]);
+      } finally {
+        pendingUpdateCount = Math.max(0, pendingUpdateCount - 1);
+      }
 
       if (disposed) {
+        candidateHandle?.release();
         return failResult([
           makeDiagnostic("disposed-instance", "error", [], "Chart instance was disposed."),
         ]);
       }
-      if (myGen !== pendingGeneration) {
+      if (myUpdateSeq !== latestUpdateSeq) {
+        candidateHandle?.release();
         return failResult([
           makeDiagnostic(
             "superseded-update",
@@ -1271,24 +1423,44 @@ export async function createParallelChartInternal(
         ]);
       }
 
+      // Re-check effective host size/DPR in case container resized while candidate was preparing
+      const commitSize = resolveEffectiveSize(container, nextExplicitWidth, nextExplicitHeight);
+      const commitDpr = readDpr(container);
+      let commitLayoutRes = nextLayoutRes;
+      if (commitSize.width !== nextSize.width || commitSize.height !== nextSize.height) {
+        const reLayout = runLayout(
+          nextPrepared,
+          commitSize.width,
+          commitSize.height,
+          nextLayoutConfig,
+          nextStyle,
+          nextVisible,
+        );
+        if (!reLayout.ok) {
+          candidateHandle?.release();
+          return failResult(reLayout.diagnostics);
+        }
+        commitLayoutRes = reLayout;
+      }
+
       // Synchronous semantic commit using the most recent committed selection
       const prevDatasetId = prepared.datasetId;
       const prevRevision = prepared.revision;
       const prevVisible = visibleBlockIds;
       const prevSelected = selectedBlockId;
       const sizeChanged =
-        nextSize.width !== curWidth || nextSize.height !== curHeight || nextDpr !== curDpr;
+        commitSize.width !== curWidth || commitSize.height !== curHeight || commitDpr !== curDpr;
 
-      committedGeneration = myGen;
+      const myGen = ++committedGeneration;
       label = nextLabel;
       prepared = nextPrepared;
-      geometry = nextLayoutRes.value;
+      geometry = commitLayoutRes.value;
       visibleBlockIds = nextVisible;
       curExplicitWidth = nextExplicitWidth;
       curExplicitHeight = nextExplicitHeight;
-      curWidth = nextSize.width;
-      curHeight = nextSize.height;
-      curDpr = nextDpr;
+      curWidth = commitSize.width;
+      curHeight = commitSize.height;
+      curDpr = commitDpr;
       curStyle = nextStyle;
       curLayoutConfig = nextLayoutConfig;
       curSequenceLabels = nextSequenceLabels;
@@ -1356,13 +1528,34 @@ export async function createParallelChartInternal(
         }
       }
 
+      if (selEvent !== null) {
+        if (selEvent.reason === "revision-refresh") {
+          lastAnnouncement = `Selection ${String(selEvent.blockId)} refreshed for revision ${prepared.revision}.`;
+        } else if (selEvent.reason === "block-removed") {
+          lastAnnouncement = `Selection cleared: block ${String(prevSelected)} was removed.`;
+        } else if (selEvent.reason === "filtered-out") {
+          lastAnnouncement = `Selection cleared: block ${String(prevSelected)} was filtered out.`;
+        } else if (selEvent.reason === "dataset-replaced") {
+          lastAnnouncement = `Selection cleared: dataset replaced with ${prepared.datasetId} (revision ${prepared.revision}).`;
+        }
+      } else if (prepared.datasetId !== prevDatasetId || prepared.revision !== prevRevision) {
+        lastAnnouncement = `Updated to ${prepared.datasetId} revision ${prepared.revision}.`;
+      }
+
       dom?.updateLabels(label);
       dom?.syncSummary(prepared, geometry, curSequenceLabels);
-      dom?.syncBlockList(prepared, geometry, eligibleBlockOrder, selectedBlockId);
+      dom?.syncBlockList(
+        prepared,
+        geometry,
+        eligibleBlockOrder,
+        selectedBlockId,
+        false,
+        selEvent?.reason ?? null,
+      );
       syncStatusDom();
 
       // Deliver selectionchange -> statuschange -> diagnostic before resolving update()
-      deliverBatch(selEvent, "update", nextLayoutRes.diagnostics);
+      deliverBatch(selEvent, "update", commitLayoutRes.diagnostics);
 
       if (disposed) {
         return failResult([
@@ -1386,7 +1579,7 @@ export async function createParallelChartInternal(
           makeDiagnostic("disposed-instance", "error", [], "Chart instance was disposed."),
         ]);
       }
-      return okResult(makeStatus(), nextLayoutRes.diagnostics);
+      return okResult(makeStatus(), commitLayoutRes.diagnostics);
     },
 
     selectBlock(blockId: string): BrowserResult<BlockSelection> {
@@ -1423,13 +1616,33 @@ export async function createParallelChartInternal(
           makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
         ]);
       }
-      const list = listeners[event] as Array<(payload: ChartEventMap[K]) => void>;
-      list.push(listener);
-      let unsubscribed = false;
+      if (event !== "selectionchange" && event !== "statuschange" && event !== "diagnostic") {
+        return failResult([
+          makeDiagnostic(
+            "invalid-option",
+            "error",
+            ["event"],
+            `Unsupported event type: ${String(event)}.`,
+          ),
+        ]);
+      }
+      if (typeof listener !== "function") {
+        return failResult([
+          makeDiagnostic(
+            "invalid-option",
+            "error",
+            ["listener"],
+            "Event listener must be a function.",
+          ),
+        ]);
+      }
+      const list = listeners[event] as Array<ListenerEntry<ChartEventMap[K]>>;
+      const entry: ListenerEntry<ChartEventMap[K]> = { fn: listener, active: true };
+      list.push(entry);
       const unsubscribe = (): void => {
-        if (unsubscribed) return;
-        unsubscribed = true;
-        const idx = list.indexOf(listener);
+        if (!entry.active) return;
+        entry.active = false;
+        const idx = list.indexOf(entry);
         if (idx >= 0) list.splice(idx, 1);
       };
       return okResult(unsubscribe);
@@ -1444,8 +1657,12 @@ export async function createParallelChartInternal(
       activeBackend = null;
       selectedBlockId = null;
       hoveredBlockId = null;
-      committedGeneration = ++pendingGeneration;
+      committedGeneration++;
+      latestUpdateSeq++;
       revisionRegistry.clear();
+      for (const e of listeners.selectionchange) e.active = false;
+      for (const e of listeners.statuschange) e.active = false;
+      for (const e of listeners.diagnostic) e.active = false;
       listeners.selectionchange.length = 0;
       listeners.statuschange.length = 0;
       listeners.diagnostic.length = 0;

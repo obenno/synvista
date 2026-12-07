@@ -31,6 +31,7 @@ export type BrowserDiagnosticCode =
   | "ineligible-block"
   | "revision-fingerprint-mismatch"
   | "superseded-update"
+  | "candidate-prepare-failed"
   | "backend-init-failed"
   | "context-lost"
   | "render-failed"

@@ -6,7 +6,12 @@ import {
   type PreparedDataset,
   type SequenceSummary,
 } from "@synvista/core";
-import type { BrowserDiagnostic, ChartLifecycleState, ActiveBackend } from "./types.js";
+import type {
+  ActiveBackend,
+  BrowserDiagnostic,
+  ChartLifecycleState,
+  SelectionReason,
+} from "./types.js";
 
 const FOCUS_STYLE_ATTR = "data-synvista-focus-styles";
 
@@ -128,6 +133,7 @@ export interface MountedChartDom {
     eligibleBlockOrder: readonly string[],
     selectedBlockId: string | null,
     forceRebuild?: boolean,
+    selectionChangeReason?: SelectionReason | null,
   ): void;
   syncSelection(
     prepared: PreparedDataset,
@@ -141,6 +147,7 @@ export interface MountedChartDom {
     readonly eligibleBlockCount: number;
     readonly emptyLabel: "No blocks" | "No available extents" | null;
     readonly diagnostics: readonly BrowserDiagnostic[];
+    readonly announcement?: string | null;
   }): void;
   destroy(): void;
 }
@@ -179,6 +186,8 @@ export function mountChartDom(
   summaryEl.setAttribute("data-role", "semantic-summary");
 
   const listLabel = doc.createElement("label");
+  listLabel.id = `${instanceId}-block-list-label`;
+  listLabel.setAttribute("id", `${instanceId}-block-list-label`);
   listLabel.setAttribute("for", `${instanceId}-block-list`);
   listLabel.textContent = `${initialLabel} eligible blocks (zero-based half-open)`;
 
@@ -193,6 +202,7 @@ export function mountChartDom(
   clearBtn.id = `${instanceId}-clear`;
   clearBtn.setAttribute("id", `${instanceId}-clear`);
   clearBtn.setAttribute("data-role", "clear-selection");
+  clearBtn.setAttribute("aria-label", `Clear selection for ${initialLabel}`);
   clearBtn.type = "button";
   clearBtn.textContent = "Clear selection";
 
@@ -208,6 +218,7 @@ export function mountChartDom(
   statusEl.setAttribute("id", `${instanceId}-status`);
   statusEl.setAttribute("data-role", "status");
   statusEl.setAttribute("role", "status");
+  statusEl.setAttribute("aria-label", `${initialLabel} status`);
   statusEl.setAttribute("aria-live", "polite");
 
   root.appendChild(canvasHost);
@@ -238,8 +249,18 @@ export function mountChartDom(
     callbacks.onSelectChange(selectEl.value);
   };
   const onSelectKeyDownDom = (ev: Event): void => {
-    const key = (ev as KeyboardEvent).key;
-    if (key === "Escape") {
+    const kev = ev as KeyboardEvent;
+    if (kev.key === "Escape") {
+      kev.preventDefault?.();
+      callbacks.onClearKeyboard();
+    } else if (kev.key === "Enter" || kev.key === " ") {
+      callbacks.onSelectChange(selectEl.value);
+    }
+  };
+  const onClearKeyDownDom = (ev: Event): void => {
+    const kev = ev as KeyboardEvent;
+    if (kev.key === "Escape") {
+      kev.preventDefault?.();
       callbacks.onClearKeyboard();
     }
   };
@@ -252,9 +273,19 @@ export function mountChartDom(
   canvasHost.addEventListener("click", onCanvasClickDom);
   selectEl.addEventListener("change", onSelectChangeDom);
   selectEl.addEventListener("keydown", onSelectKeyDownDom);
+  clearBtn.addEventListener("keydown", onClearKeyDownDom);
   clearBtn.addEventListener("click", onClearClickDom);
 
   let lastBlockListSignature: string | null = null;
+  let optionByBlockId = new Map<string, HTMLOptionElement>();
+  let emptyOptEl: HTMLOptionElement | null = null;
+
+  const isFocusInside = (el: HTMLElement): boolean => {
+    const active = doc.activeElement;
+    if (!active) return false;
+    if (active === el) return true;
+    return typeof el.contains === "function" ? el.contains(active) : false;
+  };
 
   const isRibbonSubpixel = (geometry: ParallelGeometry, blockId: string): boolean => {
     for (const r of geometry.ribbons) {
@@ -303,7 +334,9 @@ export function mountChartDom(
       root.setAttribute("aria-label", label);
       listLabel.textContent = `${label} eligible blocks (zero-based half-open)`;
       selectEl.setAttribute("aria-label", `${label} block list`);
+      clearBtn.setAttribute("aria-label", `Clear selection for ${label}`);
       detailsEl.setAttribute("aria-label", `${label} selection details`);
+      statusEl.setAttribute("aria-label", `${label} status`);
     },
 
     syncSummary(
@@ -320,6 +353,7 @@ export function mountChartDom(
       eligibleBlockOrder: readonly string[],
       selectedBlockId: string | null,
       forceRebuild = false,
+      selectionChangeReason: SelectionReason | null = null,
     ): void {
       const subpixelSet = new Set<string>();
       for (const r of geometry.ribbons) {
@@ -336,46 +370,79 @@ export function mountChartDom(
         [...subpixelSet].join(","),
       ].join("\0");
 
+      const wasFocusInList = isFocusInside(selectEl);
+      const wasFocusInControls = wasFocusInList || isFocusInside(clearBtn);
+      const clearedByUpdate =
+        selectionChangeReason === "block-removed" ||
+        selectionChangeReason === "filtered-out" ||
+        selectionChangeReason === "dataset-replaced";
+
       if (!forceRebuild && signature === lastBlockListSignature) {
         syncSelection(prepared, geometry, selectedBlockId);
+        if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+          selectEl.focus();
+        }
         return;
       }
       lastBlockListSignature = signature;
 
-      const options: HTMLElement[] = [];
-      const emptyOpt = doc.createElement("option");
+      const emptyOpt = emptyOptEl ?? (doc.createElement("option") as HTMLOptionElement);
+      emptyOptEl = emptyOpt;
       emptyOpt.setAttribute("value", "");
-      (emptyOpt as HTMLOptionElement).value = "";
+      emptyOpt.value = "";
       emptyOpt.textContent =
         eligibleBlockOrder.length === 0
           ? `(${geometry.emptyLabel ?? "No blocks"})`
           : "(No selection)";
-      options.push(emptyOpt);
+
+      const nextOptionMap = new Map<string, HTMLOptionElement>();
+      const options: HTMLElement[] = [emptyOpt];
 
       for (const blockId of eligibleBlockOrder) {
-        const opt = doc.createElement("option");
+        const opt =
+          optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
         opt.setAttribute("value", blockId);
-        (opt as HTMLOptionElement).value = blockId;
+        opt.value = blockId;
         const detail = coreSelectBlock(prepared, blockId);
         opt.textContent = detail.ok
           ? formatBlockOptionLabel(detail.value, subpixelSet.has(blockId))
           : blockId;
+        nextOptionMap.set(blockId, opt);
         options.push(opt);
       }
+      optionByBlockId = nextOptionMap;
 
       selectEl.replaceChildren(...options);
       syncSelection(prepared, geometry, selectedBlockId);
+
+      // Retain focus on reorder when user was in list, or move focus predictably to list on removal/filtering
+      if (wasFocusInControls && clearedByUpdate) {
+        if (doc.activeElement !== selectEl) {
+          selectEl.focus();
+        }
+      } else if (wasFocusInList && doc.activeElement !== selectEl) {
+        selectEl.focus();
+      }
     },
 
     syncSelection,
 
-    syncStatus({ label, state, activeBackend, eligibleBlockCount, emptyLabel, diagnostics }): void {
+    syncStatus({
+      label,
+      state,
+      activeBackend,
+      eligibleBlockCount,
+      emptyLabel,
+      diagnostics,
+      announcement,
+    }): void {
       const parts = [
         `${label}: state=${state}`,
         `backend=${activeBackend ?? "none"}`,
         `blocks=${eligibleBlockCount}`,
       ];
       if (emptyLabel !== null) parts.push(emptyLabel);
+      if (announcement) parts.push(announcement);
       if (diagnostics.length > 0) {
         const last = diagnostics[diagnostics.length - 1]!;
         parts.push(`[${last.code}] ${last.message}`);
@@ -389,7 +456,10 @@ export function mountChartDom(
       canvasHost.removeEventListener("click", onCanvasClickDom);
       selectEl.removeEventListener("change", onSelectChangeDom);
       selectEl.removeEventListener("keydown", onSelectKeyDownDom);
+      clearBtn.removeEventListener("keydown", onClearKeyDownDom);
       clearBtn.removeEventListener("click", onClearClickDom);
+      optionByBlockId.clear();
+      emptyOptEl = null;
       root.remove();
     },
   };
