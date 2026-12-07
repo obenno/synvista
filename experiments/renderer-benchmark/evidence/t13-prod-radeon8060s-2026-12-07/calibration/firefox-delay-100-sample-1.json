@@ -1,0 +1,26 @@
+{
+  "browserName": "firefox",
+  "targetDelayMs": 100,
+  "sampleIndex": 1,
+  "method": "firefox-gecko-profiler-compositor",
+  "flashResult": {
+    "inputMarkMs": 1039.16,
+    "commitMarkMs": 1139.26,
+    "rafAfterMs": 1139.38
+  },
+  "parsedSample": {
+    "startRootMs": 3111.9142595,
+    "commitRootMs": 3212.0160155,
+    "validatedRootMs": null,
+    "presentEndRootMs": 3214.948,
+    "commitMs": 100.10175600000002,
+    "commitToPresentMs": 2.9319844999999987,
+    "presentationMs": 103.03374050000002,
+    "fromValidatedMs": null,
+    "matchedEventName": "ContentPaint Payload Presented",
+    "hasPresentationEvidence": true
+  },
+  "frameIntervalMs": 17,
+  "compositorEventCount": 122,
+  "vsyncCount": 137
+}
