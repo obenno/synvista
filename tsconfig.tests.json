@@ -6,7 +6,8 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "declaration": false,
-    "declarationMap": false
+    "declarationMap": false,
+    "skipLibCheck": true
   },
   "include": [
     "vitest.config.ts",
