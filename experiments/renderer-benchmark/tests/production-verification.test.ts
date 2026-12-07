@@ -80,6 +80,45 @@ interface NativeFunctionalModule {
     completePath: string;
     reportSha256: string;
   }>;
+  runNativeFunctionalBrowsers(input: {
+    browsers: readonly string[];
+    openBrowser: (browserName: string) => Promise<{
+      ok: boolean;
+      error?: string;
+      blockedReason?: string;
+      browserInfo?: Record<string, unknown> | null;
+      close?: () => Promise<void>;
+    }>;
+    verifyBrowser: (
+      session: {
+        ok: boolean;
+        browserInfo?: Record<string, unknown> | null;
+        close?: () => Promise<void>;
+      },
+      browserName: string,
+    ) => Promise<{
+      demo: { pass: boolean; failures?: string[] };
+      packedConsumer: { pass: boolean; failures?: string[] };
+      gpuRecoveryAndIsolation: { pass: boolean; failures?: string[] };
+    }>;
+  }): Promise<{
+    browserResults: Record<
+      string,
+      {
+        ok: boolean;
+        error?: string;
+        demo: { pass: boolean };
+        packedConsumer: { pass: boolean };
+        gpuRecoveryAndIsolation: { pass: boolean };
+      }
+    >;
+    summary: {
+      overallPass: boolean;
+      passedBrowsers: string[];
+      failedBrowsers: string[];
+      failures: string[];
+    };
+  }>;
 }
 
 describe("T13 production benchmark CLI & accessibility contracts", () => {
@@ -319,6 +358,93 @@ describe("T13 native branded browser functional verification helpers", () => {
         fileSha256: Record<string, string>;
       };
       assert.equal(complete.fileSha256["report.json"], expectedSha);
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("isolates uncaught per-browser exceptions, runs remaining browsers, closes sessions, and seals overallPass=false (B10)", async () => {
+    const mod = (await import(scriptUrl("t13-native-functional.mjs"))) as NativeFunctionalModule;
+
+    const visited: string[] = [];
+    const closed: string[] = [];
+
+    const { browserResults, summary } = await mod.runNativeFunctionalBrowsers({
+      browsers: ["chrome", "firefox"],
+      async openBrowser(browserName) {
+        visited.push(`open:${browserName}`);
+        return {
+          ok: true,
+          browserInfo: { name: browserName },
+          async close() {
+            closed.push(browserName);
+          },
+        };
+      },
+      async verifyBrowser(_session, browserName) {
+        visited.push(`verify:${browserName}`);
+        if (browserName === "chrome") {
+          throw new Error("CDP Runtime.evaluate timed out");
+        }
+        return {
+          demo: { pass: true, failures: [] },
+          packedConsumer: { pass: true, failures: [] },
+          gpuRecoveryAndIsolation: { pass: true, failures: [] },
+        };
+      },
+    });
+
+    assert.deepEqual(visited, ["open:chrome", "verify:chrome", "open:firefox", "verify:firefox"]);
+    assert.deepEqual(closed, ["chrome", "firefox"]);
+    assert.equal(browserResults.chrome?.ok, false);
+    assert.match(browserResults.chrome?.error ?? "", /CDP Runtime\.evaluate timed out/);
+    assert.equal(browserResults.firefox?.ok, true);
+    assert.equal(summary.overallPass, false);
+    assert.deepEqual(summary.failedBrowsers, ["chrome"]);
+    assert.deepEqual(summary.passedBrowsers, ["firefox"]);
+
+    // Verify openBrowser throwing is also isolated
+    const openThrowRes = await mod.runNativeFunctionalBrowsers({
+      browsers: ["chrome", "firefox"],
+      async openBrowser(browserName) {
+        if (browserName === "chrome") {
+          throw new Error("Chrome launch crashed");
+        }
+        return {
+          ok: true,
+          browserInfo: { name: browserName },
+          async close() {},
+        };
+      },
+      async verifyBrowser() {
+        return {
+          demo: { pass: true, failures: [] },
+          packedConsumer: { pass: true, failures: [] },
+          gpuRecoveryAndIsolation: { pass: true, failures: [] },
+        };
+      },
+    });
+    assert.equal(openThrowRes.browserResults.chrome?.ok, false);
+    assert.match(openThrowRes.browserResults.chrome?.error ?? "", /Chrome launch crashed/);
+    assert.equal(openThrowRes.browserResults.firefox?.ok, true);
+    assert.equal(openThrowRes.summary.overallPass, false);
+
+    // Verify failure report still seals cleanly with overallPass=false
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "synvista-t13-b10-seal-"));
+    try {
+      const sealed = await mod.sealNativeFunctionalEvidence(tmpDir, {
+        schema: "synvista-t13-native-functional/1",
+        overallPass: summary.overallPass,
+        summary,
+        browsers: browserResults,
+      });
+      const written = JSON.parse(await fs.readFile(sealed.reportPath, "utf8")) as {
+        overallPass: boolean;
+        browsers: Record<string, { ok: boolean; error?: string }>;
+      };
+      assert.equal(written.overallPass, false);
+      assert.equal(written.browsers.chrome?.ok, false);
+      assert.equal(written.browsers.firefox?.ok, true);
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }

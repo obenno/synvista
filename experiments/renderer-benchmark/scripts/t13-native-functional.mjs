@@ -1,12 +1,13 @@
-import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import os from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { build as viteBuild } from "vite";
+import {
+  assertPackedBrowserConsumerResult,
+  buildPackedBrowserConsumer,
+  startStaticServer,
+} from "../../../scripts/check-packed.mjs";
 import {
   launchChromeSession,
   launchFirefoxSession,
@@ -18,18 +19,8 @@ import { collectHostHardwareInfo, collectRepoProvenance, sha256Buffer } from "./
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BENCHMARK_DIR = path.resolve(SCRIPT_DIR, "..");
 const REPO_ROOT = path.resolve(BENCHMARK_DIR, "../..");
-const TSC_BIN = path.join(REPO_ROOT, "node_modules", "typescript", "bin", "tsc");
 
 const VALID_NATIVE_BROWSERS = new Set(["chrome", "firefox"]);
-
-const MIME_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".map": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-};
 
 function timestampSlug() {
   return new Date().toISOString().replace(/[:.]/g, "-");
@@ -146,163 +137,6 @@ export async function sealNativeFunctionalEvidence(outDir, report) {
   });
 
   return { reportPath, completePath, reportSha256 };
-}
-
-async function startStaticServer(rootDir) {
-  const resolvedRoot = path.resolve(rootDir);
-  const server = createServer(async (req, res) => {
-    try {
-      const reqPath = (req.url ?? "/").split("?")[0] ?? "/";
-      const rel = reqPath === "/" ? "index.html" : reqPath.replace(/^\/+/, "");
-      const safePath = path.normalize(path.join(resolvedRoot, rel));
-      if (!safePath.startsWith(resolvedRoot)) {
-        res.statusCode = 403;
-        res.end("Forbidden");
-        return;
-      }
-      const data = await readFile(safePath);
-      res.setHeader(
-        "Content-Type",
-        MIME_TYPES[path.extname(safePath)] ?? "application/octet-stream",
-      );
-      res.setHeader("Cache-Control", "no-store");
-      res.statusCode = 200;
-      res.end(data);
-    } catch {
-      res.statusCode = 404;
-      res.end("Not Found");
-    }
-  });
-
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
-  });
-  const addr = server.address();
-  return {
-    url: `http://127.0.0.1:${addr.port}/`,
-    close: () =>
-      new Promise((resolve) => {
-        server.close(() => resolve());
-        server.closeAllConnections();
-      }),
-  };
-}
-
-function runNpm(args, cwd) {
-  return execFileSync("npm", args, { cwd, encoding: "utf8", timeout: 120_000 });
-}
-
-async function buildPackedBrowserConsumerInTempDir() {
-  const workRoot = await mkdtemp(path.join(os.tmpdir(), "synvista-t13-native-packed-"));
-  const tarballsDir = path.join(workRoot, "tarballs");
-  const consumerDir = path.join(workRoot, "browser-bundler");
-
-  try {
-    await mkdir(tarballsDir, { recursive: true });
-    await mkdir(consumerDir, { recursive: true });
-
-    const [corePack] = JSON.parse(
-      runNpm(
-        ["pack", "--workspace=@synvista/core", "--pack-destination", tarballsDir, "--json"],
-        REPO_ROOT,
-      ),
-    );
-    const [browserPack] = JSON.parse(
-      runNpm(
-        ["pack", "--workspace=@synvista/browser", "--pack-destination", tarballsDir, "--json"],
-        REPO_ROOT,
-      ),
-    );
-
-    const coreTgz = path.join(tarballsDir, corePack.filename);
-    const browserTgz = path.join(tarballsDir, browserPack.filename);
-    const coreBytes = await readFile(coreTgz);
-    const browserBytes = await readFile(browserTgz);
-
-    await cp(path.join(REPO_ROOT, "scripts", "packed-consumers", "browser-bundler"), consumerDir, {
-      recursive: true,
-    });
-    await writeFile(
-      path.join(consumerDir, "package.json"),
-      JSON.stringify(
-        {
-          private: true,
-          type: "module",
-          dependencies: {
-            "@synvista/core": `file:${coreTgz}`,
-            "@synvista/browser": `file:${browserTgz}`,
-          },
-          overrides: {
-            "@synvista/core": `file:${coreTgz}`,
-          },
-        },
-        null,
-        2,
-      ) + "\n",
-    );
-
-    runNpm(
-      [
-        "install",
-        "--ignore-scripts",
-        "--omit=dev",
-        "--workspaces=false",
-        "--prefer-offline",
-        "--no-audit",
-        "--no-fund",
-      ],
-      consumerDir,
-    );
-
-    for (const pkg of ["@synvista/core", "@synvista/browser"]) {
-      const installedPath = path.join(consumerDir, "node_modules", ...pkg.split("/"));
-      const st = await lstat(installedPath);
-      if (st.isSymbolicLink() || !st.isDirectory()) {
-        throw new Error(`Expected real installed directory (no symlink) for ${pkg}`);
-      }
-    }
-
-    execFileSync(process.execPath, [TSC_BIN, "-p", "tsconfig.json"], {
-      cwd: consumerDir,
-      stdio: ["ignore", "pipe", "pipe"],
-      timeout: 60_000,
-    });
-
-    const distDir = path.join(consumerDir, "dist");
-    await viteBuild({
-      root: consumerDir,
-      configFile: false,
-      base: "./",
-      build: {
-        outDir: distDir,
-        emptyOutDir: true,
-      },
-      logLevel: "silent",
-    });
-
-    return {
-      distDir,
-      tarballs: {
-        core: {
-          filename: corePack.filename,
-          bytes: coreBytes.byteLength,
-          sha256: sha256Buffer(coreBytes),
-        },
-        browser: {
-          filename: browserPack.filename,
-          bytes: browserBytes.byteLength,
-          sha256: sha256Buffer(browserBytes),
-        },
-      },
-      cleanup: async () => {
-        await rm(workRoot, { recursive: true, force: true }).catch(() => {});
-      },
-    };
-  } catch (err) {
-    await rm(workRoot, { recursive: true, force: true }).catch(() => {});
-    throw err;
-  }
 }
 
 async function waitForCondition(session, fn, arg, timeoutMs = 15_000, pollMs = 50) {
@@ -748,7 +582,6 @@ async function verifyBuiltDemoInNativeBrowser(session, demoUrl) {
 }
 
 async function verifyPackedConsumerInNativeBrowser(session, packedUrl) {
-  const failures = [];
   await session.goto(packedUrl);
   const result = await waitForCondition(
     session,
@@ -763,64 +596,11 @@ async function verifyPackedConsumerInNativeBrowser(session, packedUrl) {
       result: null,
     };
   }
-  if (result.ok !== true) failures.push(`packed-consumer-error:${String(result.error)}`);
-  if (result.webgl2Supported !== true) failures.push("packed-consumer-webgl2-not-supported");
-  if (result.autoBackend !== "pixi-webgl") {
-    failures.push(`packed-consumer-auto-backend(${String(result.autoBackend)}!=pixi-webgl)`);
-  }
-  if (result.canvasBackend !== "canvas2d") {
-    failures.push(`packed-consumer-canvas-backend(${String(result.canvasBackend)}!=canvas2d)`);
-  }
-  if (result.autoWidthBeforeResize !== 600 || result.autoWidthAfterResize !== 480) {
-    failures.push(
-      `packed-consumer-auto-resize(${result.autoWidthBeforeResize}->${result.autoWidthAfterResize})`,
-    );
-  }
-  if (result.canvasWidthBeforeResize !== 600 || result.canvasWidthAfterResize !== 480) {
-    failures.push(
-      `packed-consumer-canvas-resize(${result.canvasWidthBeforeResize}->${result.canvasWidthAfterResize})`,
-    );
-  }
-  if (result.chartAStateAfterDispose !== "disposed") {
-    failures.push(`packed-consumer-chartA-dispose(${String(result.chartAStateAfterDispose)})`);
-  }
-  if (result.chartBStateDuringADispose !== "ready") {
-    failures.push(`packed-consumer-chartB-isolation(${String(result.chartBStateDuringADispose)})`);
-  }
-  if (result.chartBStateAfterDispose !== "disposed") {
-    failures.push(`packed-consumer-chartB-dispose(${String(result.chartBStateAfterDispose)})`);
-  }
-  if (result.summaryBlockCount !== 2) {
-    failures.push(`packed-consumer-summary-count(${String(result.summaryBlockCount)})`);
-  }
-  const expectedAuto = JSON.stringify([
-    { blockId: "blk-1", revision: "r1", reason: "api" },
-    { blockId: "blk-1", revision: "r2", reason: "revision-refresh" },
-  ]);
-  const actualAuto = JSON.stringify(
-    (result.autoEvents ?? []).map((e) => ({
-      blockId: e.blockId,
-      revision: e.revision,
-      reason: e.reason,
-    })),
-  );
-  if (actualAuto !== expectedAuto) {
-    failures.push(`packed-consumer-auto-events-mismatch(${actualAuto})`);
-  }
-  const expectedCanvas = JSON.stringify([
-    { blockId: "blk-2", revision: "r1", reason: "api" },
-    { blockId: "blk-2", revision: "r2", reason: "revision-refresh" },
-  ]);
-  const actualCanvas = JSON.stringify(
-    (result.canvasEvents ?? []).map((e) => ({
-      blockId: e.blockId,
-      revision: e.revision,
-      reason: e.reason,
-    })),
-  );
-  if (actualCanvas !== expectedCanvas) {
-    failures.push(`packed-consumer-canvas-events-mismatch(${actualCanvas})`);
-  }
+  const failures = assertPackedBrowserConsumerResult(result, {
+    label: "packed-consumer",
+    requireWebgl2: true,
+    throwOnFailure: false,
+  });
 
   return {
     pass: failures.length === 0,
@@ -1024,6 +804,62 @@ async function openNativeBrowser(browserName, headed) {
   throw new Error(`Unsupported native browser: ${browserName}`);
 }
 
+export async function runNativeFunctionalBrowsers({
+  browsers,
+  openBrowser,
+  verifyBrowser,
+  onBrowserResult,
+}) {
+  const browserResults = {};
+  for (const browserName of browsers) {
+    let session = null;
+    try {
+      session = await openBrowser(browserName);
+      if (!session || !session.ok) {
+        browserResults[browserName] = {
+          ok: false,
+          error: session?.error || session?.blockedReason || "launch-failed",
+          browserInfo: session?.browserInfo ?? null,
+          demo: { pass: false, failures: ["browser-launch-failed"] },
+          packedConsumer: { pass: false, failures: ["browser-launch-failed"] },
+          gpuRecoveryAndIsolation: { pass: false, failures: ["browser-launch-failed"] },
+        };
+        onBrowserResult?.(browserName, browserResults[browserName]);
+        continue;
+      }
+
+      const verified = await verifyBrowser(session, browserName);
+      browserResults[browserName] = {
+        ok: true,
+        browserInfo: session.browserInfo ?? null,
+        ...verified,
+      };
+      onBrowserResult?.(browserName, browserResults[browserName]);
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      browserResults[browserName] = {
+        ok: false,
+        error: errorMsg,
+        browserInfo: session?.browserInfo ?? null,
+        demo: { pass: false, failures: [`uncaught-error:${errorMsg}`] },
+        packedConsumer: { pass: false, failures: [`uncaught-error:${errorMsg}`] },
+        gpuRecoveryAndIsolation: { pass: false, failures: [`uncaught-error:${errorMsg}`] },
+      };
+      onBrowserResult?.(browserName, browserResults[browserName]);
+    } finally {
+      if (session && typeof session.close === "function") {
+        await session.close().catch(() => {});
+      }
+    }
+  }
+
+  const summary = summarizeNativeFunctionalReport({
+    browsers: browserResults,
+    requestedBrowsers: browsers,
+  });
+  return { browserResults, summary };
+}
+
 async function runMain() {
   const opts = parseNativeFunctionalCliArgs(process.argv.slice(2));
   if (opts.help) {
@@ -1054,7 +890,7 @@ async function runMain() {
   const frozenProvenance = await collectRepoProvenance(REPO_ROOT, BENCHMARK_DIR);
   const hostHardware = await collectHostHardwareInfo();
 
-  const packed = await buildPackedBrowserConsumerInTempDir();
+  const packed = await buildPackedBrowserConsumer({ prefix: "synvista-t13-native-packed-" });
   let demoServer = null;
   let packedServer = null;
   let prodHarnessServer = null;
@@ -1064,46 +900,27 @@ async function runMain() {
     packedServer = await startStaticServer(packed.distDir);
     prodHarnessServer = await startStaticServer(prodHarnessDir);
 
-    const browserResults = {};
-    for (const browserName of opts.browsers) {
-      const session = await openNativeBrowser(browserName, opts.headed);
-      if (!session.ok) {
-        browserResults[browserName] = {
-          ok: false,
-          error: session.error || session.blockedReason || "launch-failed",
-          browserInfo: session.browserInfo ?? null,
-          demo: { pass: false, failures: ["browser-launch-failed"] },
-          packedConsumer: { pass: false, failures: ["browser-launch-failed"] },
-          gpuRecoveryAndIsolation: { pass: false, failures: ["browser-launch-failed"] },
-        };
-        continue;
-      }
-
-      try {
+    const { browserResults, summary } = await runNativeFunctionalBrowsers({
+      browsers: opts.browsers,
+      openBrowser: (browserName) => openNativeBrowser(browserName, opts.headed),
+      verifyBrowser: async (session) => {
         const demo = await verifyBuiltDemoInNativeBrowser(session, demoServer.url);
         const packedConsumer = await verifyPackedConsumerInNativeBrowser(session, packedServer.url);
         const gpuRecoveryAndIsolation = await verifyProductionGpuRecoveryAndIsolation(
           session,
           prodHarnessServer.url,
         );
-        browserResults[browserName] = {
-          ok: true,
-          browserInfo: session.browserInfo,
-          demo,
-          packedConsumer,
-          gpuRecoveryAndIsolation,
-        };
-        console.log(
-          `[${browserName}] demo=${demo.pass ? "PASS" : "FAIL"} packed=${packedConsumer.pass ? "PASS" : "FAIL"} recovery+isolation=${gpuRecoveryAndIsolation.pass ? "PASS" : "FAIL"}`,
-        );
-      } finally {
-        await session.close().catch(() => {});
-      }
-    }
-
-    const summary = summarizeNativeFunctionalReport({
-      browsers: browserResults,
-      requestedBrowsers: opts.browsers,
+        return { demo, packedConsumer, gpuRecoveryAndIsolation };
+      },
+      onBrowserResult: (browserName, entry) => {
+        if (entry.ok) {
+          console.log(
+            `[${browserName}] demo=${entry.demo.pass ? "PASS" : "FAIL"} packed=${entry.packedConsumer.pass ? "PASS" : "FAIL"} recovery+isolation=${entry.gpuRecoveryAndIsolation.pass ? "PASS" : "FAIL"}`,
+          );
+        } else {
+          console.error(`[${browserName}] ERROR: ${entry.error}`);
+        }
+      },
     });
 
     const report = {

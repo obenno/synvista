@@ -98,53 +98,100 @@ function synvistaCorePrepareInstrumentation() {
   };
 }
 
-export default {
-  root: path.resolve(benchRoot, "src/app"),
-  base: "./",
-  define: {
-    __SYNVISTA_CORE_PREPARE_SHA256__: JSON.stringify(corePrepareSha256),
-  },
-  plugins: [synvistaCorePrepareInstrumentation()],
-  resolve: {
-    preserveSymlinks: false,
-  },
-  build: {
-    outDir: path.resolve(benchRoot, "dist-app"),
-    emptyOutDir: true,
-    modulePreload: false,
-    target: "es2022",
-    sourcemap: false,
-    minify: true,
-    rollupOptions: {
-      input: path.resolve(benchRoot, "src/app/index.html"),
-      output: {
-        entryFileNames: "assets/app-[hash].js",
-        chunkFileNames: "assets/[name]-[hash].js",
-        assetFileNames: "assets/[name]-[hash][extname]",
-        manualChunks(id) {
-          const normalized = id.replaceAll("\\", "/");
-          if (normalized.includes("/src/candidates/canvas2d.")) {
-            return "canvas2d";
-          }
-          if (
-            normalized.includes("/src/candidates/zrender-canvas.") ||
-            normalized.includes("/node_modules/zrender/")
-          ) {
-            return "zrender-canvas";
-          }
-          if (
-            normalized.includes("/src/candidates/pixi-gpu.") ||
-            normalized.includes("/node_modules/pixi.js/") ||
-            normalized.includes("/node_modules/earcut/") ||
-            normalized.includes("/node_modules/eventemitter3/") ||
-            normalized.includes("/node_modules/colord/") ||
-            normalized.includes("/node_modules/@pixi/")
-          ) {
-            return "pixi-gpu";
-          }
-          return undefined;
+function hasExplicitProductionMode(argv = process.argv) {
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--mode=production" || arg === "-m=production") {
+      return true;
+    }
+    if ((arg === "--mode" || arg === "-m") && argv[i + 1] === "production") {
+      return true;
+    }
+  }
+  return false;
+}
+
+const PIXI_CHUNK_PATTERNS = [
+  "/node_modules/pixi.js/",
+  "/node_modules/earcut/",
+  "/node_modules/eventemitter3/",
+  "/node_modules/colord/",
+  "/node_modules/@pixi/",
+];
+
+export default ({ mode } = {}) => {
+  const isProductionApp =
+    process.env.SYNVISTA_BENCH_MODE === "production" ||
+    mode === "bench-production" ||
+    (mode === "production" && hasExplicitProductionMode());
+
+  const appRoot = path.resolve(benchRoot, isProductionApp ? "src/app-production" : "src/app");
+  const outDir = path.resolve(benchRoot, isProductionApp ? "dist-app-production" : "dist-app");
+  const resolveConfig = isProductionApp
+    ? {
+        preserveSymlinks: false,
+        alias: {
+          "@synvista/core": fs.realpathSync(path.join(repoRoot, "packages/core/dist/index.js")),
+          "@synvista/browser": fs.realpathSync(
+            path.join(repoRoot, "packages/browser/dist/index.js"),
+          ),
+        },
+      }
+    : {
+        preserveSymlinks: false,
+      };
+
+  return {
+    root: appRoot,
+    base: "./",
+    define: {
+      __SYNVISTA_CORE_PREPARE_SHA256__: JSON.stringify(corePrepareSha256),
+    },
+    plugins: [synvistaCorePrepareInstrumentation()],
+    resolve: resolveConfig,
+    build: {
+      outDir,
+      emptyOutDir: true,
+      modulePreload: false,
+      target: "es2022",
+      sourcemap: false,
+      minify: true,
+      rollupOptions: {
+        input: path.resolve(appRoot, "index.html"),
+        output: {
+          entryFileNames: isProductionApp
+            ? "assets/app-production-[hash].js"
+            : "assets/app-[hash].js",
+          chunkFileNames: "assets/[name]-[hash].js",
+          assetFileNames: "assets/[name]-[hash][extname]",
+          manualChunks(id) {
+            const normalized = id.replaceAll("\\", "/");
+            const isPixiDep = PIXI_CHUNK_PATTERNS.some((p) => normalized.includes(p));
+            if (isProductionApp) {
+              if (isPixiDep) {
+                return "pixi-runtime";
+              }
+              if (normalized.includes("/packages/browser/dist/")) {
+                return "synvista-browser";
+              }
+              return undefined;
+            }
+            if (normalized.includes("/src/candidates/canvas2d.")) {
+              return "canvas2d";
+            }
+            if (
+              normalized.includes("/src/candidates/zrender-canvas.") ||
+              normalized.includes("/node_modules/zrender/")
+            ) {
+              return "zrender-canvas";
+            }
+            if (normalized.includes("/src/candidates/pixi-gpu.") || isPixiDep) {
+              return "pixi-gpu";
+            }
+            return undefined;
+          },
         },
       },
     },
-  },
+  };
 };

@@ -55,7 +55,7 @@ interface Cubic1D {
   readonly p3: number;
 }
 
-interface Cubic2D {
+export interface Cubic2D {
   readonly x0: number;
   readonly y0: number;
   readonly x1: number;
@@ -84,7 +84,7 @@ export function evalCubicDeriv1D(
   return 3 * mt * mt * (p1 - p0) + 6 * mt * t * (p2 - p1) + 3 * t * t * (p3 - p2);
 }
 
-function splitCubicAt(c: Cubic2D, t: number): [Cubic2D, Cubic2D] {
+export function splitCubicAt(c: Cubic2D, t: number): [Cubic2D, Cubic2D] {
   const mt = 1 - t;
   const x01 = mt * c.x0 + t * c.x1;
   const y01 = mt * c.y0 + t * c.y1;
@@ -144,21 +144,21 @@ function splitCubicAtYExtrema(c: Cubic2D): Cubic2D[] {
   return [first, second, third];
 }
 
-function solveMonotonicCubicY(y: Cubic1D, targetY: number): number {
+export function solveMonotonicCubicY(y: Cubic1D, targetY: number): number {
   const increasing = y.p3 >= y.p0;
   let lo = 0;
   let hi = 1;
   let t = y.p3 === y.p0 ? 0.5 : Math.min(1, Math.max(0, (targetY - y.p0) / (y.p3 - y.p0)));
 
-  for (let iter = 0; iter < 40; iter++) {
+  for (let iter = 0; iter < 48; iter++) {
     const val = evalCubic1D(y.p0, y.p1, y.p2, y.p3, t) - targetY;
-    if (Math.abs(val) < 1e-12) return t;
+    if (Math.abs(val) < 1e-13) return t;
     if ((increasing && val < 0) || (!increasing && val > 0)) {
       lo = t;
     } else {
       hi = t;
     }
-    if (hi - lo < 1e-13) return 0.5 * (lo + hi);
+    if (hi - lo < 1e-14) return 0.5 * (lo + hi);
     const deriv = evalCubicDeriv1D(y.p0, y.p1, y.p2, y.p3, t);
     if (Math.abs(deriv) > 1e-12) {
       const next = t - val / deriv;
@@ -551,7 +551,7 @@ function isCubicXYMonotonic(c: Cubic2D): boolean {
   return xMono && yMono;
 }
 
-function cubicXAtY(c: Cubic2D, y: number): number {
+export function cubicXAtY(c: Cubic2D, y: number): number {
   if (y <= Math.min(c.y0, c.y3)) {
     return c.y0 <= c.y3 ? c.x0 : c.x3;
   }
