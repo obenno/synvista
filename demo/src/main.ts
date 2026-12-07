@@ -51,7 +51,7 @@ function buildSequenceLabels(dataset: SyntenyDataset): Record<string, string> {
   return labels;
 }
 
-class DemoChartPanel {
+export class DemoChartPanel {
   private readonly root: HTMLElement;
   private readonly label: string;
   private readonly sceneSelect: HTMLSelectElement;
@@ -69,6 +69,8 @@ class DemoChartPanel {
   private readonly diagnosticsEl: HTMLElement;
 
   private chart: ParallelChart | null = null;
+  private mountSeq = 0;
+  private readonly pendingPrepared = new Map<string, PreparedDataset>();
   private currentSceneId: string;
   private currentDataset: SyntenyDataset;
   private currentPrepared: PreparedDataset | null = null;
@@ -137,11 +139,23 @@ class DemoChartPanel {
     this.diagnosticsEl.textContent = this.logLines.join("\n");
   }
 
-  private computeVisibleBlockIds(dataset: SyntenyDataset): readonly string[] | null {
-    if (this.currentFilter === "all") return null;
-    if (this.currentFilter === "empty") return [];
+  private computeVisibleBlockIds(
+    dataset: SyntenyDataset,
+    filter: FilterMode = this.currentFilter,
+  ): readonly string[] | null {
+    if (filter === "all") return null;
+    if (filter === "empty") return [];
     const first = dataset.blocks[0];
     return first ? [first.id] : [];
+  }
+
+  private adoptPendingPrepared(datasetId: string | null, revision: string | null): void {
+    if (!datasetId || !revision) return;
+    const key = `${datasetId}\0${revision}`;
+    const pending = this.pendingPrepared.get(key);
+    if (pending) {
+      this.currentPrepared = pending;
+    }
   }
 
   private refreshCoreDetails(): void {
@@ -170,9 +184,11 @@ class DemoChartPanel {
   }
 
   async mount(): Promise<void> {
+    const mySeq = ++this.mountSeq;
     if (this.chart && this.chart.getStatus().state !== "disposed") {
       this.chart.dispose();
     }
+    this.chart = null;
 
     const scene = getDemoSceneById(this.currentSceneId) ?? DEMO_SCENES[0]!;
     this.sceneSummaryEl.textContent = scene.summary;
@@ -201,6 +217,13 @@ class DemoChartPanel {
       backend: this.currentBackend,
       sequenceLabels: buildSequenceLabels(this.currentDataset),
     });
+
+    if (mySeq !== this.mountSeq) {
+      if (res.ok) {
+        res.value.dispose();
+      }
+      return;
+    }
 
     if (!res.ok) {
       this.chart = null;
@@ -231,12 +254,14 @@ class DemoChartPanel {
 
   private subscribeChart(chart: ParallelChart): void {
     chart.on("selectionchange", (ev) => {
+      this.adoptPendingPrepared(ev.datasetId, ev.revision);
       this.pushLog(
         `selectionchange reason=${ev.reason} block=${ev.blockId ?? "null"} rev=${ev.revision}`,
       );
       this.refreshCoreDetails();
     });
     chart.on("statuschange", (ev) => {
+      this.adoptPendingPrepared(ev.status.datasetId, ev.status.revision);
       this.statusEl.textContent = formatStatusLine(ev.status);
       this.pushLog(
         `statuschange reason=${ev.reason} state=${ev.status.state} backend=${ev.status.activeBackend ?? "none"}`,
@@ -251,35 +276,46 @@ class DemoChartPanel {
     this.sceneSelect.addEventListener("change", () => {
       const nextScene = getDemoSceneById(this.sceneSelect.value);
       if (!nextScene) return;
-      this.currentSceneId = nextScene.id;
-      this.currentDataset = nextScene.dataset;
-      this.revisionStep = 1;
-      this.currentFilter = "all";
-      this.filterSelect.value = "all";
-      this.sceneSummaryEl.textContent = nextScene.summary;
 
       if (!this.chart || this.chart.getStatus().state === "disposed") {
+        this.currentSceneId = nextScene.id;
+        this.currentDataset = nextScene.dataset;
+        this.revisionStep = 1;
+        this.currentFilter = "all";
+        this.filterSelect.value = "all";
+        this.sceneSummaryEl.textContent = nextScene.summary;
         void this.mount();
         return;
       }
 
-      const prep = prepareDataset(this.currentDataset);
+      const prep = prepareDataset(nextScene.dataset);
       if (!prep.ok) {
+        this.sceneSelect.value = this.currentSceneId;
         this.pushLog(`scene prepare failed: ${prep.diagnostics.map((d) => d.code).join(", ")}`);
         return;
       }
+      const pendingKey = `${prep.value.datasetId}\0${prep.value.revision}`;
+      this.pendingPrepared.set(pendingKey, prep.value);
       void this.chart
         .update({
           dataset: prep.value,
           options: {
             visibleBlockIds: null,
-            sequenceLabels: buildSequenceLabels(this.currentDataset),
+            sequenceLabels: buildSequenceLabels(nextScene.dataset),
           },
         })
         .then((res) => {
+          this.pendingPrepared.delete(pendingKey);
           if (res.ok) {
+            this.currentSceneId = nextScene.id;
+            this.currentDataset = nextScene.dataset;
+            this.revisionStep = 1;
+            this.currentFilter = "all";
+            this.filterSelect.value = "all";
+            this.sceneSummaryEl.textContent = nextScene.summary;
             this.currentPrepared = prep.value;
           } else {
+            this.sceneSelect.value = this.currentSceneId;
             this.pushLog(
               `scene update rejected: ${res.diagnostics.map((d) => `${d.code}: ${d.message}`).join("; ")}`,
             );
@@ -297,12 +333,18 @@ class DemoChartPanel {
 
     this.filterSelect.addEventListener("change", () => {
       const val = this.filterSelect.value;
-      this.currentFilter = val === "first" || val === "empty" ? val : "all";
-      if (!this.chart || this.chart.getStatus().state === "disposed") return;
+      const nextFilter: FilterMode = val === "first" || val === "empty" ? val : "all";
+      if (!this.chart || this.chart.getStatus().state === "disposed") {
+        this.currentFilter = nextFilter;
+        return;
+      }
 
-      const visibleBlockIds = this.computeVisibleBlockIds(this.currentDataset);
+      const visibleBlockIds = this.computeVisibleBlockIds(this.currentDataset, nextFilter);
       void this.chart.update({ options: { visibleBlockIds } }).then((res) => {
-        if (!res.ok) {
+        if (res.ok) {
+          this.currentFilter = nextFilter;
+        } else {
+          this.filterSelect.value = this.currentFilter;
           this.pushLog(
             `filter update rejected: ${res.diagnostics.map((d) => `${d.code}: ${d.message}`).join("; ")}`,
           );
@@ -317,16 +359,20 @@ class DemoChartPanel {
         this.pushLog("revision update ignored: chart is disposed");
         return;
       }
-      this.revisionStep += 1;
+      const nextStep = this.revisionStep + 1;
       const baseScene = getDemoSceneById(this.currentSceneId) ?? DEMO_SCENES[0]!;
-      const nextDataset = createNextRevisionDataset(baseScene.dataset, this.revisionStep);
+      const nextDataset = createNextRevisionDataset(baseScene.dataset, nextStep);
       const prep = prepareDataset(nextDataset);
       if (!prep.ok) {
         this.pushLog(`revision prepare failed: ${prep.diagnostics.map((d) => d.code).join(", ")}`);
         return;
       }
+      const pendingKey = `${prep.value.datasetId}\0${prep.value.revision}`;
+      this.pendingPrepared.set(pendingKey, prep.value);
       void this.chart.update({ dataset: prep.value }).then((res) => {
+        this.pendingPrepared.delete(pendingKey);
         if (res.ok) {
+          this.revisionStep = nextStep;
           this.currentDataset = nextDataset;
           this.currentPrepared = prep.value;
           this.pushLog(`revision updated -> ${prep.value.revision}`);
@@ -377,6 +423,7 @@ class DemoChartPanel {
 
     this.disposeBtn.addEventListener("click", () => {
       if (this.chart && this.chart.getStatus().state !== "disposed") {
+        this.mountSeq++;
         this.chart.dispose();
         this.syncStatusDisplay();
         this.refreshCoreDetails();
@@ -406,4 +453,6 @@ async function bootstrapDemo(): Promise<void> {
   await Promise.all([panelA.mount(), panelB.mount()]);
 }
 
-void bootstrapDemo();
+if (typeof document !== "undefined" && document.querySelector('[data-demo-panel="a"]')) {
+  void bootstrapDemo();
+}

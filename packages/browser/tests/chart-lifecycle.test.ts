@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   prepareDataset,
@@ -7,11 +5,14 @@ import {
   type SyntenyDataset,
 } from "@synvista/core";
 import { createParallelChart } from "../src/index.js";
-import { createFakeContainer, FakeDocument, FakeResizeObserver } from "./helpers/fake-dom.js";
+import {
+  createFakeContainer,
+  FakeDocument,
+  FakeResizeObserver,
+  loadCompactDatasets,
+} from "./helpers/fake-dom.js";
 
-const compactDatasets = JSON.parse(
-  readFileSync(resolve(process.cwd(), "fixtures/canonical/compact/datasets.json"), "utf8"),
-) as Record<string, { unfiltered: SyntenyDataset; referenceFiltered: SyntenyDataset }>;
+const compactDatasets = loadCompactDatasets();
 
 function makeUnavailableExtentsDataset(): SyntenyDataset {
   const base = structuredClone(compactDatasets["empty-anchors"]!.unfiltered);

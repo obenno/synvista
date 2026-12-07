@@ -6,13 +6,13 @@ import type {
   RendererCallbacks,
   RendererInitResult,
 } from "../renderer-types.js";
-import { syncTrackLabelOverlay } from "../track-labels.js";
 import type { ResolvedChartStyle } from "../validation.js";
 import {
   FALLBACK_STYLE,
   buildRibbonBboxCache,
   getRibbonFillHex,
   pickRibbonWithBboxCache,
+  syncTrackLabelOverlay,
   tracePathCommands,
 } from "./shared.js";
 
@@ -43,7 +43,6 @@ export function createCanvas2DAdapter(): RendererAdapter {
   let disposed = false;
 
   let lastGeometry: ParallelGeometry | null = null;
-  let lastRenderState: RenderFrameState | null = null;
   let lastStyle: ResolvedChartStyle = FALLBACK_STYLE;
 
   let cachedPaths: Array<Path2D | null> = [];
@@ -228,7 +227,6 @@ export function createCanvas2DAdapter(): RendererAdapter {
     async render(geometry: ParallelGeometry, state: RenderFrameState): Promise<void> {
       if (disposed || !ctx) return;
       lastStyle = state.style;
-      lastRenderState = state;
       if (geometry !== lastGeometry) {
         lastGeometry = geometry;
         rebuildPathCache(geometry);
@@ -250,17 +248,6 @@ export function createCanvas2DAdapter(): RendererAdapter {
       curDpr = dpr;
       if (disposed || !canvasEl) return;
       applyBackingSize(width, height, dpr);
-      if (lastGeometry && lastRenderState && width > 0 && height > 0) {
-        drawCurrent(lastGeometry, lastRenderState);
-      }
-      labelOverlay = syncTrackLabelOverlay(
-        hostContainer,
-        labelOverlay,
-        lastGeometry,
-        curWidth,
-        curHeight,
-        lastRenderState?.sequenceLabels,
-      );
     },
 
     async pick(cssX: number, cssY: number): Promise<string | null> {
@@ -287,7 +274,6 @@ export function createCanvas2DAdapter(): RendererAdapter {
       ribbonByBlockId.clear();
       bboxCache = new Float64Array(0);
       lastGeometry = null;
-      lastRenderState = null;
       ctx = null;
       if (labelOverlay && labelOverlay.parentNode) {
         labelOverlay.parentNode.removeChild(labelOverlay);

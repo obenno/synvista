@@ -32,7 +32,7 @@ export const DEFAULT_CHART_COLORS: ParallelChartColors = Object.freeze({
   backgroundColor: "#ffffff",
 });
 
-export const DEFAULT_CHART_HEIGHT = 400;
+const DEFAULT_CHART_HEIGHT = 400;
 export const DEFAULT_CHART_OPACITY = 0.6;
 export const DEFAULT_HORIZONTAL_PADDING = 16;
 export const DEFAULT_VERTICAL_PADDING = 32;
@@ -175,7 +175,7 @@ export function validateContainer(container: unknown): BrowserDiagnostic[] {
   return [];
 }
 
-export function validateLabel(label: unknown): BrowserDiagnostic[] {
+function validateLabel(label: unknown): BrowserDiagnostic[] {
   if (typeof label !== "string" || label.trim().length === 0) {
     return [
       makeDiagnostic(
@@ -193,7 +193,7 @@ export function validateBackendPreference(value: unknown): value is BackendPrefe
   return value === "auto" || value === "canvas";
 }
 
-export function validateColors(colors: ParallelChartColors): BrowserDiagnostic[] {
+function validateColors(colors: ParallelChartColors): BrowserDiagnostic[] {
   const diags: BrowserDiagnostic[] = [];
   const keys: ReadonlyArray<keyof ParallelChartColors> = [
     "forwardFill",
@@ -223,7 +223,7 @@ export function validateColors(colors: ParallelChartColors): BrowserDiagnostic[]
   return diags;
 }
 
-export function validateStyle(style: ResolvedChartStyle): BrowserDiagnostic[] {
+function validateStyle(style: ResolvedChartStyle): BrowserDiagnostic[] {
   const diags = validateColors(style.colors);
   if (
     typeof style.opacity !== "number" ||
@@ -271,7 +271,7 @@ export function validateStyle(style: ResolvedChartStyle): BrowserDiagnostic[] {
   return diags;
 }
 
-export function validateNonNegativeFinite(
+function validateNonNegativeFinite(
   value: unknown,
   field: string,
   allowNull = false,
@@ -290,7 +290,7 @@ export function validateNonNegativeFinite(
   return [];
 }
 
-export function validateLayoutConfig(layout: ResolvedLayoutConfig): BrowserDiagnostic[] {
+function validateLayoutConfig(layout: ResolvedLayoutConfig): BrowserDiagnostic[] {
   const diags: BrowserDiagnostic[] = [
     ...validateNonNegativeFinite(layout.horizontalPadding, "horizontalPadding"),
     ...validateNonNegativeFinite(layout.verticalPadding, "verticalPadding"),
@@ -453,7 +453,7 @@ export function datasetRevisionKey(datasetId: string, revision: string): string 
 export function extractDatasetSequenceLabels(
   input: SyntenyDataset | PreparedDataset | undefined,
 ): Readonly<Record<string, string>> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = Object.create(null);
   if (
     input &&
     typeof input === "object" &&
@@ -472,7 +472,7 @@ export function extractDatasetSequenceLabels(
 export function normalizeSequenceLabels(
   override?: Readonly<Record<string, string>>,
 ): Readonly<Record<string, string>> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = Object.create(null);
   if (override && typeof override === "object") {
     for (const [k, v] of Object.entries(override)) {
       if (typeof v === "string" && v.length > 0) {
@@ -487,7 +487,9 @@ export function mergeSequenceLabels(
   datasetLabels: Readonly<Record<string, string>>,
   optionLabels: Readonly<Record<string, string>>,
 ): Readonly<Record<string, string>> {
-  return Object.freeze({ ...datasetLabels, ...optionLabels });
+  const out: Record<string, string> = Object.create(null);
+  Object.assign(out, datasetLabels, optionLabels);
+  return Object.freeze(out);
 }
 
 export function sameStringArrayOrNull(

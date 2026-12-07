@@ -25,7 +25,7 @@
     "schema:check": "npm run schema:check --workspace @synvista/core",
     "schema:generate": "npm run schema:generate --workspace @synvista/core",
     "pack:check": "npm pack --dry-run --workspaces",
-    "test:packed-core": "node scripts/check-packed-core.mjs",
+    "test:packed-core": "node scripts/check-packed.mjs --core-only",
     "test:packed": "node scripts/check-packed.mjs",
     "test": "vitest run",
     "fixtures:check": "node scripts/fixtures/check.mjs",

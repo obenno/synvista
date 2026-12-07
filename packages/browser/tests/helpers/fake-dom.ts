@@ -1,3 +1,14 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { ParallelGeometry, SyntenyDataset } from "@synvista/core";
+import { pickRibbon } from "../../src/geometry-math.js";
+import type {
+  RenderFrameState,
+  RendererAdapter,
+  RendererCallbacks,
+  RendererInitResult,
+} from "../../src/renderer-types.js";
+
 export interface FakeRect {
   left: number;
   top: number;
@@ -303,6 +314,10 @@ export class FakeDocument {
   createElement(tagName: string): FakeElement {
     return new FakeElement(tagName, this);
   }
+
+  querySelector(selector: string): FakeElement | null {
+    return this.body.querySelector(selector);
+  }
 }
 
 export function createFakeContainer(
@@ -313,4 +328,153 @@ export function createFakeContainer(
   container.setRect(rect);
   doc.body.appendChild(container);
   return { doc, container };
+}
+
+export type CompactDatasetMap = Record<
+  string,
+  { unfiltered: SyntenyDataset; referenceFiltered: SyntenyDataset }
+>;
+
+let cachedCompactDatasets: CompactDatasetMap | null = null;
+
+export function loadCompactDatasets(): CompactDatasetMap {
+  if (!cachedCompactDatasets) {
+    cachedCompactDatasets = JSON.parse(
+      readFileSync(resolve(process.cwd(), "fixtures/canonical/compact/datasets.json"), "utf8"),
+    ) as CompactDatasetMap;
+  }
+  return cachedCompactDatasets;
+}
+
+export function removeBlock(
+  base: SyntenyDataset,
+  revision: string,
+  blockId: string,
+): SyntenyDataset {
+  const ds = structuredClone(base);
+  ds.revision = revision;
+  ds.blocks = ds.blocks.filter((b) => b.id !== blockId);
+  ds.memberships = ds.memberships.filter((m) => m.blockId !== blockId);
+  ds.sourceMappings = ds.sourceMappings
+    .map((m) => ({ ...m, blockIds: m.blockIds.filter((id) => id !== blockId) }))
+    .filter((m) => m.blockIds.length > 0);
+  return ds;
+}
+
+export function makeOccludedDataset(
+  datasetId = "occluded-parity-dataset",
+  bottomId = "block-bottom-occluded",
+  topId = "block-top-covering",
+): SyntenyDataset {
+  const base = structuredClone(loadCompactDatasets()["block-only"]!.unfiltered);
+  base.datasetId = datasetId;
+  base.revision = "rev-1";
+  const template = base.blocks[0]!;
+  const bottom = structuredClone(template);
+  bottom.id = bottomId;
+  bottom.orientation = "forward";
+  bottom.membershipCoverage = "unavailable";
+
+  const top = structuredClone(template);
+  top.id = topId;
+  top.orientation = "forward";
+  top.membershipCoverage = "unavailable";
+
+  base.blocks = [bottom, top];
+  base.memberships = [];
+  base.sourceMappings = [];
+  return base;
+}
+
+export interface MockWebGLController {
+  readonly adapter: RendererAdapter;
+  readonly renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }>;
+  readonly renderedStates: RenderFrameState[];
+  readonly resizedCalls: Array<{ width: number; height: number; dpr: number }>;
+  disposed: boolean;
+  failNextRender: string | null;
+  pickReturn: string | null | undefined;
+  triggerLost(reason?: string): void;
+}
+
+export function createMockWebGLAdapter(
+  doc: FakeDocument,
+  options: { readonly useFixedPickReturn?: boolean } = {},
+): MockWebGLController {
+  let canvas: FakeElement | null = null;
+  let callbacks: RendererCallbacks | null = null;
+  let lastGeom: ParallelGeometry | null = null;
+  let lastStyleTol = 2;
+  const renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }> = [];
+  const renderedStates: RenderFrameState[] = [];
+  const resizedCalls: Array<{ width: number; height: number; dpr: number }> = [];
+
+  const ctrl: MockWebGLController = {
+    renderedFrames,
+    renderedStates,
+    resizedCalls,
+    disposed: false,
+    failNextRender: null,
+    pickReturn: options.useFixedPickReturn ? null : undefined,
+    triggerLost(reason = "Simulated WebGL context lost") {
+      callbacks?.onContextLost(reason);
+    },
+    adapter: {
+      backendId: "pixi-webgl",
+      async init(host, size, dpr, cbs): Promise<RendererInitResult> {
+        callbacks = cbs;
+        canvas = doc.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(size.width * dpr));
+        canvas.height = Math.max(1, Math.round(size.height * dpr));
+        canvas.setRect({ left: 0, top: 0, width: size.width, height: size.height });
+        (host as unknown as FakeElement).replaceChildren(canvas);
+        return { supported: true, activeBackend: "pixi-webgl", reason: null };
+      },
+      async render(geometry, state): Promise<void> {
+        if (ctrl.failNextRender !== null) {
+          const msg = ctrl.failNextRender;
+          ctrl.failNextRender = null;
+          throw new Error(msg);
+        }
+        lastGeom = geometry;
+        lastStyleTol = state.style.hitTolerance;
+        renderedFrames.push({ geometry, state });
+        renderedStates.push(state);
+      },
+      resize(width, height, dpr): void {
+        resizedCalls.push({ width, height, dpr });
+        if (canvas) {
+          canvas.width = width > 0 ? Math.max(1, Math.round(width * dpr)) : 0;
+          canvas.height = height > 0 ? Math.max(1, Math.round(height * dpr)) : 0;
+          canvas.setRect({ width, height });
+        }
+      },
+      async pick(cssX, cssY): Promise<string | null> {
+        if (ctrl.pickReturn !== undefined) {
+          return ctrl.pickReturn;
+        }
+        if (!lastGeom || lastGeom.status !== "ready") return null;
+        return pickRibbon(lastGeom.ribbons, cssX, cssY, lastStyleTol);
+      },
+      getCanvas(): HTMLCanvasElement | null {
+        return ctrl.disposed ? null : (canvas as unknown as HTMLCanvasElement);
+      },
+      getResourceCounts() {
+        return {
+          canvases: ctrl.disposed || !canvas ? 0 : 1,
+          listeners: ctrl.disposed ? 0 : 1,
+          gpuBuffers: ctrl.disposed ? 0 : 3,
+          disposed: ctrl.disposed,
+        };
+      },
+      dispose(): void {
+        ctrl.disposed = true;
+        if (canvas) {
+          canvas.remove();
+          canvas = null;
+        }
+      },
+    },
+  };
+  return ctrl;
 }

@@ -1,59 +1,23 @@
 import { execFileSync } from "node:child_process";
-import { createServer as createHttpServer, type Server } from "node:http";
-import { readFile } from "node:fs/promises";
-import type { AddressInfo } from "node:net";
-import { extname, join, normalize, resolve } from "node:path";
+import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
+import { startStaticServer } from "../../scripts/check-packed.mjs";
 
 const rootDir = process.cwd();
 const demoDistDir = resolve(rootDir, "demo/dist");
 
-const MIME_TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".map": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-};
-
-let server: Server | null = null;
+let server: { url: string; close: () => Promise<void> } | null = null;
 let demoUrl = "";
 
 test.beforeAll(async () => {
   execFileSync("npm", ["run", "demo:build"], { cwd: rootDir, stdio: "inherit" });
-
-  server = createHttpServer(async (req, res) => {
-    try {
-      const reqPath = (req.url ?? "/").split("?")[0] ?? "/";
-      const rel = reqPath === "/" ? "index.html" : reqPath.replace(/^\/+/, "");
-      const safePath = normalize(join(demoDistDir, rel));
-      if (!safePath.startsWith(demoDistDir)) {
-        res.statusCode = 403;
-        res.end("Forbidden");
-        return;
-      }
-      const data = await readFile(safePath);
-      res.setHeader("Content-Type", MIME_TYPES[extname(safePath)] ?? "application/octet-stream");
-      res.statusCode = 200;
-      res.end(data);
-    } catch {
-      res.statusCode = 404;
-      res.end("Not Found");
-    }
-  });
-
-  await new Promise<void>((resolveListen, rejectListen) => {
-    server!.once("error", rejectListen);
-    server!.listen(0, "127.0.0.1", () => resolveListen());
-  });
-  const addr = server.address() as AddressInfo;
-  demoUrl = `http://127.0.0.1:${addr.port}/`;
+  server = await startStaticServer(demoDistDir);
+  demoUrl = server.url;
 });
 
 test.afterAll(async () => {
   if (server) {
-    await new Promise<void>((resolveClose) => server!.close(() => resolveClose()));
+    await server.close();
     server = null;
   }
 });

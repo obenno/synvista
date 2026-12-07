@@ -1,104 +1,22 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
-import { prepareDataset, type ParallelGeometry, type SyntenyDataset } from "@synvista/core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { prepareDataset } from "@synvista/core";
 import { createParallelChartInternal } from "../src/chart.js";
 import {
   createParallelChart,
   type SelectionChangeEvent,
   type StatusChangeEvent,
 } from "../src/index.js";
-import { pickRibbon } from "../src/geometry-math.js";
-import type {
-  RenderFrameState,
-  RendererAdapter,
-  RendererCallbacks,
-  RendererInitResult,
-} from "../src/renderer-types.js";
+import type { RenderFrameState } from "../src/renderer-types.js";
 import {
   createFakeContainer,
+  createMockWebGLAdapter,
   FakeDocument,
   FakeElement,
   FakeResizeObserver,
+  loadCompactDatasets,
 } from "./helpers/fake-dom.js";
 
-const compactDatasets = JSON.parse(
-  readFileSync(resolve(process.cwd(), "fixtures/canonical/compact/datasets.json"), "utf8"),
-) as Record<string, { unfiltered: SyntenyDataset; referenceFiltered: SyntenyDataset }>;
-
-interface MockWebGLTracker {
-  readonly adapter: RendererAdapter;
-  readonly renderedStates: RenderFrameState[];
-  readonly resizedCalls: Array<{ width: number; height: number; dpr: number }>;
-  disposed: boolean;
-  triggerLost(reason?: string): void;
-}
-
-function createMockWebGLAdapter(doc: FakeDocument): MockWebGLTracker {
-  let canvas: FakeElement | null = null;
-  let callbacks: RendererCallbacks | null = null;
-  let lastGeom: ParallelGeometry | null = null;
-  let lastStyleTol = 2;
-  const renderedStates: RenderFrameState[] = [];
-  const resizedCalls: Array<{ width: number; height: number; dpr: number }> = [];
-
-  const tracker: MockWebGLTracker = {
-    renderedStates,
-    resizedCalls,
-    disposed: false,
-    triggerLost(reason = "Simulated WebGL context lost") {
-      callbacks?.onContextLost(reason);
-    },
-    adapter: {
-      backendId: "pixi-webgl",
-      async init(host, size, dpr, cbs): Promise<RendererInitResult> {
-        callbacks = cbs;
-        canvas = doc.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(size.width * dpr));
-        canvas.height = Math.max(1, Math.round(size.height * dpr));
-        canvas.setRect({ left: 0, top: 0, width: size.width, height: size.height });
-        (host as unknown as FakeElement).replaceChildren(canvas);
-        return { supported: true, activeBackend: "pixi-webgl", reason: null };
-      },
-      async render(geometry, state): Promise<void> {
-        lastGeom = geometry;
-        lastStyleTol = state.style.hitTolerance;
-        renderedStates.push(state);
-      },
-      resize(width, height, dpr): void {
-        resizedCalls.push({ width, height, dpr });
-        if (canvas) {
-          canvas.width = width > 0 ? Math.max(1, Math.round(width * dpr)) : 0;
-          canvas.height = height > 0 ? Math.max(1, Math.round(height * dpr)) : 0;
-          canvas.setRect({ width, height });
-        }
-      },
-      async pick(cssX, cssY): Promise<string | null> {
-        if (!lastGeom || lastGeom.status !== "ready") return null;
-        return pickRibbon(lastGeom.ribbons, cssX, cssY, lastStyleTol);
-      },
-      getCanvas(): HTMLCanvasElement | null {
-        return tracker.disposed ? null : (canvas as unknown as HTMLCanvasElement);
-      },
-      getResourceCounts() {
-        return {
-          canvases: tracker.disposed || !canvas ? 0 : 1,
-          listeners: tracker.disposed ? 0 : 1,
-          gpuBuffers: tracker.disposed ? 0 : 3,
-          disposed: tracker.disposed,
-        };
-      },
-      dispose(): void {
-        tracker.disposed = true;
-        if (canvas) {
-          canvas.remove();
-          canvas = null;
-        }
-      },
-    },
-  };
-  return tracker;
-}
+const compactDatasets = loadCompactDatasets();
 
 describe("sizing, DPR, zero-size suspend/resume, and ResizeObserver", () => {
   beforeEach(() => {
@@ -272,6 +190,146 @@ describe("sizing, DPR, zero-size suspend/resume, and ResizeObserver", () => {
     expect(selEvents).toHaveLength(2);
     expect(selEvents[1]!.blockId).toBeNull();
     expect(selEvents[1]!.reason).toBe("pointer");
+
+    chart.dispose();
+  });
+
+  it("commits explicitWidth/explicitHeight pin, unpin, and detached-container resizes in update() even when measured surface is unchanged (B2)", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 600, height: 400 });
+    const raw = compactDatasets["scope-mapping"]!.unfiltered;
+
+    const created = await createParallelChart(container as unknown as HTMLElement, {
+      dataset: raw,
+      label: "Explicit Size Pin Chart",
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+    expect(chart.getStatus().width).toBe(600);
+
+    // Pin width to 600 while container is already 600 -> must NOT be dropped as no-op
+    expect((await chart.update({ options: { width: 600 } })).ok).toBe(true);
+    container.setRect({ width: 400, height: 400 });
+    chart.resize();
+    expect(chart.getStatus().width).toBe(600);
+
+    // Restore container to 600, unpin width back to null -> must NOT be dropped as no-op
+    container.setRect({ width: 600, height: 400 });
+    expect((await chart.update({ options: { width: null } })).ok).toBe(true);
+    container.setRect({ width: 450, height: 400 });
+    chart.resize();
+    expect(chart.getStatus().width).toBe(450);
+
+    chart.dispose();
+
+    // Detached container: update explicit width & height while disconnected -> applied once reconnected
+    const detached = doc.createElement("div");
+    detached.setRect({ width: 600, height: 400 });
+    detached.setConnected(false);
+    const createdDetached = await createParallelChart(detached as unknown as HTMLElement, {
+      dataset: raw,
+      label: "Detached Update Size Chart",
+      backend: "canvas",
+      autoSize: false,
+    });
+    expect(createdDetached.ok).toBe(true);
+    if (!createdDetached.ok) return;
+    const dChart = createdDetached.value;
+    expect(dChart.getStatus().state).toBe("suspended");
+
+    expect((await dChart.update({ options: { width: 720, height: 500 } })).ok).toBe(true);
+    detached.setConnected(true);
+    doc.body.appendChild(detached);
+    expect(dChart.resize().ok).toBe(true);
+    expect(dChart.getStatus().width).toBe(720);
+    expect(dChart.getStatus().height).toBe(500);
+    dChart.dispose();
+  });
+
+  it("re-attaches DPR matchMedia observer when DPR changes via resize(), update(), or during inNotification (B3)", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 400 });
+    const raw = compactDatasets["scope-mapping"]!.unfiltered;
+
+    const created = await createParallelChart(container as unknown as HTMLElement, {
+      dataset: raw,
+      label: "DPR Reattach Chart",
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const activeQueries = () =>
+      doc.defaultView.mediaQueries.filter((q) => q.listenerCount > 0).map((q) => q.media);
+    expect(activeQueries()).toEqual(["(resolution: 1dppx)"]);
+
+    // 1. DPR changes and resize() observes it first -> observer re-binds to 2dppx
+    doc.defaultView.devicePixelRatio = 2;
+    expect(chart.resize().ok).toBe(true);
+    expect(chart.getStatus().dpr).toBe(2);
+    expect(activeQueries()).toEqual(["(resolution: 2dppx)"]);
+
+    // 2. DPR changes and update() observes it first -> observer re-binds to 3dppx
+    doc.defaultView.devicePixelRatio = 3;
+    expect((await chart.update({ options: { opacity: 0.7 } })).ok).toBe(true);
+    expect(chart.getStatus().dpr).toBe(3);
+    expect(activeQueries()).toEqual(["(resolution: 3dppx)"]);
+
+    // 3. matchMedia change fires synchronously while inNotification === true -> deferred via microtask
+    const block0 = raw.blocks[0]!.id;
+    chart.on("selectionchange", () => {
+      doc.defaultView.setDevicePixelRatio(1.5);
+    });
+    expect(chart.selectBlock(block0).ok).toBe(true);
+    await Promise.resolve();
+    expect(chart.getStatus().dpr).toBe(1.5);
+    expect(activeQueries()).toEqual(["(resolution: 1.5dppx)"]);
+
+    chart.dispose();
+    expect(activeQueries()).toEqual([]);
+  });
+
+  it("memoizes track-label overlay DOM across hover/selection frames and avoids redundant stale-geometry draw during resize (B11)", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 400 });
+    const raw = compactDatasets["scope-mapping"]!.unfiltered;
+
+    const created = await createParallelChart(container as unknown as HTMLElement, {
+      dataset: raw,
+      label: "B11 Perf Chart",
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const overlay = container.querySelector('[data-role="track-labels"]')!;
+    const spansBefore = [...overlay.children];
+    expect(spansBefore.length).toBeGreaterThan(0);
+
+    // Selection frame with unchanged geometry/size/labels must NOT rebuild track-label DOM nodes
+    expect(chart.selectBlock(raw.blocks[0]!.id).ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(overlay.children).toHaveLength(spansBefore.length);
+    for (let i = 0; i < spansBefore.length; i++) {
+      expect(overlay.children[i]).toBe(spansBefore[i]);
+    }
+
+    // Resize must NOT paint stale geometry in adapter.resize() before renderCurrentOrRecover()
+    const canvas = container.querySelector("canvas")!;
+    canvas.ctx2dCalls.length = 0;
+    container.setRect({ width: 520, height: 400 });
+    expect(chart.resize().ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 10));
+
+    const drawCount = canvas.ctx2dCalls.filter((c) => c.method === "setTransform").length;
+    expect(drawCount).toBe(1);
+    expect(overlay.style.width).toBe("520px");
+    // New geometry after resize updates track-label overlay nodes
+    expect(overlay.children[0]).not.toBe(spansBefore[0]);
 
     chart.dispose();
   });
@@ -514,5 +572,186 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
     expect(canvasInitAttempts).toBe(1);
 
     chartB.dispose();
+  });
+
+  it("suppresses onContextLost and cleanly falls back to Canvas 2D when webglcontextlost fires during pixi-webgl init (B5)", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 400 });
+    const raw = compactDatasets["scope-mapping"]!.unfiltered;
+
+    // 1. Direct pixi-webgl adapter test: webglcontextlost dispatched synchronously during initial glRenderer.render(stage)
+    const prevDocument = (globalThis as { document?: unknown }).document;
+    (globalThis as { document?: unknown }).document = doc;
+    let rendererDestroyed = false;
+    const pixiCanvas = doc.createElement("canvas");
+    vi.resetModules();
+    vi.doMock("pixi.js", () => ({
+      WebGLRenderer: class {
+        canvas = pixiCanvas;
+        background = { color: 0xffffff };
+        context = { webGLVersion: 2, supports: { uint32Indices: true }, isLost: false };
+        gl = { isContextLost: () => false };
+        async init() {}
+        render() {
+          pixiCanvas.dispatchEvent("webglcontextlost");
+        }
+        resize() {}
+        destroy() {
+          rendererDestroyed = true;
+        }
+      },
+      Container: class {
+        addChild() {}
+        removeChildren() {
+          return [];
+        }
+        destroy() {}
+      },
+      Graphics: class {
+        destroy() {}
+      },
+      MeshGeometry: class {
+        destroy() {}
+      },
+      Mesh: class {
+        position = { set() {} };
+        tint = 0;
+        alpha = 1;
+        destroy() {}
+      },
+      Texture: { WHITE: {} },
+    }));
+
+    try {
+      const { createPixiWebGLAdapter } = await import("../src/backends/pixi-webgl.js");
+      const adapter = createPixiWebGLAdapter();
+      let onContextLostCalls = 0;
+      const host = doc.createElement("div");
+      const initRes = await adapter.init(
+        host as unknown as HTMLElement,
+        { width: 800, height: 400 },
+        1,
+        {
+          onContextLost: () => {
+            onContextLostCalls++;
+          },
+        },
+      );
+      expect(onContextLostCalls).toBe(0);
+      expect(initRes.supported).toBe(false);
+      expect(rendererDestroyed).toBe(true);
+      expect(pixiCanvas.listenerCount("webglcontextlost")).toBe(0);
+    } finally {
+      vi.doUnmock("pixi.js");
+      vi.resetModules();
+      if (prevDocument === undefined) {
+        delete (globalThis as { document?: unknown }).document;
+      } else {
+        (globalThis as { document?: unknown }).document = prevDocument;
+      }
+    }
+
+    // 2. Chart-level defense-in-depth: adapter invoking onContextLost during init falls back to Canvas 2D without leaking primary
+    let primaryDisposed = false;
+    const res = await createParallelChartInternal(
+      container as unknown as HTMLElement,
+      { dataset: raw, label: "Init Context Loss Chart", backend: "auto" },
+      {
+        webglAdapterFactory: () => ({
+          backendId: "pixi-webgl",
+          async init(_host, _size, _dpr, cbs) {
+            cbs.onContextLost("Sync init context loss");
+            return { supported: true, activeBackend: "pixi-webgl", reason: null };
+          },
+          async render() {},
+          resize() {},
+          async pick() {
+            return null;
+          },
+          getCanvas: () => null,
+          getResourceCounts: () => ({
+            canvases: 0,
+            listeners: 0,
+            gpuBuffers: 0,
+            disposed: primaryDisposed,
+          }),
+          dispose() {
+            primaryDisposed = true;
+          },
+        }),
+      },
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(primaryDisposed).toBe(true);
+    expect(res.value.getStatus().state).toBe("ready");
+    expect(res.value.getStatus().activeBackend).toBe("canvas2d");
+    res.value.dispose();
+  });
+
+  it("rejects WebGL1 fallback without WebGL2 / uint32Indices in pixi-webgl init so chart falls back to Canvas 2D (B6)", async () => {
+    const doc = new FakeDocument();
+    const prevDocument = (globalThis as { document?: unknown }).document;
+    (globalThis as { document?: unknown }).document = doc;
+    let rendererDestroyed = false;
+    const pixiCanvas = doc.createElement("canvas");
+    vi.resetModules();
+    vi.doMock("pixi.js", () => ({
+      WebGLRenderer: class {
+        canvas = pixiCanvas;
+        background = { color: 0xffffff };
+        context = { webGLVersion: 1, supports: { uint32Indices: false }, isLost: false };
+        gl = { isContextLost: () => false };
+        async init() {}
+        render() {}
+        resize() {}
+        destroy() {
+          rendererDestroyed = true;
+        }
+      },
+      Container: class {
+        addChild() {}
+        removeChildren() {
+          return [];
+        }
+        destroy() {}
+      },
+      Graphics: class {
+        destroy() {}
+      },
+      MeshGeometry: class {
+        destroy() {}
+      },
+      Mesh: class {
+        position = { set() {} };
+        tint = 0;
+        alpha = 1;
+        destroy() {}
+      },
+      Texture: { WHITE: {} },
+    }));
+
+    try {
+      const { createPixiWebGLAdapter } = await import("../src/backends/pixi-webgl.js");
+      const adapter = createPixiWebGLAdapter();
+      const host = doc.createElement("div");
+      const initRes = await adapter.init(
+        host as unknown as HTMLElement,
+        { width: 800, height: 400 },
+        1,
+        { onContextLost: () => {} },
+      );
+      expect(initRes.supported).toBe(false);
+      expect(initRes.reason).toContain("WebGL2");
+      expect(rendererDestroyed).toBe(true);
+    } finally {
+      vi.doUnmock("pixi.js");
+      vi.resetModules();
+      if (prevDocument === undefined) {
+        delete (globalThis as { document?: unknown }).document;
+      } else {
+        (globalThis as { document?: unknown }).document = prevDocument;
+      }
+    }
   });
 });

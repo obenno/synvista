@@ -1,37 +1,22 @@
-import { readFileSync } from "node:fs";
-import type { AddressInfo } from "node:net";
-import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { createServer, type ViteDevServer } from "vite";
 import type { SyntenyDataset } from "@synvista/core";
+import { loadCompactDatasets } from "../../packages/browser/tests/helpers/fake-dom.ts";
+import { startT10FixtureServer, type FixtureServerHandle } from "./fixture-server.ts";
 
-const compactDatasets = JSON.parse(
-  readFileSync(resolve(process.cwd(), "fixtures/canonical/compact/datasets.json"), "utf8"),
-) as Record<string, { unfiltered: SyntenyDataset; referenceFiltered: SyntenyDataset }>;
+const compactDatasets = loadCompactDatasets();
 
-let viteServer: ViteDevServer | null = null;
+let fixtureServer: FixtureServerHandle | null = null;
 let fixtureUrl = "";
 
 test.beforeAll(async () => {
-  viteServer = await createServer({
-    root: process.cwd(),
-    server: {
-      host: "127.0.0.1",
-      port: 0,
-      strictPort: false,
-    },
-    logLevel: "silent",
-  });
-  await viteServer.listen();
-  const addr = viteServer.httpServer?.address() as AddressInfo | null;
-  if (!addr) throw new Error("Failed to bind Vite test server.");
-  fixtureUrl = `http://127.0.0.1:${addr.port}/tests/browser/t10-fixture.html`;
+  fixtureServer = await startT10FixtureServer();
+  fixtureUrl = fixtureServer.url;
 });
 
 test.afterAll(async () => {
-  if (viteServer) {
-    await viteServer.close();
-    viteServer = null;
+  if (fixtureServer) {
+    await fixtureServer.close();
+    fixtureServer = null;
   }
 });
 

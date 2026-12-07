@@ -1,54 +1,21 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  layoutParallel,
-  prepareDataset,
-  selectBlock as coreSelectBlock,
-  type SyntenyDataset,
-} from "@synvista/core";
+import { layoutParallel, prepareDataset, selectBlock as coreSelectBlock } from "@synvista/core";
 import {
   createParallelChart,
   type SelectionChangeEvent,
   type StatusChangeEvent,
 } from "../src/index.js";
-import { createFakeContainer, FakeDocument, FakeResizeObserver } from "./helpers/fake-dom.js";
+import {
+  createFakeContainer,
+  FakeDocument,
+  FakeResizeObserver,
+  loadCompactDatasets,
+  makeOccludedDataset,
+  removeBlock,
+} from "./helpers/fake-dom.js";
 
-const compactDatasets = JSON.parse(
-  readFileSync(resolve(process.cwd(), "fixtures/canonical/compact/datasets.json"), "utf8"),
-) as Record<string, { unfiltered: SyntenyDataset; referenceFiltered: SyntenyDataset }>;
-
-function removeBlock(base: SyntenyDataset, revision: string, blockId: string): SyntenyDataset {
-  const ds = structuredClone(base);
-  ds.revision = revision;
-  ds.blocks = ds.blocks.filter((b) => b.id !== blockId);
-  ds.memberships = ds.memberships.filter((m) => m.blockId !== blockId);
-  ds.sourceMappings = ds.sourceMappings
-    .map((m) => ({ ...m, blockIds: m.blockIds.filter((id) => id !== blockId) }))
-    .filter((m) => m.blockIds.length > 0);
-  return ds;
-}
-
-function makeOccludedTwoBlockDataset(): SyntenyDataset {
-  const base = structuredClone(compactDatasets["block-only"]!.unfiltered);
-  base.datasetId = "occluded-parity-dataset";
-  base.revision = "rev-1";
-  const template = base.blocks[0]!;
-  const bottom = structuredClone(template);
-  bottom.id = "block-bottom-occluded";
-  bottom.orientation = "forward";
-  bottom.membershipCoverage = "unavailable";
-
-  const top = structuredClone(template);
-  top.id = "block-top-covering";
-  top.orientation = "forward";
-  top.membershipCoverage = "unavailable";
-
-  base.blocks = [bottom, top];
-  base.memberships = [];
-  base.sourceMappings = [];
-  return base;
-}
+const compactDatasets = loadCompactDatasets();
+const makeOccludedTwoBlockDataset = () => makeOccludedDataset();
 
 describe("T11 Slice 3: Complete selection continuity, pointer/keyboard/API parity, and accessible focus/announcements", () => {
   beforeEach(() => {
@@ -380,5 +347,72 @@ describe("T11 Slice 3: Complete selection continuity, pointer/keyboard/API parit
 
     chartA.dispose();
     chartB.dispose();
+  });
+
+  it("ignores Object.prototype keys when formatting semantic summary and track labels for sequence IDs like toString and constructor (B4)", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 400 });
+    const ds = structuredClone(compactDatasets["block-only"]!.unfiltered);
+    const oldQ = ds.sequences.find((s) => s.assemblyId === ds.comparison.query.assemblyId)!;
+    const oldS = ds.sequences.find((s) => s.assemblyId === ds.comparison.subject.assemblyId)!;
+    const oldQId = oldQ.id;
+    const oldSId = oldS.id;
+    oldQ.id = "toString";
+    delete oldQ.label;
+    oldS.id = "constructor";
+    delete oldS.label;
+    if (ds.comparison.query.sequenceIds) {
+      ds.comparison.query.sequenceIds = ds.comparison.query.sequenceIds.map((id) =>
+        id === oldQId ? "toString" : id,
+      );
+    }
+    if (ds.comparison.subject.sequenceIds) {
+      ds.comparison.subject.sequenceIds = ds.comparison.subject.sequenceIds.map((id) =>
+        id === oldSId ? "constructor" : id,
+      );
+    }
+    ds.features = [];
+    ds.anchorPairs = [];
+    ds.observations = [];
+    ds.memberships = [];
+    ds.sourceMappings = [];
+    for (const block of ds.blocks) {
+      if (block.query.sequence.sequenceId === oldQId) {
+        block.query.sequence.sequenceId = "toString";
+      }
+      if (block.subject.sequence.sequenceId === oldSId) {
+        block.subject.sequence.sequenceId = "constructor";
+      }
+    }
+
+    const created = await createParallelChart(container as unknown as HTMLElement, {
+      dataset: ds,
+      label: "Prototype Key Safety Chart",
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const summaryText = container.querySelector('[data-role="semantic-summary"]')!.textContent;
+    expect(summaryText).toContain("toString:");
+    expect(summaryText).toContain("constructor:");
+    expect(summaryText).not.toContain("function");
+    expect(summaryText).not.toContain("[native code]");
+
+    const trackLabelsText = container.querySelector('[data-role="track-labels"]')!.textContent;
+    expect(trackLabelsText).toContain("toString");
+    expect(trackLabelsText).toContain("constructor");
+    expect(trackLabelsText).not.toContain("function");
+
+    // Explicit caller label for "toString" still applies cleanly
+    expect((await chart.update({ options: { sequenceLabels: { toString: "Chr TS" } } })).ok).toBe(
+      true,
+    );
+    expect(container.querySelector('[data-role="semantic-summary"]')!.textContent).toContain(
+      "Chr TS (toString)",
+    );
+
+    chart.dispose();
   });
 });

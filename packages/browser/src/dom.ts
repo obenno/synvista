@@ -36,9 +36,13 @@ function formatExtentSummary(
   seq: SequenceSummary,
   sequenceLabels: Readonly<Record<string, string>>,
 ): string {
-  const mapped =
-    sequenceLabels[qualifiedSequenceKey(seq.sequence.assemblyId, seq.sequence.sequenceId)] ??
-    sequenceLabels[seq.sequence.sequenceId];
+  const qualKey = qualifiedSequenceKey(seq.sequence.assemblyId, seq.sequence.sequenceId);
+  const rawMapped = Object.hasOwn(sequenceLabels, qualKey)
+    ? sequenceLabels[qualKey]
+    : Object.hasOwn(sequenceLabels, seq.sequence.sequenceId)
+      ? sequenceLabels[seq.sequence.sequenceId]
+      : undefined;
+  const mapped = typeof rawMapped === "string" && rawMapped.length > 0 ? rawMapped : undefined;
   const displayName =
     mapped && mapped !== seq.sequence.sequenceId
       ? `${mapped} (${seq.sequence.sequenceId})`
@@ -53,7 +57,7 @@ function formatExtentSummary(
   return `${displayName}: unavailable extent`;
 }
 
-export function formatSemanticSummaryText(
+function formatSemanticSummaryText(
   prepared: PreparedDataset,
   geometry: ParallelGeometry,
   sequenceLabels: Readonly<Record<string, string>>,

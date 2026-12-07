@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { prepareDataset, type ParallelGeometry, type SyntenyDataset } from "@synvista/core";
+import { prepareDataset, type SyntenyDataset } from "@synvista/core";
 import { createParallelChartInternal } from "../src/chart.js";
 import {
   createParallelChart,
@@ -9,17 +7,13 @@ import {
   type SelectionChangeEvent,
   type StatusChangeEvent,
 } from "../src/index.js";
-import type {
-  RenderFrameState,
-  RendererAdapter,
-  RendererCallbacks,
-  RendererInitResult,
-} from "../src/renderer-types.js";
 import {
   createFakeContainer,
+  createMockWebGLAdapter as createBaseMockWebGLAdapter,
   FakeDocument,
   FakeElement,
   FakeResizeObserver,
+  loadCompactDatasets,
 } from "./helpers/fake-dom.js";
 
 function createDeferred<T = void>(): {
@@ -36,84 +30,10 @@ function createDeferred<T = void>(): {
   return { promise, resolve, reject };
 }
 
-function createMockWebGLAdapter(doc: FakeDocument): {
-  readonly adapter: RendererAdapter;
-  readonly renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }>;
-  disposed: boolean;
-  failNextRender: string | null;
-  pickReturn: string | null;
-  triggerLost: (reason?: string) => void;
-} {
-  let canvas: FakeElement | null = null;
-  let callbacks: RendererCallbacks | null = null;
-  const renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }> = [];
+const createMockWebGLAdapter = (doc: FakeDocument) =>
+  createBaseMockWebGLAdapter(doc, { useFixedPickReturn: true });
 
-  const ctrl = {
-    renderedFrames,
-    disposed: false,
-    failNextRender: null as string | null,
-    pickReturn: null as string | null,
-    triggerLost(reason = "Simulated WebGL context loss") {
-      callbacks?.onContextLost(reason);
-    },
-    adapter: {
-      backendId: "pixi-webgl" as const,
-      async init(
-        host: HTMLElement,
-        size: { width: number; height: number },
-        dpr: number,
-        cbs: RendererCallbacks,
-      ): Promise<RendererInitResult> {
-        callbacks = cbs;
-        canvas = doc.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(size.width * dpr));
-        canvas.height = Math.max(1, Math.round(size.height * dpr));
-        canvas.setRect({ left: 0, top: 0, width: size.width, height: size.height });
-        (host as unknown as FakeElement).replaceChildren(canvas);
-        return { supported: true, activeBackend: "pixi-webgl", reason: null };
-      },
-      async render(geometry: ParallelGeometry, state: RenderFrameState): Promise<void> {
-        if (ctrl.failNextRender !== null) {
-          const msg = ctrl.failNextRender;
-          ctrl.failNextRender = null;
-          throw new Error(msg);
-        }
-        renderedFrames.push({ geometry, state });
-      },
-      resize(width: number, height: number, dpr: number): void {
-        if (canvas) {
-          canvas.width = width > 0 ? Math.max(1, Math.round(width * dpr)) : 0;
-          canvas.height = height > 0 ? Math.max(1, Math.round(height * dpr)) : 0;
-          canvas.setRect({ width, height });
-        }
-      },
-      async pick(): Promise<string | null> {
-        return ctrl.pickReturn;
-      },
-      getCanvas(): HTMLCanvasElement | null {
-        return ctrl.disposed ? null : (canvas as unknown as HTMLCanvasElement);
-      },
-      getResourceCounts() {
-        return {
-          canvases: ctrl.disposed ? 0 : 1,
-          listeners: ctrl.disposed ? 0 : 1,
-          gpuBuffers: 0,
-          disposed: ctrl.disposed,
-        };
-      },
-      dispose(): void {
-        ctrl.disposed = true;
-        canvas?.remove();
-        canvas = null;
-      },
-    },
-  };
-  return ctrl;
-}
-
-const compactDatasets = JSON.parse(
-  readFileSync(resolve(process.cwd(), "fixtures/canonical/compact/datasets.json"), "utf8"),
-) as Record<string, { unfiltered: SyntenyDataset; referenceFiltered: SyntenyDataset }>;
+const compactDatasets = loadCompactDatasets();
 
 function makeRevisionDataset(
   base: SyntenyDataset,
@@ -1139,6 +1059,31 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
 
     // Click 1 resolves late -> fenced! Selection must stay block1 (neither reverted to block0 nor cleared)
     click1Gate.resolve();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(chart.getSelection()?.blockId).toBe(block1);
+
+    // Case D (B1): pointermove while a click pick is in flight must NOT cancel the click
+    const clickMoveGate = createDeferred<void>();
+    const moveDuringClickGate = createDeferred<void>();
+    pickQueue.push(
+      { gate: clickMoveGate, result: block0 },
+      { gate: moveDuringClickGate, result: block1 },
+    );
+    canvasHost.dispatchEvent("click", { clientX: 100, clientY: 100 });
+    canvasHost.dispatchEvent("pointermove", { clientX: 200, clientY: 100 });
+    moveDuringClickGate.resolve();
+    await new Promise((r) => setTimeout(r, 10));
+    clickMoveGate.resolve();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(chart.getSelection()?.blockId).toBe(block0);
+
+    // Case E (B1): pointerleave while a click pick is in flight must NOT cancel the click
+    const clickLeaveGate = createDeferred<void>();
+    pickQueue.push({ gate: clickLeaveGate, result: block1 });
+    canvasHost.dispatchEvent("click", { clientX: 200, clientY: 100 });
+    await Promise.resolve();
+    canvasHost.dispatchEvent("pointerleave");
+    clickLeaveGate.resolve();
     await new Promise((r) => setTimeout(r, 10));
     expect(chart.getSelection()?.blockId).toBe(block1);
 

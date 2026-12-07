@@ -60,6 +60,27 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function disposedFailure<T>(): BrowserResult<T> {
+  return failResult([
+    makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
+  ]);
+}
+
+function reentrantFailure<T>(methodName: string): BrowserResult<T> {
+  return failResult([
+    makeDiagnostic(
+      "reentrant-mutation",
+      "error",
+      [],
+      `Cannot call ${methodName}() reentrantly inside an event listener.`,
+    ),
+  ]);
+}
+
+function hookMessage(flag: boolean | string, fallback: string): string {
+  return typeof flag === "string" ? flag : fallback;
+}
+
 function getWindow(container: HTMLElement): Window | null {
   return container.ownerDocument?.defaultView ?? null;
 }
@@ -265,7 +286,12 @@ export async function createParallelChartInternal(
   let usingFallbackCanvas = requestedBackend === "canvas";
   let recoveringInProgress = false;
   let committedGeneration = 1;
-  let currentPickSequence = 0;
+  let hoverPickSequence = 0;
+  let clickPickSequence = 0;
+  const fenceAllPicks = (): void => {
+    hoverPickSequence++;
+    clickPickSequence++;
+  };
   let latestUpdateSeq = 0;
   let pendingUpdateCount = 0;
   let selectedBlockId: string | null = null;
@@ -419,117 +445,112 @@ export async function createParallelChartInternal(
   const makeCanvasAdapter = (): RendererAdapter =>
     testHooks?.canvasAdapterFactory ? testHooks.canvasAdapterFactory() : createCanvas2DAdapter();
 
-  const initBackendWithFallback = async (startWithCanvas: boolean): Promise<void> => {
-    if (disposed || !dom) return;
-
-    if (!startWithCanvas && requestedBackend === "auto") {
-      if (testHooks?.failWebglInit) {
-        const msg =
-          typeof testHooks.failWebglInit === "string"
-            ? testHooks.failWebglInit
-            : "Injected WebGL initialization failure.";
-        diagnostics = [...diagnostics, makeDiagnostic("backend-init-failed", "warning", [], msg)];
-      } else {
-        const primary = makeWebglAdapter();
-        try {
-          const res = await primary.init(
-            dom.canvasHost,
-            { width: curSurface.width, height: curSurface.height },
-            curSurface.dpr,
-            {
-              onContextLost: (reason) => {
-                void handleRuntimeContextLoss(reason);
-              },
-            },
-          );
-          if (disposed) {
-            primary.dispose();
-            return;
-          }
-          if (!res.supported) {
-            throw new Error(res.reason ?? "PixiJS WebGL backend unsupported.");
-          }
-          adapter = primary;
-          activeBackend = res.activeBackend ?? "pixi-webgl";
-          usingFallbackCanvas = false;
-          return;
-        } catch (err) {
-          primary.dispose();
-          if (disposed) return;
-          diagnostics = [
-            ...diagnostics,
-            makeDiagnostic(
-              "backend-init-failed",
-              "warning",
-              ["backend"],
-              `PixiJS WebGL initialization failed; falling back to Canvas 2D: ${err instanceof Error ? err.message : String(err)}`,
-            ),
-          ];
-        }
-      }
-    }
-
-    // Attempt Canvas 2D (either directly requested or fallback after WebGL failure)
-    if (testHooks?.failCanvasInit) {
-      const msg =
-        typeof testHooks.failCanvasInit === "string"
-          ? testHooks.failCanvasInit
-          : "Injected Canvas 2D initialization failure.";
-      diagnostics = [
-        ...diagnostics,
-        makeDiagnostic(
-          requestedBackend === "canvas" ? "backend-init-failed" : "fallback-init-failed",
-          "error",
-          ["backend"],
-          msg,
-        ),
-      ];
-      adapter = null;
-      activeBackend = null;
-      usingFallbackCanvas = true;
-      state = "render-error";
-      return;
-    }
-
-    const canvasAdapter = makeCanvasAdapter();
+  const tryInitAdapter = async (
+    candidate: RendererAdapter,
+    defaultBackend: "pixi-webgl" | "canvas2d",
+    isFallbackCanvas: boolean,
+    unsupportedFallbackMsg: string,
+  ): Promise<{ readonly ok: true } | { readonly ok: false; readonly error: string }> => {
+    if (!dom) return { ok: false, error: "Chart DOM unavailable." };
+    let initActive = true;
+    let lostDuringInitReason: string | null = null;
     try {
-      const res = await canvasAdapter.init(
+      const res = await candidate.init(
         dom.canvasHost,
         { width: curSurface.width, height: curSurface.height },
         curSurface.dpr,
         {
           onContextLost: (reason) => {
+            if (initActive) {
+              lostDuringInitReason = reason;
+              return;
+            }
             void handleRuntimeContextLoss(reason);
           },
         },
       );
+      initActive = false;
       if (disposed) {
-        canvasAdapter.dispose();
-        return;
+        candidate.dispose();
+        return { ok: true };
+      }
+      if (lostDuringInitReason !== null) {
+        throw new Error(lostDuringInitReason);
       }
       if (!res.supported) {
-        throw new Error(res.reason ?? "Canvas 2D backend unavailable.");
+        throw new Error(res.reason ?? unsupportedFallbackMsg);
       }
-      adapter = canvasAdapter;
-      activeBackend = res.activeBackend ?? "canvas2d";
-      usingFallbackCanvas = true;
-      return;
+      adapter = candidate;
+      activeBackend = res.activeBackend ?? defaultBackend;
+      usingFallbackCanvas = isFallbackCanvas;
+      return { ok: true };
     } catch (err) {
-      canvasAdapter.dispose();
-      if (disposed) return;
-      diagnostics = [
-        ...diagnostics,
-        makeDiagnostic(
-          requestedBackend === "canvas" ? "backend-init-failed" : "fallback-init-failed",
-          "error",
-          ["backend"],
-          `Canvas 2D initialization failed: ${err instanceof Error ? err.message : String(err)}`,
-        ),
-      ];
+      initActive = false;
+      candidate.dispose();
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+
+  const initBackendWithFallback = async (startWithCanvas: boolean): Promise<void> => {
+    if (disposed || !dom) return;
+
+    if (!startWithCanvas && requestedBackend === "auto") {
+      if (testHooks?.failWebglInit) {
+        diagnostics = [
+          ...diagnostics,
+          makeDiagnostic(
+            "backend-init-failed",
+            "warning",
+            [],
+            hookMessage(testHooks.failWebglInit, "Injected WebGL initialization failure."),
+          ),
+        ];
+      } else {
+        const primaryRes = await tryInitAdapter(
+          makeWebglAdapter(),
+          "pixi-webgl",
+          false,
+          "PixiJS WebGL backend unsupported.",
+        );
+        if (primaryRes.ok || disposed) return;
+        diagnostics = [
+          ...diagnostics,
+          makeDiagnostic(
+            "backend-init-failed",
+            "warning",
+            ["backend"],
+            `PixiJS WebGL initialization failed; falling back to Canvas 2D: ${primaryRes.error}`,
+          ),
+        ];
+      }
+    }
+
+    // Attempt Canvas 2D (either directly requested or fallback after WebGL failure)
+    const canvasDiagCode =
+      requestedBackend === "canvas" ? "backend-init-failed" : "fallback-init-failed";
+    const failCanvas = (message: string): void => {
+      diagnostics = [...diagnostics, makeDiagnostic(canvasDiagCode, "error", ["backend"], message)];
       adapter = null;
       activeBackend = null;
       usingFallbackCanvas = true;
       state = "render-error";
+    };
+
+    if (testHooks?.failCanvasInit) {
+      failCanvas(
+        hookMessage(testHooks.failCanvasInit, "Injected Canvas 2D initialization failure."),
+      );
+      return;
+    }
+
+    const canvasRes = await tryInitAdapter(
+      makeCanvasAdapter(),
+      "canvas2d",
+      true,
+      "Canvas 2D backend unavailable.",
+    );
+    if (!canvasRes.ok && !disposed) {
+      failCanvas(`Canvas 2D initialization failed: ${canvasRes.error}`);
     }
   };
 
@@ -547,18 +568,12 @@ export async function createParallelChartInternal(
       if (disposed || gen !== committedGeneration || adapter !== target) return;
     }
     if (target.backendId === "pixi-webgl" && testHooks?.failRenderOnWebgl) {
-      const msg =
-        typeof testHooks.failRenderOnWebgl === "string"
-          ? testHooks.failRenderOnWebgl
-          : "Injected WebGL render failure.";
-      throw new Error(msg);
+      throw new Error(hookMessage(testHooks.failRenderOnWebgl, "Injected WebGL render failure."));
     }
     if (target.backendId === "canvas2d" && testHooks?.failRenderOnCanvas) {
-      const msg =
-        typeof testHooks.failRenderOnCanvas === "string"
-          ? testHooks.failRenderOnCanvas
-          : "Injected Canvas 2D render failure.";
-      throw new Error(msg);
+      throw new Error(
+        hookMessage(testHooks.failRenderOnCanvas, "Injected Canvas 2D render failure."),
+      );
     }
     await target.render(geometry, buildFrameState(gen));
   };
@@ -577,7 +592,7 @@ export async function createParallelChartInternal(
 
       // Fence any stale async picks or renders tied to the lost backend
       committedGeneration++;
-      currentPickSequence++;
+      fenceAllPicks();
 
       if (!usingFallbackCanvas) {
         state = "recovering";
@@ -732,15 +747,21 @@ export async function createParallelChartInternal(
     };
   };
 
-  const isPickActive = (gen: number, pickSeq: number, targetAdapter: RendererAdapter): boolean =>
+  const isPickActive = (
+    kind: "hover" | "click",
+    gen: number,
+    pickSeq: number,
+    targetAdapter: RendererAdapter,
+  ): boolean =>
     !disposed &&
     state === "ready" &&
     !recoveringInProgress &&
     gen === committedGeneration &&
-    pickSeq === currentPickSequence &&
+    pickSeq === (kind === "hover" ? hoverPickSequence : clickPickSequence) &&
     adapter === targetAdapter;
 
   const performPick = async (
+    kind: "hover" | "click",
     cssX: number,
     cssY: number,
   ): Promise<
@@ -751,21 +772,21 @@ export async function createParallelChartInternal(
     }
     const currentAdapter = adapter;
     const gen = committedGeneration;
-    const pickSeq = ++currentPickSequence;
+    const pickSeq = kind === "hover" ? ++hoverPickSequence : ++clickPickSequence;
     if (testHooks?.beforePick) {
       await testHooks.beforePick({ generation: gen, cssX, cssY });
-      if (!isPickActive(gen, pickSeq, currentAdapter)) {
+      if (!isPickActive(kind, gen, pickSeq, currentAdapter)) {
         return { valid: false };
       }
     }
     if (testHooks?.delayPickMs && testHooks.delayPickMs > 0) {
       await delay(testHooks.delayPickMs);
-      if (!isPickActive(gen, pickSeq, currentAdapter)) {
+      if (!isPickActive(kind, gen, pickSeq, currentAdapter)) {
         return { valid: false };
       }
     }
     const picked = await currentAdapter.pick(cssX, cssY);
-    if (!isPickActive(gen, pickSeq, currentAdapter)) {
+    if (!isPickActive(kind, gen, pickSeq, currentAdapter)) {
       return { valid: false };
     }
     return {
@@ -774,25 +795,35 @@ export async function createParallelChartInternal(
     };
   };
 
+  const commitSelectionChange = (
+    nextBlockId: string | null,
+    announcement: string,
+    reason: "pointer" | "keyboard" | "api",
+  ): void => {
+    selectedBlockId = nextBlockId;
+    lastAnnouncement = announcement;
+    dom?.syncSelection(prepared, geometry, selectedBlockId);
+    syncStatusDom();
+    deliverBatch(
+      {
+        datasetId: prepared.datasetId,
+        revision: prepared.revision,
+        blockId: nextBlockId,
+        reason,
+      },
+      null,
+    );
+    if (!disposed && adapter !== null && state === "ready" && !recoveringInProgress) {
+      void renderCurrentOrRecover(committedGeneration);
+    }
+  };
+
   const selectBlockInternal = (
     blockId: string,
     reason: "pointer" | "keyboard" | "api",
   ): BrowserResult<BlockSelection> => {
-    if (disposed) {
-      return failResult([
-        makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
-      ]);
-    }
-    if (inNotification) {
-      return failResult([
-        makeDiagnostic(
-          "reentrant-mutation",
-          "error",
-          [],
-          "Cannot call selectBlock() reentrantly inside an event listener.",
-        ),
-      ]);
-    }
+    if (disposed) return disposedFailure();
+    if (inNotification) return reentrantFailure("selectBlock");
     if (typeof blockId !== "string" || !eligibleBlockIds.has(blockId)) {
       return failResult([
         makeDiagnostic(
@@ -814,63 +845,18 @@ export async function createParallelChartInternal(
       return okResult(detailRes.value);
     }
 
-    selectedBlockId = blockId;
-    lastAnnouncement = `Selected block ${blockId}.`;
-    dom?.syncSelection(prepared, geometry, selectedBlockId);
-    syncStatusDom();
-    deliverBatch(
-      {
-        datasetId: prepared.datasetId,
-        revision: prepared.revision,
-        blockId,
-        reason,
-      },
-      null,
-    );
-
-    if (!disposed && adapter !== null && state === "ready" && !recoveringInProgress) {
-      void renderCurrentOrRecover(committedGeneration);
-    }
+    commitSelectionChange(blockId, `Selected block ${blockId}.`, reason);
     return okResult(detailRes.value);
   };
 
   const clearSelectionInternal = (reason: "pointer" | "keyboard" | "api"): BrowserResult<null> => {
-    if (disposed) {
-      return failResult([
-        makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
-      ]);
-    }
-    if (inNotification) {
-      return failResult([
-        makeDiagnostic(
-          "reentrant-mutation",
-          "error",
-          [],
-          "Cannot call clearSelection() reentrantly inside an event listener.",
-        ),
-      ]);
-    }
+    if (disposed) return disposedFailure();
+    if (inNotification) return reentrantFailure("clearSelection");
     if (selectedBlockId === null) {
       return okResult(null);
     }
 
-    selectedBlockId = null;
-    lastAnnouncement = "Selection cleared.";
-    dom?.syncSelection(prepared, geometry, selectedBlockId);
-    syncStatusDom();
-    deliverBatch(
-      {
-        datasetId: prepared.datasetId,
-        revision: prepared.revision,
-        blockId: null,
-        reason,
-      },
-      null,
-    );
-
-    if (!disposed && adapter !== null && state === "ready" && !recoveringInProgress) {
-      void renderCurrentOrRecover(committedGeneration);
-    }
+    commitSelectionChange(null, "Selection cleared.", reason);
     return okResult(null);
   };
 
@@ -880,7 +866,7 @@ export async function createParallelChartInternal(
       const coords = mapClientToCss(clientX, clientY);
       if (!coords) return;
       const gen = committedGeneration;
-      void performPick(coords.cssX, coords.cssY).then((result) => {
+      void performPick("hover", coords.cssX, coords.cssY).then((result) => {
         if (!result.valid || disposed || state !== "ready" || gen !== committedGeneration) return;
         if (result.blockId !== hoveredBlockId) {
           hoveredBlockId = result.blockId;
@@ -890,7 +876,7 @@ export async function createParallelChartInternal(
     },
     onPointerLeave: () => {
       if (disposed) return;
-      currentPickSequence++;
+      hoverPickSequence++;
       if (hoveredBlockId === null) return;
       hoveredBlockId = null;
       if (state === "ready" && adapter && !recoveringInProgress) {
@@ -902,7 +888,7 @@ export async function createParallelChartInternal(
       const coords = mapClientToCss(clientX, clientY);
       if (!coords) return;
       const gen = committedGeneration;
-      void performPick(coords.cssX, coords.cssY).then((result) => {
+      void performPick("click", coords.cssX, coords.cssY).then((result) => {
         if (!result.valid || disposed || state !== "ready" || gen !== committedGeneration) return;
         if (result.blockId === null) {
           clearSelectionInternal("pointer");
@@ -944,11 +930,18 @@ export async function createParallelChartInternal(
     const mql = win.matchMedia(`(resolution: ${curSurface.dpr}dppx)`);
     const handler = (): void => {
       if (disposed) return;
-      const nextDpr = readDpr(container);
-      if (nextDpr !== curSurface.dpr) {
+      if (inNotification) {
+        detachDprObserver();
+        queueMicrotask(handler);
+        return;
+      }
+      const prevDpr = curSurface.dpr;
+      if (readDpr(container) !== prevDpr) {
         applyResizeMeasurement("dpr-change");
       }
-      attachDprObserver();
+      if (!disposed && curSurface.dpr === prevDpr) {
+        attachDprObserver();
+      }
     };
     mql.addEventListener("change", handler);
     dprMediaQuery = mql;
@@ -980,21 +973,8 @@ export async function createParallelChartInternal(
   };
 
   const applyResizeMeasurement = (reason: StatusChangeReason): BrowserResult<ChartStatus> => {
-    if (disposed) {
-      return failResult([
-        makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
-      ]);
-    }
-    if (inNotification) {
-      return failResult([
-        makeDiagnostic(
-          "reentrant-mutation",
-          "error",
-          [],
-          "Cannot call resize() reentrantly inside an event listener.",
-        ),
-      ]);
-    }
+    if (disposed) return disposedFailure();
+    if (inNotification) return reentrantFailure("resize");
 
     const nextSurface = readSurfaceMetrics(container, config.explicitWidth, config.explicitHeight);
     if (sameSurfaceMetrics(nextSurface, curSurface)) {
@@ -1007,8 +987,12 @@ export async function createParallelChartInternal(
     }
 
     const gen = ++committedGeneration;
-    currentPickSequence++;
+    fenceAllPicks();
+    const dprChanged = nextSurface.dpr !== curSurface.dpr;
     curSurface = nextSurface;
+    if (dprChanged) {
+      attachDprObserver();
+    }
     geometry = nextLayoutRes.value;
     hoveredBlockId = null;
 
@@ -1072,21 +1056,8 @@ export async function createParallelChartInternal(
     instanceId,
 
     async update(input: ParallelChartUpdateInput): Promise<BrowserResult<ChartStatus>> {
-      if (disposed) {
-        return failResult([
-          makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
-        ]);
-      }
-      if (inNotification) {
-        return failResult([
-          makeDiagnostic(
-            "reentrant-mutation",
-            "error",
-            [],
-            "Cannot call update() reentrantly inside an event listener.",
-          ),
-        ]);
-      }
+      if (disposed) return disposedFailure();
+      if (inNotification) return reentrantFailure("update");
       if (typeof input !== "object" || input === null || Array.isArray(input)) {
         return failResult([
           makeDiagnostic("invalid-option", "error", ["input"], "Update input must be an object."),
@@ -1169,6 +1140,8 @@ export async function createParallelChartInternal(
         nextPrepared.fingerprint === prepared.fingerprint &&
         sameStringArrayOrNull(nextConfig.visibleBlockIds, config.visibleBlockIds) &&
         sameSurfaceMetrics(nextSurface, curSurface) &&
+        nextConfig.explicitWidth === config.explicitWidth &&
+        nextConfig.explicitHeight === config.explicitHeight &&
         nextConfig.label === config.label &&
         nextConfig.autoSize === config.autoSize &&
         sameStyle(nextConfig.style, config.style) &&
@@ -1199,11 +1172,7 @@ export async function createParallelChartInternal(
           await Promise.resolve();
         }
       } catch (err) {
-        if (disposed) {
-          return failResult([
-            makeDiagnostic("disposed-instance", "error", [], "Chart instance was disposed."),
-          ]);
-        }
+        if (disposed) return disposedFailure();
         if (myUpdateSeq !== latestUpdateSeq) {
           return failResult([
             makeDiagnostic(
@@ -1228,9 +1197,7 @@ export async function createParallelChartInternal(
 
       if (disposed) {
         candidateHandle?.release();
-        return failResult([
-          makeDiagnostic("disposed-instance", "error", [], "Chart instance was disposed."),
-        ]);
+        return disposedFailure();
       }
       if (myUpdateSeq !== latestUpdateSeq) {
         candidateHandle?.release();
@@ -1270,13 +1237,17 @@ export async function createParallelChartInternal(
       const prevAutoSize = config.autoSize;
       const prevSelected = selectedBlockId;
       const sizeChanged = !sameSurfaceMetrics(commitSurface, curSurface);
+      const dprChanged = commitSurface.dpr !== curSurface.dpr;
 
       const myGen = ++committedGeneration;
-      currentPickSequence++;
+      fenceAllPicks();
       config = nextConfig;
       prepared = nextPrepared;
       geometry = commitLayoutRes.value;
       curSurface = commitSurface;
+      if (dprChanged) {
+        attachDprObserver();
+      }
       curDatasetSequenceLabels = nextDatasetSequenceLabels;
       curOptionSequenceLabels = nextOptionSequenceLabels;
       curSequenceLabels = nextSequenceLabels;
@@ -1378,11 +1349,7 @@ export async function createParallelChartInternal(
       // Deliver selectionchange -> statuschange -> diagnostic before resolving update()
       deliverBatch(selEvent, "update", commitLayoutRes.diagnostics);
 
-      if (disposed) {
-        return failResult([
-          makeDiagnostic("disposed-instance", "error", [], "Chart instance was disposed."),
-        ]);
-      }
+      if (disposed) return disposedFailure();
 
       if (
         adapter !== null &&
@@ -1395,11 +1362,7 @@ export async function createParallelChartInternal(
         await renderCurrentOrRecover(myGen);
       }
 
-      if (disposed) {
-        return failResult([
-          makeDiagnostic("disposed-instance", "error", [], "Chart instance was disposed."),
-        ]);
-      }
+      if (disposed) return disposedFailure();
       return okResult(makeStatus(), commitLayoutRes.diagnostics);
     },
 
@@ -1432,11 +1395,7 @@ export async function createParallelChartInternal(
       event: K,
       listener: (payload: ChartEventMap[K]) => void,
     ): BrowserResult<() => void> {
-      if (disposed) {
-        return failResult([
-          makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
-        ]);
-      }
+      if (disposed) return disposedFailure();
       if (event !== "selectionchange" && event !== "statuschange" && event !== "diagnostic") {
         return failResult([
           makeDiagnostic(
@@ -1479,7 +1438,7 @@ export async function createParallelChartInternal(
       selectedBlockId = null;
       hoveredBlockId = null;
       committedGeneration++;
-      currentPickSequence++;
+      fenceAllPicks();
       latestUpdateSeq++;
       revisionRegistry.clear();
       for (const e of listeners.selectionchange) e.active = false;

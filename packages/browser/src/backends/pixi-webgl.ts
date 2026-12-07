@@ -11,13 +11,13 @@ import type {
   RendererCallbacks,
   RendererInitResult,
 } from "../renderer-types.js";
-import { syncTrackLabelOverlay } from "../track-labels.js";
 import { DEFAULT_CHART_COLORS, hexToNumber, type ResolvedChartStyle } from "../validation.js";
 import {
   FALLBACK_STYLE,
   buildRibbonBboxCache,
   getRibbonFillHex,
   pickRibbonWithBboxCache,
+  syncTrackLabelOverlay,
 } from "./shared.js";
 
 /**
@@ -54,6 +54,14 @@ interface PixiMeshLike {
 interface PixiWebGLRendererLike {
   canvas: HTMLCanvasElement;
   background: { color: number };
+  context?: {
+    webGLVersion?: number;
+    supports?: { uint32Indices?: boolean };
+    isLost?: boolean;
+  };
+  gl?: {
+    isContextLost?: () => boolean;
+  };
   init(options: Record<string, unknown>): Promise<void>;
   render(stage: PixiContainerLike): void;
   resize(width: number, height: number, resolution?: number): void;
@@ -157,7 +165,6 @@ export function createPixiWebGLAdapter(): RendererAdapter {
 
   let curWidth = 0;
   let curHeight = 0;
-  let curDpr = 1;
   let disposed = false;
   let contextLost = false;
 
@@ -376,7 +383,7 @@ export function createPixiWebGLAdapter(): RendererAdapter {
     highlightLayer.addChild(g);
   };
 
-  return {
+  const adapter: RendererAdapter = {
     backendId: "pixi-webgl",
 
     async init(
@@ -387,7 +394,6 @@ export function createPixiWebGLAdapter(): RendererAdapter {
     ): Promise<RendererInitResult> {
       curWidth = size.width;
       curHeight = size.height;
-      curDpr = dpr;
       hostContainer = host;
       disposed = false;
       contextLost = false;
@@ -451,18 +457,53 @@ export function createPixiWebGLAdapter(): RendererAdapter {
         return { supported: false, activeBackend: null, reason: "Adapter disposed during init." };
       }
 
+      const glCtx = glRenderer.context;
+      if (glCtx?.webGLVersion !== 2 || glCtx.supports?.uint32Indices === false) {
+        try {
+          glRenderer.destroy({ removeView: true });
+        } catch {
+          // Ignore cleanup errors
+        }
+        return {
+          supported: false,
+          activeBackend: null,
+          reason: "WebGL2 unavailable",
+        };
+      }
+
+      const isGlContextLost = (): boolean =>
+        contextLost ||
+        Boolean(glRenderer.context?.isLost) ||
+        Boolean(glRenderer.gl?.isContextLost?.());
+
+      if (isGlContextLost()) {
+        try {
+          glRenderer.destroy({ removeView: true });
+        } catch {
+          // Ignore cleanup errors
+        }
+        return {
+          supported: false,
+          activeBackend: null,
+          reason: "WebGL context lost during initialization.",
+        };
+      }
+
       pixi = loaded;
       renderer = glRenderer;
       canvasEl = glRenderer.canvas;
       applyCanvasCssSize(size.width, size.height);
       host.replaceChildren(canvasEl);
 
+      let initCompleted = false;
       contextLostHandler = (ev: Event): void => {
         ev.preventDefault();
         if (contextLost || disposed) return;
         contextLost = true;
         clearSceneResources();
-        callbacks.onContextLost("WebGL context lost (webglcontextlost event).");
+        if (initCompleted) {
+          callbacks.onContextLost("WebGL context lost (webglcontextlost event).");
+        }
       };
       canvasEl.addEventListener("webglcontextlost", contextLostHandler);
       listenerCount = 1;
@@ -472,6 +513,20 @@ export function createPixiWebGLAdapter(): RendererAdapter {
       highlightLayer = new pixi.Container();
       stage.addChild(baseLayer, highlightLayer);
       glRenderer.render(stage);
+
+      if (disposed || isGlContextLost()) {
+        const wasDisposed = disposed;
+        adapter.dispose();
+        return {
+          supported: false,
+          activeBackend: null,
+          reason: wasDisposed
+            ? "Adapter disposed during init."
+            : "WebGL context lost during initialization.",
+        };
+      }
+
+      initCompleted = true;
 
       return {
         supported: true,
@@ -529,23 +584,11 @@ export function createPixiWebGLAdapter(): RendererAdapter {
     resize(width: number, height: number, dpr: number): void {
       curWidth = width;
       curHeight = height;
-      curDpr = dpr;
       if (disposed || !renderer || contextLost) return;
       const safeW = Math.max(1, Math.round(width));
       const safeH = Math.max(1, Math.round(height));
       renderer.resize(safeW, safeH, dpr);
       applyCanvasCssSize(width, height);
-      if (stage) {
-        renderer.render(stage);
-      }
-      labelOverlay = syncTrackLabelOverlay(
-        hostContainer,
-        labelOverlay,
-        lastGeometry,
-        curWidth,
-        curHeight,
-        lastSequenceLabels,
-      );
     },
 
     async pick(cssX: number, cssY: number): Promise<string | null> {
@@ -610,4 +653,5 @@ export function createPixiWebGLAdapter(): RendererAdapter {
       lastGeometry = null;
     },
   };
+  return adapter;
 }

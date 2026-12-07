@@ -1,69 +1,27 @@
-import { readFileSync } from "node:fs";
-import type { AddressInfo } from "node:net";
-import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { createServer, type ViteDevServer } from "vite";
-import type { SyntenyDataset } from "@synvista/core";
+import {
+  loadCompactDatasets,
+  makeOccludedDataset as makeSharedOccludedDataset,
+  removeBlock,
+} from "../../packages/browser/tests/helpers/fake-dom.ts";
+import { startT10FixtureServer, type FixtureServerHandle } from "./fixture-server.ts";
 
-const compactDatasets = JSON.parse(
-  readFileSync(resolve(process.cwd(), "fixtures/canonical/compact/datasets.json"), "utf8"),
-) as Record<string, { unfiltered: SyntenyDataset; referenceFiltered: SyntenyDataset }>;
+const compactDatasets = loadCompactDatasets();
+const makeOccludedDataset = () =>
+  makeSharedOccludedDataset("browser-occluded-parity", "occluded-bottom", "covering-top");
 
-function removeBlock(base: SyntenyDataset, revision: string, blockId: string): SyntenyDataset {
-  const ds = structuredClone(base);
-  ds.revision = revision;
-  ds.blocks = ds.blocks.filter((b) => b.id !== blockId);
-  ds.memberships = ds.memberships.filter((m) => m.blockId !== blockId);
-  ds.sourceMappings = ds.sourceMappings
-    .map((m) => ({ ...m, blockIds: m.blockIds.filter((id) => id !== blockId) }))
-    .filter((m) => m.blockIds.length > 0);
-  return ds;
-}
-
-function makeOccludedDataset(): SyntenyDataset {
-  const base = structuredClone(compactDatasets["block-only"]!.unfiltered);
-  base.datasetId = "browser-occluded-parity";
-  base.revision = "rev-1";
-  const template = base.blocks[0]!;
-  const bottom = structuredClone(template);
-  bottom.id = "occluded-bottom";
-  bottom.orientation = "forward";
-  bottom.membershipCoverage = "unavailable";
-
-  const top = structuredClone(template);
-  top.id = "covering-top";
-  top.orientation = "forward";
-  top.membershipCoverage = "unavailable";
-
-  base.blocks = [bottom, top];
-  base.memberships = [];
-  base.sourceMappings = [];
-  return base;
-}
-
-let viteServer: ViteDevServer | null = null;
+let fixtureServer: FixtureServerHandle | null = null;
 let fixtureUrl = "";
 
 test.beforeAll(async () => {
-  viteServer = await createServer({
-    root: process.cwd(),
-    server: {
-      host: "127.0.0.1",
-      port: 0,
-      strictPort: false,
-    },
-    logLevel: "silent",
-  });
-  await viteServer.listen();
-  const addr = viteServer.httpServer?.address() as AddressInfo | null;
-  if (!addr) throw new Error("Failed to bind Vite test server.");
-  fixtureUrl = `http://127.0.0.1:${addr.port}/tests/browser/t10-fixture.html`;
+  fixtureServer = await startT10FixtureServer();
+  fixtureUrl = fixtureServer.url;
 });
 
 test.afterAll(async () => {
-  if (viteServer) {
-    await viteServer.close();
-    viteServer = null;
+  if (fixtureServer) {
+    await fixtureServer.close();
+    fixtureServer = null;
   }
 });
 
