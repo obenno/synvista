@@ -6,7 +6,8 @@
   "description": "S4 renderer comparison benchmark foundation, candidates, and evaluation harness",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "build:app": "../../node_modules/.bin/vite build --config vite.config.mjs",
+    "build:app": "../../node_modules/.bin/vite build --config vite.config.mjs && ../../node_modules/.bin/vite build --config vite.production.config.mjs",
+    "build:app:production": "../../node_modules/.bin/vite build --config vite.production.config.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test dist/tests/*.test.js"
   },
