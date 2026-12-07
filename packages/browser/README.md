@@ -1,18 +1,79 @@
 # @synvista/browser
 
-Browser visualization package for SynVista, consuming `@synvista/core`.
+Instance-local browser synteny visualization package for SynVista, consuming `@synvista/core` ([S3](https://github.com/obenno/synvista/issues/4), [ADR 0007](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md)).
 
 ## Public API (internal alpha)
 
-- `createParallelChart(container, options): Promise<BrowserResult<ParallelChart>>`
-  - Defers all browser DOM, Canvas, and PixiJS WebGL access until invoked; bare Node ESM import stays free of browser globals.
-  - Accepts a canonical `SyntenyDataset` or an opaque `@synvista/core` `PreparedDataset`.
-  - Options: `label` (required non-empty string), `height` (default `400` CSS px), `width` (optional; measured from host when omitted), `autoSize` (default `true`), `visibleBlockIds` (`null` displays all blocks), `colors`, `opacity` (default `0.6`), `horizontalPadding` (`16`), `verticalPadding` (`32`), `topPadding`, `bottomPadding`, `gap` (`12`), `trackHeight` (`12`), `hitTolerance` (`2` CSS px), `subpixelOutlineWidth` (`1` CSS px), and `backend` (`"auto"` or `"canvas"`, default `"auto"`).
-  - **Supported color syntax:** 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal strings (`HEX_COLOR_PATTERN`). Colors are runtime-validated before creation or update commits.
-- Backend policy (ADR 0007):
-  - `"auto"` uses `pixi.js@8.23.0` WebGL2 with corrective two-cubic lobe decomposition for self-crossing reverse ribbons, falling back to native Canvas 2D on initialization failure or runtime `webglcontextlost` and staying on Canvas 2D for the instance lifetime.
-  - `"canvas"` selects native Canvas 2D directly.
-  - Dual-backend or Canvas failure enters `render-error` (`activeBackend: null`) while preserving valid selection and usable native HTML `<select>` semantic controls.
-- Instance methods: `update`, `selectBlock`, `clearSelection`, `getSelection`, `getStatus`, `resize`, `on`, `dispose`.
+### Entrypoint
 
-See `docs/architecture.md` and `docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md`.
+- `createParallelChart(container: HTMLElement, options: ParallelChartOptions): Promise<BrowserResult<ParallelChart>>`
+  - Defers all browser DOM, Canvas, `ResizeObserver`, and PixiJS WebGL access until invoked. Bare Node ESM `import("@synvista/browser")` succeeds with zero browser globals defined.
+  - Validates `container`, `dataset`, and `options` before modifying `container`. Invalid initial inputs return `{ ok: false, diagnostics }` leaving the container untouched.
+  - Accepts either a raw canonical `SyntenyDataset` or an opaque `@synvista/core` `PreparedDataset`.
+  - Emits no `selectionchange` event during initial creation.
+
+### Options (`ParallelChartOptions`)
+
+| Option                 | Type                                | Default  | Contract                                                                              |
+| ---------------------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------- |
+| `dataset`              | `SyntenyDataset \| PreparedDataset` | required | Canonical dataset (`schemaVersion: "0.1.0"`) or core prepared handle                  |
+| `label`                | `string`                            | required | Non-empty accessible chart name (unique per instance recommended)                     |
+| `height`               | `number`                            | `400`    | Finite positive CSS px height                                                         |
+| `width`                | `number`                            | auto     | Optional explicit CSS px width; measured from `container` when omitted                |
+| `autoSize`             | `boolean`                           | `true`   | Observe container resize (`ResizeObserver`) and DPR changes (`matchMedia`)            |
+| `visibleBlockIds`      | `readonly string[] \| null`         | `null`   | `null` displays all blocks; `[]` displays none; duplicates/unknown IDs are errors     |
+| `colors`               | `Partial<ParallelChartColors>`      | defaults | Runtime-validated `#RGB` / `#RRGGBB` hex color overrides                              |
+| `opacity`              | `number`                            | `0.6`    | Ribbon fill opacity in `[0, 1]`                                                       |
+| `horizontalPadding`    | `number`                            | `16`     | Shared horizontal margin in CSS px                                                    |
+| `verticalPadding`      | `number`                            | `32`     | Shared top/bottom reserved space in CSS px                                            |
+| `topPadding`           | `number`                            | `32`     | Explicit top reserved space in CSS px (overrides `verticalPadding`)                   |
+| `bottomPadding`        | `number`                            | `32`     | Explicit bottom reserved space in CSS px (overrides `verticalPadding`)                |
+| `gap`                  | `number`                            | `12`     | Shared inter-sequence gap in CSS px                                                   |
+| `trackHeight`          | `number`                            | `12`     | Sequence track height in CSS px                                                       |
+| `hitTolerance`         | `number`                            | `2`      | Pointer boundary hit tolerance in CSS px                                              |
+| `subpixelOutlineWidth` | `number`                            | `1`      | Minimum-width display outline in CSS px for subpixel spans                            |
+| `backend`              | `"auto" \| "canvas"`                | `"auto"` | `"auto"` = PixiJS WebGL2 + Canvas 2D fallback; `"canvas"` = forced Canvas 2D          |
+| `sequenceLabels`       | `Readonly<Record<string, string>>`  | optional | Display label overrides keyed by `` `${assemblyId}\0${sequenceId}` `` or `sequenceId` |
+
+### Supported Color Syntax
+
+- Exported constants: `HEX_COLOR_PATTERN` (`/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/`) and `DEFAULT_CHART_COLORS`.
+- Every color token (`forwardFill`, `reverseFill`, `unknownFill`, `unknownStroke`, `trackQueryFill`, `trackSubjectFill`, `trackStroke`, `hoverStroke`, `selectedStroke`, `backgroundColor`) must be a 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal string.
+- Arbitrary CSS color keywords, `rgb(...)`/`hsl(...)`, or malformed strings fail atomically with `invalid-style` diagnostics before creation or update commits.
+
+### Instance Methods (`ParallelChart`)
+
+| Method                           | Contract                                                                                                                                                                                                                          |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `update({ dataset?, options? })` | Async atomic update returning `Promise<BrowserResult<ChartStatus>>`. Invalid updates preserve current state and pending valid work.                                                                                               |
+| `selectBlock(blockId)`           | Synchronous semantic commit returning `BrowserResult<BlockSelection>` resolved via `@synvista/core`.                                                                                                                              |
+| `clearSelection()`               | Synchronous semantic clear returning `BrowserResult<null>`; empty clear is a no-op emitting nothing.                                                                                                                              |
+| `getSelection()`                 | Immutable `{ datasetId, revision, blockId }` or `null` (returns `null` when empty or disposed).                                                                                                                                   |
+| `getStatus()`                    | Immutable `ChartStatus` (`state`, `requestedBackend`, `activeBackend`, `datasetId`, `revision`, `generation`, dimensions, `dpr`, `eligibleBlockCount`, `emptyLabel`, `diagnostics`). Usable after disposal (`state: "disposed"`). |
+| `resize()`                       | Remeasures host container and DPR, updates layout (suspending zero-sized hosts cleanly), and returns `BrowserResult<ChartStatus>`.                                                                                                |
+| `on(event, listener)`            | Subscribes to `"selectionchange"`, `"statuschange"`, or `"diagnostic"`; returns `BrowserResult<() => void>` with an idempotent unsubscribe callback.                                                                              |
+| `dispose()`                      | Idempotent permanent release of observers, listeners, revision registry, GPU/Canvas resources, and instance DOM. Emits no events. Later mutations return `disposed-instance`.                                                     |
+
+## Backend Policy & Failure Recovery
+
+- **`"auto"`:** Initializes `pixi.js@8.23.0` WebGL2 (`activeBackend: "pixi-webgl"`) with SynVista's winding-aware two-cubic corrective lobe decomposition for self-crossing reverse ribbons. On WebGL initialization failure or runtime `webglcontextlost`, the instance transitions through `recovering` to native Canvas 2D (`activeBackend: "canvas2d"`), preserves dataset/options/selection, fences stale async work, and remains on Canvas 2D for its lifetime.
+- **`"canvas"`:** Selects native Canvas 2D (`activeBackend: "canvas2d"`) directly for deterministic fallback and testing.
+- **Dual-backend failure:** Enters `state: "render-error"` with `activeBackend: null` while keeping the dataset, selection, and native HTML `<select>` semantic controls usable.
+- **Zero-sized / detached hosts:** Observed zero-width/height hosts enter `state: "suspended"` (`insufficient-size` warning) preserving dataset and selection, and resume to `ready` when resized to positive dimensions.
+
+## Events, Selection Continuity & Accessibility
+
+- **Delivery order:** Within a committed batch, listeners fire synchronously after semantic commit and before `update()` resolves in exact order: `selectionchange` -> `statuschange` -> `diagnostic`.
+- **Reentrancy & isolation:** Reentrant calls to `update`, `selectBlock`, `clearSelection`, or `resize` inside a listener fail with `reentrant-mutation`. Listener exceptions are isolated and reported via `diagnostic` without rolling back committed state. Calling `dispose()` inside a listener halts all subsequent notifications and scheduled rendering.
+- **Selection continuity:** Same `datasetId` + eligible block on a new revision preserves selection and emits `revision-refresh`; removed blocks clear with `block-removed`; blocks excluded by `visibleBlockIds` clear with `filtered-out`; replacing `datasetId` clears with `dataset-replaced`. Reusing `(datasetId, revision)` with a different core fingerprint fails atomically with `revision-fingerprint-mismatch`.
+- **Accessible controls:** Each chart mounts unique instance-scoped DOM IDs, a single-tab-stop native `<select>` listing every eligible block (including occluded/subpixel blocks) with zero-based half-open `[start, end)` intervals, orientation (`"orientation unknown"` when unknown), and membership coverage, plus a clear control, synchronized core-resolved details region, and `aria-live="polite"` status region.
+
+## Internal-Alpha Limitations
+
+- Parallel macro view only (no circular/micro/dot views or pan/zoom).
+- Single-block selection only; no PNG/SVG download export.
+- No automatic GPU retry after Canvas 2D fallback within an instance.
+- Private internal alpha (`0.0.0`); install locally from packed tarballs with explicit `@synvista/core` overrides (`npm run test:packed`).
+- Public `.d.ts` declarations emit zero `pixi.js` types so external browser consumers compile cleanly with `skipLibCheck: false`.
+
+See [`docs/architecture.md`](../../docs/architecture.md) and [`docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md`](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md).

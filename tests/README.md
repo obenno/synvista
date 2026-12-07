@@ -9,13 +9,16 @@ Vitest 5.1.0, compatible Vite 8.3.7, Playwright Test 1.65.0, Node declarations
 absent from the core runtime graph.
 
 ```sh
-npm run check             # formatting, package/test types, schema agreement and drift
+npm run check             # formatting, package/demo/test types, schema agreement and drift
 npm run build
 npm run pack:check        # inventory only; not independent packed consumers
-npm run test:packed-core  # independent core tarball consumer (run build first)
-npm test                 # deterministic Vitest run, no watch or empty-test pass
-npm run fixtures:check   # committed manifest/hash/JSON integrity; never writes
-npm run test:browser     # all three configured engines; a failure is nonzero
+npm run test:packed-core  # independent @synvista/core tarball consumer (NodeNext, ES2022)
+npm run test:packed       # independent @synvista/core + @synvista/browser tarball consumers
+npm run demo              # local two-chart Vite developer demo
+npm run demo:build        # production build of demo/ into demo/dist/
+npm test                  # deterministic Vitest run, no watch or empty-test pass
+npm run fixtures:check    # committed manifest/hash/JSON integrity; never writes
+npm run test:browser      # Chromium/Firefox/WebKit product, a11y, and demo Playwright suite
 ```
 
 Vitest discovers `tests/**/*.test.ts` and `packages/*/tests/**/*.test.ts` in a Node
@@ -73,19 +76,25 @@ CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
 - **Implemented:** fixture CLI behavior against disposable real files, including
   corrupt/missing/malformed artifacts, expectation/evidence consistency, path
   safety, and external retrieval status. No filesystem or runner mocks.
-- **Core:** [T04 fixture matrix](../packages/core/tests/README.md) covers
-  canonical shape and semantics, ownership, fingerprints, and schema drift.
-  The packed check verifies strict ECMAScript-only declarations and runtime import.
-- **Browser harness only:** `harness.spec.ts` starts each engine and executes
-  JavaScript in a deliberately minimal semantic page. It does not import a
-  SynVista package or simulate a product renderer. A green smoke proves only
-  that the runner/engine/assertion path works.
-- **Later public seams:** add query/layout tests with independent oracles, browser
-  lifecycle/selection tests against actual instance behavior, and the supported-host
-  consumer matrix. Do not add passing placeholders.
+- **Core & S2 correction acceptance:** [T04 fixture matrix](../packages/core/tests/README.md),
+  operation/layout suites, and `tests/fixtures/s2-correction-acceptance.test.ts` cover canonical
+  shape and semantics, ownership, fingerprints, schema drift, indexed selections, pure shared-scale
+  layout, and all 14 S2 correction-ledger assertions.
+- **Browser product, lifecycle & demo coverage:** `packages/browser/tests/` covers geometry/lobe
+  decomposition, analytical picking, color/option validation, revision registry, atomic update
+  races, event ordering/isolation, and recovery adapters. `tests/browser/` exercises real
+  Chromium/Firefox/WebKit rendering (`parallel-chart.spec.ts`), atomic updates & native keyboard
+  accessibility (`t11-updates-accessibility.spec.ts`), and the production-built two-chart Vite demo
+  (`t12-demo.spec.ts`).
+- **Independent packed consumers:** `npm run test:packed` builds actual `.tgz` tarballs for both
+  `@synvista/core` and `@synvista/browser`, installs them outside the workspace via `file:` +
+  `overrides` without workspace symlinks or tsconfig aliases, and verifies Node ESM bare import
+  without browser globals, DOM-free `NodeNext` TypeScript compilation, `bundler` TypeScript
+  compilation (`skipLibCheck: false`), Vite production bundling, and Playwright execution across
+  both `auto` and forced `canvas` backends.
 - Playwright engine automation is complementary to the S4 native-browser matrix.
   Patched Firefox/WebKit results do not establish native Firefox/Safari support,
-  keyboard acceptance, GPU rendering, or performance budgets.
+  keyboard acceptance, GPU rendering, or performance budgets (tracked in T13).
 
 ## Primary documentation checked November 10, 2026
 
