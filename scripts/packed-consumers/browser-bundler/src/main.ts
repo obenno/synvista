@@ -110,10 +110,23 @@ function makeDataset(datasetId: string, revision: string): SyntenyDataset {
   };
 }
 
+function probeWebGL2Support(): boolean {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl2");
+  if (!gl) return false;
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return true;
+}
+
 interface ConsumerVerificationResult {
   readonly ok: boolean;
+  readonly webgl2Supported: boolean;
   readonly autoBackend: ActiveBackend;
   readonly canvasBackend: ActiveBackend;
+  readonly autoWidthBeforeResize: number;
+  readonly autoWidthAfterResize: number;
+  readonly canvasWidthBeforeResize: number;
+  readonly canvasWidthAfterResize: number;
   readonly autoEvents: readonly SelectionChangeEvent[];
   readonly canvasEvents: readonly SelectionChangeEvent[];
   readonly chartAStateAfterDispose: string;
@@ -132,6 +145,7 @@ declare global {
 async function runVerification(): Promise<void> {
   const reportEl = document.getElementById("consumer-report")!;
   try {
+    const webgl2Supported = probeWebGL2Support();
     const hostAuto = document.getElementById("chart-auto")!;
     const hostCanvas = document.getElementById("chart-canvas")!;
 
@@ -145,17 +159,16 @@ async function runVerification(): Promise<void> {
 
     const summaryA = summarizeDataset(prepA1.value);
 
+    // Omit explicit width so both charts auto-measure their host containers (600px -> 480px on resize)
     const createdA = await createParallelChart(hostAuto, {
       dataset: prepA1.value,
       label: "Packed Auto Chart",
-      width: 560,
       height: 300,
       backend: "auto",
     });
     const createdB = await createParallelChart(hostCanvas, {
       dataset: prepB1.value,
       label: "Packed Canvas Chart",
-      width: 560,
       height: 300,
       backend: "canvas",
     });
@@ -189,11 +202,20 @@ async function runVerification(): Promise<void> {
       throw new Error("Chart A revision update did not preserve selection");
     }
 
-    // 3. Resize Chart A -> preserves selection.
+    // 3. Resize Chart A -> genuinely changes measured width (600 -> 480) and preserves selection.
+    const autoWidthBeforeResize = chartA.getStatus().width;
     hostAuto.style.width = "480px";
     const resA = chartA.resize();
-    if (!resA.ok || chartA.getSelection()?.blockId !== "blk-1") {
-      throw new Error("Chart A resize failed or lost selection");
+    const autoWidthAfterResize = chartA.getStatus().width;
+    if (
+      !resA.ok ||
+      autoWidthAfterResize !== 480 ||
+      autoWidthAfterResize === autoWidthBeforeResize ||
+      chartA.getSelection()?.blockId !== "blk-1"
+    ) {
+      throw new Error(
+        `Chart A resize failed or did not change width (${autoWidthBeforeResize} -> ${autoWidthAfterResize})`,
+      );
     }
 
     // 4. Select on Chart B, dispose Chart A, verify Chart B remains fully functional.
@@ -208,23 +230,36 @@ async function runVerification(): Promise<void> {
       throw new Error("Disposing Chart A affected Chart B selection");
     }
 
-    // 5. Update, resize, and dispose Chart B.
+    // 5. Update, resize (600 -> 480), and dispose Chart B.
     const updB = await chartB.update({ dataset: prepB2.value });
     if (!updB.ok || chartB.getSelection()?.revision !== "r2") {
       throw new Error("Chart B update failed after Chart A disposal");
     }
+    const canvasWidthBeforeResize = chartB.getStatus().width;
     hostCanvas.style.width = "480px";
     const resB = chartB.resize();
-    if (!resB.ok) {
-      throw new Error("Chart B resize failed");
+    const canvasWidthAfterResize = chartB.getStatus().width;
+    if (
+      !resB.ok ||
+      canvasWidthAfterResize !== 480 ||
+      canvasWidthAfterResize === canvasWidthBeforeResize
+    ) {
+      throw new Error(
+        `Chart B resize failed or did not change width (${canvasWidthBeforeResize} -> ${canvasWidthAfterResize})`,
+      );
     }
     chartB.dispose();
     const chartBStateAfterDispose = chartB.getStatus().state;
 
     const result: ConsumerVerificationResult = {
       ok: true,
+      webgl2Supported,
       autoBackend,
       canvasBackend,
+      autoWidthBeforeResize,
+      autoWidthAfterResize,
+      canvasWidthBeforeResize,
+      canvasWidthAfterResize,
       autoEvents,
       canvasEvents,
       chartAStateAfterDispose,
@@ -238,8 +273,13 @@ async function runVerification(): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
     const failure: ConsumerVerificationResult = {
       ok: false,
+      webgl2Supported: false,
       autoBackend: null,
       canvasBackend: null,
+      autoWidthBeforeResize: 0,
+      autoWidthAfterResize: 0,
+      canvasWidthBeforeResize: 0,
+      canvasWidthAfterResize: 0,
       autoEvents: [],
       canvasEvents: [],
       chartAStateAfterDispose: "error",

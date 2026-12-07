@@ -18,7 +18,7 @@ Instance-local browser synteny visualization package for SynVista, consuming `@s
 | ---------------------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------- |
 | `dataset`              | `SyntenyDataset \| PreparedDataset` | required | Canonical dataset (`schemaVersion: "0.1.0"`) or core prepared handle                  |
 | `label`                | `string`                            | required | Non-empty accessible chart name (unique per instance recommended)                     |
-| `height`               | `number`                            | `400`    | Finite positive CSS px height                                                         |
+| `height`               | `number`                            | `400`    | Finite non-negative CSS px height (`0` enters `suspended`)                            |
 | `width`                | `number`                            | auto     | Optional explicit CSS px width; measured from `container` when omitted                |
 | `autoSize`             | `boolean`                           | `true`   | Observe container resize (`ResizeObserver`) and DPR changes (`matchMedia`)            |
 | `visibleBlockIds`      | `readonly string[] \| null`         | `null`   | `null` displays all blocks; `[]` displays none; duplicates/unknown IDs are errors     |
@@ -37,7 +37,7 @@ Instance-local browser synteny visualization package for SynVista, consuming `@s
 
 ### Supported Color Syntax
 
-- Exported constants: `HEX_COLOR_PATTERN` (`/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/`) and `DEFAULT_CHART_COLORS`.
+- Exported constants: `HEX_COLOR_PATTERN` (`/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/`) and `DEFAULT_CHART_COLORS`.
 - Every color token (`forwardFill`, `reverseFill`, `unknownFill`, `unknownStroke`, `trackQueryFill`, `trackSubjectFill`, `trackStroke`, `hoverStroke`, `selectedStroke`, `backgroundColor`) must be a 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal string.
 - Arbitrary CSS color keywords, `rgb(...)`/`hsl(...)`, or malformed strings fail atomically with `invalid-style` diagnostics before creation or update commits.
 

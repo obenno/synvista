@@ -11,6 +11,7 @@ import type {
   BrowserDiagnosticCode,
   BrowserResult,
   ParallelChartColors,
+  ParallelChartUpdateOptions,
 } from "./types.js";
 
 /**
@@ -55,6 +56,38 @@ export interface ResolvedLayoutConfig {
   readonly gap: number;
   readonly trackHeight: number;
 }
+
+export interface ResolvedChartConfig {
+  readonly label: string;
+  readonly explicitWidth: number | null;
+  readonly explicitHeight: number;
+  readonly autoSize: boolean;
+  readonly visibleBlockIds: readonly string[] | null;
+  readonly style: ResolvedChartStyle;
+  readonly layoutConfig: ResolvedLayoutConfig;
+}
+
+export const DEFAULT_CHART_CONFIG: ResolvedChartConfig = Object.freeze({
+  label: "",
+  explicitWidth: null,
+  explicitHeight: DEFAULT_CHART_HEIGHT,
+  autoSize: true,
+  visibleBlockIds: null,
+  style: Object.freeze({
+    colors: DEFAULT_CHART_COLORS,
+    opacity: DEFAULT_CHART_OPACITY,
+    hitTolerance: DEFAULT_HIT_TOLERANCE,
+    subpixelOutlineWidth: DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
+  }),
+  layoutConfig: Object.freeze({
+    horizontalPadding: DEFAULT_HORIZONTAL_PADDING,
+    verticalPadding: DEFAULT_VERTICAL_PADDING,
+    topPadding: null,
+    bottomPadding: null,
+    gap: DEFAULT_GAP,
+    trackHeight: DEFAULT_TRACK_HEIGHT,
+  }),
+});
 
 export function makeDiagnostic(
   code: BrowserDiagnosticCode,
@@ -269,6 +302,115 @@ export function validateLayoutConfig(layout: ResolvedLayoutConfig): BrowserDiagn
   return diags;
 }
 
+export function resolveAndValidateChartOptions(
+  opts: ParallelChartUpdateOptions | undefined,
+  base: ResolvedChartConfig,
+  requireLabel: boolean,
+): { readonly config: ResolvedChartConfig; readonly diagnostics: BrowserDiagnostic[] } {
+  const diags: BrowserDiagnostic[] = [];
+
+  if (requireLabel || opts?.label !== undefined) {
+    diags.push(...validateLabel(opts?.label));
+  }
+  const label =
+    opts?.label !== undefined && typeof opts.label === "string" ? opts.label.trim() : base.label;
+
+  const explicitHeight = opts?.height !== undefined ? opts.height : base.explicitHeight;
+  if (requireLabel || opts?.height !== undefined) {
+    diags.push(...validateNonNegativeFinite(explicitHeight, "height"));
+  }
+
+  const explicitWidth = opts?.width !== undefined ? opts.width : base.explicitWidth;
+  if (opts?.width !== undefined && opts.width !== null) {
+    diags.push(...validateNonNegativeFinite(opts.width, "width"));
+  }
+
+  const autoSize = opts?.autoSize !== undefined ? opts.autoSize : base.autoSize;
+  if (opts?.autoSize !== undefined && typeof opts.autoSize !== "boolean") {
+    diags.push(
+      makeDiagnostic("invalid-option", "error", ["autoSize"], "autoSize must be a boolean."),
+    );
+  }
+
+  const hasValidColorPatch =
+    opts?.colors !== undefined &&
+    typeof opts.colors === "object" &&
+    opts.colors !== null &&
+    !Array.isArray(opts.colors);
+  if (opts?.colors !== undefined && !hasValidColorPatch) {
+    diags.push(
+      makeDiagnostic(
+        "invalid-style",
+        "error",
+        ["colors"],
+        "colors must be an object mapping color tokens to #RGB or #RRGGBB hex strings.",
+      ),
+    );
+  }
+
+  const colors: ParallelChartColors = hasValidColorPatch
+    ? Object.freeze({ ...base.style.colors, ...opts.colors })
+    : base.style.colors;
+  const style: ResolvedChartStyle = Object.freeze({
+    colors,
+    opacity: opts?.opacity !== undefined ? opts.opacity : base.style.opacity,
+    hitTolerance: opts?.hitTolerance !== undefined ? opts.hitTolerance : base.style.hitTolerance,
+    subpixelOutlineWidth:
+      opts?.subpixelOutlineWidth !== undefined
+        ? opts.subpixelOutlineWidth
+        : base.style.subpixelOutlineWidth,
+  });
+  diags.push(...validateStyle(style));
+
+  const layoutConfig: ResolvedLayoutConfig = Object.freeze({
+    horizontalPadding:
+      opts?.horizontalPadding !== undefined
+        ? opts.horizontalPadding
+        : base.layoutConfig.horizontalPadding,
+    verticalPadding:
+      opts?.verticalPadding !== undefined
+        ? opts.verticalPadding
+        : base.layoutConfig.verticalPadding,
+    topPadding: opts?.topPadding !== undefined ? opts.topPadding : base.layoutConfig.topPadding,
+    bottomPadding:
+      opts?.bottomPadding !== undefined ? opts.bottomPadding : base.layoutConfig.bottomPadding,
+    gap: opts?.gap !== undefined ? opts.gap : base.layoutConfig.gap,
+    trackHeight: opts?.trackHeight !== undefined ? opts.trackHeight : base.layoutConfig.trackHeight,
+  });
+  diags.push(...validateLayoutConfig(layoutConfig));
+
+  let visibleBlockIds: readonly string[] | null = base.visibleBlockIds;
+  if (opts?.visibleBlockIds !== undefined) {
+    if (opts.visibleBlockIds === null) {
+      visibleBlockIds = null;
+    } else if (!Array.isArray(opts.visibleBlockIds)) {
+      diags.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["visibleBlockIds"],
+          "visibleBlockIds must be an array of strings or null.",
+        ),
+      );
+    } else {
+      visibleBlockIds = [...opts.visibleBlockIds];
+    }
+  }
+
+  return {
+    config: {
+      label,
+      explicitWidth,
+      explicitHeight,
+      autoSize,
+      visibleBlockIds,
+      style,
+      layoutConfig,
+    },
+    diagnostics: diags,
+  };
+}
+
 export function resolvePreparedDataset(
   input: SyntenyDataset | PreparedDataset,
 ): BrowserResult<PreparedDataset> {
@@ -300,9 +442,16 @@ export function resolvePreparedDataset(
   return okResult(prep.value, prep.diagnostics.map(fromCoreDiagnostic));
 }
 
-export function extractSequenceLabels(
+export function qualifiedSequenceKey(assemblyId: string, sequenceId: string): string {
+  return `${assemblyId}\0${sequenceId}`;
+}
+
+export function datasetRevisionKey(datasetId: string, revision: string): string {
+  return `${datasetId}\0${revision}`;
+}
+
+export function extractDatasetSequenceLabels(
   input: SyntenyDataset | PreparedDataset | undefined,
-  override?: Readonly<Record<string, string>>,
 ): Readonly<Record<string, string>> {
   const out: Record<string, string> = {};
   if (
@@ -313,11 +462,18 @@ export function extractSequenceLabels(
   ) {
     for (const seq of input.sequences) {
       if (seq && typeof seq.label === "string" && seq.label.length > 0) {
-        out[`${seq.assemblyId}\0${seq.id}`] = seq.label;
+        out[qualifiedSequenceKey(seq.assemblyId, seq.id)] = seq.label;
       }
     }
   }
-  if (override) {
+  return Object.freeze(out);
+}
+
+export function normalizeSequenceLabels(
+  override?: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  const out: Record<string, string> = {};
+  if (override && typeof override === "object") {
     for (const [k, v] of Object.entries(override)) {
       if (typeof v === "string" && v.length > 0) {
         out[k] = v;
@@ -325,6 +481,13 @@ export function extractSequenceLabels(
     }
   }
   return Object.freeze(out);
+}
+
+export function mergeSequenceLabels(
+  datasetLabels: Readonly<Record<string, string>>,
+  optionLabels: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  return Object.freeze({ ...datasetLabels, ...optionLabels });
 }
 
 export function sameStringArrayOrNull(

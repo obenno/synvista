@@ -12,6 +12,7 @@ import type {
   ChartLifecycleState,
   SelectionReason,
 } from "./types.js";
+import { qualifiedSequenceKey } from "./validation.js";
 
 const FOCUS_STYLE_ATTR = "data-synvista-focus-styles";
 
@@ -36,7 +37,7 @@ function formatExtentSummary(
   sequenceLabels: Readonly<Record<string, string>>,
 ): string {
   const mapped =
-    sequenceLabels[`${seq.sequence.assemblyId}\0${seq.sequence.sequenceId}`] ??
+    sequenceLabels[qualifiedSequenceKey(seq.sequence.assemblyId, seq.sequence.sequenceId)] ??
     sequenceLabels[seq.sequence.sequenceId];
   const displayName =
     mapped && mapped !== seq.sequence.sequenceId
@@ -157,7 +158,7 @@ export interface DomInteractionCallbacks {
   readonly onPointerLeave: () => void;
   readonly onCanvasClick: (clientX: number, clientY: number) => void;
   readonly onSelectChange: (blockId: string) => void;
-  readonly onClearKeyboard: () => void;
+  readonly onClear: (reason: "pointer" | "keyboard") => void;
 }
 
 export function mountChartDom(
@@ -252,7 +253,7 @@ export function mountChartDom(
     const kev = ev as KeyboardEvent;
     if (kev.key === "Escape") {
       kev.preventDefault?.();
-      callbacks.onClearKeyboard();
+      callbacks.onClear("keyboard");
     } else if (kev.key === "Enter" || kev.key === " ") {
       callbacks.onSelectChange(selectEl.value);
     }
@@ -261,11 +262,14 @@ export function mountChartDom(
     const kev = ev as KeyboardEvent;
     if (kev.key === "Escape") {
       kev.preventDefault?.();
-      callbacks.onClearKeyboard();
+      callbacks.onClear("keyboard");
     }
   };
-  const onClearClickDom = (): void => {
-    callbacks.onClearKeyboard();
+  const onClearClickDom = (ev: Event): void => {
+    const detail = (ev as { detail?: unknown }).detail;
+    const reason: "pointer" | "keyboard" =
+      typeof detail === "number" && detail > 0 ? "pointer" : "keyboard";
+    callbacks.onClear(reason);
   };
 
   canvasHost.addEventListener("pointermove", onPointerMoveDom);

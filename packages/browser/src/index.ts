@@ -25,4 +25,5 @@ export type {
   SelectionReason,
   SelectionReference,
   StatusChangeEvent,
+  StatusChangeReason,
 } from "./types.js";

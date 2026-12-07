@@ -1,7 +1,6 @@
 import type { GeometryRibbon, ParallelGeometry } from "@synvista/core";
 import {
   decomposeRibbonToPolygons,
-  pickRibbon,
   type Point2D,
   type RibbonLobeDecomposition,
 } from "../geometry-math.js";
@@ -13,14 +12,13 @@ import type {
   RendererInitResult,
 } from "../renderer-types.js";
 import { syncTrackLabelOverlay } from "../track-labels.js";
+import { DEFAULT_CHART_COLORS, hexToNumber, type ResolvedChartStyle } from "../validation.js";
 import {
-  DEFAULT_CHART_COLORS,
-  DEFAULT_CHART_OPACITY,
-  DEFAULT_HIT_TOLERANCE,
-  DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
-  hexToNumber,
-  type ResolvedChartStyle,
-} from "../validation.js";
+  FALLBACK_STYLE,
+  buildRibbonBboxCache,
+  getRibbonFillHex,
+  pickRibbonWithBboxCache,
+} from "./shared.js";
 
 /**
  * Minimal internal runtime surface of `pixi.js@8.23.0` so `@synvista/browser`
@@ -73,24 +71,6 @@ interface PixiModuleLike {
   }) => PixiMeshGeometryLike;
   Mesh: new (opts: { geometry: PixiMeshGeometryLike; texture: unknown }) => PixiMeshLike;
   Texture: { WHITE: unknown };
-}
-
-const FALLBACK_STYLE: ResolvedChartStyle = {
-  colors: DEFAULT_CHART_COLORS,
-  opacity: DEFAULT_CHART_OPACITY,
-  hitTolerance: DEFAULT_HIT_TOLERANCE,
-  subpixelOutlineWidth: DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
-};
-
-function getRibbonFillHex(ribbon: GeometryRibbon, style: ResolvedChartStyle): string {
-  switch (ribbon.orientation) {
-    case "forward":
-      return style.colors.forwardFill;
-    case "reverse":
-      return style.colors.reverseFill;
-    default:
-      return style.colors.unknownFill;
-  }
 }
 
 function styleSignature(style: ResolvedChartStyle): string {
@@ -237,15 +217,9 @@ export function createPixiWebGLAdapter(): RendererAdapter {
     ribbonById.clear();
 
     const ribbons = geometry.ribbons;
-    bboxCache = new Float64Array(ribbons.length * 4);
-    for (let i = 0; i < ribbons.length; i++) {
-      const r = ribbons[i]!;
+    bboxCache = buildRibbonBboxCache(ribbons);
+    for (const r of ribbons) {
       ribbonById.set(r.blockId, r);
-      const off = i * 4;
-      bboxCache[off] = r.bounds.x;
-      bboxCache[off + 1] = r.bounds.y;
-      bboxCache[off + 2] = r.bounds.x + r.bounds.width;
-      bboxCache[off + 3] = r.bounds.y + r.bounds.height;
     }
 
     // 1. Sequence tracks
@@ -575,25 +549,8 @@ export function createPixiWebGLAdapter(): RendererAdapter {
     },
 
     async pick(cssX: number, cssY: number): Promise<string | null> {
-      if (disposed || contextLost || !lastGeometry || lastGeometry.status !== "ready") {
-        return null;
-      }
-      const tol = lastStyle.hitTolerance;
-      const ribbons = lastGeometry.ribbons;
-      const shortlist: GeometryRibbon[] = [];
-      for (let i = 0; i < ribbons.length; i++) {
-        const off = i * 4;
-        if (
-          cssX >= bboxCache[off]! - tol &&
-          cssX <= bboxCache[off + 2]! + tol &&
-          cssY >= bboxCache[off + 1]! - tol &&
-          cssY <= bboxCache[off + 3]! + tol
-        ) {
-          shortlist.push(ribbons[i]!);
-        }
-      }
-      if (shortlist.length === 0) return null;
-      return pickRibbon(shortlist, cssX, cssY, tol);
+      if (disposed || contextLost) return null;
+      return pickRibbonWithBboxCache(lastGeometry, bboxCache, cssX, cssY, lastStyle.hitTolerance);
     },
 
     getCanvas(): HTMLCanvasElement | null {

@@ -138,11 +138,14 @@ describe("sizing, DPR, zero-size suspend/resume, and ResizeObserver", () => {
     expect(suspendedStatus.state).toBe("suspended");
     expect(suspendedStatus.revision).toBe(raw.revision);
     expect(suspendedStatus.eligibleBlockCount).toBe(raw.blocks.length);
+    expect(suspendedStatus.diagnostics.some((d) => d.code === "insufficient-size")).toBe(true);
+    const statusEl = container.querySelector('[data-role="status"]')!;
+    expect(statusEl.textContent).toContain("[insufficient-size]");
     expect(chart.getSelection()?.blockId).toBe(block0);
     expect(selEvents).toHaveLength(0);
     expect(statusEvents[statusEvents.length - 1]?.status.state).toBe("suspended");
 
-    // Restore adequate width -> resumes ready with same revision and preserved selection
+    // Restore adequate width -> resumes ready with same revision, preserved selection, and cleared insufficient-size diagnostic
     container.setRect({ width: 640, height: 400 });
     observer.triggerFor(container);
 
@@ -150,6 +153,8 @@ describe("sizing, DPR, zero-size suspend/resume, and ResizeObserver", () => {
     expect(resumedStatus.state).toBe("ready");
     expect(resumedStatus.width).toBe(640);
     expect(resumedStatus.revision).toBe(raw.revision);
+    expect(resumedStatus.diagnostics.some((d) => d.code === "insufficient-size")).toBe(false);
+    expect(statusEl.textContent).not.toContain("[insufficient-size]");
     expect(chart.getSelection()?.blockId).toBe(block0);
     expect(selEvents).toHaveLength(0);
 
@@ -204,7 +209,25 @@ describe("sizing, DPR, zero-size suspend/resume, and ResizeObserver", () => {
     expect(resizeRes.ok).toBe(true);
     expect(chart.getStatus().state).toBe("ready");
     expect(chart.getStatus().width).toBe(800);
+    expect(chart.getStatus().diagnostics.some((d) => d.code === "insufficient-size")).toBe(false);
+    expect(detached.querySelector('[data-role="status"]')!.textContent).not.toContain(
+      "[insufficient-size]",
+    );
     expect(chart.getSelection()?.blockId).toBe(block0);
+
+    // Suspend via update(width: 0) then resume via update(width: 640) clears transient insufficient-size
+    const suspendUpd = await chart.update({ options: { width: 0 } });
+    expect(suspendUpd.ok).toBe(true);
+    expect(chart.getStatus().state).toBe("suspended");
+    expect(chart.getStatus().diagnostics.some((d) => d.code === "insufficient-size")).toBe(true);
+
+    const resumeUpd = await chart.update({ options: { width: 640 } });
+    expect(resumeUpd.ok).toBe(true);
+    expect(chart.getStatus().state).toBe("ready");
+    expect(chart.getStatus().diagnostics.some((d) => d.code === "insufficient-size")).toBe(false);
+    expect(detached.querySelector('[data-role="status"]')!.textContent).not.toContain(
+      "[insufficient-size]",
+    );
 
     chart.dispose();
   });

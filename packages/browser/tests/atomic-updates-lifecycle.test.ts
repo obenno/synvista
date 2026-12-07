@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { ParallelGeometry, SyntenyDataset } from "@synvista/core";
+import { prepareDataset, type ParallelGeometry, type SyntenyDataset } from "@synvista/core";
 import { createParallelChartInternal } from "../src/chart.js";
 import {
   createParallelChart,
@@ -954,6 +954,192 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
 
     // Semantic controls remain usable in render-error
     expect(chart.selectBlock(block1).ok).toBe(true);
+    expect(chart.getSelection()?.blockId).toBe(block1);
+
+    chart.dispose();
+  });
+
+  it("preserves caller options.sequenceLabels across dataset-only updates and preserves raw dataset sequence labels across options-only updates", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 400 });
+    const rev1 = structuredClone(compactDatasets["eligible-reverse-unequal"]!.unfiltered);
+    const qSeq = rev1.sequences.find((s) => s.assemblyId === rev1.comparison.query.assemblyId)!;
+    const sSeq = rev1.sequences.find((s) => s.assemblyId === rev1.comparison.subject.assemblyId)!;
+    qSeq.label = "Raw Query Label";
+    sSeq.label = "Raw Subject Label";
+
+    const qKey = `${qSeq.assemblyId}\0${qSeq.id}`;
+    const sKey = `${sSeq.assemblyId}\0${sSeq.id}`;
+
+    const created = await createParallelChart(container as unknown as HTMLElement, {
+      dataset: rev1,
+      label: "Sequence Labels Continuity Chart",
+      backend: "canvas",
+      sequenceLabels: { [qKey]: "Caller Query Override" },
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const summaryEl = container.querySelector('[data-role="semantic-summary"]')!;
+    const trackLabelsEl = container.querySelector('[data-role="track-labels"]')!;
+    expect(summaryEl.textContent).toContain("Caller Query Override");
+    expect(summaryEl.textContent).toContain("Raw Subject Label");
+    expect(trackLabelsEl.textContent).toContain("Caller Query Override");
+    expect(trackLabelsEl.textContent).toContain("Raw Subject Label");
+
+    // Direction 1: update({ dataset: preparedRev2 }) without options.sequenceLabels preserves caller override
+    const rev2Raw = makeRevisionDataset(rev1, "rev-2");
+    const prepRev2 = prepareDataset(rev2Raw);
+    expect(prepRev2.ok).toBe(true);
+    if (!prepRev2.ok) return;
+
+    const updDatasetOnly = await chart.update({ dataset: prepRev2.value });
+    expect(updDatasetOnly.ok).toBe(true);
+    expect(summaryEl.textContent).toContain("Caller Query Override");
+    expect(trackLabelsEl.textContent).toContain("Caller Query Override");
+
+    // Direction 2: create with raw dataset labels, then update({ options: { sequenceLabels } }) without dataset preserves raw dataset labels as base
+    chart.dispose();
+    const { container: c2 } = createFakeContainer(doc, { width: 800, height: 400 });
+    const created2 = await createParallelChart(c2 as unknown as HTMLElement, {
+      dataset: rev1,
+      label: "Dataset Base Labels Chart",
+      backend: "canvas",
+    });
+    expect(created2.ok).toBe(true);
+    if (!created2.ok) return;
+    const chart2 = created2.value;
+
+    const summary2 = c2.querySelector('[data-role="semantic-summary"]')!;
+    const trackLabels2 = c2.querySelector('[data-role="track-labels"]')!;
+    expect(summary2.textContent).toContain("Raw Query Label");
+    expect(summary2.textContent).toContain("Raw Subject Label");
+
+    const updOptionsOnly = await chart2.update({
+      options: { sequenceLabels: { [qKey]: "Updated Query Override" } },
+    });
+    expect(updOptionsOnly.ok).toBe(true);
+    expect(summary2.textContent).toContain("Updated Query Override");
+    expect(summary2.textContent).toContain("Raw Subject Label");
+    expect(trackLabels2.textContent).toContain("Updated Query Override");
+    expect(trackLabels2.textContent).toContain("Raw Subject Label");
+
+    // Clearing caller overrides with {} falls back cleanly to raw dataset labels
+    const clearOverrides = await chart2.update({ options: { sequenceLabels: {} } });
+    expect(clearOverrides.ok).toBe(true);
+    expect(summary2.textContent).toContain("Raw Query Label");
+    expect(summary2.textContent).toContain("Raw Subject Label");
+
+    // Updating both dataset (raw) and overriding subject merges cleanly
+    const rev3Raw = makeRevisionDataset(rev1, "rev-3");
+    const updBoth = await chart2.update({
+      dataset: rev3Raw,
+      options: { sequenceLabels: { [sKey]: "Caller Subject Override" } },
+    });
+    expect(updBoth.ok).toBe(true);
+    expect(summary2.textContent).toContain("Raw Query Label");
+    expect(summary2.textContent).toContain("Caller Subject Override");
+
+    chart2.dispose();
+  });
+
+  it("fences async pointer picks across overlapping pointermove/click picks and pointerleave within the same generation", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 400 });
+    const rev1 = structuredClone(compactDatasets["scope-mapping"]!.unfiltered);
+    const block0 = rev1.blocks[0]!.id;
+    const block1 = rev1.blocks[1]!.id;
+
+    const mockGl = createMockWebGLAdapter(doc);
+    const pickQueue: Array<{
+      readonly gate: ReturnType<typeof createDeferred<void>>;
+      readonly result: string | null;
+    }> = [];
+    let callIndex = 0;
+
+    const created = await createParallelChartInternal(
+      container as unknown as HTMLElement,
+      { dataset: rev1, label: "Pick Fencing Chart", backend: "auto" },
+      {
+        webglAdapterFactory: () => mockGl.adapter,
+        beforePick: async () => {
+          const entry = pickQueue[callIndex++];
+          if (entry) {
+            await entry.gate.promise;
+            mockGl.pickReturn = entry.result;
+          }
+        },
+      },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+    const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
+
+    // Case A: Overlapping hover picks — pick 1 (block0) resolves AFTER pick 2 (block1)
+    const hover1Gate = createDeferred<void>();
+    const hover2Gate = createDeferred<void>();
+    pickQueue.push({ gate: hover1Gate, result: block0 }, { gate: hover2Gate, result: block1 });
+
+    canvasHost.dispatchEvent("pointermove", { clientX: 100, clientY: 100 });
+    canvasHost.dispatchEvent("pointermove", { clientX: 200, clientY: 100 });
+
+    // Pick 2 resolves first -> hoveredBlockId becomes block1
+    hover2Gate.resolve();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId).toBe(
+      block1,
+    );
+    const framesAfterHover2 = mockGl.renderedFrames.length;
+
+    // Pick 1 resolves late -> fenced! Must NOT overwrite hoveredBlockId back to block0
+    hover1Gate.resolve();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mockGl.renderedFrames.length).toBe(framesAfterHover2);
+    expect(mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId).toBe(
+      block1,
+    );
+
+    // Clear hover via pointerleave before Case B
+    canvasHost.dispatchEvent("pointerleave");
+    await new Promise((r) => setTimeout(r, 10));
+    expect(
+      mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId,
+    ).toBeNull();
+    const framesAfterLeave = mockGl.renderedFrames.length;
+
+    // Case B: pointerleave fires while a hover pick is in flight (hoveredBlockId is currently null)
+    const hover3Gate = createDeferred<void>();
+    pickQueue.push({ gate: hover3Gate, result: block0 });
+
+    canvasHost.dispatchEvent("pointermove", { clientX: 100, clientY: 100 });
+    await Promise.resolve();
+    canvasHost.dispatchEvent("pointerleave");
+
+    // In-flight hover pick resolves AFTER pointerleave -> fenced! Must stay null with no render
+    hover3Gate.resolve();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mockGl.renderedFrames.length).toBe(framesAfterLeave);
+    expect(
+      mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId,
+    ).toBeNull();
+
+    // Case C: Overlapping click picks — click 1 (block0) resolves AFTER click 2 (block1)
+    const click1Gate = createDeferred<void>();
+    const click2Gate = createDeferred<void>();
+    pickQueue.push({ gate: click1Gate, result: block0 }, { gate: click2Gate, result: block1 });
+
+    canvasHost.dispatchEvent("click", { clientX: 100, clientY: 100 });
+    canvasHost.dispatchEvent("click", { clientX: 200, clientY: 100 });
+
+    click2Gate.resolve();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(chart.getSelection()?.blockId).toBe(block1);
+
+    // Click 1 resolves late -> fenced! Selection must stay block1 (neither reverted to block0 nor cleared)
+    click1Gate.resolve();
+    await new Promise((r) => setTimeout(r, 10));
     expect(chart.getSelection()?.blockId).toBe(block1);
 
     chart.dispose();

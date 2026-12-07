@@ -38,6 +38,7 @@ test.afterAll(async () => {
 test.describe("T10 browser rendering, sizing, picking, isolation, and backend recovery", () => {
   test("renders two independent charts (PixiJS WebGL + Canvas 2D), fills both reverse lobes cleanly, and isolates disposal", async ({
     page,
+    browserName,
   }) => {
     await page.goto(fixtureUrl);
     await page.waitForFunction(() =>
@@ -136,11 +137,17 @@ test.describe("T10 browser rendering, sizing, picking, isolation, and backend re
         const idsA = [...elA.querySelectorAll("[id]")].map((n) => n.id);
         const idsB = [...elB.querySelectorAll("[id]")].map((n) => n.id);
 
+        const glProbe = document.createElement("canvas");
+        const gl2 = glProbe.getContext("webgl2");
+        const webgl2Supported = Boolean(gl2);
+        gl2?.getExtension("WEBGL_lose_context")?.loseContext();
+
         return {
           statusA,
           statusB,
           idsA,
           idsB,
+          webgl2Supported,
           upperRgb: readRgb(upperX, upperY),
           lowerRgb: readRgb(lowerX, lowerY),
           bgRgb: readRgb(595, 10),
@@ -150,7 +157,11 @@ test.describe("T10 browser rendering, sizing, picking, isolation, and backend re
     );
 
     expect(initInfo.statusA["state"]).toBe("ready");
-    expect(["pixi-webgl", "canvas2d"]).toContain(initInfo.statusA["activeBackend"]);
+    if (browserName === "chromium" || initInfo.webgl2Supported) {
+      expect(initInfo.statusA["activeBackend"]).toBe("pixi-webgl");
+    } else {
+      expect(initInfo.statusA["activeBackend"]).toBe("canvas2d");
+    }
     expect(initInfo.statusB["state"]).toBe("ready");
     expect(initInfo.statusB["activeBackend"]).toBe("canvas2d");
 
@@ -389,10 +400,19 @@ test.describe("T10 browser rendering, sizing, picking, isolation, and backend re
     expect(resumedCheck.status["state"]).toBe("ready");
     expect(resumedCheck.status["revision"]).toBe(unkDs.revision);
     expect(resumedCheck.selection?.["blockId"]).toBe(unkBlockId);
+    expect(
+      (resumedCheck.status["diagnostics"] as Array<{ code: string }>).some(
+        (d) => d.code === "insufficient-size",
+      ),
+    ).toBe(false);
+    await expect(page.locator('#chart-a [data-role="status"]')).not.toContainText(
+      "[insufficient-size]",
+    );
   });
 
   test("recovers from real WEBGL_lose_context to Canvas 2D preserving selection and handles dual-backend render-error", async ({
     page,
+    browserName,
   }) => {
     await page.goto(fixtureUrl);
     await page.waitForFunction(() =>
@@ -492,7 +512,13 @@ test.describe("T10 browser rendering, sizing, picking, isolation, and backend re
         (chartA["dispose"] as () => void)();
         (chartB["dispose"] as () => void)();
 
+        const glProbe = document.createElement("canvas");
+        const gl2 = glProbe.getContext("webgl2");
+        const webgl2Supported = Boolean(gl2);
+        gl2?.getExtension("WEBGL_lose_context")?.loseContext();
+
         return {
+          webgl2Supported,
           initialBackend: initialStatus["activeBackend"],
           triggeredRealWebglLoss,
           recoveredStatus,
@@ -507,8 +533,9 @@ test.describe("T10 browser rendering, sizing, picking, isolation, and backend re
       { ds: scopeDs as unknown, b0: block0, b1: block1 },
     );
 
-    if (recoveryResult.triggeredRealWebglLoss) {
+    if (browserName === "chromium" || recoveryResult.webgl2Supported) {
       expect(recoveryResult.initialBackend).toBe("pixi-webgl");
+      expect(recoveryResult.triggeredRealWebglLoss).toBe(true);
       expect(recoveryResult.recoveredStatus["state"]).toBe("ready");
       expect(recoveryResult.recoveredStatus["activeBackend"]).toBe("canvas2d");
       expect(recoveryResult.recoveredSel?.["blockId"]).toBe(block0);
@@ -516,7 +543,7 @@ test.describe("T10 browser rendering, sizing, picking, isolation, and backend re
       expect(recoveryResult.statusStates).toContain("recovering");
       expect(recoveryResult.statusStates).toContain("ready");
     } else {
-      // Headless environment without WebGL still fell back cleanly to Canvas 2D
+      // Headless environment without WebGL2 still fell back cleanly to Canvas 2D
       expect(recoveryResult.recoveredStatus["activeBackend"]).toBe("canvas2d");
       expect(recoveryResult.recoveredSel?.["blockId"]).toBe(block0);
     }

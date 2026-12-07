@@ -173,10 +173,32 @@ describe("T11 Slice 3: Complete selection continuity, pointer/keyboard/API parit
       reason: "dataset-replaced",
     });
 
-    // Escape from clear button also clears with reason "keyboard"
+    // Escape from clear button clears with reason "keyboard"
     expect(chart.selectBlock(block1).ok).toBe(true);
     const clearBtn = container.querySelector('[data-role="clear-selection"]')!;
     clearBtn.dispatchEvent("keydown", { key: "Escape" });
+    expect(chart.getSelection()).toBeNull();
+    expect(selEvents[selEvents.length - 1]).toEqual({
+      datasetId: "different-dataset-id",
+      revision: "rev-a",
+      blockId: null,
+      reason: "keyboard",
+    });
+
+    // Pointer click on clear button (MouseEvent detail > 0) clears with reason "pointer"
+    expect(chart.selectBlock(block1).ok).toBe(true);
+    clearBtn.dispatchEvent("click", { detail: 1 });
+    expect(chart.getSelection()).toBeNull();
+    expect(selEvents[selEvents.length - 1]).toEqual({
+      datasetId: "different-dataset-id",
+      revision: "rev-a",
+      blockId: null,
+      reason: "pointer",
+    });
+
+    // Keyboard activation on clear button (click with detail === 0) clears with reason "keyboard"
+    expect(chart.selectBlock(block1).ok).toBe(true);
+    clearBtn.dispatchEvent("click", { detail: 0 });
     expect(chart.getSelection()).toBeNull();
     expect(selEvents[selEvents.length - 1]).toEqual({
       datasetId: "different-dataset-id",

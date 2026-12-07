@@ -1,5 +1,4 @@
 import type { GeometryPathCommand, GeometryRibbon, ParallelGeometry } from "@synvista/core";
-import { pickRibbon } from "../geometry-math.js";
 import type {
   InternalResourceCounts,
   RenderFrameState,
@@ -8,51 +7,19 @@ import type {
   RendererInitResult,
 } from "../renderer-types.js";
 import { syncTrackLabelOverlay } from "../track-labels.js";
+import type { ResolvedChartStyle } from "../validation.js";
 import {
-  DEFAULT_CHART_COLORS,
-  DEFAULT_HIT_TOLERANCE,
-  DEFAULT_CHART_OPACITY,
-  DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
-  type ResolvedChartStyle,
-} from "../validation.js";
-
-const FALLBACK_STYLE: ResolvedChartStyle = {
-  colors: DEFAULT_CHART_COLORS,
-  opacity: DEFAULT_CHART_OPACITY,
-  hitTolerance: DEFAULT_HIT_TOLERANCE,
-  subpixelOutlineWidth: DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
-};
-
-function getRibbonFillHex(ribbon: GeometryRibbon, style: ResolvedChartStyle): string {
-  switch (ribbon.orientation) {
-    case "forward":
-      return style.colors.forwardFill;
-    case "reverse":
-      return style.colors.reverseFill;
-    default:
-      return style.colors.unknownFill;
-  }
-}
+  FALLBACK_STYLE,
+  buildRibbonBboxCache,
+  getRibbonFillHex,
+  pickRibbonWithBboxCache,
+  tracePathCommands,
+} from "./shared.js";
 
 function buildPath2D(commands: readonly GeometryPathCommand[]): Path2D | null {
   if (typeof globalThis.Path2D === "undefined") return null;
   const path = new globalThis.Path2D();
-  for (const cmd of commands) {
-    switch (cmd.type) {
-      case "M":
-        path.moveTo(cmd.x, cmd.y);
-        break;
-      case "L":
-        path.lineTo(cmd.x, cmd.y);
-        break;
-      case "C":
-        path.bezierCurveTo(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y);
-        break;
-      case "Z":
-        path.closePath();
-        break;
-    }
-  }
+  tracePathCommands(path, commands);
   return path;
 }
 
@@ -61,22 +28,7 @@ function traceCommandsOnContext(
   commands: readonly GeometryPathCommand[],
 ): void {
   ctx.beginPath();
-  for (const cmd of commands) {
-    switch (cmd.type) {
-      case "M":
-        ctx.moveTo(cmd.x, cmd.y);
-        break;
-      case "L":
-        ctx.lineTo(cmd.x, cmd.y);
-        break;
-      case "C":
-        ctx.bezierCurveTo(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y);
-        break;
-      case "Z":
-        ctx.closePath();
-        break;
-    }
-  }
+  tracePathCommands(ctx, commands);
 }
 
 export function createCanvas2DAdapter(): RendererAdapter {
@@ -115,7 +67,7 @@ export function createCanvas2DAdapter(): RendererAdapter {
     cachedPaths = new Array<Path2D | null>(ribbons.length);
     pathByBlockId = new Map<string, Path2D | null>();
     ribbonByBlockId = new Map<string, GeometryRibbon>();
-    bboxCache = new Float64Array(ribbons.length * 4);
+    bboxCache = buildRibbonBboxCache(ribbons);
 
     for (let i = 0; i < ribbons.length; i++) {
       const r = ribbons[i]!;
@@ -123,11 +75,6 @@ export function createCanvas2DAdapter(): RendererAdapter {
       cachedPaths[i] = p;
       pathByBlockId.set(r.blockId, p);
       ribbonByBlockId.set(r.blockId, r);
-      const off = i * 4;
-      bboxCache[off] = r.bounds.x;
-      bboxCache[off + 1] = r.bounds.y;
-      bboxCache[off + 2] = r.bounds.x + r.bounds.width;
-      bboxCache[off + 3] = r.bounds.y + r.bounds.height;
     }
   };
 
@@ -317,25 +264,8 @@ export function createCanvas2DAdapter(): RendererAdapter {
     },
 
     async pick(cssX: number, cssY: number): Promise<string | null> {
-      if (disposed || !lastGeometry || lastGeometry.status !== "ready") {
-        return null;
-      }
-      const tol = lastStyle.hitTolerance;
-      const ribbons = lastGeometry.ribbons;
-      const shortlist: GeometryRibbon[] = [];
-      for (let i = 0; i < ribbons.length; i++) {
-        const off = i * 4;
-        if (
-          cssX >= bboxCache[off]! - tol &&
-          cssX <= bboxCache[off + 2]! + tol &&
-          cssY >= bboxCache[off + 1]! - tol &&
-          cssY <= bboxCache[off + 3]! + tol
-        ) {
-          shortlist.push(ribbons[i]!);
-        }
-      }
-      if (shortlist.length === 0) return null;
-      return pickRibbon(shortlist, cssX, cssY, tol);
+      if (disposed) return null;
+      return pickRibbonWithBboxCache(lastGeometry, bboxCache, cssX, cssY, lastStyle.hitTolerance);
     },
 
     getCanvas(): HTMLCanvasElement | null {

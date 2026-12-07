@@ -37,11 +37,15 @@ function formatStatusLine(status: ChartStatus): string {
   ].join(" | ");
 }
 
+function qualifiedSequenceKey(assemblyId: string, sequenceId: string): string {
+  return `${assemblyId}\0${sequenceId}`;
+}
+
 function buildSequenceLabels(dataset: SyntenyDataset): Record<string, string> {
   const labels: Record<string, string> = {};
   for (const seq of dataset.sequences) {
     if (seq.label) {
-      labels[`${seq.assemblyId}\0${seq.id}`] = seq.label;
+      labels[qualifiedSequenceKey(seq.assemblyId, seq.id)] = seq.label;
     }
   }
   return labels;
@@ -184,13 +188,13 @@ class DemoChartPanel {
     }
     this.currentPrepared = preparedResult.value;
 
-    const chartWidth = this.compactWidth ? 460 : 620;
+    const chartWidth = this.compactWidth ? 460 : 640;
     this.frameEl.style.maxWidth = `${chartWidth + 14}px`;
+    this.chartHostEl.style.width = `${chartWidth}px`;
 
     const res = await createParallelChart(this.chartHostEl, {
       dataset: this.currentPrepared,
       label: this.label,
-      width: chartWidth,
       height: 300,
       autoSize: true,
       visibleBlockIds: this.computeVisibleBlockIds(this.currentDataset),
@@ -342,18 +346,17 @@ class DemoChartPanel {
         return;
       }
       this.compactWidth = !this.compactWidth;
-      const nextWidth = this.compactWidth ? 460 : 620;
+      const nextWidth = this.compactWidth ? 460 : 640;
       this.frameEl.style.maxWidth = `${nextWidth + 14}px`;
-      void this.chart.update({ options: { width: nextWidth } }).then((res) => {
-        if (res.ok) {
-          this.chart?.resize();
-          this.pushLog(`resized chart width=${nextWidth}px`);
-        } else {
-          this.pushLog(`resize failed: ${res.diagnostics.map((d) => d.code).join(", ")}`);
-        }
-        this.syncStatusDisplay();
-        this.refreshCoreDetails();
-      });
+      this.chartHostEl.style.width = `${nextWidth}px`;
+      const res = this.chart.resize();
+      if (res.ok) {
+        this.pushLog(`resized chart width=${res.value.width}px`);
+      } else {
+        this.pushLog(`resize failed: ${res.diagnostics.map((d) => d.code).join(", ")}`);
+      }
+      this.syncStatusDisplay();
+      this.refreshCoreDetails();
     });
 
     this.invalidBtn.addEventListener("click", () => {

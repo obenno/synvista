@@ -14,6 +14,7 @@ import type {
   InternalChartTestHooks,
   RenderFrameState,
   RendererAdapter,
+  SurfaceMetrics,
 } from "./renderer-types.js";
 import type {
   ActiveBackend,
@@ -24,27 +25,23 @@ import type {
   ChartLifecycleState,
   ChartStatus,
   ParallelChart,
-  ParallelChartColors,
   ParallelChartOptions,
   ParallelChartUpdateInput,
   SelectionChangeEvent,
   SelectionReference,
+  StatusChangeReason,
 } from "./types.js";
 import {
-  DEFAULT_CHART_COLORS,
-  DEFAULT_CHART_HEIGHT,
-  DEFAULT_CHART_OPACITY,
-  DEFAULT_GAP,
-  DEFAULT_HIT_TOLERANCE,
-  DEFAULT_HORIZONTAL_PADDING,
-  DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
-  DEFAULT_TRACK_HEIGHT,
-  DEFAULT_VERTICAL_PADDING,
-  extractSequenceLabels,
+  DEFAULT_CHART_CONFIG,
+  datasetRevisionKey,
+  extractDatasetSequenceLabels,
   failResult,
   fromCoreDiagnostic,
   makeDiagnostic,
+  mergeSequenceLabels,
+  normalizeSequenceLabels,
   okResult,
+  resolveAndValidateChartOptions,
   resolvePreparedDataset,
   sameLayoutConfig,
   sameRecord,
@@ -52,10 +49,7 @@ import {
   sameStyle,
   validateBackendPreference,
   validateContainer,
-  validateLabel,
-  validateLayoutConfig,
-  validateNonNegativeFinite,
-  validateStyle,
+  type ResolvedChartConfig,
   type ResolvedChartStyle,
   type ResolvedLayoutConfig,
 } from "./validation.js";
@@ -104,16 +98,21 @@ function measureHostWidth(container: HTMLElement): number {
   return 0;
 }
 
-function resolveEffectiveSize(
+function readSurfaceMetrics(
   container: HTMLElement,
   explicitWidth: number | null,
   explicitHeight: number,
-): { readonly width: number; readonly height: number } {
+): SurfaceMetrics {
+  const dpr = readDpr(container);
   if (!isContainerConnected(container)) {
-    return { width: 0, height: 0 };
+    return { width: 0, height: 0, dpr };
   }
   const width = explicitWidth !== null ? explicitWidth : measureHostWidth(container);
-  return { width: Math.max(0, width), height: Math.max(0, explicitHeight) };
+  return { width: Math.max(0, width), height: Math.max(0, explicitHeight), dpr };
+}
+
+function sameSurfaceMetrics(a: SurfaceMetrics, b: SurfaceMetrics): boolean {
+  return a.width === b.width && a.height === b.height && a.dpr === b.dpr;
 }
 
 function buildCoreLayoutOptions(
@@ -178,8 +177,6 @@ export async function createParallelChartInternal(
     return failResult(preErrors);
   }
 
-  preErrors.push(...validateLabel(options.label));
-
   const requestedBackend: BackendPreference = options.backend ?? "auto";
   if (!validateBackendPreference(requestedBackend)) {
     preErrors.push(
@@ -192,74 +189,8 @@ export async function createParallelChartInternal(
     );
   }
 
-  const explicitHeight = options.height ?? DEFAULT_CHART_HEIGHT;
-  preErrors.push(...validateNonNegativeFinite(explicitHeight, "height"));
-
-  const explicitWidth: number | null = options.width !== undefined ? options.width : null;
-  if (explicitWidth !== null) {
-    preErrors.push(...validateNonNegativeFinite(explicitWidth, "width"));
-  }
-
-  if (options.autoSize !== undefined && typeof options.autoSize !== "boolean") {
-    preErrors.push(
-      makeDiagnostic("invalid-option", "error", ["autoSize"], "autoSize must be a boolean."),
-    );
-  }
-
-  if (
-    options.colors !== undefined &&
-    (typeof options.colors !== "object" || options.colors === null || Array.isArray(options.colors))
-  ) {
-    preErrors.push(
-      makeDiagnostic(
-        "invalid-style",
-        "error",
-        ["colors"],
-        "colors must be an object mapping color tokens to #RGB or #RRGGBB hex strings.",
-      ),
-    );
-  }
-
-  const colors: ParallelChartColors = Object.freeze({
-    ...DEFAULT_CHART_COLORS,
-    ...(typeof options.colors === "object" &&
-    options.colors !== null &&
-    !Array.isArray(options.colors)
-      ? options.colors
-      : {}),
-  });
-  const initialStyle: ResolvedChartStyle = Object.freeze({
-    colors,
-    opacity: options.opacity ?? DEFAULT_CHART_OPACITY,
-    hitTolerance: options.hitTolerance ?? DEFAULT_HIT_TOLERANCE,
-    subpixelOutlineWidth: options.subpixelOutlineWidth ?? DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
-  });
-  preErrors.push(...validateStyle(initialStyle));
-
-  const initialLayoutConfig: ResolvedLayoutConfig = Object.freeze({
-    horizontalPadding: options.horizontalPadding ?? DEFAULT_HORIZONTAL_PADDING,
-    verticalPadding: options.verticalPadding ?? DEFAULT_VERTICAL_PADDING,
-    topPadding: options.topPadding ?? null,
-    bottomPadding: options.bottomPadding ?? null,
-    gap: options.gap ?? DEFAULT_GAP,
-    trackHeight: options.trackHeight ?? DEFAULT_TRACK_HEIGHT,
-  });
-  preErrors.push(...validateLayoutConfig(initialLayoutConfig));
-
-  if (
-    options.visibleBlockIds !== undefined &&
-    options.visibleBlockIds !== null &&
-    !Array.isArray(options.visibleBlockIds)
-  ) {
-    preErrors.push(
-      makeDiagnostic(
-        "invalid-option",
-        "error",
-        ["visibleBlockIds"],
-        "visibleBlockIds must be an array of strings or null.",
-      ),
-    );
-  }
+  const initialResolved = resolveAndValidateChartOptions(options, DEFAULT_CHART_CONFIG, true);
+  preErrors.push(...initialResolved.diagnostics);
 
   if (preErrors.length > 0) {
     return failResult(preErrors);
@@ -271,47 +202,40 @@ export async function createParallelChartInternal(
   }
 
   const instanceId = `synvista-chart-${nextInstanceNumber++}`;
-  let label = options.label.trim();
+  let config: ResolvedChartConfig = initialResolved.config;
   let prepared = prepRes.value;
-  let visibleBlockIds: readonly string[] | null =
-    options.visibleBlockIds !== undefined && options.visibleBlockIds !== null
-      ? [...options.visibleBlockIds]
-      : null;
-  let curExplicitWidth: number | null = explicitWidth;
-  let curExplicitHeight = explicitHeight;
-  let autoSize = options.autoSize ?? true;
-  let curStyle = initialStyle;
-  let curLayoutConfig = initialLayoutConfig;
-  let curSequenceLabels = extractSequenceLabels(options.dataset, options.sequenceLabels);
+  let curDatasetSequenceLabels = extractDatasetSequenceLabels(options.dataset);
+  let curOptionSequenceLabels = normalizeSequenceLabels(options.sequenceLabels);
+  let curSequenceLabels = mergeSequenceLabels(curDatasetSequenceLabels, curOptionSequenceLabels);
 
-  const initialSize = resolveEffectiveSize(container, curExplicitWidth, curExplicitHeight);
-  let curWidth = initialSize.width;
-  let curHeight = initialSize.height;
-  let curDpr = readDpr(container);
+  let curSurface: SurfaceMetrics = readSurfaceMetrics(
+    container,
+    config.explicitWidth,
+    config.explicitHeight,
+  );
 
   const runLayout = (
     p: PreparedDataset,
-    w: number,
-    h: number,
-    layoutCfg: ResolvedLayoutConfig,
-    st: ResolvedChartStyle,
-    vis: readonly string[] | null,
+    surface: SurfaceMetrics,
+    cfg: ResolvedChartConfig,
   ): BrowserResult<ParallelGeometry> => {
-    const res = layoutParallel(p, buildCoreLayoutOptions(w, h, layoutCfg, st, vis));
+    const res = layoutParallel(
+      p,
+      buildCoreLayoutOptions(
+        surface.width,
+        surface.height,
+        cfg.layoutConfig,
+        cfg.style,
+        cfg.visibleBlockIds,
+      ),
+    );
     if (!res.ok) {
       return failResult(res.diagnostics.map(fromCoreDiagnostic));
     }
     return okResult(res.value, res.diagnostics.map(fromCoreDiagnostic));
   };
 
-  const initialLayoutRes = runLayout(
-    prepared,
-    curWidth,
-    curHeight,
-    curLayoutConfig,
-    curStyle,
-    visibleBlockIds,
-  );
+  const initialLayoutRes = runLayout(prepared, curSurface, config);
   if (!initialLayoutRes.ok) {
     return failResult(initialLayoutRes.diagnostics);
   }
@@ -320,12 +244,20 @@ export async function createParallelChartInternal(
   let eligibleBlockOrder: string[] =
     geometry.status === "ready"
       ? geometry.ribbons.map((r) => r.blockId)
-      : resolveEligibleBlocksWhenSuspended(prepared, curLayoutConfig, curStyle, visibleBlockIds);
+      : resolveEligibleBlocksWhenSuspended(
+          prepared,
+          config.layoutConfig,
+          config.style,
+          config.visibleBlockIds,
+        );
   let eligibleBlockIds = new Set(eligibleBlockOrder);
 
   // Per-instance revision fingerprint registry (cleared on dispose)
   const revisionRegistry = new Map<string, string>();
-  revisionRegistry.set(`${prepared.datasetId}\0${prepared.revision}`, prepared.fingerprint);
+  revisionRegistry.set(
+    datasetRevisionKey(prepared.datasetId, prepared.revision),
+    prepared.fingerprint,
+  );
 
   let state: ChartLifecycleState = "initializing";
   let activeBackend: ActiveBackend = null;
@@ -333,6 +265,7 @@ export async function createParallelChartInternal(
   let usingFallbackCanvas = requestedBackend === "canvas";
   let recoveringInProgress = false;
   let committedGeneration = 1;
+  let currentPickSequence = 0;
   let latestUpdateSeq = 0;
   let pendingUpdateCount = 0;
   let selectedBlockId: string | null = null;
@@ -361,16 +294,16 @@ export async function createParallelChartInternal(
   const makeStatus = (): ChartStatus =>
     Object.freeze({
       instanceId,
-      label,
+      label: config.label,
       state,
       requestedBackend,
       activeBackend,
       datasetId: disposed ? null : prepared.datasetId,
       revision: disposed ? null : prepared.revision,
       generation: committedGeneration,
-      width: curWidth,
-      height: curHeight,
-      dpr: curDpr,
+      width: curSurface.width,
+      height: curSurface.height,
+      dpr: curSurface.dpr,
       eligibleBlockCount: disposed ? 0 : eligibleBlockOrder.length,
       emptyLabel: disposed ? null : geometry.emptyLabel,
       diagnostics: Object.freeze([...diagnostics]),
@@ -378,9 +311,15 @@ export async function createParallelChartInternal(
 
   let dom: MountedChartDom | null = null;
 
+  const clearTransientInsufficientSize = (): void => {
+    if (diagnostics.some((d) => d.code === "insufficient-size")) {
+      diagnostics = diagnostics.filter((d) => d.code !== "insufficient-size");
+    }
+  };
+
   const syncStatusDom = (): void => {
     dom?.syncStatus({
-      label,
+      label: config.label,
       state,
       activeBackend,
       eligibleBlockCount: eligibleBlockOrder.length,
@@ -390,32 +329,38 @@ export async function createParallelChartInternal(
     });
   };
 
+  const invokeChannelListeners = <K extends keyof ChartEventMap>(
+    channel: K,
+    payload: ChartEventMap[K],
+    collectError?: (diag: BrowserDiagnostic) => void,
+  ): void => {
+    const list = listeners[channel] as Array<ListenerEntry<ChartEventMap[K]>>;
+    for (const entry of [...list]) {
+      if (disposed) break;
+      if (!entry.active) continue;
+      try {
+        entry.fn(payload);
+      } catch (err) {
+        const errDiag = makeDiagnostic(
+          "listener-error",
+          "warning",
+          ["listeners", channel],
+          `${channel} listener threw: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        diagnostics = [...diagnostics, errDiag];
+        syncStatusDom();
+        collectError?.(errDiag);
+      }
+    }
+  };
+
   const dispatchDiagnosticListeners = (diag: BrowserDiagnostic): void => {
-    if (disposed) return;
-    if (inDiagnosticError) return;
+    if (disposed || inDiagnosticError) return;
     const prevNotif = inNotification;
     inNotification = true;
     inDiagnosticError = true;
     try {
-      for (const entry of [...listeners.diagnostic]) {
-        if (disposed) break;
-        if (!entry.active) continue;
-        try {
-          entry.fn(diag);
-        } catch (err) {
-          // Record once without recursing into diagnostic listeners again
-          diagnostics = [
-            ...diagnostics,
-            makeDiagnostic(
-              "listener-error",
-              "warning",
-              ["listeners", "diagnostic"],
-              `diagnostic listener threw: ${err instanceof Error ? err.message : String(err)}`,
-            ),
-          ];
-          syncStatusDom();
-        }
-      }
+      invokeChannelListeners("diagnostic", diag);
     } finally {
       inDiagnosticError = false;
       inNotification = prevNotif;
@@ -424,7 +369,7 @@ export async function createParallelChartInternal(
 
   const deliverBatch = (
     selEvent: SelectionChangeEvent | null,
-    statusReason: string | null,
+    statusReason: StatusChangeReason | null,
     newDiags: readonly BrowserDiagnostic[] = [],
   ): void => {
     if (disposed) return;
@@ -438,45 +383,17 @@ export async function createParallelChartInternal(
     inNotification = true;
     try {
       if (selEvent !== null) {
-        const frozenSel = Object.freeze({ ...selEvent });
-        for (const entry of [...listeners.selectionchange]) {
-          if (disposed) return;
-          if (!entry.active) continue;
-          try {
-            entry.fn(frozenSel);
-          } catch (err) {
-            const errDiag = makeDiagnostic(
-              "listener-error",
-              "warning",
-              ["listeners", "selectionchange"],
-              `selectionchange listener threw: ${err instanceof Error ? err.message : String(err)}`,
-            );
-            diagnostics = [...diagnostics, errDiag];
-            syncStatusDom();
-            batchDiags.push(errDiag);
-          }
-        }
+        invokeChannelListeners("selectionchange", Object.freeze({ ...selEvent }), (d) =>
+          batchDiags.push(d),
+        );
       }
 
       if (statusReason !== null && !disposed) {
-        const payload = Object.freeze({ status: makeStatus(), reason: statusReason });
-        for (const entry of [...listeners.statuschange]) {
-          if (disposed) return;
-          if (!entry.active) continue;
-          try {
-            entry.fn(payload);
-          } catch (err) {
-            const errDiag = makeDiagnostic(
-              "listener-error",
-              "warning",
-              ["listeners", "statuschange"],
-              `statuschange listener threw: ${err instanceof Error ? err.message : String(err)}`,
-            );
-            diagnostics = [...diagnostics, errDiag];
-            syncStatusDom();
-            batchDiags.push(errDiag);
-          }
-        }
+        invokeChannelListeners(
+          "statuschange",
+          Object.freeze({ status: makeStatus(), reason: statusReason }),
+          (d) => batchDiags.push(d),
+        );
       }
 
       for (const d of batchDiags) {
@@ -491,7 +408,7 @@ export async function createParallelChartInternal(
   const buildFrameState = (gen: number): RenderFrameState => ({
     hoveredBlockId,
     selectedBlockId,
-    style: curStyle,
+    style: config.style,
     generation: gen,
     sequenceLabels: curSequenceLabels,
   });
@@ -517,8 +434,8 @@ export async function createParallelChartInternal(
         try {
           const res = await primary.init(
             dom.canvasHost,
-            { width: curWidth, height: curHeight },
-            curDpr,
+            { width: curSurface.width, height: curSurface.height },
+            curSurface.dpr,
             {
               onContextLost: (reason) => {
                 void handleRuntimeContextLoss(reason);
@@ -578,8 +495,8 @@ export async function createParallelChartInternal(
     try {
       const res = await canvasAdapter.init(
         dom.canvasHost,
-        { width: curWidth, height: curHeight },
-        curDpr,
+        { width: curSurface.width, height: curSurface.height },
+        curSurface.dpr,
         {
           onContextLost: (reason) => {
             void handleRuntimeContextLoss(reason);
@@ -660,6 +577,7 @@ export async function createParallelChartInternal(
 
       // Fence any stale async picks or renders tied to the lost backend
       committedGeneration++;
+      currentPickSequence++;
 
       if (!usingFallbackCanvas) {
         state = "recovering";
@@ -674,26 +592,20 @@ export async function createParallelChartInternal(
         ]);
 
         if (disposed) return;
-        const initWidth = curWidth;
-        const initHeight = curHeight;
-        const initDpr = curDpr;
+        const initSurface = curSurface;
         await initBackendWithFallback(true);
         if (disposed) return;
 
         if (adapter !== null) {
           const recoveredAdapter: RendererAdapter = adapter;
           try {
-            let renderedW = initWidth;
-            let renderedH = initHeight;
-            let renderedDpr = initDpr;
+            let renderedSurface = initSurface;
             let attempts = 0;
             while (!disposed && adapter === recoveredAdapter && attempts < 8) {
               attempts++;
-              if (curWidth !== renderedW || curHeight !== renderedH || curDpr !== renderedDpr) {
-                recoveredAdapter.resize(curWidth, curHeight, curDpr);
-                renderedW = curWidth;
-                renderedH = curHeight;
-                renderedDpr = curDpr;
+              if (!sameSurfaceMetrics(curSurface, renderedSurface)) {
+                recoveredAdapter.resize(curSurface.width, curSurface.height, curSurface.dpr);
+                renderedSurface = curSurface;
               }
               const renderSelection = selectedBlockId;
               const recoveryGen = committedGeneration;
@@ -707,15 +619,16 @@ export async function createParallelChartInternal(
                 adapter !== recoveredAdapter ||
                 (selectedBlockId === renderSelection &&
                   committedGeneration === recoveryGen &&
-                  curWidth === renderedW &&
-                  curHeight === renderedH &&
-                  curDpr === renderedDpr)
+                  sameSurfaceMetrics(curSurface, renderedSurface))
               ) {
                 break;
               }
             }
             if (disposed || adapter !== recoveredAdapter) return;
             state = geometry.status === "suspended" ? "suspended" : "ready";
+            if (geometry.status === "ready") {
+              clearTransientInsufficientSize();
+            }
             syncStatusDom();
             deliverBatch(null, "recovered-to-canvas");
             testHooks?.onRenderSettled?.({
@@ -807,54 +720,58 @@ export async function createParallelChartInternal(
     clientX: number,
     clientY: number,
   ): { cssX: number; cssY: number } | null => {
-    if (!dom || curWidth <= 0 || curHeight <= 0) return null;
+    if (!dom || curSurface.width <= 0 || curSurface.height <= 0) return null;
     const canvas = adapter?.getCanvas() ?? null;
     const targetEl = canvas ?? dom.canvasHost;
     if (typeof targetEl.getBoundingClientRect !== "function") return null;
     const rect = targetEl.getBoundingClientRect();
     if (!rect || rect.width <= 0 || rect.height <= 0) return null;
     return {
-      cssX: ((clientX - rect.left) / rect.width) * curWidth,
-      cssY: ((clientY - rect.top) / rect.height) * curHeight,
+      cssX: ((clientX - rect.left) / rect.width) * curSurface.width,
+      cssY: ((clientY - rect.top) / rect.height) * curSurface.height,
     };
   };
 
-  const performPick = async (cssX: number, cssY: number): Promise<string | null> => {
-    if (disposed || state !== "ready" || !adapter || recoveringInProgress) return null;
+  const isPickActive = (gen: number, pickSeq: number, targetAdapter: RendererAdapter): boolean =>
+    !disposed &&
+    state === "ready" &&
+    !recoveringInProgress &&
+    gen === committedGeneration &&
+    pickSeq === currentPickSequence &&
+    adapter === targetAdapter;
+
+  const performPick = async (
+    cssX: number,
+    cssY: number,
+  ): Promise<
+    { readonly valid: true; readonly blockId: string | null } | { readonly valid: false }
+  > => {
+    if (disposed || state !== "ready" || !adapter || recoveringInProgress) {
+      return { valid: false };
+    }
     const currentAdapter = adapter;
     const gen = committedGeneration;
+    const pickSeq = ++currentPickSequence;
     if (testHooks?.beforePick) {
       await testHooks.beforePick({ generation: gen, cssX, cssY });
-      if (
-        disposed ||
-        state !== "ready" ||
-        gen !== committedGeneration ||
-        adapter !== currentAdapter
-      ) {
-        return null;
+      if (!isPickActive(gen, pickSeq, currentAdapter)) {
+        return { valid: false };
       }
     }
     if (testHooks?.delayPickMs && testHooks.delayPickMs > 0) {
       await delay(testHooks.delayPickMs);
-      if (
-        disposed ||
-        state !== "ready" ||
-        gen !== committedGeneration ||
-        adapter !== currentAdapter
-      ) {
-        return null;
+      if (!isPickActive(gen, pickSeq, currentAdapter)) {
+        return { valid: false };
       }
     }
     const picked = await currentAdapter.pick(cssX, cssY);
-    if (
-      disposed ||
-      state !== "ready" ||
-      gen !== committedGeneration ||
-      adapter !== currentAdapter
-    ) {
-      return null;
+    if (!isPickActive(gen, pickSeq, currentAdapter)) {
+      return { valid: false };
     }
-    return picked !== null && eligibleBlockIds.has(picked) ? picked : null;
+    return {
+      valid: true,
+      blockId: picked !== null && eligibleBlockIds.has(picked) ? picked : null,
+    };
   };
 
   const selectBlockInternal = (
@@ -957,22 +874,24 @@ export async function createParallelChartInternal(
     return okResult(null);
   };
 
-  dom = mountChartDom(container, instanceId, label, {
+  dom = mountChartDom(container, instanceId, config.label, {
     onPointerMove: (clientX, clientY) => {
       if (disposed || state !== "ready" || !adapter || recoveringInProgress) return;
       const coords = mapClientToCss(clientX, clientY);
       if (!coords) return;
       const gen = committedGeneration;
-      void performPick(coords.cssX, coords.cssY).then((picked) => {
-        if (disposed || state !== "ready" || gen !== committedGeneration) return;
-        if (picked !== hoveredBlockId) {
-          hoveredBlockId = picked;
+      void performPick(coords.cssX, coords.cssY).then((result) => {
+        if (!result.valid || disposed || state !== "ready" || gen !== committedGeneration) return;
+        if (result.blockId !== hoveredBlockId) {
+          hoveredBlockId = result.blockId;
           void renderCurrentOrRecover(gen);
         }
       });
     },
     onPointerLeave: () => {
-      if (disposed || hoveredBlockId === null) return;
+      if (disposed) return;
+      currentPickSequence++;
+      if (hoveredBlockId === null) return;
       hoveredBlockId = null;
       if (state === "ready" && adapter && !recoveringInProgress) {
         void renderCurrentOrRecover(committedGeneration);
@@ -983,12 +902,12 @@ export async function createParallelChartInternal(
       const coords = mapClientToCss(clientX, clientY);
       if (!coords) return;
       const gen = committedGeneration;
-      void performPick(coords.cssX, coords.cssY).then((picked) => {
-        if (disposed || state !== "ready" || gen !== committedGeneration) return;
-        if (picked === null) {
+      void performPick(coords.cssX, coords.cssY).then((result) => {
+        if (!result.valid || disposed || state !== "ready" || gen !== committedGeneration) return;
+        if (result.blockId === null) {
           clearSelectionInternal("pointer");
         } else {
-          selectBlockInternal(picked, "pointer");
+          selectBlockInternal(result.blockId, "pointer");
         }
       });
     },
@@ -999,8 +918,8 @@ export async function createParallelChartInternal(
         selectBlockInternal(blockId, "keyboard");
       }
     },
-    onClearKeyboard: () => {
-      clearSelectionInternal("keyboard");
+    onClear: (reason) => {
+      clearSelectionInternal(reason);
     },
   });
 
@@ -1022,11 +941,11 @@ export async function createParallelChartInternal(
     if (disposed) return;
     const win = getWindow(container);
     if (!win || typeof win.matchMedia !== "function") return;
-    const mql = win.matchMedia(`(resolution: ${curDpr}dppx)`);
+    const mql = win.matchMedia(`(resolution: ${curSurface.dpr}dppx)`);
     const handler = (): void => {
       if (disposed) return;
       const nextDpr = readDpr(container);
-      if (nextDpr !== curDpr) {
+      if (nextDpr !== curSurface.dpr) {
         applyResizeMeasurement("dpr-change");
       }
       attachDprObserver();
@@ -1045,7 +964,7 @@ export async function createParallelChartInternal(
 
   const attachResizeObserver = (): void => {
     detachResizeObserver();
-    if (disposed || !autoSize) return;
+    if (disposed || !config.autoSize) return;
     const win = getWindow(container) as
       (Window & { ResizeObserver?: typeof ResizeObserver }) | null;
     const ResizeObserverCtor =
@@ -1060,7 +979,7 @@ export async function createParallelChartInternal(
     resizeObserver = obs;
   };
 
-  const applyResizeMeasurement = (reason: string): BrowserResult<ChartStatus> => {
+  const applyResizeMeasurement = (reason: StatusChangeReason): BrowserResult<ChartStatus> => {
     if (disposed) {
       return failResult([
         makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
@@ -1077,31 +996,19 @@ export async function createParallelChartInternal(
       ]);
     }
 
-    const nextSize = resolveEffectiveSize(container, curExplicitWidth, curExplicitHeight);
-    const nextDpr = readDpr(container);
-    const sizeChanged =
-      nextSize.width !== curWidth || nextSize.height !== curHeight || nextDpr !== curDpr;
-
-    if (!sizeChanged) {
+    const nextSurface = readSurfaceMetrics(container, config.explicitWidth, config.explicitHeight);
+    if (sameSurfaceMetrics(nextSurface, curSurface)) {
       return okResult(makeStatus());
     }
 
-    const nextLayoutRes = runLayout(
-      prepared,
-      nextSize.width,
-      nextSize.height,
-      curLayoutConfig,
-      curStyle,
-      visibleBlockIds,
-    );
+    const nextLayoutRes = runLayout(prepared, nextSurface, config);
     if (!nextLayoutRes.ok) {
       return failResult(nextLayoutRes.diagnostics);
     }
 
     const gen = ++committedGeneration;
-    curWidth = nextSize.width;
-    curHeight = nextSize.height;
-    curDpr = nextDpr;
+    currentPickSequence++;
+    curSurface = nextSurface;
     geometry = nextLayoutRes.value;
     hoveredBlockId = null;
 
@@ -1109,6 +1016,7 @@ export async function createParallelChartInternal(
     if (geometry.status === "ready") {
       eligibleBlockOrder = geometry.ribbons.map((r) => r.blockId);
       eligibleBlockIds = new Set(eligibleBlockOrder);
+      clearTransientInsufficientSize();
     }
 
     if (state !== "render-error" && state !== "recovering") {
@@ -1120,7 +1028,7 @@ export async function createParallelChartInternal(
     syncStatusDom();
 
     if (adapter && !recoveringInProgress) {
-      adapter.resize(curWidth, curHeight, curDpr);
+      adapter.resize(curSurface.width, curSurface.height, curSurface.dpr);
     }
 
     deliverBatch(null, reason, nextLayoutRes.diagnostics);
@@ -1202,95 +1110,11 @@ export async function createParallelChartInternal(
       }
 
       const opts = input.options;
-      const optErrors: BrowserDiagnostic[] = [];
-
-      const nextLabel = opts?.label !== undefined ? opts.label.trim() : label;
-      if (opts?.label !== undefined) {
-        optErrors.push(...validateLabel(opts.label));
+      const resolvedUpdate = resolveAndValidateChartOptions(opts, config, false);
+      if (resolvedUpdate.diagnostics.length > 0) {
+        return failResult(resolvedUpdate.diagnostics);
       }
-
-      const nextExplicitHeight = opts?.height !== undefined ? opts.height : curExplicitHeight;
-      if (opts?.height !== undefined) {
-        optErrors.push(...validateNonNegativeFinite(opts.height, "height"));
-      }
-
-      const nextExplicitWidth = opts?.width !== undefined ? opts.width : curExplicitWidth;
-      if (opts?.width !== undefined && opts.width !== null) {
-        optErrors.push(...validateNonNegativeFinite(opts.width, "width"));
-      }
-
-      const nextAutoSize = opts?.autoSize !== undefined ? opts.autoSize : autoSize;
-      if (opts?.autoSize !== undefined && typeof opts.autoSize !== "boolean") {
-        optErrors.push(
-          makeDiagnostic("invalid-option", "error", ["autoSize"], "autoSize must be a boolean."),
-        );
-      }
-
-      if (
-        opts?.colors !== undefined &&
-        (typeof opts.colors !== "object" || opts.colors === null || Array.isArray(opts.colors))
-      ) {
-        optErrors.push(
-          makeDiagnostic(
-            "invalid-style",
-            "error",
-            ["colors"],
-            "colors must be an object mapping color tokens to #RGB or #RRGGBB hex strings.",
-          ),
-        );
-      }
-
-      const nextColors: ParallelChartColors =
-        opts?.colors && typeof opts.colors === "object" && !Array.isArray(opts.colors)
-          ? Object.freeze({ ...curStyle.colors, ...opts.colors })
-          : curStyle.colors;
-      const nextStyle: ResolvedChartStyle = Object.freeze({
-        colors: nextColors,
-        opacity: opts?.opacity !== undefined ? opts.opacity : curStyle.opacity,
-        hitTolerance: opts?.hitTolerance !== undefined ? opts.hitTolerance : curStyle.hitTolerance,
-        subpixelOutlineWidth:
-          opts?.subpixelOutlineWidth !== undefined
-            ? opts.subpixelOutlineWidth
-            : curStyle.subpixelOutlineWidth,
-      });
-      optErrors.push(...validateStyle(nextStyle));
-
-      const nextLayoutConfig: ResolvedLayoutConfig = Object.freeze({
-        horizontalPadding:
-          opts?.horizontalPadding !== undefined
-            ? opts.horizontalPadding
-            : curLayoutConfig.horizontalPadding,
-        verticalPadding:
-          opts?.verticalPadding !== undefined
-            ? opts.verticalPadding
-            : curLayoutConfig.verticalPadding,
-        topPadding: opts?.topPadding !== undefined ? opts.topPadding : curLayoutConfig.topPadding,
-        bottomPadding:
-          opts?.bottomPadding !== undefined ? opts.bottomPadding : curLayoutConfig.bottomPadding,
-        gap: opts?.gap !== undefined ? opts.gap : curLayoutConfig.gap,
-        trackHeight:
-          opts?.trackHeight !== undefined ? opts.trackHeight : curLayoutConfig.trackHeight,
-      });
-      optErrors.push(...validateLayoutConfig(nextLayoutConfig));
-
-      if (
-        opts?.visibleBlockIds !== undefined &&
-        opts.visibleBlockIds !== null &&
-        !Array.isArray(opts.visibleBlockIds)
-      ) {
-        optErrors.push(
-          makeDiagnostic(
-            "invalid-option",
-            "error",
-            ["visibleBlockIds"],
-            "visibleBlockIds must be an array of strings or null.",
-          ),
-        );
-      }
-
-      if (optErrors.length > 0) {
-        return failResult(optErrors);
-      }
+      const nextConfig = resolvedUpdate.config;
 
       let nextPrepared = prepared;
       if (input.dataset !== undefined) {
@@ -1299,7 +1123,7 @@ export async function createParallelChartInternal(
           return failResult(res.diagnostics);
         }
         nextPrepared = res.value;
-        const regKey = `${nextPrepared.datasetId}\0${nextPrepared.revision}`;
+        const regKey = datasetRevisionKey(nextPrepared.datasetId, nextPrepared.revision);
         const existingFp = revisionRegistry.get(regKey);
         if (existingFp !== undefined && existingFp !== nextPrepared.fingerprint) {
           return failResult([
@@ -1313,29 +1137,26 @@ export async function createParallelChartInternal(
         }
       }
 
-      const nextVisible: readonly string[] | null =
-        opts?.visibleBlockIds === undefined
-          ? visibleBlockIds
-          : opts.visibleBlockIds === null
-            ? null
-            : [...opts.visibleBlockIds];
-
+      const nextDatasetSequenceLabels =
+        input.dataset !== undefined
+          ? extractDatasetSequenceLabels(input.dataset)
+          : curDatasetSequenceLabels;
+      const nextOptionSequenceLabels =
+        opts?.sequenceLabels !== undefined
+          ? normalizeSequenceLabels(opts.sequenceLabels)
+          : curOptionSequenceLabels;
       const nextSequenceLabels =
         input.dataset !== undefined || opts?.sequenceLabels !== undefined
-          ? extractSequenceLabels(input.dataset, opts?.sequenceLabels)
+          ? mergeSequenceLabels(nextDatasetSequenceLabels, nextOptionSequenceLabels)
           : curSequenceLabels;
 
-      const nextSize = resolveEffectiveSize(container, nextExplicitWidth, nextExplicitHeight);
-      const nextDpr = readDpr(container);
-
-      const nextLayoutRes = runLayout(
-        nextPrepared,
-        nextSize.width,
-        nextSize.height,
-        nextLayoutConfig,
-        nextStyle,
-        nextVisible,
+      const nextSurface = readSurfaceMetrics(
+        container,
+        nextConfig.explicitWidth,
+        nextConfig.explicitHeight,
       );
+
+      const nextLayoutRes = runLayout(nextPrepared, nextSurface, nextConfig);
       if (!nextLayoutRes.ok) {
         return failResult(nextLayoutRes.diagnostics);
       }
@@ -1346,14 +1167,14 @@ export async function createParallelChartInternal(
         nextPrepared.datasetId === prepared.datasetId &&
         nextPrepared.revision === prepared.revision &&
         nextPrepared.fingerprint === prepared.fingerprint &&
-        sameStringArrayOrNull(nextVisible, visibleBlockIds) &&
-        nextSize.width === curWidth &&
-        nextSize.height === curHeight &&
-        nextDpr === curDpr &&
-        nextLabel === label &&
-        nextAutoSize === autoSize &&
-        sameStyle(nextStyle, curStyle) &&
-        sameLayoutConfig(nextLayoutConfig, curLayoutConfig) &&
+        sameStringArrayOrNull(nextConfig.visibleBlockIds, config.visibleBlockIds) &&
+        sameSurfaceMetrics(nextSurface, curSurface) &&
+        nextConfig.label === config.label &&
+        nextConfig.autoSize === config.autoSize &&
+        sameStyle(nextConfig.style, config.style) &&
+        sameLayoutConfig(nextConfig.layoutConfig, config.layoutConfig) &&
+        sameRecord(nextDatasetSequenceLabels, curDatasetSequenceLabels) &&
+        sameRecord(nextOptionSequenceLabels, curOptionSequenceLabels) &&
         sameRecord(nextSequenceLabels, curSequenceLabels)
       ) {
         return okResult(makeStatus());
@@ -1424,18 +1245,17 @@ export async function createParallelChartInternal(
       }
 
       // Re-check effective host size/DPR in case container resized while candidate was preparing
-      const commitSize = resolveEffectiveSize(container, nextExplicitWidth, nextExplicitHeight);
-      const commitDpr = readDpr(container);
+      const commitSurface = readSurfaceMetrics(
+        container,
+        nextConfig.explicitWidth,
+        nextConfig.explicitHeight,
+      );
       let commitLayoutRes = nextLayoutRes;
-      if (commitSize.width !== nextSize.width || commitSize.height !== nextSize.height) {
-        const reLayout = runLayout(
-          nextPrepared,
-          commitSize.width,
-          commitSize.height,
-          nextLayoutConfig,
-          nextStyle,
-          nextVisible,
-        );
+      if (
+        commitSurface.width !== nextSurface.width ||
+        commitSurface.height !== nextSurface.height
+      ) {
+        const reLayout = runLayout(nextPrepared, commitSurface, nextConfig);
         if (!reLayout.ok) {
           candidateHandle?.release();
           return failResult(reLayout.diagnostics);
@@ -1446,27 +1266,22 @@ export async function createParallelChartInternal(
       // Synchronous semantic commit using the most recent committed selection
       const prevDatasetId = prepared.datasetId;
       const prevRevision = prepared.revision;
-      const prevVisible = visibleBlockIds;
+      const prevVisible = config.visibleBlockIds;
+      const prevAutoSize = config.autoSize;
       const prevSelected = selectedBlockId;
-      const sizeChanged =
-        commitSize.width !== curWidth || commitSize.height !== curHeight || commitDpr !== curDpr;
+      const sizeChanged = !sameSurfaceMetrics(commitSurface, curSurface);
 
       const myGen = ++committedGeneration;
-      label = nextLabel;
+      currentPickSequence++;
+      config = nextConfig;
       prepared = nextPrepared;
       geometry = commitLayoutRes.value;
-      visibleBlockIds = nextVisible;
-      curExplicitWidth = nextExplicitWidth;
-      curExplicitHeight = nextExplicitHeight;
-      curWidth = commitSize.width;
-      curHeight = commitSize.height;
-      curDpr = commitDpr;
-      curStyle = nextStyle;
-      curLayoutConfig = nextLayoutConfig;
+      curSurface = commitSurface;
+      curDatasetSequenceLabels = nextDatasetSequenceLabels;
+      curOptionSequenceLabels = nextOptionSequenceLabels;
       curSequenceLabels = nextSequenceLabels;
-      if (nextAutoSize !== autoSize) {
-        autoSize = nextAutoSize;
-        if (autoSize) attachResizeObserver();
+      if (config.autoSize !== prevAutoSize) {
+        if (config.autoSize) attachResizeObserver();
         else detachResizeObserver();
       }
 
@@ -1474,7 +1289,7 @@ export async function createParallelChartInternal(
         geometry.status === "suspended" &&
         prepared.datasetId === prevDatasetId &&
         prepared.revision === prevRevision &&
-        sameStringArrayOrNull(nextVisible, prevVisible);
+        sameStringArrayOrNull(config.visibleBlockIds, prevVisible);
 
       if (!preserveOnSizeSuspend) {
         eligibleBlockOrder =
@@ -1482,18 +1297,24 @@ export async function createParallelChartInternal(
             ? geometry.ribbons.map((r) => r.blockId)
             : resolveEligibleBlocksWhenSuspended(
                 prepared,
-                curLayoutConfig,
-                curStyle,
-                visibleBlockIds,
+                config.layoutConfig,
+                config.style,
+                config.visibleBlockIds,
               );
         eligibleBlockIds = new Set(eligibleBlockOrder);
       }
 
-      revisionRegistry.set(`${prepared.datasetId}\0${prepared.revision}`, prepared.fingerprint);
+      revisionRegistry.set(
+        datasetRevisionKey(prepared.datasetId, prepared.revision),
+        prepared.fingerprint,
+      );
       hoveredBlockId = null;
 
       if (state !== "render-error" && state !== "recovering") {
         state = geometry.status === "suspended" ? "suspended" : "ready";
+      }
+      if (geometry.status === "ready") {
+        clearTransientInsufficientSize();
       }
 
       // Selection continuity rules (S3)
@@ -1542,7 +1363,7 @@ export async function createParallelChartInternal(
         lastAnnouncement = `Updated to ${prepared.datasetId} revision ${prepared.revision}.`;
       }
 
-      dom?.updateLabels(label);
+      dom?.updateLabels(config.label);
       dom?.syncSummary(prepared, geometry, curSequenceLabels);
       dom?.syncBlockList(
         prepared,
@@ -1569,7 +1390,7 @@ export async function createParallelChartInternal(
         (state === "ready" || state === "suspended")
       ) {
         if (sizeChanged) {
-          adapter.resize(curWidth, curHeight, curDpr);
+          adapter.resize(curSurface.width, curSurface.height, curSurface.dpr);
         }
         await renderCurrentOrRecover(myGen);
       }
@@ -1658,6 +1479,7 @@ export async function createParallelChartInternal(
       selectedBlockId = null;
       hoveredBlockId = null;
       committedGeneration++;
+      currentPickSequence++;
       latestUpdateSeq++;
       revisionRegistry.clear();
       for (const e of listeners.selectionchange) e.active = false;

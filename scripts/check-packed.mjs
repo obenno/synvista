@@ -160,14 +160,43 @@ async function verifyBrowserConsumerInPlaywright(url) {
         `${name}: unexpected pageerror(s): ${pageErrors.join("; ")}`,
       );
       assert.equal(result.ok, true, `${name}: packed browser consumer failed: ${result.error}`);
-      assert.ok(
-        result.autoBackend === "pixi-webgl" || result.autoBackend === "canvas2d",
-        `${name}: unexpected autoBackend=${result.autoBackend}`,
-      );
+      if (name === "chromium" || result.webgl2Supported) {
+        assert.equal(
+          result.autoBackend,
+          "pixi-webgl",
+          `${name}: expected pixi-webgl when WebGL2 is supported (webgl2Supported=${String(result.webgl2Supported)}, got ${String(result.autoBackend)})`,
+        );
+      } else {
+        assert.equal(
+          result.autoBackend,
+          "canvas2d",
+          `${name}: expected canvas2d fallback when WebGL2 is unavailable (got ${String(result.autoBackend)})`,
+        );
+      }
       assert.equal(
         result.canvasBackend,
         "canvas2d",
         `${name}: forced canvas backend must be canvas2d`,
+      );
+      assert.equal(
+        result.autoWidthBeforeResize,
+        600,
+        `${name}: expected auto chart initial measured width 600`,
+      );
+      assert.equal(
+        result.autoWidthAfterResize,
+        480,
+        `${name}: expected auto chart resized width 480`,
+      );
+      assert.equal(
+        result.canvasWidthBeforeResize,
+        600,
+        `${name}: expected canvas chart initial measured width 600`,
+      );
+      assert.equal(
+        result.canvasWidthAfterResize,
+        480,
+        `${name}: expected canvas chart resized width 480`,
       );
       assert.deepEqual(
         result.autoEvents.map((e) => ({

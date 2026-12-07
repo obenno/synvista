@@ -157,9 +157,18 @@ export interface SelectionChangeEvent {
   readonly reason: SelectionReason;
 }
 
+export type StatusChangeReason =
+  | "update"
+  | "resize"
+  | "resize-observer"
+  | "dpr-change"
+  | "context-loss"
+  | "recovered-to-canvas"
+  | "render-error";
+
 export interface StatusChangeEvent {
   readonly status: ChartStatus;
-  readonly reason: string;
+  readonly reason: StatusChangeReason;
 }
 
 export interface ChartEventMap {

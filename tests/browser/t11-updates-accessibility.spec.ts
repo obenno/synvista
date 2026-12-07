@@ -185,6 +185,12 @@ test.describe("T11 browser native keyboard navigation, focus continuity, event o
     await page.keyboard.press("Enter");
     await expect(page.locator("#chart-a select")).toHaveValue("");
 
+    // 6. Select b0 again and mouse-click Clear button -> emits reason "pointer"
+    await page.locator("#chart-a select").selectOption(b0);
+    await expect(page.locator("#chart-a select")).toHaveValue(b0);
+    await page.locator('#chart-a [data-role="clear-selection"]').click();
+    await expect(page.locator("#chart-a select")).toHaveValue("");
+
     const events = await page.evaluate(
       () => (window as unknown as { __t11Events: Array<Record<string, unknown>> }).__t11Events,
     );
@@ -234,6 +240,22 @@ test.describe("T11 browser native keyboard navigation, focus continuity, event o
         revision: ds.revision,
         blockId: null,
         reason: "keyboard",
+        frozen: true,
+        keys: ["blockId", "datasetId", "reason", "revision"],
+      },
+      {
+        datasetId: ds.datasetId,
+        revision: ds.revision,
+        blockId: b0,
+        reason: "keyboard",
+        frozen: true,
+        keys: ["blockId", "datasetId", "reason", "revision"],
+      },
+      {
+        datasetId: ds.datasetId,
+        revision: ds.revision,
+        blockId: null,
+        reason: "pointer",
         frozen: true,
         keys: ["blockId", "datasetId", "reason", "revision"],
       },

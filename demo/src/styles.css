@@ -159,13 +159,13 @@ body {
 
 .chart-host-frame {
   width: 100%;
-  max-width: 640px;
+  max-width: 654px;
   border: 1px dashed #94a3b8;
   border-radius: 6px;
   padding: 6px;
   margin-bottom: 12px;
   background: #ffffff;
-  transition: max-width 120ms ease;
+  overflow-x: auto;
 }
 
 .chart-host {

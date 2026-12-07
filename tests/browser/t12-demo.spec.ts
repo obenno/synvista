@@ -61,6 +61,7 @@ test.afterAll(async () => {
 test.describe("T12 runnable Vite demo (built demo/dist)", () => {
   test("renders two independently labeled charts, explains coordinate/extent conventions & limitations, and resolves details through @synvista/core", async ({
     page,
+    browserName,
   }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
@@ -74,10 +75,18 @@ test.describe("T12 runnable Vite demo (built demo/dist)", () => {
     await expect(panelA.locator('[data-output="status"]')).toContainText("state=ready");
     await expect(panelB.locator('[data-output="status"]')).toContainText("state=ready");
 
-    // Backend display: Chart A requested auto (pixi-webgl or canvas2d), Chart B requested canvas (canvas2d)
+    const webgl2Supported = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      const gl = c.getContext("webgl2");
+      if (!gl) return false;
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      return true;
+    });
+
+    // Backend display: Chart A requested auto (requires pixi-webgl when WebGL2 is supported), Chart B requested canvas (canvas2d)
     await expect(panelA.locator('[data-output="status"]')).toContainText("requested=auto");
     await expect(panelA.locator('[data-output="status"]')).toContainText(
-      /active=(pixi-webgl|canvas2d)/,
+      browserName === "chromium" || webgl2Supported ? "active=pixi-webgl" : "active=canvas2d",
     );
     await expect(panelB.locator('[data-output="status"]')).toContainText("requested=canvas");
     await expect(panelB.locator('[data-output="status"]')).toContainText("active=canvas2d");
@@ -160,13 +169,18 @@ test.describe("T12 runnable Vite demo (built demo/dist)", () => {
       `Selected Block: ${blockA}`,
     );
 
-    // 3. Resize Chart A -> width changes while selection persists
-    const statusBeforeResize = await panelA.locator('[data-output="status"]').innerText();
+    // 3. Resize Chart A -> real container CSS width change (640 -> 460 -> 640) via chart.resize() while selection persists
+    await expect(panelA.locator('[data-output="status"]')).toContainText("size=640x300");
     await panelA.locator('[data-control="resize"]').click();
-    await expect(panelA.locator('[data-output="status"]')).not.toHaveText(statusBeforeResize);
+    await expect(panelA.locator('[data-output="status"]')).toContainText("size=460x300");
+    await expect(panelA.locator('[data-output="diagnostics"]')).toContainText(
+      "statuschange reason=resize",
+    );
     await expect(panelA.locator('[data-output="core-details"]')).toContainText(
       `Selected Block: ${blockA}`,
     );
+    await panelA.locator('[data-control="resize"]').click();
+    await expect(panelA.locator('[data-output="status"]')).toContainText("size=640x300");
 
     // 4. Filter Chart A to empty [] -> eligible=0, selection cleared with filtered-out
     await panelA.locator('[data-control="filter"]').selectOption("empty");

@@ -1,4 +1,5 @@
 import type { ParallelGeometry } from "@synvista/core";
+import { qualifiedSequenceKey } from "./validation.js";
 
 /**
  * HTML overlay for sequence track labels and empty-state banners rendered above the
@@ -42,8 +43,9 @@ export function syncTrackLabelOverlay(
     if (track.width < 18) continue;
     const span = doc.createElement("span");
     const mappedLabel =
-      sequenceLabels?.[`${track.sequence.assemblyId}\0${track.sequence.sequenceId}`] ??
-      sequenceLabels?.[track.sequence.sequenceId];
+      sequenceLabels?.[
+        qualifiedSequenceKey(track.sequence.assemblyId, track.sequence.sequenceId)
+      ] ?? sequenceLabels?.[track.sequence.sequenceId];
     const baseName =
       typeof mappedLabel === "string" && mappedLabel.length > 0
         ? mappedLabel

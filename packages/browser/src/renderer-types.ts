@@ -2,6 +2,12 @@ import type { ParallelGeometry } from "@synvista/core";
 import type { ActiveBackend, ChartLifecycleState } from "./types.js";
 import type { ResolvedChartStyle } from "./validation.js";
 
+export interface SurfaceMetrics {
+  readonly width: number;
+  readonly height: number;
+  readonly dpr: number;
+}
+
 export interface RenderFrameState {
   readonly hoveredBlockId: string | null;
   readonly selectedBlockId: string | null;
