@@ -16,7 +16,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces && npm run typecheck:demo && npm run typecheck:tests",
+    "typecheck": "npm run build --workspaces && npm run typecheck:demo && npm run typecheck:tests",
     "typecheck:demo": "tsc --project demo/tsconfig.json --noEmit",
     "typecheck:tests": "tsc --project tsconfig.tests.json",
     "format": "prettier --write .",
