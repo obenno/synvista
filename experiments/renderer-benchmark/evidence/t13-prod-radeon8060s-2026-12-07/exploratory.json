@@ -1,0 +1,136 @@
+{
+  "dots": [],
+  "panZoom": [],
+  "resizeUpdate": [
+    {
+      "browserName": "chrome",
+      "candidateId": "pixi-webgl",
+      "activeBackend": "pixi-webgl",
+      "supported": true,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 56.74500000476837,
+        "p95Ms": 66.16999998688698,
+        "maxMs": 66.16999998688698,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 43.28000000119209,
+        "p95Ms": 44.139999985694885,
+        "maxMs": 44.139999985694885,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 16.485000014305115,
+        "p95Ms": 17.405000001192093,
+        "maxMs": 17.405000001192093,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 111.64999997615814,
+        "p95Ms": 112.75,
+        "maxMs": 112.75,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 7,
+      "raw": {
+        "resizeSamplesMs": [
+          56.74500000476837,
+          66.16999998688698,
+          65.71500000357628,
+          50.15999999642372
+        ],
+        "styleUpdateSamplesMs": [
+          44.139999985694885,
+          43.28000000119209,
+          41.46999999880791
+        ],
+        "selectionUpdateSamplesMs": [
+          8.959999978542328,
+          16.485000014305115,
+          16.32499998807907,
+          17.405000001192093,
+          16.530000001192093
+        ],
+        "dataUpdateSamplesMs": [
+          112.75,
+          111.64999997615814
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 7
+      }
+    },
+    {
+      "browserName": "firefox",
+      "candidateId": "pixi-webgl",
+      "activeBackend": "pixi-webgl",
+      "supported": true,
+      "scenarioId": "main-1000",
+      "resizeSummary": {
+        "count": 4,
+        "p50Ms": 59.31999999999999,
+        "p95Ms": 94.19999999999999,
+        "maxMs": 94.19999999999999,
+        "uncertaintyMs": null
+      },
+      "styleUpdateSummary": {
+        "count": 3,
+        "p50Ms": 59.15999999999997,
+        "p95Ms": 67.48000000000002,
+        "maxMs": 67.48000000000002,
+        "uncertaintyMs": null
+      },
+      "selectionUpdateSummary": {
+        "count": 5,
+        "p50Ms": 16.560000000000173,
+        "p95Ms": 17.160000000000082,
+        "maxMs": 17.160000000000082,
+        "uncertaintyMs": null
+      },
+      "dataUpdateSummary": {
+        "count": 2,
+        "p50Ms": 125.67999999999984,
+        "p95Ms": 133.17999999999984,
+        "maxMs": 133.17999999999984,
+        "uncertaintyMs": null
+      },
+      "zeroSizeResumePass": true,
+      "dprSwitchPass": true,
+      "longTaskCount": 0,
+      "raw": {
+        "resizeSamplesMs": [
+          59.10000000000002,
+          94.19999999999999,
+          64.34000000000003,
+          59.31999999999999
+        ],
+        "styleUpdateSamplesMs": [
+          67.48000000000002,
+          59.15999999999997,
+          50.940000000000055
+        ],
+        "selectionUpdateSamplesMs": [
+          6.9799999999999045,
+          17.160000000000082,
+          16.839999999999918,
+          16.5,
+          16.560000000000173
+        ],
+        "dataUpdateSamplesMs": [
+          125.67999999999984,
+          133.17999999999984
+        ],
+        "zeroSizeResumePass": true,
+        "dprSwitchPass": true,
+        "longTaskCount": 0
+      }
+    }
+  ]
+}

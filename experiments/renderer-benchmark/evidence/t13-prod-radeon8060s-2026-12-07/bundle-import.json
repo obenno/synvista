@@ -1,0 +1,30 @@
+{
+  "checkedAtUtc": "2026-12-07T03:47:47.422Z",
+  "distAppDir": "experiments/renderer-benchmark/dist-app-production",
+  "totalRawBytes": 1128515,
+  "totalGzipBytes": 321180,
+  "assets": {
+    "assets/app-production-DYZLmVPk.js": {
+      "rawBytes": 71455,
+      "gzipBytes": 21363
+    },
+    "assets/pixi-runtime-CamkqMhr.js": {
+      "rawBytes": 961360,
+      "gzipBytes": 269734
+    },
+    "assets/rolldown-runtime-XKyaHtl9.js": {
+      "rawBytes": 726,
+      "gzipBytes": 429
+    },
+    "assets/synvista-browser-Bfval_wE.js": {
+      "rawBytes": 92150,
+      "gzipBytes": 28546
+    },
+    "index.html": {
+      "rawBytes": 2824,
+      "gzipBytes": 1108
+    }
+  },
+  "bareNodeImportPass": true,
+  "bareNodeImportDetail": "{\"productionBareImportPass\":true,\"coreSchemaVersion\":\"0.1.0\",\"corePrepareSha256\":\"4dc7652cf86c9a8819793b1bb9bcb24b8bb7b915658d3ee5e6923d8c37a78ccb\"}"
+}

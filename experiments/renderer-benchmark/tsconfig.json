@@ -5,7 +5,10 @@
     "types": ["node"],
     "rootDir": ".",
     "outDir": "dist",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "@synvista/browser": ["../../packages/browser/dist/index.d.ts"]
+    }
   },
   "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

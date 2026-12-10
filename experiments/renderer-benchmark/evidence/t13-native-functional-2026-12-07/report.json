@@ -1,0 +1,413 @@
+{
+  "schema": "synvista-t13-native-functional/1",
+  "createdAtUtc": "2026-12-07T03:53:31.149Z",
+  "headed": true,
+  "requestedBrowsers": [
+    "chrome",
+    "firefox"
+  ],
+  "overallPass": true,
+  "summary": {
+    "overallPass": true,
+    "passedBrowsers": [
+      "chrome",
+      "firefox"
+    ],
+    "failedBrowsers": [],
+    "failures": []
+  },
+  "provenance": {
+    "gitCommit": "18caf003943a1029f02907ef1e35e63ab675cc85",
+    "gitDirty": false,
+    "nodeVersion": "v24.19.0",
+    "lockfileSha256": "e8bcae6f6a45a31ad1b024746fdaf34e293958931f40cc676b50f9b46c9b1d5d",
+    "corePrepareSha256": "4dc7652cf86c9a8819793b1bb9bcb24b8bb7b915658d3ee5e6923d8c37a78ccb"
+  },
+  "hostHardware": {
+    "osPlatform": "linux",
+    "osRelease": "Ubuntu 26.04.1 LTS",
+    "kernelVersion": "7.0.0-44-generic",
+    "cpuModel": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+    "cpuCores": 32,
+    "totalMemoryBytes": 96330272768,
+    "gpuDevice": "c6:00.0 Display controller [0380]: Advanced Micro Devices, Inc. [AMD/ATI] Strix Halo [Radeon Graphics / Radeon 8050S Graphics / Radeon 8060S Graphics] [1002:1586] (rev c1)",
+    "gpuDriver": "mesa 26.0.8-1ubuntu0.3",
+    "displayEnv": {
+      "display": "",
+      "waylandDisplay": "wayland-0",
+      "xdgSessionType": "wayland"
+    },
+    "displayResolution": "1920x1200 (Mutter virtual-monitor Meta-0)",
+    "displayRefreshHz": 60,
+    "virtualMonitor": true,
+    "powerMode": "balanced",
+    "acPowerStatus": "unavailable",
+    "thermalReadingsC": {
+      "thermal_zone0:acpitz": 88
+    }
+  },
+  "tarballs": {
+    "core": {
+      "filename": "synvista-core-0.0.0.tgz",
+      "bytes": 73839,
+      "sha256": "1459b1d57649a260e7024db0c2052d4c0973cf2d22a74856b83848ea40803338"
+    },
+    "browser": {
+      "filename": "synvista-browser-0.0.0.tgz",
+      "bytes": 95151,
+      "sha256": "2ed6916be319b76553e7bd3e7fecbed3110c101f077a46d3684a4d364db49e1c"
+    }
+  },
+  "browsers": {
+    "chrome": {
+      "ok": true,
+      "browserInfo": {
+        "browserName": "chrome",
+        "browserVersion": "Chrome/156.0.8078.47",
+        "browserRevision": "@1d17a2e2ee147bb7d6ae2ab6abdb3a2510c17775",
+        "browserChannel": "native-chrome",
+        "browserBinaryPath": "/opt/google/chrome/google-chrome",
+        "launchArgs": [
+          "--no-first-run",
+          "--no-default-browser-check",
+          "--ozone-platform=wayland"
+        ],
+        "ignoredDefaultArgs": [
+          "--use-gl=angle",
+          "--use-angle=swiftshader-webgl",
+          "--enable-unsafe-swiftshader",
+          "--disable-gpu",
+          "--ozone-platform=headless"
+        ],
+        "profileDir": "/data/tmp/synvista-chrome-profile-RsIFxr"
+      },
+      "demo": {
+        "pass": true,
+        "failures": [],
+        "observations": {
+          "initialStatusA": "state=ready | requested=auto | active=pixi-webgl | dataset=eligible-reverse-unequal | rev=revision:[\"1.0.0:1723bf70a53c35294aa70fe47d4743d8552179bf4aadaa3935eef240c60e08ff\",0] | gen=1 | size=640x300@2x | eligible=1 | empty=none",
+          "initialStatusB": "state=ready | requested=canvas | active=canvas2d | dataset=demo-synthetic-mixed | rev=r1 | gen=1 | size=640x300@2x | eligible=3 | empty=none",
+          "initialInstances": {
+            "instanceA": "synvista-chart-1",
+            "instanceB": "synvista-chart-2"
+          },
+          "tabFocus": {
+            "tabStepsToSelectA": 1,
+            "unexpectedChartStopsBeforeList": 0,
+            "landedOnSelectA": true,
+            "nextTabLandedOnClearA": true,
+            "activeTag": "SELECT",
+            "activeRole": "block-list"
+          },
+          "syntheticMixedStatus": "state=ready | requested=auto | active=pixi-webgl | dataset=demo-synthetic-mixed | rev=r1 | gen=2 | size=640x300@2x | eligible=3 | empty=none",
+          "keyboardSteps": {
+            "afterDown1": "syn-block-forward",
+            "afterDown2": "syn-block-reverse",
+            "afterUp": "syn-block-forward",
+            "panelBVal": ""
+          },
+          "pointerPicked": "syn-block-forward",
+          "revisionUpdateStatus": "state=ready | requested=auto | active=pixi-webgl | dataset=demo-synthetic-mixed | rev=r1-rev2 | gen=3 | size=640x300@2x | eligible=3 | empty=none",
+          "resizedCompactStatus": "state=ready | requested=auto | active=pixi-webgl | dataset=demo-synthetic-mixed | rev=r1-rev2 | gen=7 | size=460x300@2x | eligible=3 | empty=none",
+          "scene_empty-no-blocks": "state=ready | requested=auto | active=pixi-webgl | dataset=empty-anchors | rev=revision:[\"1.0.0:0d997f51518cd2ab27c305a5eceac7a6d9863a1da9291eb5c714ff5ee487e9b4\",0] | gen=8 | size=460x300@2x | eligible=0 | empty=No blocks",
+          "scene_block-only": "state=ready | requested=auto | active=pixi-webgl | dataset=block-only | rev=t05-synthetic-v1:2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895 | gen=9 | size=460x300@2x | eligible=2 | empty=none",
+          "recreatedStatusA": "state=ready | requested=auto | active=pixi-webgl | dataset=block-only | rev=t05-synthetic-v1:2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895 | gen=1 | size=460x300@2x | eligible=2 | empty=none"
+        }
+      },
+      "packedConsumer": {
+        "pass": true,
+        "failures": [],
+        "result": {
+          "ok": true,
+          "webgl2Supported": true,
+          "autoBackend": "pixi-webgl",
+          "canvasBackend": "canvas2d",
+          "autoWidthBeforeResize": 600,
+          "autoWidthAfterResize": 480,
+          "canvasWidthBeforeResize": 600,
+          "canvasWidthAfterResize": 480,
+          "autoEvents": [
+            {
+              "datasetId": "packed-a",
+              "revision": "r1",
+              "blockId": "blk-1",
+              "reason": "api"
+            },
+            {
+              "datasetId": "packed-a",
+              "revision": "r2",
+              "blockId": "blk-1",
+              "reason": "revision-refresh"
+            }
+          ],
+          "canvasEvents": [
+            {
+              "datasetId": "packed-b",
+              "revision": "r1",
+              "blockId": "blk-2",
+              "reason": "api"
+            },
+            {
+              "datasetId": "packed-b",
+              "revision": "r2",
+              "blockId": "blk-2",
+              "reason": "revision-refresh"
+            }
+          ],
+          "chartAStateAfterDispose": "disposed",
+          "chartBStateDuringADispose": "ready",
+          "chartBStateAfterDispose": "disposed",
+          "summaryBlockCount": 2
+        }
+      },
+      "gpuRecoveryAndIsolation": {
+        "pass": true,
+        "failures": [],
+        "capabilities0": {
+          "candidateId": "pixi-webgl",
+          "requestedBackend": "pixi-webgl",
+          "activeBackend": "pixi-webgl",
+          "hardwareAccelerated": true,
+          "webglRenderer": "ANGLE (AMD, Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+          "webglVendor": "Google Inc. (AMD)",
+          "webgpuAdapterInfo": null,
+          "supported": true,
+          "unsupportedReason": null
+        },
+        "kbdCheck": {
+          "focusRetained": true,
+          "sel0": "edge-00-occluded",
+          "sel1": null
+        },
+        "recoveryCheck": {
+          "status0AfterLoss": {
+            "instanceId": "synvista-chart-1",
+            "label": "Chart 0 (pixi-webgl / edge-cases)",
+            "state": "ready",
+            "activeBackend": "canvas2d",
+            "requestedBackend": "pixi-webgl",
+            "datasetId": "edge-cases",
+            "revision": "rev-seed-424242",
+            "generation": 2,
+            "width": 800,
+            "height": 400,
+            "dpr": 2,
+            "eligibleBlockCount": 10,
+            "emptyLabel": null,
+            "diagnostics": [
+              {
+                "code": "context-lost",
+                "severity": "warning",
+                "message": "WebGL context lost (webglcontextlost event). Transitioning permanently to Canvas 2D fallback."
+              }
+            ]
+          },
+          "status1AfterLoss": {
+            "instanceId": "synvista-chart-2",
+            "label": "Chart 1 (pixi-webgl / edge-cases)",
+            "state": "ready",
+            "activeBackend": "pixi-webgl",
+            "requestedBackend": "pixi-webgl",
+            "datasetId": "edge-cases",
+            "revision": "rev-seed-424242",
+            "generation": 1,
+            "width": 800,
+            "height": 400,
+            "dpr": 2,
+            "eligibleBlockCount": 10,
+            "emptyLabel": null,
+            "diagnostics": []
+          },
+          "sel0BeforeLoss": "edge-00-occluded",
+          "sel0AfterLoss": "edge-00-occluded",
+          "sel1AfterLoss": "edge-00-occluded",
+          "sel0AfterNext": "edge-01-forward-cover",
+          "canvas0Dim": {
+            "w": 1600,
+            "h": 800
+          }
+        },
+        "lifecycle": {
+          "pass": true,
+          "failures": [],
+          "notes": [
+            "real-webgl-loss:states=recovering->ready,backend=canvas2d"
+          ]
+        }
+      }
+    },
+    "firefox": {
+      "ok": true,
+      "browserInfo": {
+        "browserName": "firefox",
+        "browserVersion": "161.0 (buildID=20261124132728, snap-rev=9269)",
+        "firefoxBuildId": "20261124132728",
+        "snapRev": "9269",
+        "actualInnerViewport": {
+          "innerWidth": 1680,
+          "innerHeight": 1050
+        },
+        "browserChannel": "native-firefox",
+        "browserBinaryPath": "/snap/firefox/current/usr/lib/firefox/firefox",
+        "launchArgs": [],
+        "geckodriverBinaryPath": "/snap/bin/geckodriver",
+        "geckodriverVersion": "geckodriver 0.37.1 ( 2026-11-24)",
+        "presentationLimitation": "Unprivileged WebDriver Firefox lacks CDP compositor presentation traces; use Gecko Profiler shutdown capture for compositor evidence."
+      },
+      "demo": {
+        "pass": true,
+        "failures": [],
+        "observations": {
+          "initialStatusA": "state=ready | requested=auto | active=pixi-webgl | dataset=eligible-reverse-unequal | rev=revision:[\"1.0.0:1723bf70a53c35294aa70fe47d4743d8552179bf4aadaa3935eef240c60e08ff\",0] | gen=1 | size=640x300@2x | eligible=1 | empty=none",
+          "initialStatusB": "state=ready | requested=canvas | active=canvas2d | dataset=demo-synthetic-mixed | rev=r1 | gen=1 | size=640x300@2x | eligible=3 | empty=none",
+          "initialInstances": {
+            "instanceA": "synvista-chart-1",
+            "instanceB": "synvista-chart-2"
+          },
+          "tabFocus": {
+            "tabStepsToSelectA": 2,
+            "unexpectedChartStopsBeforeList": 0,
+            "landedOnSelectA": true,
+            "nextTabLandedOnClearA": true,
+            "activeTag": "SELECT",
+            "activeRole": "block-list"
+          },
+          "syntheticMixedStatus": "state=ready | requested=auto | active=pixi-webgl | dataset=demo-synthetic-mixed | rev=r1 | gen=2 | size=640x300@2x | eligible=3 | empty=none",
+          "keyboardSteps": {
+            "afterDown1": "syn-block-forward",
+            "afterDown2": "syn-block-reverse",
+            "afterUp": "syn-block-forward",
+            "panelBVal": ""
+          },
+          "pointerPicked": "syn-block-forward",
+          "revisionUpdateStatus": "state=ready | requested=auto | active=pixi-webgl | dataset=demo-synthetic-mixed | rev=r1-rev2 | gen=3 | size=640x300@2x | eligible=3 | empty=none",
+          "resizedCompactStatus": "state=ready | requested=auto | active=pixi-webgl | dataset=demo-synthetic-mixed | rev=r1-rev2 | gen=7 | size=460x300@2x | eligible=3 | empty=none",
+          "scene_empty-no-blocks": "state=ready | requested=auto | active=pixi-webgl | dataset=empty-anchors | rev=revision:[\"1.0.0:0d997f51518cd2ab27c305a5eceac7a6d9863a1da9291eb5c714ff5ee487e9b4\",0] | gen=8 | size=460x300@2x | eligible=0 | empty=No blocks",
+          "scene_block-only": "state=ready | requested=auto | active=pixi-webgl | dataset=block-only | rev=t05-synthetic-v1:2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895 | gen=9 | size=460x300@2x | eligible=2 | empty=none",
+          "recreatedStatusA": "state=ready | requested=auto | active=pixi-webgl | dataset=block-only | rev=t05-synthetic-v1:2fcb54834b2053a5089b93158ba69095ab7528eeaad6b9c0282c5a23c49a1895 | gen=1 | size=460x300@2x | eligible=2 | empty=none"
+        }
+      },
+      "packedConsumer": {
+        "pass": true,
+        "failures": [],
+        "result": {
+          "ok": true,
+          "webgl2Supported": true,
+          "autoBackend": "pixi-webgl",
+          "canvasBackend": "canvas2d",
+          "autoWidthBeforeResize": 600,
+          "autoWidthAfterResize": 480,
+          "canvasWidthBeforeResize": 600,
+          "canvasWidthAfterResize": 480,
+          "autoEvents": [
+            {
+              "datasetId": "packed-a",
+              "revision": "r1",
+              "blockId": "blk-1",
+              "reason": "api"
+            },
+            {
+              "datasetId": "packed-a",
+              "revision": "r2",
+              "blockId": "blk-1",
+              "reason": "revision-refresh"
+            }
+          ],
+          "canvasEvents": [
+            {
+              "datasetId": "packed-b",
+              "revision": "r1",
+              "blockId": "blk-2",
+              "reason": "api"
+            },
+            {
+              "datasetId": "packed-b",
+              "revision": "r2",
+              "blockId": "blk-2",
+              "reason": "revision-refresh"
+            }
+          ],
+          "chartAStateAfterDispose": "disposed",
+          "chartBStateDuringADispose": "ready",
+          "chartBStateAfterDispose": "disposed",
+          "summaryBlockCount": 2
+        }
+      },
+      "gpuRecoveryAndIsolation": {
+        "pass": true,
+        "failures": [],
+        "capabilities0": {
+          "candidateId": "pixi-webgl",
+          "requestedBackend": "pixi-webgl",
+          "activeBackend": "pixi-webgl",
+          "hardwareAccelerated": true,
+          "webglRenderer": "Radeon R9 200 Series, or similar",
+          "webglVendor": "AMD",
+          "webgpuAdapterInfo": null,
+          "supported": true,
+          "unsupportedReason": null
+        },
+        "kbdCheck": {
+          "focusRetained": true,
+          "sel0": "edge-00-occluded",
+          "sel1": null
+        },
+        "recoveryCheck": {
+          "status0AfterLoss": {
+            "instanceId": "synvista-chart-1",
+            "label": "Chart 0 (pixi-webgl / edge-cases)",
+            "state": "ready",
+            "activeBackend": "canvas2d",
+            "requestedBackend": "pixi-webgl",
+            "datasetId": "edge-cases",
+            "revision": "rev-seed-424242",
+            "generation": 2,
+            "width": 800,
+            "height": 400,
+            "dpr": 2,
+            "eligibleBlockCount": 10,
+            "emptyLabel": null,
+            "diagnostics": [
+              {
+                "code": "context-lost",
+                "severity": "warning",
+                "message": "WebGL context lost (webglcontextlost event). Transitioning permanently to Canvas 2D fallback."
+              }
+            ]
+          },
+          "status1AfterLoss": {
+            "instanceId": "synvista-chart-2",
+            "label": "Chart 1 (pixi-webgl / edge-cases)",
+            "state": "ready",
+            "activeBackend": "pixi-webgl",
+            "requestedBackend": "pixi-webgl",
+            "datasetId": "edge-cases",
+            "revision": "rev-seed-424242",
+            "generation": 1,
+            "width": 800,
+            "height": 400,
+            "dpr": 2,
+            "eligibleBlockCount": 10,
+            "emptyLabel": null,
+            "diagnostics": []
+          },
+          "sel0BeforeLoss": "edge-00-occluded",
+          "sel0AfterLoss": "edge-00-occluded",
+          "sel1AfterLoss": "edge-00-occluded",
+          "sel0AfterNext": "edge-01-forward-cover",
+          "canvas0Dim": {
+            "w": 1600,
+            "h": 800
+          }
+        },
+        "lifecycle": {
+          "pass": true,
+          "failures": [],
+          "notes": [
+            "real-webgl-loss:states=recovering->ready,backend=canvas2d"
+          ]
+        }
+      }
+    }
+  }
+}

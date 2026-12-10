@@ -16,7 +16,8 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces && npm run typecheck:tests",
+    "typecheck": "npm run build --workspaces && npm run typecheck:demo && npm run typecheck:tests",
+    "typecheck:demo": "tsc --project demo/tsconfig.json --noEmit",
     "typecheck:tests": "tsc --project tsconfig.tests.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -24,11 +25,14 @@
     "schema:check": "npm run schema:check --workspace @synvista/core",
     "schema:generate": "npm run schema:generate --workspace @synvista/core",
     "pack:check": "npm pack --dry-run --workspaces",
-    "test:packed-core": "node scripts/check-packed-core.mjs",
+    "test:packed-core": "node scripts/check-packed.mjs --core-only",
+    "test:packed": "node scripts/check-packed.mjs",
     "test": "vitest run",
     "fixtures:check": "node scripts/fixtures/check.mjs",
     "fixtures:convert": "npm run build --workspace @synvista/core --silent && node --experimental-strip-types tools/fixtures/convert.mjs",
     "test:browser": "playwright test",
+    "demo": "npm run build --silent && vite --config demo/vite.config.ts",
+    "demo:build": "npm run build --silent && vite build --config demo/vite.config.ts",
     "benchmark": "node experiments/renderer-benchmark/scripts/benchmark.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SynVista Internal Alpha — Two-Chart Parallel Synteny Demo</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>SynVista Internal Alpha — Two-Chart Parallel Synteny Demo</h1>
+      <p class="subtitle">
+        Independent browser chart instances powered by <code>@synvista/core</code> and
+        <code>@synvista/browser</code> (PixiJS WebGL2 with corrective lobe decomposition + native
+        Canvas 2D fallback).
+      </p>
+    </header>
+
+    <section class="conventions-grid" aria-label="Coordinate conventions and alpha limitations">
+      <article class="info-card">
+        <h2>Coordinate &amp; Extent Conventions</h2>
+        <ul>
+          <li>
+            <strong>Zero-based half-open intervals <code>[start, end)</code>:</strong> Span length
+            is always <code>end - start</code>. Boundary-touching intervals do not overlap.
+          </li>
+          <li>
+            <strong>Sequence extents:</strong> Tracks explicitly distinguish
+            <strong>full length</strong> (<code>[0, length)</code> when known),
+            <strong>data extent</strong> (smallest span covering supplied features and declared
+            blocks), and <strong>unavailable extent</strong> (reported in the semantic summary with
+            no fabricated track).
+          </li>
+          <li>
+            <strong>Shared base-pair scale:</strong> Query sits above subject, left-aligned at one
+            shared scale so equal genomic spans have equal rendered widths.
+          </li>
+          <li>
+            <strong>Unknown orientation:</strong> Drawn as an uncrossed dashed envelope explicitly
+            labeled <code>orientation unknown</code> without claiming forward correspondence.
+          </li>
+        </ul>
+      </article>
+
+      <article class="info-card">
+        <h2>Internal-Alpha Limitations</h2>
+        <ul>
+          <li>
+            Parallel macro view only (circular, micro/density, dot views, and pan/zoom are
+            deferred).
+          </li>
+          <li>Single-block selection only; no multiselect or legacy one-best-hit reduction.</li>
+          <li>
+            No downloadable PNG/SVG export, production MCscan importer, Shiny adapter, CLI, or MCP
+            tools yet.
+          </li>
+          <li>
+            GPU initialization failure or runtime <code>webglcontextlost</code> falls back to Canvas
+            2D for the remainder of that chart instance (no automatic GPU retry).
+          </li>
+          <li>
+            Private internal alpha (<code>0.0.0</code>); not published to the public npm registry.
+          </li>
+        </ul>
+      </article>
+    </section>
+
+    <main class="charts-grid">
+      <section class="chart-panel" data-demo-panel="a" aria-labelledby="panel-a-heading">
+        <div class="panel-header">
+          <h2 id="panel-a-heading">Chart A — Primary Reference &amp; S2 Fixtures</h2>
+          <p class="scene-description" data-output="scene-summary"></p>
+        </div>
+
+        <div class="controls-bar" role="group" aria-label="Chart A controls">
+          <label class="control-field">
+            <span>Scene</span>
+            <select data-control="scene" aria-label="Chart A scene"></select>
+          </label>
+          <label class="control-field">
+            <span>Backend policy</span>
+            <select data-control="backend" aria-label="Chart A backend">
+              <option value="auto" selected>auto (WebGL + Canvas fallback)</option>
+              <option value="canvas">canvas (forced Canvas 2D)</option>
+            </select>
+          </label>
+          <label class="control-field">
+            <span>visibleBlockIds filter</span>
+            <select data-control="filter" aria-label="Chart A filter">
+              <option value="all" selected>All blocks (null)</option>
+              <option value="first">First block only</option>
+              <option value="empty">Empty filter ([])</option>
+            </select>
+          </label>
+          <div class="button-row">
+            <button type="button" data-control="revision">Apply Next Revision</button>
+            <button type="button" data-control="resize">Toggle Width (640 / 460 px)</button>
+            <button type="button" data-control="invalid-update">Simulate Invalid Update</button>
+            <button type="button" data-control="dispose-toggle">Dispose Chart</button>
+          </div>
+        </div>
+
+        <div class="status-banner" data-output="status" aria-live="polite">Initializing...</div>
+        <div class="chart-host-frame" data-output="chart-frame">
+          <div class="chart-host" data-output="chart-host"></div>
+        </div>
+
+        <div class="details-grid">
+          <div class="detail-box">
+            <h3>Core-Resolved Details (<code>@synvista/core</code>)</h3>
+            <pre data-output="core-details">Loading...</pre>
+          </div>
+          <div class="detail-box">
+            <h3>Diagnostics &amp; Event Log</h3>
+            <pre data-output="diagnostics">No events yet.</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="chart-panel" data-demo-panel="b" aria-labelledby="panel-b-heading">
+        <div class="panel-header">
+          <h2 id="panel-b-heading">Chart B — Independent Secondary Instance</h2>
+          <p class="scene-description" data-output="scene-summary"></p>
+        </div>
+
+        <div class="controls-bar" role="group" aria-label="Chart B controls">
+          <label class="control-field">
+            <span>Scene</span>
+            <select data-control="scene" aria-label="Chart B scene"></select>
+          </label>
+          <label class="control-field">
+            <span>Backend policy</span>
+            <select data-control="backend" aria-label="Chart B backend">
+              <option value="auto">auto (WebGL + Canvas fallback)</option>
+              <option value="canvas" selected>canvas (forced Canvas 2D)</option>
+            </select>
+          </label>
+          <label class="control-field">
+            <span>visibleBlockIds filter</span>
+            <select data-control="filter" aria-label="Chart B filter">
+              <option value="all" selected>All blocks (null)</option>
+              <option value="first">First block only</option>
+              <option value="empty">Empty filter ([])</option>
+            </select>
+          </label>
+          <div class="button-row">
+            <button type="button" data-control="revision">Apply Next Revision</button>
+            <button type="button" data-control="resize">Toggle Width (640 / 460 px)</button>
+            <button type="button" data-control="invalid-update">Simulate Invalid Update</button>
+            <button type="button" data-control="dispose-toggle">Dispose Chart</button>
+          </div>
+        </div>
+
+        <div class="status-banner" data-output="status" aria-live="polite">Initializing...</div>
+        <div class="chart-host-frame" data-output="chart-frame">
+          <div class="chart-host" data-output="chart-host"></div>
+        </div>
+
+        <div class="details-grid">
+          <div class="detail-box">
+            <h3>Core-Resolved Details (<code>@synvista/core</code>)</h3>
+            <pre data-output="core-details">Loading...</pre>
+          </div>
+          <div class="detail-box">
+            <h3>Diagnostics &amp; Event Log</h3>
+            <pre data-output="diagnostics">No events yet.</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

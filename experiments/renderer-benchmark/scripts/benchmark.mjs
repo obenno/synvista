@@ -35,11 +35,14 @@ export const DEFAULT_CANDIDATES = Object.freeze([
   "pixi-webgpu",
 ]);
 
+export const PRODUCTION_CANDIDATES = Object.freeze(["pixi-webgl", "canvas2d"]);
+
 export const DEFAULT_BROWSERS = Object.freeze(["chrome", "firefox"]);
 
 const VALID_MODES = new Set(["correctness", "calibrate", "quick", "full"]);
 const VALID_BROWSERS = new Set(["chrome", "firefox", "playwright-chromium", "playwright-firefox"]);
 const VALID_CANDIDATES = new Set(DEFAULT_CANDIDATES);
+const VALID_PRODUCTION_CANDIDATES = new Set(PRODUCTION_CANDIDATES);
 
 function timestampSlug() {
   return new Date().toISOString().replace(/[:.]/g, "-");
@@ -58,6 +61,8 @@ export function parseBenchmarkCliArgs(argv, env = process.env) {
   let outDir = path.join(REPO_ROOT, ".local", "renderer-benchmark", timestampSlug());
   let browsers = [...DEFAULT_BROWSERS];
   let candidates = [...DEFAULT_CANDIDATES];
+  let candidatesSpecified = false;
+  let production = false;
   const hasDesktopDisplay = Boolean(env?.DISPLAY || env?.WAYLAND_DISPLAY);
   let headed = hasDesktopDisplay;
   let allowSoftwareDiagnostic = false;
@@ -88,6 +93,7 @@ export function parseBenchmarkCliArgs(argv, env = process.env) {
         }
       }
     } else if (arg === "--candidates") {
+      candidatesSpecified = true;
       candidates = requireNextArg(argv, i++, arg)
         .split(",")
         .map((s) => s.trim())
@@ -102,6 +108,8 @@ export function parseBenchmarkCliArgs(argv, env = process.env) {
           );
         }
       }
+    } else if (arg === "--production") {
+      production = true;
     } else if (arg === "--headed") {
       headed = true;
     } else if (arg === "--headless") {
@@ -117,12 +125,27 @@ export function parseBenchmarkCliArgs(argv, env = process.env) {
     }
   }
 
+  if (production) {
+    if (!candidatesSpecified) {
+      candidates = ["pixi-webgl"];
+    } else {
+      for (const c of candidates) {
+        if (!VALID_PRODUCTION_CANDIDATES.has(c)) {
+          throw new Error(
+            `Invalid production candidate "${c}" in --candidates. Expected one of: ${PRODUCTION_CANDIDATES.join(", ")}`,
+          );
+        }
+      }
+    }
+  }
+
   return {
     help: false,
     mode,
     outDir,
     browsers,
     candidates,
+    production,
     headed,
     allowSoftwareDiagnostic,
     fullRefDir,
@@ -174,7 +197,16 @@ export function buildExploratoryPlan({
   browserName,
   candidates,
   activeBackendByCandidate = {},
+  production = false,
 }) {
+  if (production) {
+    return {
+      run: false,
+      dotCounts: [],
+      panZoomFrameCount: 0,
+      candidates: [],
+    };
+  }
   const list = Array.isArray(candidates) ? [...candidates] : [];
   const supported = list.filter((cid) => {
     const cap = activeBackendByCandidate?.[cid];
@@ -277,7 +309,7 @@ async function prepareFullReferenceDir(requestedDir) {
   }
 }
 
-async function collectBundleAndBareImportReport(distAppDir) {
+async function collectBundleAndBareImportReport(distAppDir, { production = false } = {}) {
   const assets = {};
   let totalRawBytes = 0;
   let totalGzipBytes = 0;
@@ -309,7 +341,43 @@ async function collectBundleAndBareImportReport(distAppDir) {
   let bareNodeImportPass = false;
   let bareNodeImportDetail = "";
   try {
-    if (existsSync(bareImportScript)) {
+    if (production) {
+      const coreEntry = path.join(REPO_ROOT, "packages", "core", "dist", "index.js");
+      const browserEntry = path.join(REPO_ROOT, "packages", "browser", "dist", "index.js");
+      const preparePath = path.join(REPO_ROOT, "packages", "core", "dist", "prepare.js");
+      const prepareHash = sha256Buffer(await readFile(preparePath));
+      const assetFiles = await readdir(path.join(distAppDir, "assets"));
+      let hashEmbedded = false;
+      for (const f of assetFiles) {
+        if (!f.endsWith(".js")) continue;
+        const text = await readFile(path.join(distAppDir, "assets", f), "utf8");
+        if (text.includes(prepareHash)) {
+          hashEmbedded = true;
+          break;
+        }
+      }
+      if (!hashEmbedded) {
+        throw new Error(`Missing core prepare.js SHA-256 (${prepareHash}) in ${distAppDir}/assets`);
+      }
+      bareNodeImportDetail = execFileSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          [
+            `if (typeof window !== "undefined" || typeof document !== "undefined") process.exit(1);`,
+            `const core = await import(${JSON.stringify(coreEntry)});`,
+            `const browser = await import(${JSON.stringify(browserEntry)});`,
+            `if (typeof core.prepareDataset !== "function" || typeof core.layoutParallel !== "function") process.exit(1);`,
+            `if (typeof browser.createParallelChart !== "function") process.exit(1);`,
+            `if (typeof window !== "undefined" || typeof document !== "undefined") process.exit(1);`,
+            `console.log(JSON.stringify({ productionBareImportPass: true, coreSchemaVersion: core.schemaVersion, corePrepareSha256: ${JSON.stringify(prepareHash)} }));`,
+          ].join(" "),
+        ],
+        { cwd: REPO_ROOT, encoding: "utf8", timeout: 30_000 },
+      ).trim();
+      bareNodeImportPass = true;
+    } else if (existsSync(bareImportScript)) {
       bareNodeImportDetail = execFileSync(process.execPath, [bareImportScript], {
         cwd: BENCHMARK_DIR,
         encoding: "utf8",
@@ -439,7 +507,7 @@ async function probeCandidateCapabilities(session, appUrl, candidates) {
   return activeBackendByCandidate;
 }
 
-export async function verifyChartAccessibility(session) {
+export async function verifyChartAccessibility(session, { production = false } = {}) {
   const failures = [];
 
   const readDomSnapshot = async (action = "inspect") =>
@@ -568,10 +636,16 @@ export async function verifyChartAccessibility(session) {
         );
       }
       const details0 = afterArrow.chart0.detailsText ?? "";
+      const queryCoordLabel = production
+        ? "Query (zero-based half-open):"
+        : "Query (0-based half-open):";
+      const subjectCoordLabel = production
+        ? "Subject (zero-based half-open):"
+        : "Subject (0-based half-open):";
       if (
         !details0.includes(`Block: ${expectedBlockId}`) ||
-        !details0.includes("Query (0-based half-open):") ||
-        !details0.includes("Subject (0-based half-open):") ||
+        !details0.includes(queryCoordLabel) ||
+        !details0.includes(subjectCoordLabel) ||
         !details0.includes("Orientation:") ||
         !details0.includes("Membership coverage:")
       ) {
@@ -617,6 +691,7 @@ export async function runCorrectnessSuiteForCandidate(
   browserName,
   candidateId,
   scenarios,
+  { production = false } = {},
 ) {
   const reports = [];
   for (const scenarioId of scenarios) {
@@ -692,7 +767,7 @@ export async function runCorrectnessSuiteForCandidate(
       );
 
       // Verify dual-chart native <select> accessibility, chart isolation, details, and Escape clear
-      const a11y = await verifyChartAccessibility(session);
+      const a11y = await verifyChartAccessibility(session, { production });
       const accessibilityPass = a11y.pass;
       const accessibilityFailures = [...a11y.failures];
 
@@ -1543,6 +1618,7 @@ async function runBenchmarkMain() {
         "  --out <dir>                              (default: .local/renderer-benchmark/<utc>)",
         "  --browsers chrome,firefox                (default: chrome,firefox)",
         "  --candidates canvas2d,zrender-canvas,pixi-webgl,pixi-webgl-corrective,pixi-webgpu",
+        "  --production                             (verify built @synvista/browser production package; defaults candidates to pixi-webgl)",
         "  --headed | --headless                    (auto-detects DISPLAY/WAYLAND_DISPLAY)",
         "  --allow-software-diagnostic              (allow diagnostic timing without hardware GPU; never scored)",
         "  --full-ref-dir <dir>                     (optional pre-converted full reference dir)",
@@ -1551,7 +1627,7 @@ async function runBenchmarkMain() {
     return;
   }
 
-  const distAppDir = path.join(BENCHMARK_DIR, "dist-app");
+  const distAppDir = path.join(BENCHMARK_DIR, opts.production ? "dist-app-production" : "dist-app");
   if (!existsSync(path.join(distAppDir, "index.html"))) {
     throw new Error(
       `Built benchmark app not found at ${distAppDir}/index.html. Build the benchmark app first (npm run build:app in experiments/renderer-benchmark).`,
@@ -1596,7 +1672,9 @@ async function runBenchmarkMain() {
     });
 
     // 1. Collect bundle & bare Node ESM import report
-    const bundleImport = await collectBundleAndBareImportReport(distAppDir);
+    const bundleImport = await collectBundleAndBareImportReport(distAppDir, {
+      production: opts.production,
+    });
 
     // 2. Launch each requested browser, probe candidate capabilities, and build frozen EnvironmentManifest
     for (const browserName of opts.browsers) {
@@ -1648,6 +1726,8 @@ async function runBenchmarkMain() {
       schema: "synvista-s4-benchmark-plan/1",
       createdAtUtc: new Date().toISOString(),
       mode: opts.mode,
+      production: opts.production,
+      ...(opts.production ? { productionBrowserPackage: "@synvista/browser" } : {}),
       headed: opts.headed,
       allowSoftwareDiagnostic: opts.allowSoftwareDiagnostic,
       browsers: opts.browsers,
@@ -1760,6 +1840,7 @@ async function runBenchmarkMain() {
           browserName,
           candidateId,
           correctnessScenarios,
+          { production: opts.production },
         );
         correctnessReports.push(...reports);
         const passedAll = reports.length > 0 && reports.every((r) => r.pass);
@@ -2324,6 +2405,7 @@ async function runBenchmarkMain() {
         browserName,
         candidates: opts.candidates,
         activeBackendByCandidate: manifest.activeBackendByCandidate,
+        production: opts.production,
       });
       if (exploratoryPlan.run) {
         const expSession = await ensureBrowserSession();

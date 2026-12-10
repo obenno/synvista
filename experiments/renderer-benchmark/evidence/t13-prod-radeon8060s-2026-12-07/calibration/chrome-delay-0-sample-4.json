@@ -1,0 +1,442 @@
+{
+  "browserName": "chrome",
+  "targetDelayMs": 0,
+  "sampleIndex": 4,
+  "flashResult": {
+    "inputMarkMs": 482.0450000166893,
+    "commitMarkMs": 482.07000002264977,
+    "rafAfterMs": 494.1050000190735
+  },
+  "parsed": {
+    "hasPresentationEvidence": true,
+    "semanticCommitMs": 0.019,
+    "presentationMs": 1.867,
+    "commitToPresentMs": 1.848,
+    "presentationEventName": "SkiaRenderer::SwapBuffers",
+    "frameIntervalMs": 16.666666666666668,
+    "quantizationUncertaintyMs": 8.333333333333334,
+    "pairs": [
+      {
+        "startTsUs": 149769806588,
+        "commitTsUs": 149769806607,
+        "presentTsUs": 149769808455,
+        "semanticCommitMs": 0.019,
+        "presentationMs": 1.867,
+        "commitToPresentMs": 1.848,
+        "presentationEventName": "SkiaRenderer::SwapBuffers"
+      }
+    ]
+  },
+  "eventCount": 629,
+  "relevantEvents": [
+    {
+      "args": {
+        "data": {
+          "callTime": 149769806590,
+          "navigationId": "FAE31CB578AD19B1A6E2870CC25D5575",
+          "sampleTraceId": 8616307974736156,
+          "startTime": 482.0500000119209
+        }
+      },
+      "cat": "blink.user_timing",
+      "name": "synvista:cal-input",
+      "ph": "I",
+      "pid": 271524,
+      "s": "t",
+      "tid": 271524,
+      "ts": 149769806588,
+      "tts": 118946
+    },
+    {
+      "args": {
+        "data": {
+          "callTime": 149769806607,
+          "navigationId": "FAE31CB578AD19B1A6E2870CC25D5575",
+          "sampleTraceId": 8616307974736157,
+          "startTime": 482.0700000226498
+        }
+      },
+      "cat": "blink.user_timing",
+      "name": "synvista:cal-commit",
+      "ph": "I",
+      "pid": 271524,
+      "s": "t",
+      "tid": 271524,
+      "ts": 149769806607,
+      "tts": 118962
+    },
+    {
+      "args": {},
+      "cat": "viz",
+      "dur": 253,
+      "name": "DisplayScheduler::DrawAndSwap",
+      "ph": "X",
+      "pid": 271435,
+      "tdur": 238,
+      "tid": 271513,
+      "ts": 149769808220,
+      "tts": 13987
+    },
+    {
+      "args": {},
+      "cat": "viz",
+      "dur": 250,
+      "name": "Display::DrawAndSwap",
+      "ph": "X",
+      "pid": 271435,
+      "tdur": 237,
+      "tid": 271513,
+      "ts": 149769808222,
+      "tts": 13988
+    },
+    {
+      "args": {},
+      "cat": "viz,benchmark",
+      "dur": 155,
+      "name": "DirectRenderer::DrawFrame",
+      "ph": "X",
+      "pid": 271435,
+      "tdur": 150,
+      "tid": 271513,
+      "ts": 149769808274,
+      "tts": 14038
+    },
+    {
+      "args": {
+        "num candidates": 1,
+        "root_damage_rect": "25,164 1630x48"
+      },
+      "cat": "viz,benchmark",
+      "dur": 11,
+      "name": "DirectRenderer::DrawFrame ProcessForOverlays",
+      "ph": "X",
+      "pid": 271435,
+      "tdur": 10,
+      "tid": 271513,
+      "ts": 149769808279,
+      "tts": 14041
+    },
+    {
+      "args": {},
+      "cat": "viz,benchmark",
+      "dur": 18,
+      "name": "SkiaRenderer::SwapBuffers",
+      "ph": "X",
+      "pid": 271435,
+      "tdur": 15,
+      "tid": 271513,
+      "ts": 149769808437,
+      "tts": 14196
+    },
+    {
+      "args": {},
+      "cat": "viz",
+      "dur": 191,
+      "name": "SkiaOutputSurfaceImplOnGpu::SwapBuffers",
+      "ph": "X",
+      "pid": 271435,
+      "tdur": 112,
+      "tid": 271435,
+      "ts": 149769808571,
+      "tts": 132000
+    },
+    {
+      "args": {
+        "frame_reporter": {
+          "affects_smoothness": false,
+          "checkerboarded_needs_raster": false,
+          "checkerboarded_needs_record": false,
+          "display_trace_id": 8782601651241296000,
+          "frame_sequence": 233,
+          "frame_source": 4294967296,
+          "has_compositor_animation": false,
+          "has_high_latency": false,
+          "has_main_animation": true,
+          "has_missing_content": false,
+          "has_smooth_input_main": false,
+          "layer_tree_host_id": 2,
+          "scroll_state": "SCROLL_NONE",
+          "state": "STATE_PRESENTED_ALL",
+          "surface_frame_trace_id": 8782601651241296000
+        }
+      },
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "PipelineReporter",
+      "ph": "b",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769735101
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "EndActivateToSubmitCompositorFrame",
+      "ph": "b",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769736483
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "EndActivateToSubmitCompositorFrame",
+      "ph": "e",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769736582
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+      "ph": "b",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769736582
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "SwapEndToPresentationCompositorFrame",
+      "ph": "b",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769738424
+    },
+    {
+      "args": {
+        "begin_frame_id": {
+          "sequence_number": 233,
+          "source_id": 4294967296
+        },
+        "id": "be1e9c7c881c092d"
+      },
+      "cat": "devtools.timeline",
+      "id2": {
+        "local": "0xa"
+      },
+      "name": "AnimationFrame::Presentation",
+      "ph": "n",
+      "pid": 271524,
+      "tid": 271524,
+      "ts": 149769739696
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "SwapEndToPresentationCompositorFrame",
+      "ph": "e",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769739696
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "SubmitCompositorFrameToPresentationCompositorFrame",
+      "ph": "e",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769739696
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "PipelineReporter",
+      "ph": "e",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769739696
+    },
+    {
+      "args": {
+        "frame_reporter": {
+          "affects_smoothness": false,
+          "checkerboarded_needs_raster": false,
+          "checkerboarded_needs_record": false,
+          "frame_sequence": 234,
+          "frame_source": 4294967296,
+          "has_compositor_animation": false,
+          "has_high_latency": false,
+          "has_main_animation": true,
+          "has_missing_content": false,
+          "has_smooth_input_main": false,
+          "layer_tree_host_id": 2,
+          "scroll_state": "SCROLL_NONE",
+          "state": "STATE_NO_UPDATE_DESIRED",
+          "surface_frame_trace_id": 8782601651241296000
+        }
+      },
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "PipelineReporter",
+      "ph": "b",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769751767
+    },
+    {
+      "args": {
+        "frame_reporter": {
+          "affects_smoothness": false,
+          "checkerboarded_needs_raster": false,
+          "checkerboarded_needs_record": false,
+          "frame_sequence": 235,
+          "frame_source": 4294967296,
+          "has_compositor_animation": false,
+          "has_high_latency": false,
+          "has_main_animation": true,
+          "has_missing_content": false,
+          "has_smooth_input_main": false,
+          "layer_tree_host_id": 2,
+          "scroll_state": "SCROLL_NONE",
+          "state": "STATE_NO_UPDATE_DESIRED",
+          "surface_frame_trace_id": 8782601651241296000
+        }
+      },
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0xb"
+      },
+      "name": "PipelineReporter",
+      "ph": "b",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769768433
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0xb"
+      },
+      "name": "PipelineReporter",
+      "ph": "e",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769785224
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "PipelineReporter",
+      "ph": "e",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769785224
+    },
+    {
+      "args": {},
+      "cat": "viz,benchmark",
+      "id2": {
+        "local": "0x6"
+      },
+      "name": "Graphics.Pipeline.DrawAndSwap",
+      "ph": "b",
+      "pid": 271435,
+      "tid": 271513,
+      "ts": 149769808260
+    },
+    {
+      "args": {},
+      "cat": "viz,benchmark",
+      "id2": {
+        "local": "0x6"
+      },
+      "name": "WaitForPresentation",
+      "ph": "n",
+      "pid": 271435,
+      "tid": 271513,
+      "ts": 149769809944
+    },
+    {
+      "args": {
+        "begin_frame_id": {
+          "sequence_number": 0,
+          "source_id": 0
+        },
+        "id": "be1e9c7c881c096f"
+      },
+      "cat": "devtools.timeline",
+      "id2": {
+        "local": "0xa"
+      },
+      "name": "AnimationFrame::Presentation",
+      "ph": "n",
+      "pid": 271524,
+      "tid": 271524,
+      "ts": 149769818736
+    },
+    {
+      "args": {
+        "frame_reporter": {
+          "affects_smoothness": true,
+          "checkerboarded_needs_raster": false,
+          "checkerboarded_needs_record": false,
+          "frame_sequence": 239,
+          "frame_source": 4294967296,
+          "frame_type": "BACKFILL",
+          "has_compositor_animation": false,
+          "has_high_latency": false,
+          "has_main_animation": true,
+          "has_missing_content": false,
+          "has_smooth_input_main": false,
+          "layer_tree_host_id": 2,
+          "scroll_state": "SCROLL_NONE",
+          "state": "STATE_DROPPED",
+          "surface_frame_trace_id": -1
+        }
+      },
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "PipelineReporter",
+      "ph": "b",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769835097
+    },
+    {
+      "args": {},
+      "cat": "cc,benchmark,disabled-by-default-devtools.timeline.frame",
+      "id2": {
+        "local": "0x4"
+      },
+      "name": "PipelineReporter",
+      "ph": "e",
+      "pid": 271524,
+      "tid": 271544,
+      "ts": 149769851763
+    }
+  ]
+}

@@ -1,5 +1,10 @@
-import { checkPreparedOperation, operationError } from "./operation-args.js";
-import { diagnostic, failure, success } from "./ownership.js";
+import {
+  checkPreparedOperation,
+  diagnostic,
+  failure,
+  operationError,
+  success,
+} from "./ownership.js";
 import type { PreparedDataset } from "./prepare.js";
 import type {
   Diagnostic,

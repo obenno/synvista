@@ -4,13 +4,17 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "noEmit": true,
+    "allowJs": true,
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "declaration": false,
-    "declarationMap": false
+    "declarationMap": false,
+    "skipLibCheck": true
   },
   "include": [
     "vitest.config.ts",
     "playwright.config.ts",
+    "demo/vite.config.ts",
     "tests/**/*.ts",
     "packages/*/tests/**/*.ts",
     "tools/fixtures/**/*.ts"

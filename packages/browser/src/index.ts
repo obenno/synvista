@@ -1,2 +1,29 @@
-/** Browser entry point. Renderers will be added as instance-based modules. */
-export {};
+/**
+ * Browser visualization package for SynVista (`@synvista/browser`).
+ *
+ * Defers browser DOM, Canvas, and PixiJS WebGL access until `createParallelChart(...)`
+ * executes so bare ESM import stays strictly free of browser globals.
+ */
+export { createParallelChart } from "./chart.js";
+export { DEFAULT_CHART_COLORS, HEX_COLOR_PATTERN } from "./validation.js";
+export type {
+  ActiveBackend,
+  BackendPreference,
+  BrowserDiagnostic,
+  BrowserDiagnosticCode,
+  BrowserDiagnosticRecordRef,
+  BrowserResult,
+  ChartEventMap,
+  ChartLifecycleState,
+  ChartStatus,
+  ParallelChart,
+  ParallelChartColors,
+  ParallelChartOptions,
+  ParallelChartUpdateInput,
+  ParallelChartUpdateOptions,
+  SelectionChangeEvent,
+  SelectionReason,
+  SelectionReference,
+  StatusChangeEvent,
+  StatusChangeReason,
+} from "./types.js";

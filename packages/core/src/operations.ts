@@ -1,5 +1,4 @@
 // Row operations derived from SynVista's frozen TS-row-optimized backend at ce43993 (MIT).
-import { checkPreparedOperation, handleMessage, operationError } from "./operation-args.js";
 import {
   adjacent,
   collectCanonicalOrdinals,
@@ -7,7 +6,7 @@ import {
   type OperationIndexes,
   type Side,
 } from "./operation-indexes.js";
-import { success } from "./ownership.js";
+import { checkPreparedOperation, handleMessage, operationError, success } from "./ownership.js";
 import { getPreparedState, type PreparedDataset } from "./prepare.js";
 import { tupleKey } from "./semantics.js";
 import type {

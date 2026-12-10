@@ -2,11 +2,15 @@ import type { GeometryPathCommand, GeometryRibbon, ParallelGeometry } from "@syn
 import type * as PixiNS from "pixi.js";
 import {
   DEFAULT_RENDER_STYLE,
+  cubicXAtY,
   distanceToRibbonBoundary,
   evalCubic1D,
-  evalCubicDeriv1D,
+  parseHexColor,
   pickRibbonOracle,
+  solveMonotonicCubicY,
+  splitCubicAt,
   windingNumber,
+  type Cubic2D,
 } from "../oracle.js";
 import type {
   DotCloudData,
@@ -41,17 +45,6 @@ export interface RibbonLobeDecomposition {
   readonly outlineChains: readonly (readonly Point2D[])[];
 }
 
-interface Cubic2D {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-  readonly x2: number;
-  readonly y2: number;
-  readonly x3: number;
-  readonly y3: number;
-}
-
 interface ShiftedStandardRibbon {
   readonly baseX: number;
   readonly baseY: number;
@@ -59,60 +52,6 @@ interface ShiftedStandardRibbon {
   readonly ys: number;
   readonly down: Cubic2D;
   readonly up: Cubic2D;
-}
-
-function splitCubicAt(c: Cubic2D, t: number): [Cubic2D, Cubic2D] {
-  const mt = 1 - t;
-  const x01 = mt * c.x0 + t * c.x1;
-  const y01 = mt * c.y0 + t * c.y1;
-  const x12 = mt * c.x1 + t * c.x2;
-  const y12 = mt * c.y1 + t * c.y2;
-  const x23 = mt * c.x2 + t * c.x3;
-  const y23 = mt * c.y2 + t * c.y3;
-
-  const x012 = mt * x01 + t * x12;
-  const y012 = mt * y01 + t * y12;
-  const x123 = mt * x12 + t * x23;
-  const y123 = mt * y12 + t * y23;
-
-  const xm = mt * x012 + t * x123;
-  const ym = mt * y012 + t * y123;
-
-  return [
-    { x0: c.x0, y0: c.y0, x1: x01, y1: y01, x2: x012, y2: y012, x3: xm, y3: ym },
-    { x0: xm, y0: ym, x1: x123, y1: y123, x2: x23, y2: y23, x3: c.x3, y3: c.y3 },
-  ];
-}
-
-function solveMonotonicY(c: Cubic2D, targetY: number): number {
-  const increasing = c.y3 >= c.y0;
-  let lo = 0;
-  let hi = 1;
-  let t = c.y3 === c.y0 ? 0.5 : Math.min(1, Math.max(0, (targetY - c.y0) / (c.y3 - c.y0)));
-
-  for (let iter = 0; iter < 48; iter++) {
-    const val = evalCubic1D(c.y0, c.y1, c.y2, c.y3, t) - targetY;
-    if (Math.abs(val) < 1e-13) return t;
-    if ((increasing && val < 0) || (!increasing && val > 0)) {
-      lo = t;
-    } else {
-      hi = t;
-    }
-    if (hi - lo < 1e-14) return 0.5 * (lo + hi);
-    const deriv = evalCubicDeriv1D(c.y0, c.y1, c.y2, c.y3, t);
-    if (Math.abs(deriv) > 1e-12) {
-      const next = t - val / deriv;
-      t = next > lo && next < hi ? next : 0.5 * (lo + hi);
-    } else {
-      t = 0.5 * (lo + hi);
-    }
-  }
-  return 0.5 * (lo + hi);
-}
-
-function evalXAtY(c: Cubic2D, y: number): number {
-  const t = solveMonotonicY(c, y);
-  return evalCubic1D(c.x0, c.x1, c.x2, c.x3, t);
 }
 
 function cubicFlatnessErrorSq(c: Cubic2D): number {
@@ -237,8 +176,8 @@ function buildMonotoneLobe(
 
   for (let i = 0; i < rowCount; i++) {
     const y = ys[i]!;
-    const xa = evalXAtY(cA, y);
-    const xb = evalXAtY(cB, y);
+    const xa = cubicXAtY(cA, y);
+    const xb = cubicXAtY(cB, y);
     const xl = Math.min(xa, xb);
     const xr = Math.max(xa, xb);
     xLeft[i] = xl;
@@ -435,7 +374,7 @@ export function decomposeRibbonToPolygons(
     const fLo = diffTop;
     for (let iter = 0; iter < 64; iter++) {
       const midY = 0.5 * (loY + hiY);
-      const fMid = evalXAtY(sr.down, midY) - evalXAtY(sr.up, midY);
+      const fMid = cubicXAtY(sr.down, midY) - cubicXAtY(sr.up, midY);
       if (Math.abs(fMid) < 1e-13 || hiY - loY < 1e-13) {
         loY = midY;
         hiY = midY;
@@ -449,8 +388,14 @@ export function decomposeRibbonToPolygons(
     }
 
     const yCrossLocal = 0.5 * (loY + hiY);
-    const tDownCross = solveMonotonicY(sr.down, yCrossLocal);
-    const tUpCross = solveMonotonicY(sr.up, yCrossLocal);
+    const tDownCross = solveMonotonicCubicY(
+      { p0: sr.down.y0, p1: sr.down.y1, p2: sr.down.y2, p3: sr.down.y3 },
+      yCrossLocal,
+    );
+    const tUpCross = solveMonotonicCubicY(
+      { p0: sr.up.y0, p1: sr.up.y1, p2: sr.up.y2, p3: sr.up.y3 },
+      yCrossLocal,
+    );
     const xCrossLocal =
       0.5 *
       (evalCubic1D(sr.down.x0, sr.down.x1, sr.down.x2, sr.down.x3, tDownCross) +
@@ -503,12 +448,8 @@ export function classifyHardwareAcceleration(rendererString: string | null): boo
 }
 
 function hexToNumber(hex: string): number {
-  const clean = hex.startsWith("#") ? hex.slice(1) : hex;
-  if (clean.length === 3) {
-    const expanded = clean[0]! + clean[0]! + clean[1]! + clean[1]! + clean[2]! + clean[2]!;
-    return Number.parseInt(expanded, 16);
-  }
-  return Number.parseInt(clean, 16);
+  const [r, g, b] = parseHexColor(hex);
+  return (r << 16) | (g << 8) | b;
 }
 
 function delay(ms: number): Promise<void> {

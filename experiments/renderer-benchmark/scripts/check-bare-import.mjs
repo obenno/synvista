@@ -27,10 +27,14 @@ const coreMod = await import("@synvista/core");
 assert.equal(typeof coreMod.prepareDataset, "function");
 assert.equal(typeof coreMod.layoutParallel, "function");
 
-const benchIndexMod = await import(path.join(benchRoot, "dist/src/index.js"));
-assert.equal(typeof benchIndexMod.buildSyntheticDataset, "function");
-assert.equal(typeof benchIndexMod.pickRibbonOracle, "function");
-assert.equal(typeof benchIndexMod.createBenchmarkChartController, "function");
+const [workloadsMod, oracleMod, controllerMod] = await Promise.all([
+  import(path.join(benchRoot, "dist/src/workloads.js")),
+  import(path.join(benchRoot, "dist/src/oracle.js")),
+  import(path.join(benchRoot, "dist/src/semantic-controller.js")),
+]);
+assert.equal(typeof workloadsMod.buildSyntheticDataset, "function");
+assert.equal(typeof oracleMod.pickRibbonOracle, "function");
+assert.equal(typeof controllerMod.createBenchmarkChartController, "function");
 
 const candidatesMod = await import(path.join(benchRoot, "dist/src/candidates/index.js"));
 assert.equal(Array.isArray(candidatesMod.ALL_CANDIDATES), true);

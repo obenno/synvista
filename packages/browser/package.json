@@ -2,7 +2,7 @@
   "name": "@synvista/browser",
   "version": "0.0.0",
   "private": true,
-  "description": "Browser synteny visualization package (scaffold)",
+  "description": "Browser synteny visualization package using PixiJS WebGL with Canvas 2D fallback",
   "type": "module",
   "license": "MIT",
   "files": [
@@ -24,6 +24,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@synvista/core": "0.0.0"
+    "@synvista/core": "0.0.0",
+    "pixi.js": "8.23.0"
   }
 }
