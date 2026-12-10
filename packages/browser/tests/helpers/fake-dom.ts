@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ParallelGeometry, SyntenyDataset } from "@synvista/core";
-import { pickRibbon } from "../../src/geometry-math.js";
 import type {
   RenderFrameState,
   RendererAdapter,
@@ -393,18 +392,12 @@ export interface MockWebGLController {
   readonly resizedCalls: Array<{ width: number; height: number; dpr: number }>;
   disposed: boolean;
   failNextRender: string | null;
-  pickReturn: string | null | undefined;
   triggerLost(reason?: string): void;
 }
 
-export function createMockWebGLAdapter(
-  doc: FakeDocument,
-  options: { readonly useFixedPickReturn?: boolean } = {},
-): MockWebGLController {
+export function createMockWebGLAdapter(doc: FakeDocument): MockWebGLController {
   let canvas: FakeElement | null = null;
   let callbacks: RendererCallbacks | null = null;
-  let lastGeom: ParallelGeometry | null = null;
-  let lastStyleTol = 2;
   const renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }> = [];
   const renderedStates: RenderFrameState[] = [];
   const resizedCalls: Array<{ width: number; height: number; dpr: number }> = [];
@@ -415,7 +408,6 @@ export function createMockWebGLAdapter(
     resizedCalls,
     disposed: false,
     failNextRender: null,
-    pickReturn: options.useFixedPickReturn ? null : undefined,
     triggerLost(reason = "Simulated WebGL context lost") {
       callbacks?.onContextLost(reason);
     },
@@ -436,8 +428,6 @@ export function createMockWebGLAdapter(
           ctrl.failNextRender = null;
           throw new Error(msg);
         }
-        lastGeom = geometry;
-        lastStyleTol = state.style.hitTolerance;
         renderedFrames.push({ geometry, state });
         renderedStates.push(state);
       },
@@ -449,23 +439,8 @@ export function createMockWebGLAdapter(
           canvas.setRect({ width, height });
         }
       },
-      async pick(cssX, cssY): Promise<string | null> {
-        if (ctrl.pickReturn !== undefined) {
-          return ctrl.pickReturn;
-        }
-        if (!lastGeom || lastGeom.status !== "ready") return null;
-        return pickRibbon(lastGeom.ribbons, cssX, cssY, lastStyleTol);
-      },
       getCanvas(): HTMLCanvasElement | null {
         return ctrl.disposed ? null : (canvas as unknown as HTMLCanvasElement);
-      },
-      getResourceCounts() {
-        return {
-          canvases: ctrl.disposed || !canvas ? 0 : 1,
-          listeners: ctrl.disposed ? 0 : 1,
-          gpuBuffers: ctrl.disposed ? 0 : 3,
-          disposed: ctrl.disposed,
-        };
       },
       dispose(): void {
         ctrl.disposed = true;

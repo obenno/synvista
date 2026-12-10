@@ -1,20 +1,40 @@
 import type { GeometryPathCommand, GeometryRibbon, ParallelGeometry } from "@synvista/core";
 import type {
-  InternalResourceCounts,
   RenderFrameState,
   RendererAdapter,
   RendererCallbacks,
   RendererInitResult,
 } from "../renderer-types.js";
-import type { ResolvedChartStyle } from "../validation.js";
-import {
-  FALLBACK_STYLE,
-  buildRibbonBboxCache,
-  getRibbonFillHex,
-  pickRibbonWithBboxCache,
-  syncTrackLabelOverlay,
-  tracePathCommands,
-} from "./shared.js";
+import { getRibbonFillHex } from "../validation.js";
+
+interface CanvasPathTarget {
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  bezierCurveTo(cp1x: number, cp1y: number, cp2x: number, cp2y: number, x: number, y: number): void;
+  closePath(): void;
+}
+
+function tracePathCommands(
+  target: CanvasPathTarget,
+  commands: readonly GeometryPathCommand[],
+): void {
+  for (const cmd of commands) {
+    switch (cmd.type) {
+      case "M":
+        target.moveTo(cmd.x, cmd.y);
+        break;
+      case "L":
+        target.lineTo(cmd.x, cmd.y);
+        break;
+      case "C":
+        target.bezierCurveTo(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y);
+        break;
+      case "Z":
+        target.closePath();
+        break;
+    }
+  }
+}
 
 function buildPath2D(commands: readonly GeometryPathCommand[]): Path2D | null {
   if (typeof globalThis.Path2D === "undefined") return null;
@@ -32,10 +52,8 @@ function traceCommandsOnContext(
 }
 
 export function createCanvas2DAdapter(): RendererAdapter {
-  let hostContainer: HTMLElement | null = null;
   let canvasEl: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
-  let labelOverlay: HTMLElement | null = null;
 
   let curWidth = 0;
   let curHeight = 0;
@@ -43,12 +61,10 @@ export function createCanvas2DAdapter(): RendererAdapter {
   let disposed = false;
 
   let lastGeometry: ParallelGeometry | null = null;
-  let lastStyle: ResolvedChartStyle = FALLBACK_STYLE;
 
   let cachedPaths: Array<Path2D | null> = [];
   let pathByBlockId = new Map<string, Path2D | null>();
   let ribbonByBlockId = new Map<string, GeometryRibbon>();
-  let bboxCache = new Float64Array(0);
 
   const applyBackingSize = (width: number, height: number, dpr: number): void => {
     if (!canvasEl) return;
@@ -66,7 +82,6 @@ export function createCanvas2DAdapter(): RendererAdapter {
     cachedPaths = new Array<Path2D | null>(ribbons.length);
     pathByBlockId = new Map<string, Path2D | null>();
     ribbonByBlockId = new Map<string, GeometryRibbon>();
-    bboxCache = buildRibbonBboxCache(ribbons);
 
     for (let i = 0; i < ribbons.length; i++) {
       const r = ribbons[i]!;
@@ -190,7 +205,6 @@ export function createCanvas2DAdapter(): RendererAdapter {
       curWidth = size.width;
       curHeight = size.height;
       curDpr = dpr;
-      hostContainer = host;
       disposed = false;
 
       const doc = host.ownerDocument;
@@ -226,20 +240,11 @@ export function createCanvas2DAdapter(): RendererAdapter {
 
     async render(geometry: ParallelGeometry, state: RenderFrameState): Promise<void> {
       if (disposed || !ctx) return;
-      lastStyle = state.style;
       if (geometry !== lastGeometry) {
         lastGeometry = geometry;
         rebuildPathCache(geometry);
       }
       drawCurrent(geometry, state);
-      labelOverlay = syncTrackLabelOverlay(
-        hostContainer,
-        labelOverlay,
-        geometry,
-        curWidth,
-        curHeight,
-        state.sequenceLabels,
-      );
     },
 
     resize(width: number, height: number, dpr: number): void {
@@ -250,20 +255,8 @@ export function createCanvas2DAdapter(): RendererAdapter {
       applyBackingSize(width, height, dpr);
     },
 
-    async pick(cssX: number, cssY: number): Promise<string | null> {
-      if (disposed) return null;
-      return pickRibbonWithBboxCache(lastGeometry, bboxCache, cssX, cssY, lastStyle.hitTolerance);
-    },
-
     getCanvas(): HTMLCanvasElement | null {
       return disposed ? null : canvasEl;
-    },
-
-    getResourceCounts(): InternalResourceCounts {
-      if (disposed) {
-        return { canvases: 0, listeners: 0, gpuBuffers: 0, disposed: true };
-      }
-      return { canvases: canvasEl ? 1 : 0, listeners: 0, gpuBuffers: 0, disposed: false };
     },
 
     dispose(): void {
@@ -272,13 +265,8 @@ export function createCanvas2DAdapter(): RendererAdapter {
       cachedPaths = [];
       pathByBlockId.clear();
       ribbonByBlockId.clear();
-      bboxCache = new Float64Array(0);
       lastGeometry = null;
       ctx = null;
-      if (labelOverlay && labelOverlay.parentNode) {
-        labelOverlay.parentNode.removeChild(labelOverlay);
-      }
-      labelOverlay = null;
       if (canvasEl) {
         canvasEl.width = 0;
         canvasEl.height = 0;
@@ -287,7 +275,6 @@ export function createCanvas2DAdapter(): RendererAdapter {
         }
       }
       canvasEl = null;
-      hostContainer = null;
     },
   };
 }

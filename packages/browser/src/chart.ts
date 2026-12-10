@@ -9,6 +9,7 @@ import {
 import { createCanvas2DAdapter } from "./backends/canvas2d.js";
 import { createPixiWebGLAdapter } from "./backends/pixi-webgl.js";
 import { mountChartDom, type MountedChartDom } from "./dom.js";
+import { createRibbonHitIndex, type RibbonHitIndex } from "./geometry-math.js";
 import type {
   CandidateResourceHandle,
   InternalChartTestHooks,
@@ -262,6 +263,7 @@ export async function createParallelChartInternal(
   }
 
   let geometry: ParallelGeometry = initialLayoutRes.value;
+  let hitIndex: RibbonHitIndex = createRibbonHitIndex(geometry);
   let eligibleBlockOrder: string[] =
     geometry.status === "ready"
       ? geometry.ribbons.map((r) => r.blockId)
@@ -286,12 +288,6 @@ export async function createParallelChartInternal(
   let usingFallbackCanvas = requestedBackend === "canvas";
   let recoveringInProgress = false;
   let committedGeneration = 1;
-  let hoverPickSequence = 0;
-  let clickPickSequence = 0;
-  const fenceAllPicks = (): void => {
-    hoverPickSequence++;
-    clickPickSequence++;
-  };
   let latestUpdateSeq = 0;
   let pendingUpdateCount = 0;
   let selectedBlockId: string | null = null;
@@ -353,6 +349,17 @@ export async function createParallelChartInternal(
       diagnostics,
       announcement: lastAnnouncement,
     });
+  };
+
+  const syncTrackLabelsDom = (): void => {
+    const visible =
+      !disposed &&
+      adapter !== null &&
+      state !== "render-error" &&
+      geometry.status === "ready" &&
+      curSurface.width > 0 &&
+      curSurface.height > 0;
+    dom?.syncTrackLabels(geometry, curSurface.width, curSurface.height, curSequenceLabels, visible);
   };
 
   const invokeChannelListeners = <K extends keyof ChartEventMap>(
@@ -436,7 +443,6 @@ export async function createParallelChartInternal(
     selectedBlockId,
     style: config.style,
     generation: gen,
-    sequenceLabels: curSequenceLabels,
   });
 
   const makeWebglAdapter = (): RendererAdapter =>
@@ -456,7 +462,7 @@ export async function createParallelChartInternal(
     let lostDuringInitReason: string | null = null;
     try {
       const res = await candidate.init(
-        dom.canvasHost,
+        dom.canvasSlot,
         { width: curSurface.width, height: curSurface.height },
         curSurface.dpr,
         {
@@ -590,12 +596,12 @@ export async function createParallelChartInternal(
         failedAdapter.dispose();
       }
 
-      // Fence any stale async picks or renders tied to the lost backend
+      // Fence any stale async renders tied to the lost backend
       committedGeneration++;
-      fenceAllPicks();
 
       if (!usingFallbackCanvas) {
         state = "recovering";
+        syncTrackLabelsDom();
         syncStatusDom();
         deliverBatch(null, "context-loss", [
           makeDiagnostic(
@@ -644,6 +650,7 @@ export async function createParallelChartInternal(
             if (geometry.status === "ready") {
               clearTransientInsufficientSize();
             }
+            syncTrackLabelsDom();
             syncStatusDom();
             deliverBatch(null, "recovered-to-canvas");
             testHooks?.onRenderSettled?.({
@@ -674,6 +681,7 @@ export async function createParallelChartInternal(
       if (disposed) return;
       state = "render-error";
       activeBackend = null;
+      syncTrackLabelsDom();
       syncStatusDom();
       deliverBatch(null, "render-error", [
         makeDiagnostic(
@@ -706,6 +714,7 @@ export async function createParallelChartInternal(
           // Ignore clear/suspend render failure while suspended
         }
       }
+      syncTrackLabelsDom();
       syncStatusDom();
       testHooks?.onRenderSettled?.({ generation: gen, backend: activeBackend, state });
       return;
@@ -713,6 +722,7 @@ export async function createParallelChartInternal(
 
     if (!adapter) {
       state = "render-error";
+      syncTrackLabelsDom();
       syncStatusDom();
       testHooks?.onRenderSettled?.({ generation: gen, backend: activeBackend, state });
       return;
@@ -747,52 +757,9 @@ export async function createParallelChartInternal(
     };
   };
 
-  const isPickActive = (
-    kind: "hover" | "click",
-    gen: number,
-    pickSeq: number,
-    targetAdapter: RendererAdapter,
-  ): boolean =>
-    !disposed &&
-    state === "ready" &&
-    !recoveringInProgress &&
-    gen === committedGeneration &&
-    pickSeq === (kind === "hover" ? hoverPickSequence : clickPickSequence) &&
-    adapter === targetAdapter;
-
-  const performPick = async (
-    kind: "hover" | "click",
-    cssX: number,
-    cssY: number,
-  ): Promise<
-    { readonly valid: true; readonly blockId: string | null } | { readonly valid: false }
-  > => {
-    if (disposed || state !== "ready" || !adapter || recoveringInProgress) {
-      return { valid: false };
-    }
-    const currentAdapter = adapter;
-    const gen = committedGeneration;
-    const pickSeq = kind === "hover" ? ++hoverPickSequence : ++clickPickSequence;
-    if (testHooks?.beforePick) {
-      await testHooks.beforePick({ generation: gen, cssX, cssY });
-      if (!isPickActive(kind, gen, pickSeq, currentAdapter)) {
-        return { valid: false };
-      }
-    }
-    if (testHooks?.delayPickMs && testHooks.delayPickMs > 0) {
-      await delay(testHooks.delayPickMs);
-      if (!isPickActive(kind, gen, pickSeq, currentAdapter)) {
-        return { valid: false };
-      }
-    }
-    const picked = await currentAdapter.pick(cssX, cssY);
-    if (!isPickActive(kind, gen, pickSeq, currentAdapter)) {
-      return { valid: false };
-    }
-    return {
-      valid: true,
-      blockId: picked !== null && eligibleBlockIds.has(picked) ? picked : null,
-    };
+  const pickEligibleBlockAt = (cssX: number, cssY: number): string | null => {
+    const picked = hitIndex.pick(cssX, cssY, config.style.hitTolerance);
+    return picked !== null && eligibleBlockIds.has(picked) ? picked : null;
   };
 
   const commitSelectionChange = (
@@ -865,19 +832,14 @@ export async function createParallelChartInternal(
       if (disposed || state !== "ready" || !adapter || recoveringInProgress) return;
       const coords = mapClientToCss(clientX, clientY);
       if (!coords) return;
-      const gen = committedGeneration;
-      void performPick("hover", coords.cssX, coords.cssY).then((result) => {
-        if (!result.valid || disposed || state !== "ready" || gen !== committedGeneration) return;
-        if (result.blockId !== hoveredBlockId) {
-          hoveredBlockId = result.blockId;
-          void renderCurrentOrRecover(gen);
-        }
-      });
+      const nextHovered = pickEligibleBlockAt(coords.cssX, coords.cssY);
+      if (nextHovered !== hoveredBlockId) {
+        hoveredBlockId = nextHovered;
+        void renderCurrentOrRecover(committedGeneration);
+      }
     },
     onPointerLeave: () => {
-      if (disposed) return;
-      hoverPickSequence++;
-      if (hoveredBlockId === null) return;
+      if (disposed || hoveredBlockId === null) return;
       hoveredBlockId = null;
       if (state === "ready" && adapter && !recoveringInProgress) {
         void renderCurrentOrRecover(committedGeneration);
@@ -887,15 +849,12 @@ export async function createParallelChartInternal(
       if (disposed || state !== "ready" || !adapter || recoveringInProgress) return;
       const coords = mapClientToCss(clientX, clientY);
       if (!coords) return;
-      const gen = committedGeneration;
-      void performPick("click", coords.cssX, coords.cssY).then((result) => {
-        if (!result.valid || disposed || state !== "ready" || gen !== committedGeneration) return;
-        if (result.blockId === null) {
-          clearSelectionInternal("pointer");
-        } else {
-          selectBlockInternal(result.blockId, "pointer");
-        }
-      });
+      const pickedBlockId = pickEligibleBlockAt(coords.cssX, coords.cssY);
+      if (pickedBlockId === null) {
+        clearSelectionInternal("pointer");
+      } else {
+        selectBlockInternal(pickedBlockId, "pointer");
+      }
     },
     onSelectChange: (blockId) => {
       if (!blockId) {
@@ -987,13 +946,13 @@ export async function createParallelChartInternal(
     }
 
     const gen = ++committedGeneration;
-    fenceAllPicks();
     const dprChanged = nextSurface.dpr !== curSurface.dpr;
     curSurface = nextSurface;
     if (dprChanged) {
       attachDprObserver();
     }
     geometry = nextLayoutRes.value;
+    hitIndex = createRibbonHitIndex(geometry);
     hoveredBlockId = null;
 
     // Preserves dataset, eligibleBlockOrder, eligibleBlockIds, and selectedBlockId across suspend/resume
@@ -1009,6 +968,7 @@ export async function createParallelChartInternal(
 
     dom?.syncSummary(prepared, geometry, curSequenceLabels);
     dom?.syncBlockList(prepared, geometry, eligibleBlockOrder, selectedBlockId);
+    syncTrackLabelsDom();
     syncStatusDom();
 
     if (adapter && !recoveringInProgress) {
@@ -1040,12 +1000,15 @@ export async function createParallelChartInternal(
     if (adapter !== null) {
       if (geometry.status === "suspended") {
         state = "suspended";
+        syncTrackLabelsDom();
       } else {
         state = "ready";
+        syncTrackLabelsDom();
         await renderCurrentOrRecover(committedGeneration);
       }
     } else {
       state = "render-error";
+      syncTrackLabelsDom();
     }
     syncStatusDom();
     attachResizeObserver();
@@ -1240,10 +1203,10 @@ export async function createParallelChartInternal(
       const dprChanged = commitSurface.dpr !== curSurface.dpr;
 
       const myGen = ++committedGeneration;
-      fenceAllPicks();
       config = nextConfig;
       prepared = nextPrepared;
       geometry = commitLayoutRes.value;
+      hitIndex = createRibbonHitIndex(geometry);
       curSurface = commitSurface;
       if (dprChanged) {
         attachDprObserver();
@@ -1344,6 +1307,7 @@ export async function createParallelChartInternal(
         false,
         selEvent?.reason ?? null,
       );
+      syncTrackLabelsDom();
       syncStatusDom();
 
       // Deliver selectionchange -> statuschange -> diagnostic before resolving update()
@@ -1438,7 +1402,6 @@ export async function createParallelChartInternal(
       selectedBlockId = null;
       hoveredBlockId = null;
       committedGeneration++;
-      fenceAllPicks();
       latestUpdateSeq++;
       revisionRegistry.clear();
       for (const e of listeners.selectionchange) e.active = false;

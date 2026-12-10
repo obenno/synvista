@@ -13,7 +13,6 @@ export interface RenderFrameState {
   readonly selectedBlockId: string | null;
   readonly style: ResolvedChartStyle;
   readonly generation: number;
-  readonly sequenceLabels: Readonly<Record<string, string>>;
 }
 
 export interface RendererCallbacks {
@@ -26,13 +25,6 @@ export interface RendererInitResult {
   readonly reason: string | null;
 }
 
-export interface InternalResourceCounts {
-  readonly canvases: number;
-  readonly listeners: number;
-  readonly gpuBuffers: number;
-  readonly disposed: boolean;
-}
-
 export interface RendererAdapter {
   readonly backendId: "pixi-webgl" | "canvas2d";
   init(
@@ -43,9 +35,7 @@ export interface RendererAdapter {
   ): Promise<RendererInitResult>;
   render(geometry: ParallelGeometry, state: RenderFrameState): Promise<void>;
   resize(width: number, height: number, dpr: number): void;
-  pick(cssX: number, cssY: number): Promise<string | null>;
   getCanvas(): HTMLCanvasElement | null;
-  getResourceCounts(): InternalResourceCounts;
   dispose(): void;
 }
 
@@ -71,7 +61,6 @@ export interface InternalChartTestHooks {
   readonly failRenderOnWebgl?: boolean | string;
   readonly failRenderOnCanvas?: boolean | string;
   readonly delayRenderMs?: number;
-  readonly delayPickMs?: number;
   readonly prepareCandidate?: (
     ctx: CandidatePrepareContext,
   ) => Promise<CandidateResourceHandle | void>;
@@ -79,11 +68,6 @@ export interface InternalChartTestHooks {
     readonly generation: number;
     readonly backend: ActiveBackend;
     readonly selectedBlockId: string | null;
-  }) => Promise<void>;
-  readonly beforePick?: (info: {
-    readonly generation: number;
-    readonly cssX: number;
-    readonly cssY: number;
   }) => Promise<void>;
   readonly webglAdapterFactory?: () => RendererAdapter;
   readonly canvasAdapterFactory?: () => RendererAdapter;

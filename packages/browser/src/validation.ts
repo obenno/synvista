@@ -2,6 +2,7 @@ import {
   prepareDataset,
   summarizeDataset,
   type Diagnostic as CoreDiagnostic,
+  type GeometryRibbon,
   type PreparedDataset,
   type SyntenyDataset,
 } from "@synvista/core";
@@ -46,6 +47,17 @@ export interface ResolvedChartStyle {
   readonly opacity: number;
   readonly hitTolerance: number;
   readonly subpixelOutlineWidth: number;
+}
+
+export function getRibbonFillHex(ribbon: GeometryRibbon, style: ResolvedChartStyle): string {
+  switch (ribbon.orientation) {
+    case "forward":
+      return style.colors.forwardFill;
+    case "reverse":
+      return style.colors.reverseFill;
+    default:
+      return style.colors.unknownFill;
+  }
 }
 
 export interface ResolvedLayoutConfig {

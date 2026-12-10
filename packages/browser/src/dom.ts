@@ -32,17 +32,29 @@ function ensureScopedFocusStyles(doc: Document): void {
   head.appendChild(styleEl);
 }
 
+function resolveSequenceDisplayLabel(
+  assemblyId: string,
+  sequenceId: string,
+  sequenceLabels: Readonly<Record<string, string>>,
+): string | undefined {
+  const qualKey = qualifiedSequenceKey(assemblyId, sequenceId);
+  const rawMapped = Object.hasOwn(sequenceLabels, qualKey)
+    ? sequenceLabels[qualKey]
+    : Object.hasOwn(sequenceLabels, sequenceId)
+      ? sequenceLabels[sequenceId]
+      : undefined;
+  return typeof rawMapped === "string" && rawMapped.length > 0 ? rawMapped : undefined;
+}
+
 function formatExtentSummary(
   seq: SequenceSummary,
   sequenceLabels: Readonly<Record<string, string>>,
 ): string {
-  const qualKey = qualifiedSequenceKey(seq.sequence.assemblyId, seq.sequence.sequenceId);
-  const rawMapped = Object.hasOwn(sequenceLabels, qualKey)
-    ? sequenceLabels[qualKey]
-    : Object.hasOwn(sequenceLabels, seq.sequence.sequenceId)
-      ? sequenceLabels[seq.sequence.sequenceId]
-      : undefined;
-  const mapped = typeof rawMapped === "string" && rawMapped.length > 0 ? rawMapped : undefined;
+  const mapped = resolveSequenceDisplayLabel(
+    seq.sequence.assemblyId,
+    seq.sequence.sequenceId,
+    sequenceLabels,
+  );
   const displayName =
     mapped && mapped !== seq.sequence.sequenceId
       ? `${mapped} (${seq.sequence.sequenceId})`
@@ -120,6 +132,7 @@ export function formatBlockDetailsText(detail: BlockSelection | null, isSubpixel
 export interface MountedChartDom {
   readonly root: HTMLElement;
   readonly canvasHost: HTMLElement;
+  readonly canvasSlot: HTMLElement;
   readonly summaryEl: HTMLElement;
   readonly listLabel: HTMLElement;
   readonly selectEl: HTMLSelectElement;
@@ -131,6 +144,13 @@ export interface MountedChartDom {
     prepared: PreparedDataset,
     geometry: ParallelGeometry,
     sequenceLabels: Readonly<Record<string, string>>,
+  ): void;
+  syncTrackLabels(
+    geometry: ParallelGeometry,
+    width: number,
+    height: number,
+    sequenceLabels: Readonly<Record<string, string>>,
+    visible: boolean,
   ): void;
   syncBlockList(
     prepared: PreparedDataset,
@@ -184,6 +204,21 @@ export function mountChartDom(
   canvasHost.setAttribute("id", `${instanceId}-canvas-host`);
   canvasHost.setAttribute("data-role", "canvas-host");
   canvasHost.style.position = "relative";
+
+  const canvasSlot = doc.createElement("div");
+  canvasSlot.setAttribute("data-role", "canvas-slot");
+
+  const trackLabelsEl = doc.createElement("div");
+  trackLabelsEl.setAttribute("data-role", "track-labels");
+  trackLabelsEl.setAttribute("aria-hidden", "true");
+  trackLabelsEl.style.position = "absolute";
+  trackLabelsEl.style.left = "0";
+  trackLabelsEl.style.top = "0";
+  trackLabelsEl.style.pointerEvents = "none";
+  trackLabelsEl.style.overflow = "hidden";
+
+  canvasHost.appendChild(canvasSlot);
+  canvasHost.appendChild(trackLabelsEl);
 
   const summaryEl = doc.createElement("div");
   summaryEl.id = `${instanceId}-summary`;
@@ -287,6 +322,11 @@ export function mountChartDom(
   let lastBlockListSignature: string | null = null;
   let optionByBlockId = new Map<string, HTMLOptionElement>();
   let emptyOptEl: HTMLOptionElement | null = null;
+  let lastOverlayGeometry: ParallelGeometry | null = null;
+  let lastOverlayWidth = -1;
+  let lastOverlayHeight = -1;
+  let lastOverlaySequenceLabels: Readonly<Record<string, string>> | null = null;
+  let lastOverlayVisible = false;
 
   const isFocusInside = (el: HTMLElement): boolean => {
     const active = doc.activeElement;
@@ -331,6 +371,7 @@ export function mountChartDom(
   return {
     root,
     canvasHost,
+    canvasSlot,
     summaryEl,
     listLabel,
     selectEl,
@@ -353,6 +394,85 @@ export function mountChartDom(
       sequenceLabels: Readonly<Record<string, string>>,
     ): void {
       summaryEl.textContent = formatSemanticSummaryText(prepared, geometry, sequenceLabels);
+    },
+
+    syncTrackLabels(
+      geometry: ParallelGeometry,
+      width: number,
+      height: number,
+      sequenceLabels: Readonly<Record<string, string>>,
+      visible: boolean,
+    ): void {
+      if (
+        visible === lastOverlayVisible &&
+        geometry === lastOverlayGeometry &&
+        width === lastOverlayWidth &&
+        height === lastOverlayHeight &&
+        sequenceLabels === lastOverlaySequenceLabels
+      ) {
+        return;
+      }
+      lastOverlayVisible = visible;
+      lastOverlayGeometry = geometry;
+      lastOverlayWidth = width;
+      lastOverlayHeight = height;
+      lastOverlaySequenceLabels = sequenceLabels;
+
+      trackLabelsEl.style.width = `${Math.max(0, width)}px`;
+      trackLabelsEl.style.height = `${Math.max(0, height)}px`;
+
+      if (!visible || geometry.status !== "ready" || width <= 0 || height <= 0) {
+        trackLabelsEl.replaceChildren();
+        return;
+      }
+
+      const nodes: HTMLElement[] = [];
+
+      for (const track of geometry.tracks) {
+        if (track.width < 18) continue;
+        const span = doc.createElement("span");
+        const mappedLabel = resolveSequenceDisplayLabel(
+          track.sequence.assemblyId,
+          track.sequence.sequenceId,
+          sequenceLabels,
+        );
+        const baseName = mappedLabel ?? track.sequence.sequenceId;
+        const basisTag = track.extentBasis === "full-length" ? "full" : "data";
+        span.textContent = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
+        span.style.position = "absolute";
+        span.style.left = `${track.x}px`;
+        span.style.width = `${track.width}px`;
+        span.style.top =
+          track.side === "query"
+            ? `${Math.max(2, track.y - 16)}px`
+            : `${Math.min(height - 14, track.y + track.height + 2)}px`;
+        span.style.fontSize = "10px";
+        span.style.lineHeight = "12px";
+        span.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, monospace";
+        span.style.color = "#334155";
+        span.style.whiteSpace = "nowrap";
+        span.style.overflow = "hidden";
+        span.style.textOverflow = "ellipsis";
+        span.style.textAlign = "center";
+        nodes.push(span);
+      }
+
+      if (geometry.emptyLabel !== null) {
+        const banner = doc.createElement("div");
+        banner.setAttribute("data-role", "empty-overlay");
+        banner.textContent = geometry.emptyLabel;
+        banner.style.position = "absolute";
+        banner.style.left = "0";
+        banner.style.right = "0";
+        banner.style.top = `${Math.max(0, Math.round(height / 2 - 12))}px`;
+        banner.style.textAlign = "center";
+        banner.style.fontSize = "13px";
+        banner.style.fontFamily = "system-ui, -apple-system, sans-serif";
+        banner.style.color = "#475569";
+        nodes.push(banner);
+      }
+
+      trackLabelsEl.replaceChildren(...nodes);
     },
 
     syncBlockList(
@@ -468,6 +588,8 @@ export function mountChartDom(
       clearBtn.removeEventListener("click", onClearClickDom);
       optionByBlockId.clear();
       emptyOptEl = null;
+      lastOverlayGeometry = null;
+      lastOverlaySequenceLabels = null;
       root.remove();
     },
   };

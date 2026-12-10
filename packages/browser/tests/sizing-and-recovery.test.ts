@@ -389,7 +389,6 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
       container as unknown as HTMLElement,
       { dataset: raw, label: "Recovery Chart", backend: "auto" },
       {
-        delayPickMs: 30,
         webglAdapterFactory: () => mockGl.adapter,
         canvasAdapterFactory: () => {
           const fakeCanvas = doc.createElement("canvas");
@@ -405,14 +404,8 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
               canvasRenderCalls.push(state);
             },
             resize() {},
-            async pick() {
-              return null;
-            },
             getCanvas() {
               return fakeCanvas as unknown as HTMLCanvasElement;
-            },
-            getResourceCounts() {
-              return { canvases: 1, listeners: 0, gpuBuffers: 0, disposed: false };
             },
             dispose() {
               fakeCanvas.remove();
@@ -431,6 +424,8 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
 
     const chart = res.value;
     expect(chart.getStatus().activeBackend).toBe("pixi-webgl");
+    const trackLabels = container.querySelector('[data-role="track-labels"]')!;
+    expect(trackLabels.children.length).toBeGreaterThan(0);
 
     const block0 = raw.blocks[0]!.id;
     const block1 = raw.blocks[1]!.id;
@@ -447,19 +442,21 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
       }),
     );
 
-    // Start a delayed pointer click BEFORE context loss (should be fenced and ignored!)
-    const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
-    canvasHost.dispatchEvent("click", { clientX: 50, clientY: 50 });
-
     // Trigger proactive WebGL context loss
     mockGl.triggerLost("WEBGL_lose_context fired");
 
     await canvasInitStarted;
 
-    // While recovering: state is recovering, activeBackend is null, lost WebGL disposed
+    // While recovering: state is recovering, activeBackend is null, lost WebGL disposed, overlay cleared
     expect(chart.getStatus().state).toBe("recovering");
     expect(chart.getStatus().activeBackend).toBeNull();
     expect(mockGl.disposed).toBe(true);
+    expect(trackLabels.children.length).toBe(0);
+
+    // Pointer clicks during recovery are ignored and do not clear or mutate selection
+    const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
+    canvasHost.dispatchEvent("click", { clientX: 50, clientY: 50 });
+    expect(chart.getSelection()?.blockId).toBe(block0);
 
     // Semantic controls remain usable DURING recovery! Switch selection to block1.
     expect(chart.selectBlock(block1).ok).toBe(true);
@@ -470,12 +467,11 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
     // Release Canvas 2D fallback init and wait for recovery completion
     releaseCanvasInit();
     await recoveryDone;
-    // Allow delayed pre-loss click timer to flush to prove it was fenced
-    await new Promise((r) => setTimeout(r, 50));
 
     expect(chart.getStatus().state).toBe("ready");
     expect(chart.getStatus().activeBackend).toBe("canvas2d");
-    // Selection made during recovery survived AND was painted onto Canvas 2D; fenced pick did NOT clear it!
+    expect(trackLabels.children.length).toBeGreaterThan(0);
+    // Selection made during recovery survived AND was painted onto Canvas 2D
     expect(chart.getSelection()?.blockId).toBe(block1);
     expect(canvasRenderCalls[canvasRenderCalls.length - 1]?.selectedBlockId).toBe(block1);
     // Recovery itself emitted NO extra selectionchange event
@@ -539,11 +535,7 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
             },
             async render() {},
             resize() {},
-            async pick() {
-              return null;
-            },
             getCanvas: () => null,
-            getResourceCounts: () => ({ canvases: 0, listeners: 0, gpuBuffers: 0, disposed: true }),
             dispose() {},
           };
         },
@@ -557,12 +549,15 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
 
     const chartB = resB.value;
     expect(chartB.selectBlock(block0).ok).toBe(true);
+    const trackLabelsB = cB.querySelector('[data-role="track-labels"]')!;
+    expect(trackLabelsB.children.length).toBeGreaterThan(0);
 
     mockGl.triggerLost("GPU device lost");
     await errSettled;
 
     expect(chartB.getStatus().state).toBe("render-error");
     expect(chartB.getStatus().activeBackend).toBeNull();
+    expect(trackLabelsB.children.length).toBe(0);
     expect(chartB.getSelection()?.blockId).toBe(block0);
     expect(canvasInitAttempts).toBe(1);
 
@@ -665,16 +660,7 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
           },
           async render() {},
           resize() {},
-          async pick() {
-            return null;
-          },
           getCanvas: () => null,
-          getResourceCounts: () => ({
-            canvases: 0,
-            listeners: 0,
-            gpuBuffers: 0,
-            disposed: primaryDisposed,
-          }),
           dispose() {
             primaryDisposed = true;
           },
