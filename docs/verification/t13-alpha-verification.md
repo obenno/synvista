@@ -1,6 +1,6 @@
 # SynVista T13 (`#19`) Alpha Real-Environment Verification Report
 
-- **Status:** Linux Radeon 8060S production verification completed; **A0 (`#1`) and T13 (`#19`) remain open** pending maintainer review/merge to `dev` and disposition of non-Linux/deferred criteria below.
+- **Status:** **Signed off and closed for internal alpha (2026-12-10, explicit maintainer amendment).** Merged to `dev` (`e112482`, PR `#44`); **T13 (`#19`), S4 (`#5`), and A0 (`#1`) are closed** on Linux Radeon 8060S production verification with explicit pre-public-release deferrals recorded in Section 6.
 - **Source Commit:** `18caf003943a1029f02907ef1e35e63ab675cc85` (`18caf00`, `gitDirty: false`)
 - **Specifications:** A0 (`#1`), S1 (`#2`), S2 (`#3`), S3 (`#4`), S4 (`#5`), ADR 0006, ADR 0007
 - **Sealed Evidence Bundles:**
@@ -94,15 +94,15 @@ Tarball artifacts built and verified via `npm run test:packed` (independent exte
 | `@synvista/core`    | `synvista-core-0.0.0.tgz`    | `73,839` | `1459b1d57649a260e7024db0c2052d4c0973cf2d22a74856b83848ea40803338` |
 | `@synvista/browser` | `synvista-browser-0.0.0.tgz` | `95,151` | `2ed6916be319b76553e7bd3e7fecbed3110c101f077a46d3684a4d364db49e1c` |
 
-## 6. Explicit Open & Deferred Criteria (No Silent Waivers)
+## 6. Maintainer Sign-Off & Explicit Scope Amendment (2026-12-10, No Silent Waivers)
 
-The following items are **not** satisfied by this Linux Radeon 8060S capture and are explicitly recorded rather than waived:
+On **2026-12-10**, the maintainer approved closing internal alpha (**T13 `#19`**, **S4 `#5`**, **A0 `#1`**) on the sealed Linux Radeon 8060S production evidence merged into `dev` (`e112482`, PR `#44`), under the following explicit scope amendment (none of these gaps are silently waived):
 
-1. **User-deferred:** **macOS Safari** native verification (explicitly skipped for now per user direction).
-2. **Unavailable on this Linux host (still open):**
-   - Native **Windows** Chrome & Firefox verification.
-   - Native **macOS** Chrome & Firefox verification.
-   - **Linux physical display** (non-virtual-monitor) verification (`evo` uses headless Mutter virtual monitor `Meta-0 1920x1200@60` over hardware `amdgpu` Wayland).
-   - **Node `22.12.0` floor** execution (host runs Node `v24.19.0`; `22.12.0` floor is enforced in the GitHub Actions CI matrix).
-3. **Disclosed metric boundary:** **Firefox 161 `delay-100` calibration uncertainty `±20.56 ms` (`20.555 ms`) vs `20.0 ms` cap** — caused by the same double-counted 60 Hz phase-spread phenomenon (`±8.50 ms` quantization + `±12.05 ms` spread over `[103.03, 124.35] ms`) already disclosed in ADR 0007 (`±20.97 ms` in T08). Even adding the full `±20.56 ms` to Firefox diagnostic p95s, production `pixi-webgl` remains within every S4 budget (`256.26 <= 1,000 ms`, hover `44.04 <= 50 ms`, selects `34.92–44.80 <= 100 ms`).
-4. **GitHub issue status:** **A0 (`#1`) and T13 (`#19`) stay open** until maintainer review/merge to `dev` and explicit disposition of the non-Linux cells above.
+1. **Deferred to pre-public-release (not tested on this Linux host):**
+   - **macOS Safari** native verification.
+   - **Native Windows** Chrome & Firefox functional verification.
+   - **Native macOS** Chrome & Firefox functional verification.
+   - **Linux physical display** (non-virtual-monitor) verification; headless Mutter virtual monitor `Meta-0 1920x1200@60` over hardware `amdgpu` Wayland is accepted as the internal-alpha baseline, matching ADR 0007.
+2. **Accepted diagnostic calibration boundary:** **Firefox 161 `delay-100` calibration uncertainty `±20.56 ms` (`20.555 ms`) vs `20.0 ms` cap** — caused by the same double-counted 60 Hz phase-spread phenomenon (`±8.50 ms` quantization + `±12.05 ms` spread over `[103.03, 124.35] ms`) already accepted in ADR 0007 (`±20.97 ms` in T08). Even adding the full `±20.56 ms` to Firefox diagnostic p95s, production `pixi-webgl` remains within every S4 budget (`256.26 <= 1,000 ms`, hover `44.04 <= 50 ms`, selects `34.92–44.80 <= 100 ms`).
+3. **Environment note:** Local host tests Node `v24.19.0`; the **Node `22.12.0` floor** is enforced in the GitHub Actions CI matrix.
+4. **GitHub issue & release disposition:** **T13 (`#19`)**, **S4 (`#5`)**, and **A0 (`#1`)** are closed with this amendment record. Per A0, internal-alpha closure does not publish packages to npm or automatically promote `dev` to `main`.

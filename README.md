@@ -64,7 +64,7 @@ CI (`.github/workflows/ci.yml`) runs across both Node `22.12.0` and Node `24` on
 - **Selection scope:** Single-block selection only. Multiselect and legacy one-best-hit reduction are deferred; all valid tied pairs and unmatched features are retained.
 - **No export or ecosystem adapters yet:** Downloadable PNG/SVG export, production MCscan file importers, Shiny compatibility adapters, CLI, and MCP tools are planned post-alpha.
 - **Backend fallback policy:** A chart instance that falls back from WebGL2 to Canvas 2D stays on Canvas 2D for its lifetime (no automatic GPU retry in alpha).
-- **Platform verification scope:** Automated Playwright tests cover Chromium/Firefox/WebKit engine automation (local Linux WebKit requires system `libavif16` / `gstreamer1.0-libav`). Branded native Windows/macOS Chrome/Firefox, macOS Safari, and final production integrated-GPU benchmark sign-off are tracked in T13 (#19).
+- **Platform verification scope:** Automated Playwright tests cover Chromium/Firefox/WebKit engine automation (local Linux WebKit requires system `libavif16` / `gstreamer1.0-libav`). Production Linux Radeon 8060S native Chrome 156 & Firefox 161 verification is signed off for internal alpha in [docs/verification/t13-alpha-verification.md](docs/verification/t13-alpha-verification.md) (T13 `#19` / A0 `#1`); branded native Windows/macOS Chrome/Firefox, macOS Safari, and physical-display verification are explicitly deferred to pre-public-release.
 - **Packaging:** Packages remain private (`0.0.0`, `"private": true`); install locally from built tarballs (`npm run test:packed` verifies external `file:` + `overrides` installation without registry publication).
 
 ## Documentation
