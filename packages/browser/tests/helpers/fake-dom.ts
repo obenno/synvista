@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ParallelGeometry, SyntenyDataset } from "@synvista/core";
 import type {
+  CandidatePrepareContext,
+  CandidateResourceHandle,
   RenderFrameState,
   RendererAdapter,
   RendererCallbacks,
@@ -385,6 +387,24 @@ export function makeOccludedDataset(
   return base;
 }
 
+export function createFailingAdapter(
+  backendId: "pixi-webgl" | "canvas2d",
+  reason = `Injected ${backendId} initialization failure.`,
+): RendererAdapter {
+  return {
+    backendId,
+    async init(): Promise<RendererInitResult> {
+      return { supported: false, activeBackend: null, reason };
+    },
+    async render(): Promise<void> {},
+    resize(): void {},
+    getCanvas(): HTMLCanvasElement | null {
+      return null;
+    },
+    dispose(): void {},
+  };
+}
+
 export interface MockWebGLController {
   readonly adapter: RendererAdapter;
   readonly renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }>;
@@ -392,6 +412,8 @@ export interface MockWebGLController {
   readonly resizedCalls: Array<{ width: number; height: number; dpr: number }>;
   disposed: boolean;
   failNextRender: string | null;
+  onPrepare: ((ctx: CandidatePrepareContext) => Promise<CandidateResourceHandle | void>) | null;
+  onBeforeRender: ((state: RenderFrameState) => Promise<void>) | null;
   triggerLost(reason?: string): void;
 }
 
@@ -408,6 +430,8 @@ export function createMockWebGLAdapter(doc: FakeDocument): MockWebGLController {
     resizedCalls,
     disposed: false,
     failNextRender: null,
+    onPrepare: null,
+    onBeforeRender: null,
     triggerLost(reason = "Simulated WebGL context lost") {
       callbacks?.onContextLost(reason);
     },
@@ -422,7 +446,16 @@ export function createMockWebGLAdapter(doc: FakeDocument): MockWebGLController {
         (host as unknown as FakeElement).replaceChildren(canvas);
         return { supported: true, activeBackend: "pixi-webgl", reason: null };
       },
+      async prepare(ctx): Promise<CandidateResourceHandle | void> {
+        if (ctrl.onPrepare) {
+          return ctrl.onPrepare(ctx);
+        }
+        return undefined;
+      },
       async render(geometry, state): Promise<void> {
+        if (ctrl.onBeforeRender) {
+          await ctrl.onBeforeRender(state);
+        }
         if (ctrl.failNextRender !== null) {
           const msg = ctrl.failNextRender;
           ctrl.failNextRender = null;

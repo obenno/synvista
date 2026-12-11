@@ -1,5 +1,5 @@
 import type { ParallelGeometry } from "@synvista/core";
-import type { ActiveBackend, ChartLifecycleState } from "./types.js";
+import type { ActiveBackend } from "./types.js";
 import type { ResolvedChartStyle } from "./validation.js";
 
 export interface SurfaceMetrics {
@@ -25,20 +25,6 @@ export interface RendererInitResult {
   readonly reason: string | null;
 }
 
-export interface RendererAdapter {
-  readonly backendId: "pixi-webgl" | "canvas2d";
-  init(
-    host: HTMLElement,
-    size: { readonly width: number; readonly height: number },
-    dpr: number,
-    callbacks: RendererCallbacks,
-  ): Promise<RendererInitResult>;
-  render(geometry: ParallelGeometry, state: RenderFrameState): Promise<void>;
-  resize(width: number, height: number, dpr: number): void;
-  getCanvas(): HTMLCanvasElement | null;
-  dispose(): void;
-}
-
 export interface CandidatePrepareContext {
   readonly updateSeq: number;
   readonly datasetId: string;
@@ -51,30 +37,26 @@ export interface CandidateResourceHandle {
   release(): void;
 }
 
+export interface RendererAdapter {
+  readonly backendId: "pixi-webgl" | "canvas2d";
+  init(
+    host: HTMLElement,
+    size: { readonly width: number; readonly height: number },
+    dpr: number,
+    callbacks: RendererCallbacks,
+  ): Promise<RendererInitResult>;
+  prepare?(ctx: CandidatePrepareContext): Promise<CandidateResourceHandle | void>;
+  render(geometry: ParallelGeometry, state: RenderFrameState): Promise<void>;
+  resize(width: number, height: number, dpr: number): void;
+  getCanvas(): HTMLCanvasElement | null;
+  dispose(): void;
+}
+
 /**
- * Internal/test-only seam for deterministic failure injection, delayed rendering/picking,
- * and context-loss simulation. Never exposed as a public biological API (S4).
+ * Internal adapter injection seam for testing fallback, context-loss, and pre-commit staging.
+ * Never exported from `@synvista/browser` public `index.ts`.
  */
-export interface InternalChartTestHooks {
-  readonly failWebglInit?: boolean | string;
-  readonly failCanvasInit?: boolean | string;
-  readonly failRenderOnWebgl?: boolean | string;
-  readonly failRenderOnCanvas?: boolean | string;
-  readonly delayRenderMs?: number;
-  readonly prepareCandidate?: (
-    ctx: CandidatePrepareContext,
-  ) => Promise<CandidateResourceHandle | void>;
-  readonly beforeRenderFrame?: (info: {
-    readonly generation: number;
-    readonly backend: ActiveBackend;
-    readonly selectedBlockId: string | null;
-  }) => Promise<void>;
-  readonly webglAdapterFactory?: () => RendererAdapter;
-  readonly canvasAdapterFactory?: () => RendererAdapter;
-  readonly onContextLossControllerReady?: (triggerLoss: (reason?: string) => void) => void;
-  readonly onRenderSettled?: (info: {
-    readonly generation: number;
-    readonly backend: ActiveBackend;
-    readonly state: ChartLifecycleState;
-  }) => void;
+export interface InternalChartAdapters {
+  readonly createWebglAdapter?: () => RendererAdapter;
+  readonly createCanvasAdapter?: () => RendererAdapter;
 }

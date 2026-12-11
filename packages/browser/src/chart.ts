@@ -12,7 +12,7 @@ import { mountChartDom, type MountedChartDom } from "./dom.js";
 import { createRibbonHitIndex, type RibbonHitIndex } from "./geometry-math.js";
 import type {
   CandidateResourceHandle,
-  InternalChartTestHooks,
+  InternalChartAdapters,
   RenderFrameState,
   RendererAdapter,
   SurfaceMetrics,
@@ -57,10 +57,6 @@ import {
 
 let nextInstanceNumber = 1;
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function disposedFailure<T>(): BrowserResult<T> {
   return failResult([
     makeDiagnostic("disposed-instance", "error", [], "Chart instance has been disposed."),
@@ -76,10 +72,6 @@ function reentrantFailure<T>(methodName: string): BrowserResult<T> {
       `Cannot call ${methodName}() reentrantly inside an event listener.`,
     ),
   ]);
-}
-
-function hookMessage(flag: boolean | string, fallback: string): string {
-  return typeof flag === "string" ? flag : fallback;
 }
 
 function getWindow(container: HTMLElement): Window | null {
@@ -181,13 +173,13 @@ function resolveEligibleBlocksWhenSuspended(
 }
 
 /**
- * Internal chart factory accepting optional test hooks for failure injection and timing control.
+ * Internal chart factory accepting optional renderer adapter factories for testing.
  * Public callers use `createParallelChart(container, options)`.
  */
 export async function createParallelChartInternal(
   container: HTMLElement,
   options: ParallelChartOptions,
-  testHooks?: InternalChartTestHooks,
+  adapters?: InternalChartAdapters,
 ): Promise<BrowserResult<ParallelChart>> {
   // 1. Validate container, options, colors, dataset, and initial layout BEFORE attaching DOM or backend
   const preErrors: BrowserDiagnostic[] = [...validateContainer(container)];
@@ -446,10 +438,10 @@ export async function createParallelChartInternal(
   });
 
   const makeWebglAdapter = (): RendererAdapter =>
-    testHooks?.webglAdapterFactory ? testHooks.webglAdapterFactory() : createPixiWebGLAdapter();
+    adapters?.createWebglAdapter ? adapters.createWebglAdapter() : createPixiWebGLAdapter();
 
   const makeCanvasAdapter = (): RendererAdapter =>
-    testHooks?.canvasAdapterFactory ? testHooks.canvasAdapterFactory() : createCanvas2DAdapter();
+    adapters?.createCanvasAdapter ? adapters.createCanvasAdapter() : createCanvas2DAdapter();
 
   const tryInitAdapter = async (
     candidate: RendererAdapter,
@@ -501,34 +493,22 @@ export async function createParallelChartInternal(
     if (disposed || !dom) return;
 
     if (!startWithCanvas && requestedBackend === "auto") {
-      if (testHooks?.failWebglInit) {
-        diagnostics = [
-          ...diagnostics,
-          makeDiagnostic(
-            "backend-init-failed",
-            "warning",
-            [],
-            hookMessage(testHooks.failWebglInit, "Injected WebGL initialization failure."),
-          ),
-        ];
-      } else {
-        const primaryRes = await tryInitAdapter(
-          makeWebglAdapter(),
-          "pixi-webgl",
-          false,
-          "PixiJS WebGL backend unsupported.",
-        );
-        if (primaryRes.ok || disposed) return;
-        diagnostics = [
-          ...diagnostics,
-          makeDiagnostic(
-            "backend-init-failed",
-            "warning",
-            ["backend"],
-            `PixiJS WebGL initialization failed; falling back to Canvas 2D: ${primaryRes.error}`,
-          ),
-        ];
-      }
+      const primaryRes = await tryInitAdapter(
+        makeWebglAdapter(),
+        "pixi-webgl",
+        false,
+        "PixiJS WebGL backend unsupported.",
+      );
+      if (primaryRes.ok || disposed) return;
+      diagnostics = [
+        ...diagnostics,
+        makeDiagnostic(
+          "backend-init-failed",
+          "warning",
+          ["backend"],
+          `PixiJS WebGL initialization failed; falling back to Canvas 2D: ${primaryRes.error}`,
+        ),
+      ];
     }
 
     // Attempt Canvas 2D (either directly requested or fallback after WebGL failure)
@@ -542,13 +522,6 @@ export async function createParallelChartInternal(
       state = "render-error";
     };
 
-    if (testHooks?.failCanvasInit) {
-      failCanvas(
-        hookMessage(testHooks.failCanvasInit, "Injected Canvas 2D initialization failure."),
-      );
-      return;
-    }
-
     const canvasRes = await tryInitAdapter(
       makeCanvasAdapter(),
       "canvas2d",
@@ -558,30 +531,6 @@ export async function createParallelChartInternal(
     if (!canvasRes.ok && !disposed) {
       failCanvas(`Canvas 2D initialization failed: ${canvasRes.error}`);
     }
-  };
-
-  const renderAdapterFrame = async (target: RendererAdapter, gen: number): Promise<void> => {
-    if (testHooks?.beforeRenderFrame) {
-      await testHooks.beforeRenderFrame({
-        generation: gen,
-        backend: target.backendId,
-        selectedBlockId,
-      });
-      if (disposed || gen !== committedGeneration || adapter !== target) return;
-    }
-    if (testHooks?.delayRenderMs && testHooks.delayRenderMs > 0) {
-      await delay(testHooks.delayRenderMs);
-      if (disposed || gen !== committedGeneration || adapter !== target) return;
-    }
-    if (target.backendId === "pixi-webgl" && testHooks?.failRenderOnWebgl) {
-      throw new Error(hookMessage(testHooks.failRenderOnWebgl, "Injected WebGL render failure."));
-    }
-    if (target.backendId === "canvas2d" && testHooks?.failRenderOnCanvas) {
-      throw new Error(
-        hookMessage(testHooks.failRenderOnCanvas, "Injected Canvas 2D render failure."),
-      );
-    }
-    await target.render(geometry, buildFrameState(gen));
   };
 
   const handleRuntimeContextLoss = async (reason: string): Promise<void> => {
@@ -630,11 +579,7 @@ export async function createParallelChartInternal(
               }
               const renderSelection = selectedBlockId;
               const recoveryGen = committedGeneration;
-              if (geometry.status === "ready") {
-                await renderAdapterFrame(recoveredAdapter, recoveryGen);
-              } else {
-                await recoveredAdapter.render(geometry, buildFrameState(recoveryGen));
-              }
+              await recoveredAdapter.render(geometry, buildFrameState(recoveryGen));
               if (
                 disposed ||
                 adapter !== recoveredAdapter ||
@@ -653,11 +598,6 @@ export async function createParallelChartInternal(
             syncTrackLabelsDom();
             syncStatusDom();
             deliverBatch(null, "recovered-to-canvas");
-            testHooks?.onRenderSettled?.({
-              generation: committedGeneration,
-              backend: activeBackend,
-              state,
-            });
             return;
           } catch (err) {
             recoveredAdapter.dispose();
@@ -691,11 +631,6 @@ export async function createParallelChartInternal(
           `Graphics rendering unavailable (${reason}); semantic controls remain usable.`,
         ),
       ]);
-      testHooks?.onRenderSettled?.({
-        generation: committedGeneration,
-        backend: activeBackend,
-        state,
-      });
     } finally {
       recoveringInProgress = false;
     }
@@ -716,7 +651,6 @@ export async function createParallelChartInternal(
       }
       syncTrackLabelsDom();
       syncStatusDom();
-      testHooks?.onRenderSettled?.({ generation: gen, backend: activeBackend, state });
       return;
     }
 
@@ -724,15 +658,13 @@ export async function createParallelChartInternal(
       state = "render-error";
       syncTrackLabelsDom();
       syncStatusDom();
-      testHooks?.onRenderSettled?.({ generation: gen, backend: activeBackend, state });
       return;
     }
 
     const currentAdapter = adapter;
     try {
-      await renderAdapterFrame(currentAdapter, gen);
+      await currentAdapter.render(geometry, buildFrameState(gen));
       if (disposed || gen !== committedGeneration || adapter !== currentAdapter) return;
-      testHooks?.onRenderSettled?.({ generation: gen, backend: activeBackend, state });
     } catch (err) {
       if (disposed || gen !== committedGeneration || adapter !== currentAdapter) return;
       const errMsg = err instanceof Error ? err.message : String(err);
@@ -984,11 +916,6 @@ export async function createParallelChartInternal(
     return okResult(makeStatus(), nextLayoutRes.diagnostics);
   };
 
-  // Expose internal context-loss trigger hook for deterministic Vitest/Playwright testing
-  testHooks?.onContextLossControllerReady?.((reason) => {
-    void handleRuntimeContextLoss(reason ?? "Injected context loss.");
-  });
-
   // 4. Populate semantic controls & initialize backend
   dom.syncSummary(prepared, geometry, curSequenceLabels);
   dom.syncBlockList(prepared, geometry, eligibleBlockOrder, selectedBlockId, true);
@@ -1119,16 +1046,17 @@ export async function createParallelChartInternal(
       const myUpdateSeq = ++latestUpdateSeq;
       pendingUpdateCount++;
 
-      // Private async candidate preparation boundary (allows superseding & precommit failure abort)
+      // Private async candidate preparation seam (allows superseding & precommit failure abort)
       let candidateHandle: CandidateResourceHandle | null = null;
       try {
-        if (testHooks?.prepareCandidate) {
-          const handle = await testHooks.prepareCandidate({
+        const currentAdapter = adapter;
+        if (currentAdapter?.prepare) {
+          const handle = await currentAdapter.prepare({
             updateSeq: myUpdateSeq,
             datasetId: nextPrepared.datasetId,
             revision: nextPrepared.revision,
             geometry: nextLayoutRes.value,
-            backend: activeBackend,
+            backend: currentAdapter.backendId,
           });
           candidateHandle = handle ?? null;
         } else {

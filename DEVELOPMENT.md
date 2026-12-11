@@ -29,7 +29,9 @@
 
 ## LOG
 
-2026-12-10T15:09Z RENDER-SEAM[WBF]: D:Narrow RendererAdapter to raster-only, delete backends/shared.ts, move track-label overlays into dom.ts (canvasSlot, no global WeakMap) and sync RibbonHitIndex picking into geometry-math.ts. | C:Sync picking eliminates async pick races; overlays clear on suspended/render-error; zero public API change. | F:packages/browser/{src,tests}, docs/architecture.md, DEVELOPMENT.md | V:typecheck/schema/demo/packed, 332 Vitest, 18 PW (Cr+FF), 72 bench (uncommitted) | L:Local WebKit deps; commit pending.
+2026-12-10T15:31Z HOOK-COLLAPSE[WBF]: D:Delete InternalChartTestHooks, move optional prepare?() onto RendererAdapter, narrow createParallelChartInternal to InternalChartAdapters, and inject optional loadPixi into createPixiWebGLAdapter. | C:Tests hit real tryInitAdapter/statuschange seams (path:["backend"]); zero vi.doMock/global document patching; zero public API change. | F:packages/browser/{src,tests}, tests/browser/, DEVELOPMENT.md | V:typecheck/schema/demo/packed, 332 Vitest, 18 PW (Cr+FF) (uncommitted) | L:Local WebKit deps; commit pending.
+
+2026-12-10T15:09Z RENDER-SEAM[WBF]: D:Narrow RendererAdapter to raster-only, delete backends/shared.ts, move track-label overlays into dom.ts (canvasSlot, no global WeakMap) and sync RibbonHitIndex picking into geometry-math.ts. | C:Sync picking eliminates async pick races; overlays clear on suspended/render-error; zero public API change. | F:packages/browser/{src,tests}, docs/architecture.md, DEVELOPMENT.md | V:typecheck/schema/demo/packed, 332 Vitest, 18 PW (Cr+FF), 72 bench @43233e9 | L:Local WebKit deps.
 
 2026-12-10T14:32Z T13-SIGNOFF[AQG]: D:Sign off T13/S4/A0 internal alpha on Linux Radeon 8060S evidence (PR #44) with explicit maintainer amendment. | C:No silent waivers; Win/macOS/Safari & phys display deferred pre-release; FF ±20.56ms diag accepted per ADR 0007; dev->main separate. | F:docs/{verification/t13-alpha-verification.md,architecture.md}, README.md, DEVELOPMENT.md | V:check @e112482 #19 #5 #1 | L:Post-alpha & release.
 

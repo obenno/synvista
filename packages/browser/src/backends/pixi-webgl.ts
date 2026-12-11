@@ -65,7 +65,7 @@ interface PixiWebGLRendererLike {
   destroy(options?: Record<string, unknown>): void;
 }
 
-interface PixiModuleLike {
+export interface PixiModuleLike {
   WebGLRenderer: new () => PixiWebGLRendererLike;
   Container: new () => PixiContainerLike;
   Graphics: new () => PixiGraphicsLike;
@@ -76,6 +76,10 @@ interface PixiModuleLike {
   }) => PixiMeshGeometryLike;
   Mesh: new (opts: { geometry: PixiMeshGeometryLike; texture: unknown }) => PixiMeshLike;
   Texture: { WHITE: unknown };
+}
+
+export interface PixiWebGLAdapterOptions {
+  readonly loadPixi?: () => Promise<PixiModuleLike>;
 }
 
 function styleSignature(style: ResolvedChartStyle): string {
@@ -149,7 +153,8 @@ async function loadPixiModule(): Promise<PixiModuleLike> {
   return mod;
 }
 
-export function createPixiWebGLAdapter(): RendererAdapter {
+export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): RendererAdapter {
+  const customLoadPixi = options?.loadPixi;
   let pixi: PixiModuleLike | null = null;
   let renderer: PixiWebGLRendererLike | null = null;
   let stage: PixiContainerLike | null = null;
@@ -386,7 +391,7 @@ export function createPixiWebGLAdapter(): RendererAdapter {
       disposed = false;
       contextLost = false;
 
-      if (typeof globalThis.document === "undefined") {
+      if (!customLoadPixi && typeof globalThis.document === "undefined") {
         return {
           supported: false,
           activeBackend: null,
@@ -399,7 +404,7 @@ export function createPixiWebGLAdapter(): RendererAdapter {
 
       let loaded: PixiModuleLike;
       try {
-        loaded = await loadPixiModule();
+        loaded = await (customLoadPixi ? customLoadPixi() : loadPixiModule());
       } catch (err) {
         return {
           supported: false,

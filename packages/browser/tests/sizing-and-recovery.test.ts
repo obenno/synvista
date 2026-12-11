@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { prepareDataset } from "@synvista/core";
+import { createPixiWebGLAdapter, type PixiModuleLike } from "../src/backends/pixi-webgl.js";
 import { createParallelChartInternal } from "../src/chart.js";
 import {
   createParallelChart,
@@ -8,6 +9,7 @@ import {
 } from "../src/index.js";
 import type { RenderFrameState } from "../src/renderer-types.js";
 import {
+  createFailingAdapter,
   createFakeContainer,
   createMockWebGLAdapter,
   FakeDocument,
@@ -15,6 +17,72 @@ import {
   FakeResizeObserver,
   loadCompactDatasets,
 } from "./helpers/fake-dom.js";
+
+function createStubPixiModule(
+  pixiCanvas: FakeElement,
+  options: {
+    readonly webGLVersion?: number;
+    readonly uint32Indices?: boolean;
+    readonly onRender?: () => void;
+    readonly onDestroy?: () => void;
+  } = {},
+): PixiModuleLike {
+  return {
+    WebGLRenderer: class {
+      canvas = pixiCanvas as unknown as HTMLCanvasElement;
+      background = { color: 0xffffff };
+      context = {
+        webGLVersion: options.webGLVersion ?? 2,
+        supports: { uint32Indices: options.uint32Indices ?? true },
+        isLost: false,
+      };
+      gl = { isContextLost: () => false };
+      async init() {}
+      render() {
+        options.onRender?.();
+      }
+      resize() {}
+      destroy() {
+        options.onDestroy?.();
+      }
+    },
+    Container: class {
+      addChild() {}
+      removeChildren() {
+        return [];
+      }
+      destroy() {}
+    },
+    Graphics: class {
+      rect() {
+        return this;
+      }
+      moveTo() {
+        return this;
+      }
+      lineTo() {
+        return this;
+      }
+      fill() {
+        return this;
+      }
+      stroke() {
+        return this;
+      }
+      destroy() {}
+    },
+    MeshGeometry: class {
+      destroy() {}
+    },
+    Mesh: class {
+      position = { set() {} };
+      tint = 0;
+      alpha = 1;
+      destroy() {}
+    },
+    Texture: { WHITE: {} },
+  };
+}
 
 const compactDatasets = loadCompactDatasets();
 
@@ -350,7 +418,9 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
     const res = await createParallelChartInternal(
       container as unknown as HTMLElement,
       { dataset: prep.value, label: "Fallback Chart", backend: "auto" },
-      { failWebglInit: "Injected WebGL unavailable" },
+      {
+        createWebglAdapter: () => createFailingAdapter("pixi-webgl", "Injected WebGL unavailable"),
+      },
     );
     expect(res.ok).toBe(true);
     if (!res.ok) return;
@@ -360,12 +430,13 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
     expect(status.state).toBe("ready");
     expect(status.requestedBackend).toBe("auto");
     expect(status.activeBackend).toBe("canvas2d");
-    expect(status.diagnostics.some((d) => d.code === "backend-init-failed")).toBe(true);
+    const initDiag = status.diagnostics.find((d) => d.code === "backend-init-failed");
+    expect(initDiag?.path).toEqual(["backend"]);
 
     chart.dispose();
   });
 
-  it("recovers proactively from WebGL context loss to Canvas 2D, preserves selection made during recovery, fences stale picks, and stays on Canvas", async () => {
+  it("recovers proactively from WebGL context loss to Canvas 2D, preserves selection made during recovery, ignores clicks during recovery, and stays on Canvas", async () => {
     const doc = new FakeDocument();
     const { container } = createFakeContainer(doc);
     const raw = compactDatasets["scope-mapping"]!.unfiltered;
@@ -389,8 +460,8 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
       container as unknown as HTMLElement,
       { dataset: raw, label: "Recovery Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => mockGl.adapter,
-        canvasAdapterFactory: () => {
+        createWebglAdapter: () => mockGl.adapter,
+        createCanvasAdapter: () => {
           const fakeCanvas = doc.createElement("canvas");
           return {
             backendId: "canvas2d",
@@ -412,11 +483,6 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
             },
           };
         },
-        onRenderSettled: (info) => {
-          if (info.backend === "canvas2d" && info.state === "ready") {
-            resolveRecoveryDone?.();
-          }
-        },
       },
     );
     expect(res.ok).toBe(true);
@@ -434,13 +500,16 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
     const selEvents: SelectionChangeEvent[] = [];
     const statusHistory: Array<{ state: string; reason: string; backend: string | null }> = [];
     chart.on("selectionchange", (e) => selEvents.push(e));
-    chart.on("statuschange", (e) =>
+    chart.on("statuschange", (e) => {
       statusHistory.push({
         state: e.status.state,
         reason: e.reason,
         backend: e.status.activeBackend,
-      }),
-    );
+      });
+      if (e.reason === "recovered-to-canvas") {
+        resolveRecoveryDone();
+      }
+    });
 
     // Trigger proactive WebGL context loss
     mockGl.triggerLost("WEBGL_lose_context fired");
@@ -496,7 +565,10 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
     const dualFailRes = await createParallelChartInternal(
       container as unknown as HTMLElement,
       { dataset: raw, label: "Dual Fail Chart", backend: "auto" },
-      { failWebglInit: true, failCanvasInit: true },
+      {
+        createWebglAdapter: () => createFailingAdapter("pixi-webgl", "WebGL unavailable"),
+        createCanvasAdapter: () => createFailingAdapter("canvas2d", "Canvas unavailable"),
+      },
     );
     expect(dualFailRes.ok).toBe(true);
     if (!dualFailRes.ok) return;
@@ -525,22 +597,10 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
       cB as unknown as HTMLElement,
       { dataset: raw, label: "Secondary Fail Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => mockGl.adapter,
-        canvasAdapterFactory: () => {
+        createWebglAdapter: () => mockGl.adapter,
+        createCanvasAdapter: () => {
           canvasInitAttempts++;
-          return {
-            backendId: "canvas2d",
-            async init() {
-              return { supported: false, activeBackend: null, reason: "Canvas unavailable" };
-            },
-            async render() {},
-            resize() {},
-            getCanvas: () => null,
-            dispose() {},
-          };
-        },
-        onRenderSettled: (info) => {
-          if (info.state === "render-error") resolveErr?.();
+          return createFailingAdapter("canvas2d", "Canvas unavailable");
         },
       },
     );
@@ -548,6 +608,9 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
     if (!resB.ok) return;
 
     const chartB = resB.value;
+    chartB.on("statuschange", (e) => {
+      if (e.reason === "render-error") resolveErr?.();
+    });
     expect(chartB.selectBlock(block0).ok).toBe(true);
     const trackLabelsB = cB.querySelector('[data-role="track-labels"]')!;
     expect(trackLabelsB.children.length).toBeGreaterThan(0);
@@ -575,76 +638,35 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
     const raw = compactDatasets["scope-mapping"]!.unfiltered;
 
     // 1. Direct pixi-webgl adapter test: webglcontextlost dispatched synchronously during initial glRenderer.render(stage)
-    const prevDocument = (globalThis as { document?: unknown }).document;
-    (globalThis as { document?: unknown }).document = doc;
     let rendererDestroyed = false;
     const pixiCanvas = doc.createElement("canvas");
-    vi.resetModules();
-    vi.doMock("pixi.js", () => ({
-      WebGLRenderer: class {
-        canvas = pixiCanvas;
-        background = { color: 0xffffff };
-        context = { webGLVersion: 2, supports: { uint32Indices: true }, isLost: false };
-        gl = { isContextLost: () => false };
-        async init() {}
-        render() {
-          pixiCanvas.dispatchEvent("webglcontextlost");
-        }
-        resize() {}
-        destroy() {
-          rendererDestroyed = true;
-        }
-      },
-      Container: class {
-        addChild() {}
-        removeChildren() {
-          return [];
-        }
-        destroy() {}
-      },
-      Graphics: class {
-        destroy() {}
-      },
-      MeshGeometry: class {
-        destroy() {}
-      },
-      Mesh: class {
-        position = { set() {} };
-        tint = 0;
-        alpha = 1;
-        destroy() {}
-      },
-      Texture: { WHITE: {} },
-    }));
-
-    try {
-      const { createPixiWebGLAdapter } = await import("../src/backends/pixi-webgl.js");
-      const adapter = createPixiWebGLAdapter();
-      let onContextLostCalls = 0;
-      const host = doc.createElement("div");
-      const initRes = await adapter.init(
-        host as unknown as HTMLElement,
-        { width: 800, height: 400 },
-        1,
-        {
-          onContextLost: () => {
-            onContextLostCalls++;
+    const adapter = createPixiWebGLAdapter({
+      loadPixi: async () =>
+        createStubPixiModule(pixiCanvas, {
+          onRender: () => {
+            pixiCanvas.dispatchEvent("webglcontextlost");
           },
+          onDestroy: () => {
+            rendererDestroyed = true;
+          },
+        }),
+    });
+    let onContextLostCalls = 0;
+    const host = doc.createElement("div");
+    const initRes = await adapter.init(
+      host as unknown as HTMLElement,
+      { width: 800, height: 400 },
+      1,
+      {
+        onContextLost: () => {
+          onContextLostCalls++;
         },
-      );
-      expect(onContextLostCalls).toBe(0);
-      expect(initRes.supported).toBe(false);
-      expect(rendererDestroyed).toBe(true);
-      expect(pixiCanvas.listenerCount("webglcontextlost")).toBe(0);
-    } finally {
-      vi.doUnmock("pixi.js");
-      vi.resetModules();
-      if (prevDocument === undefined) {
-        delete (globalThis as { document?: unknown }).document;
-      } else {
-        (globalThis as { document?: unknown }).document = prevDocument;
-      }
-    }
+      },
+    );
+    expect(onContextLostCalls).toBe(0);
+    expect(initRes.supported).toBe(false);
+    expect(rendererDestroyed).toBe(true);
+    expect(pixiCanvas.listenerCount("webglcontextlost")).toBe(0);
 
     // 2. Chart-level defense-in-depth: adapter invoking onContextLost during init falls back to Canvas 2D without leaking primary
     let primaryDisposed = false;
@@ -652,7 +674,7 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
       container as unknown as HTMLElement,
       { dataset: raw, label: "Init Context Loss Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => ({
+        createWebglAdapter: () => ({
           backendId: "pixi-webgl",
           async init(_host, _size, _dpr, cbs) {
             cbs.onContextLost("Sync init context loss");
@@ -677,67 +699,27 @@ describe("backend fallback, proactive webglcontextlost recovery, and secondary f
 
   it("rejects WebGL1 fallback without WebGL2 / uint32Indices in pixi-webgl init so chart falls back to Canvas 2D (B6)", async () => {
     const doc = new FakeDocument();
-    const prevDocument = (globalThis as { document?: unknown }).document;
-    (globalThis as { document?: unknown }).document = doc;
     let rendererDestroyed = false;
     const pixiCanvas = doc.createElement("canvas");
-    vi.resetModules();
-    vi.doMock("pixi.js", () => ({
-      WebGLRenderer: class {
-        canvas = pixiCanvas;
-        background = { color: 0xffffff };
-        context = { webGLVersion: 1, supports: { uint32Indices: false }, isLost: false };
-        gl = { isContextLost: () => false };
-        async init() {}
-        render() {}
-        resize() {}
-        destroy() {
-          rendererDestroyed = true;
-        }
-      },
-      Container: class {
-        addChild() {}
-        removeChildren() {
-          return [];
-        }
-        destroy() {}
-      },
-      Graphics: class {
-        destroy() {}
-      },
-      MeshGeometry: class {
-        destroy() {}
-      },
-      Mesh: class {
-        position = { set() {} };
-        tint = 0;
-        alpha = 1;
-        destroy() {}
-      },
-      Texture: { WHITE: {} },
-    }));
-
-    try {
-      const { createPixiWebGLAdapter } = await import("../src/backends/pixi-webgl.js");
-      const adapter = createPixiWebGLAdapter();
-      const host = doc.createElement("div");
-      const initRes = await adapter.init(
-        host as unknown as HTMLElement,
-        { width: 800, height: 400 },
-        1,
-        { onContextLost: () => {} },
-      );
-      expect(initRes.supported).toBe(false);
-      expect(initRes.reason).toContain("WebGL2");
-      expect(rendererDestroyed).toBe(true);
-    } finally {
-      vi.doUnmock("pixi.js");
-      vi.resetModules();
-      if (prevDocument === undefined) {
-        delete (globalThis as { document?: unknown }).document;
-      } else {
-        (globalThis as { document?: unknown }).document = prevDocument;
-      }
-    }
+    const adapter = createPixiWebGLAdapter({
+      loadPixi: async () =>
+        createStubPixiModule(pixiCanvas, {
+          webGLVersion: 1,
+          uint32Indices: false,
+          onDestroy: () => {
+            rendererDestroyed = true;
+          },
+        }),
+    });
+    const host = doc.createElement("div");
+    const initRes = await adapter.init(
+      host as unknown as HTMLElement,
+      { width: 800, height: 400 },
+      1,
+      { onContextLost: () => {} },
+    );
+    expect(initRes.supported).toBe(false);
+    expect(initRes.reason).toContain("WebGL2");
+    expect(rendererDestroyed).toBe(true);
   });
 });

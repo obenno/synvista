@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { layoutParallel, prepareDataset, type SyntenyDataset } from "@synvista/core";
+import { createCanvas2DAdapter } from "../src/backends/canvas2d.js";
 import { createParallelChartInternal } from "../src/chart.js";
 import { createRibbonHitIndex } from "../src/geometry-math.js";
 import {
@@ -476,16 +477,19 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Race Chart", backend: "canvas" },
       {
-        prepareCandidate: async (ctx) => {
-          const gate = createDeferred<void>();
-          gates.set(ctx.revision, gate);
-          await gate.promise;
-          return {
-            release: () => {
-              releasedRevs.push(ctx.revision);
-            },
-          };
-        },
+        createCanvasAdapter: () => ({
+          ...createCanvas2DAdapter(),
+          prepare: async (ctx) => {
+            const gate = createDeferred<void>();
+            gates.set(ctx.revision, gate);
+            await gate.promise;
+            return {
+              release: () => {
+                releasedRevs.push(ctx.revision);
+              },
+            };
+          },
+        }),
       },
     );
     expect(created.ok).toBe(true);
@@ -559,9 +563,12 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Concurrent Selection Chart", backend: "canvas" },
       {
-        prepareCandidate: async () => {
-          await gate.promise;
-        },
+        createCanvasAdapter: () => ({
+          ...createCanvas2DAdapter(),
+          prepare: async () => {
+            await gate.promise;
+          },
+        }),
       },
     );
     expect(created.ok).toBe(true);
@@ -619,16 +626,17 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     const mockGl = createMockWebGLAdapter(doc);
     let failPrepare = true;
 
+    mockGl.onPrepare = async () => {
+      if (failPrepare) {
+        throw new Error("Simulated GPU staging buffer allocation failed");
+      }
+    };
+
     const created = await createParallelChartInternal(
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Precommit vs Postcommit Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => mockGl.adapter,
-        prepareCandidate: async () => {
-          if (failPrepare) {
-            throw new Error("Simulated GPU staging buffer allocation failed");
-          }
-        },
+        createWebglAdapter: () => mockGl.adapter,
       },
     );
     expect(created.ok).toBe(true);
@@ -679,13 +687,12 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     chart.dispose();
   });
 
-  it("fences stale async picking and rendering across update, resize, and disposal, and settles pending updates with disposed-instance", async () => {
+  it("fences stale async render failures across updates and settles pending updates with disposed-instance", async () => {
     const doc = new FakeDocument();
     const { container } = createFakeContainer(doc, { width: 800, height: 400 });
     const rev1 = structuredClone(compactDatasets["scope-mapping"]!.unfiltered);
     const rev2 = makeRevisionDataset(rev1, "rev-2");
     const rev3 = makeRevisionDataset(rev1, "rev-3");
-    const block0 = rev1.blocks[0]!.id;
     const block1 = rev1.blocks[1]!.id;
 
     const mockGl = createMockWebGLAdapter(doc);
@@ -694,50 +701,57 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     let prepareGate: ReturnType<typeof createDeferred<void>> | null = null;
     const releasedOnDispose: string[] = [];
 
+    mockGl.onBeforeRender = async () => {
+      if (renderGate) {
+        const gate = renderGate;
+        renderGate = null;
+        await gate.promise;
+      }
+    };
+    mockGl.onPrepare = async (ctx) => {
+      if (prepareGate) {
+        await prepareGate.promise;
+        return {
+          release: () => {
+            releasedOnDispose.push(ctx.revision);
+          },
+        };
+      }
+      return undefined;
+    };
+
     const created = await createParallelChartInternal(
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Fencing Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => mockGl.adapter,
-        beforeRenderFrame: async () => {
-          if (renderGate) await renderGate.promise;
-        },
-        prepareCandidate: async (ctx) => {
-          if (prepareGate) {
-            await prepareGate.promise;
-            return {
-              release: () => {
-                releasedOnDispose.push(ctx.revision);
-              },
-            };
-          }
-          return undefined;
-        },
+        createWebglAdapter: () => mockGl.adapter,
       },
     );
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     const chart = created.value;
 
-    // 1. Stale async render started at gen N, then update advances gen -> stale render is skipped!
+    // 1. Stale async render started at gen 1, then update advances gen -> late gen-1 failure is fenced!
     const framesBefore = mockGl.renderedFrames.length;
     renderGate = createDeferred<void>();
-    expect(chart.selectBlock(block1).ok).toBe(true); // schedules render blocked on renderGate
     const staleRenderGate = renderGate;
-    renderGate = null;
+    expect(chart.selectBlock(block1).ok).toBe(true); // schedules render blocked on staleRenderGate
 
-    // Commit rev2 while previous render is paused -> advances generation
+    // Commit rev2 while previous render is paused -> advances generation and renders gen 2
     const upd2 = await chart.update({ dataset: rev2 });
     expect(upd2.ok).toBe(true);
     const framesAfterUpd2 = mockGl.renderedFrames.length;
     expect(framesAfterUpd2).toBeGreaterThan(framesBefore);
 
-    // Release stale render gate -> MUST NOT paint a stale frame!
-    staleRenderGate.resolve();
+    // Reject stale gen-1 render -> fenced! Must NOT trigger context-loss recovery or render-error
+    staleRenderGate.reject(new Error("Stale gen-1 draw error"));
     await new Promise((r) => setTimeout(r, 10));
+    expect(chart.getStatus().state).toBe("ready");
+    expect(chart.getStatus().activeBackend).toBe("pixi-webgl");
+    expect(chart.getStatus().diagnostics.some((d) => d.code === "context-lost")).toBe(false);
     expect(mockGl.renderedFrames.length).toBe(framesAfterUpd2);
 
-    // 3. Resize during pending update does not cancel the update and update commits with latest host width
+    // 2. Resize during pending update does not cancel the update; dispose settles with disposed-instance and releases candidate
     prepareGate = createDeferred<void>();
     const pendingRev3 = chart.update({ dataset: rev3 });
     await Promise.resolve();
@@ -774,13 +788,19 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
       container as unknown as HTMLElement,
       { dataset: rev1, label: "PostCommit Canvas Fail Chart", backend: "canvas" },
       {
-        canvasAdapterFactory: () => {
+        createCanvasAdapter: () => {
           const fakeCanvas = doc.createElement("canvas");
           return {
             backendId: "canvas2d",
             async init(host) {
               (host as unknown as FakeElement).replaceChildren(fakeCanvas);
               return { supported: true, activeBackend: "canvas2d", reason: null };
+            },
+            async prepare() {
+              if (!gateUsed) {
+                gateUsed = true;
+                await prepareGate.promise;
+              }
             },
             async render() {
               if (failCanvasRender) {
@@ -793,12 +813,6 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
               fakeCanvas.remove();
             },
           };
-        },
-        prepareCandidate: async () => {
-          if (!gateUsed) {
-            gateUsed = true;
-            await prepareGate.promise;
-          }
         },
       },
     );
@@ -966,7 +980,7 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Sync Pick Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => mockGl.adapter,
+        createWebglAdapter: () => mockGl.adapter,
       },
     );
     expect(created.ok).toBe(true);
