@@ -24,7 +24,7 @@ import {
   type ValidationSuccess,
 } from "@synvista/core";
 // @ts-expect-error implementation modules are not exported
-import { buildOperationIndexes } from "@synvista/core/dist/operation-indexes.js";
+import { buildPreparedIndex } from "@synvista/core/dist/prepared-index.js";
 
 export function consumer(
   input: SyntenyDataset,

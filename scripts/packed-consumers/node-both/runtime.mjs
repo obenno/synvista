@@ -26,7 +26,7 @@ assert.throws(() => require.resolve("zrender"), { code: "MODULE_NOT_FOUND" });
 assert.throws(() => require.resolve("@synvista/browser/dist/chart.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
-assert.throws(() => require.resolve("@synvista/core/dist/operation-indexes.js"), {
+assert.throws(() => require.resolve("@synvista/core/dist/prepared-index.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
 

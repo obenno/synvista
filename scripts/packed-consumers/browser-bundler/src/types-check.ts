@@ -24,7 +24,7 @@ import {
 // @ts-expect-error internal browser modules are not exported
 import { createParallelChartInternal } from "@synvista/browser/dist/chart.js";
 // @ts-expect-error internal core modules are not exported
-import { buildOperationIndexes } from "@synvista/core/dist/operation-indexes.js";
+import { buildPreparedIndex } from "@synvista/core/dist/prepared-index.js";
 
 export async function verifyPublicBrowserTypes(
   container: HTMLElement,
@@ -81,6 +81,6 @@ export async function verifyPublicBrowserTypes(
     chart.dispose();
   }
   void createParallelChartInternal;
-  void buildOperationIndexes;
+  void buildPreparedIndex;
   return { status, summary, detail, events };
 }

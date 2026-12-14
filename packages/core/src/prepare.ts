@@ -1,9 +1,7 @@
 import { fingerprint } from "./fingerprint.js";
-import { buildOperationIndexes, type OperationIndexes } from "./operation-indexes.js";
 import { success } from "./ownership.js";
-import type { SemanticIndexes } from "./semantics.js";
-import { buildSummary } from "./summary.js";
-import type { DatasetReference, DatasetSummary, ReadonlyDataset, Result } from "./types.js";
+import { buildPreparedIndex, type PreparedIndex } from "./prepared-index.js";
+import type { DatasetReference, ReadonlyDataset, Result } from "./types.js";
 import { checkDataset } from "./validate.js";
 
 declare const preparedDatasetBrand: unique symbol;
@@ -14,9 +12,7 @@ export interface PreparedDataset extends DatasetReference {
 
 export interface PreparedState {
   readonly data: ReadonlyDataset;
-  readonly references: Pick<SemanticIndexes, "features" | "blocks">;
-  readonly operations: OperationIndexes;
-  readonly summary: DatasetSummary;
+  readonly index: PreparedIndex;
 }
 
 // State is keyed only by the live handle (no identity/revision registry).
@@ -36,14 +32,9 @@ export function prepareDataset(input: unknown): Result<PreparedDataset> {
     revision: data.revision,
     fingerprint: fingerprint(data),
   }) as PreparedDataset;
-  const operations = buildOperationIndexes(data, indexes);
-  // The other reference maps have been resolved into operation indexes and need not be retained.
-  const { features, blocks } = indexes;
   states.set(handle, {
     data,
-    references: { features, blocks },
-    operations,
-    summary: buildSummary(data, operations.roles),
+    index: buildPreparedIndex(data, indexes),
   });
   return success(handle);
 }

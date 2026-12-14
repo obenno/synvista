@@ -83,7 +83,7 @@ export function layoutParallel(
         );
       } else {
         seen.add(blockId);
-        if (!state.references.blocks.has(blockId)) {
+        if (!state.index.hasBlock(blockId)) {
           filterErrors.push(
             diagnostic(
               undefined,
@@ -115,11 +115,11 @@ export function layoutParallel(
   const unavailableQuery: SequenceRef[] = [];
   const unavailableSubject: SequenceRef[] = [];
 
-  for (const row of state.summary.query) {
+  for (const row of state.index.summary.query) {
     if (row.displayDomain !== null) queryRows.push(row);
     else unavailableQuery.push(row.sequence);
   }
-  for (const row of state.summary.subject) {
+  for (const row of state.index.summary.subject) {
     if (row.displayDomain !== null) subjectRows.push(row);
     else unavailableSubject.push(row.sequence);
   }
