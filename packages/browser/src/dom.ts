@@ -6,15 +6,117 @@ import {
   type PreparedDataset,
   type SequenceSummary,
 } from "@synvista/core";
+import type { SurfaceMetrics } from "./renderer-types.js";
 import type {
   ActiveBackend,
   BrowserDiagnostic,
   ChartLifecycleState,
   SelectionReason,
 } from "./types.js";
-import { qualifiedSequenceKey } from "./validation.js";
+import { makeDiagnostic, qualifiedSequenceKey } from "./validation.js";
 
 const FOCUS_STYLE_ATTR = "data-synvista-focus-styles";
+
+declare const VALIDATED_HOST_BRAND: unique symbol;
+
+export interface ValidatedHostContainer {
+  readonly [VALIDATED_HOST_BRAND]: true;
+  measureSurface(explicitWidth: number | null, explicitHeight: number): SurfaceMetrics;
+}
+
+export type HostContainerValidation =
+  | { readonly ok: true; readonly host: ValidatedHostContainer }
+  | { readonly ok: false; readonly diagnostics: readonly BrowserDiagnostic[] };
+
+interface InternalValidatedHost extends ValidatedHostContainer {
+  readonly element: HTMLElement;
+}
+
+function getWindow(container: HTMLElement): Window | null {
+  return container.ownerDocument?.defaultView ?? null;
+}
+
+function readDpr(container: HTMLElement): number {
+  const win = getWindow(container);
+  const raw =
+    win && typeof win.devicePixelRatio === "number"
+      ? win.devicePixelRatio
+      : typeof globalThis.devicePixelRatio === "number"
+        ? globalThis.devicePixelRatio
+        : 1;
+  return Number.isFinite(raw) && raw > 0 ? raw : 1;
+}
+
+function isContainerConnected(container: HTMLElement): boolean {
+  if (typeof container.isConnected === "boolean") {
+    return container.isConnected;
+  }
+  return true;
+}
+
+function measureHostWidth(container: HTMLElement): number {
+  if (!isContainerConnected(container)) {
+    return 0;
+  }
+  if (typeof container.getBoundingClientRect === "function") {
+    const rect = container.getBoundingClientRect();
+    if (rect && Number.isFinite(rect.width) && rect.width >= 0) {
+      return rect.width;
+    }
+  }
+  if (typeof container.clientWidth === "number" && Number.isFinite(container.clientWidth)) {
+    return Math.max(0, container.clientWidth);
+  }
+  return 0;
+}
+
+function readSurfaceMetrics(
+  container: HTMLElement,
+  explicitWidth: number | null,
+  explicitHeight: number,
+): SurfaceMetrics {
+  const dpr = readDpr(container);
+  if (!isContainerConnected(container)) {
+    return { width: 0, height: 0, dpr };
+  }
+  const width = explicitWidth !== null ? explicitWidth : measureHostWidth(container);
+  return { width: Math.max(0, width), height: Math.max(0, explicitHeight), dpr };
+}
+
+/**
+ * Validates that `container` is a mountable DOM element without writing to the DOM.
+ * Returns a capability token required by `mountHostViewport`.
+ */
+export function validateHostContainer(container: unknown): HostContainerValidation {
+  if (
+    typeof container !== "object" ||
+    container === null ||
+    typeof (container as { appendChild?: unknown }).appendChild !== "function" ||
+    typeof (container as { ownerDocument?: unknown }).ownerDocument !== "object" ||
+    (container as { ownerDocument?: unknown }).ownerDocument === null ||
+    typeof (container as { ownerDocument: { createElement?: unknown } }).ownerDocument
+      .createElement !== "function"
+  ) {
+    return {
+      ok: false,
+      diagnostics: [
+        makeDiagnostic(
+          "invalid-container",
+          "error",
+          ["container"],
+          "Container must be a valid DOM element with an ownerDocument.",
+        ),
+      ],
+    };
+  }
+  const element = container as HTMLElement;
+  const host = {
+    element,
+    measureSurface: (explicitWidth: number | null, explicitHeight: number): SurfaceMetrics =>
+      readSurfaceMetrics(element, explicitWidth, explicitHeight),
+  } as InternalValidatedHost;
+  return { ok: true, host };
+}
 
 function ensureScopedFocusStyles(doc: Document): void {
   const head = doc.head;
@@ -129,68 +231,57 @@ export function formatBlockDetailsText(detail: BlockSelection | null, isSubpixel
   return lines.join("\n");
 }
 
-export interface MountedChartDom {
-  readonly root: HTMLElement;
-  readonly canvasHost: HTMLElement;
-  readonly canvasSlot: HTMLElement;
-  readonly summaryEl: HTMLElement;
-  readonly listLabel: HTMLElement;
-  readonly selectEl: HTMLSelectElement;
-  readonly clearBtn: HTMLButtonElement;
-  readonly detailsEl: HTMLElement;
-  readonly statusEl: HTMLElement;
-  updateLabels(label: string): void;
-  syncSummary(
-    prepared: PreparedDataset,
-    geometry: ParallelGeometry,
-    sequenceLabels: Readonly<Record<string, string>>,
-  ): void;
-  syncTrackLabels(
-    geometry: ParallelGeometry,
-    width: number,
-    height: number,
-    sequenceLabels: Readonly<Record<string, string>>,
-    visible: boolean,
-  ): void;
-  syncBlockList(
-    prepared: PreparedDataset,
-    geometry: ParallelGeometry,
-    eligibleBlockOrder: readonly string[],
-    selectedBlockId: string | null,
-    forceRebuild?: boolean,
-    selectionChangeReason?: SelectionReason | null,
-  ): void;
-  syncSelection(
-    prepared: PreparedDataset,
-    geometry: ParallelGeometry,
-    selectedBlockId: string | null,
-  ): void;
-  syncStatus(params: {
-    readonly label: string;
-    readonly state: ChartLifecycleState;
-    readonly activeBackend: ActiveBackend;
-    readonly eligibleBlockCount: number;
-    readonly emptyLabel: "No blocks" | "No available extents" | null;
-    readonly diagnostics: readonly BrowserDiagnostic[];
-    readonly announcement?: string | null;
-  }): void;
+export interface DomProjection {
+  readonly label: string;
+  readonly prepared: PreparedDataset;
+  readonly geometry: ParallelGeometry;
+  readonly sequenceLabels: Readonly<Record<string, string>>;
+  readonly eligibleBlockOrder: readonly string[];
+  readonly selectedBlockId: string | null;
+  readonly state: ChartLifecycleState;
+  readonly activeBackend: ActiveBackend;
+  readonly diagnostics: readonly BrowserDiagnostic[];
+  readonly announcement: string | null;
+  readonly surface: SurfaceMetrics;
+  readonly trackLabelsVisible: boolean;
+  readonly autoSize: boolean;
+}
+
+export interface DomSyncOptions {
+  readonly forceBlockListRebuild?: boolean;
+  readonly selectionChangeReason?: SelectionReason | null;
+}
+
+export interface HostViewportPort {
+  measureSurface(explicitWidth: number | null, explicitHeight: number): SurfaceMetrics;
+  sync(projection: DomProjection, options?: DomSyncOptions): void;
+  enableObservers(autoSize: boolean, dpr: number): void;
   destroy(): void;
 }
 
-export interface DomInteractionCallbacks {
-  readonly onPointerMove: (clientX: number, clientY: number) => void;
-  readonly onPointerLeave: () => void;
-  readonly onCanvasClick: (clientX: number, clientY: number) => void;
-  readonly onSelectChange: (blockId: string) => void;
-  readonly onClear: (reason: "pointer" | "keyboard") => void;
+export interface HostDomViewport extends HostViewportPort {
+  readonly canvasSlot: HTMLElement;
 }
 
-export function mountChartDom(
-  container: HTMLElement,
+export interface HostViewportCallbacks {
+  readonly getCanvas: () => HTMLCanvasElement | null;
+  readonly isInNotification: () => boolean;
+  readonly onPointerHover: (cssX: number, cssY: number) => void;
+  readonly onPointerLeave: () => void;
+  readonly onCanvasClick: (cssX: number, cssY: number) => void;
+  readonly onSelectChange: (blockId: string) => void;
+  readonly onClear: (reason: "pointer" | "keyboard") => void;
+  readonly onResizeObserved: () => void;
+  readonly onDprChanged: () => void;
+}
+
+export function mountHostViewport(
+  validatedHost: ValidatedHostContainer,
   instanceId: string,
   initialLabel: string,
-  callbacks: DomInteractionCallbacks,
-): MountedChartDom {
+  callbacks: HostViewportCallbacks,
+): HostDomViewport {
+  const container = (validatedHost as InternalValidatedHost).element;
   const doc = container.ownerDocument;
   ensureScopedFocusStyles(doc);
 
@@ -270,10 +361,30 @@ export function mountChartDom(
   root.appendChild(statusEl);
   container.appendChild(root);
 
+  let destroyed = false;
+  let currentSurface: SurfaceMetrics = { width: 0, height: 0, dpr: 1 };
+
+  const mapClientToCss = (
+    clientX: number,
+    clientY: number,
+  ): { readonly cssX: number; readonly cssY: number } | null => {
+    if (destroyed || currentSurface.width <= 0 || currentSurface.height <= 0) return null;
+    const targetEl = callbacks.getCanvas() ?? canvasHost;
+    if (typeof targetEl.getBoundingClientRect !== "function") return null;
+    const rect = targetEl.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+    return {
+      cssX: ((clientX - rect.left) / rect.width) * currentSurface.width,
+      cssY: ((clientY - rect.top) / rect.height) * currentSurface.height,
+    };
+  };
+
   const onPointerMoveDom = (ev: Event): void => {
     const pe = ev as { clientX?: number; clientY?: number };
-    if (typeof pe.clientX === "number" && typeof pe.clientY === "number") {
-      callbacks.onPointerMove(pe.clientX, pe.clientY);
+    if (typeof pe.clientX !== "number" || typeof pe.clientY !== "number") return;
+    const coords = mapClientToCss(pe.clientX, pe.clientY);
+    if (coords) {
+      callbacks.onPointerHover(coords.cssX, coords.cssY);
     }
   };
   const onPointerLeaveDom = (): void => {
@@ -281,8 +392,10 @@ export function mountChartDom(
   };
   const onCanvasClickDom = (ev: Event): void => {
     const pe = ev as { clientX?: number; clientY?: number };
-    if (typeof pe.clientX === "number" && typeof pe.clientY === "number") {
-      callbacks.onCanvasClick(pe.clientX, pe.clientY);
+    if (typeof pe.clientX !== "number" || typeof pe.clientY !== "number") return;
+    const coords = mapClientToCss(pe.clientX, pe.clientY);
+    if (coords) {
+      callbacks.onCanvasClick(coords.cssX, coords.cssY);
     }
   };
   const onSelectChangeDom = (): void => {
@@ -319,14 +432,91 @@ export function mountChartDom(
   clearBtn.addEventListener("keydown", onClearKeyDownDom);
   clearBtn.addEventListener("click", onClearClickDom);
 
-  let lastBlockListSignature: string | null = null;
+  // Viewport observers (ResizeObserver + DPR matchMedia with in-notification microtask deferral)
+  let observersEnabled = false;
+  let observedAutoSize = false;
+  let observedDpr = 1;
+  let resizeObserver: ResizeObserver | null = null;
+  let dprMediaQuery: MediaQueryList | null = null;
+  let dprChangeHandler: (() => void) | null = null;
+
+  const detachDprObserver = (): void => {
+    if (dprMediaQuery && dprChangeHandler) {
+      dprMediaQuery.removeEventListener("change", dprChangeHandler);
+    }
+    dprMediaQuery = null;
+    dprChangeHandler = null;
+  };
+
+  const attachDprObserver = (dpr: number): void => {
+    detachDprObserver();
+    observedDpr = dpr;
+    if (destroyed) return;
+    const win = getWindow(container);
+    if (!win || typeof win.matchMedia !== "function") return;
+    const mql = win.matchMedia(`(resolution: ${dpr}dppx)`);
+    const handler = (): void => {
+      if (destroyed) return;
+      if (callbacks.isInNotification()) {
+        detachDprObserver();
+        queueMicrotask(handler);
+        return;
+      }
+      const prevDpr = observedDpr;
+      if (readDpr(container) !== prevDpr) {
+        callbacks.onDprChanged();
+      }
+      if (!destroyed && observedDpr === prevDpr) {
+        attachDprObserver(observedDpr);
+      }
+    };
+    mql.addEventListener("change", handler);
+    dprMediaQuery = mql;
+    dprChangeHandler = handler;
+  };
+
+  const detachResizeObserver = (): void => {
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
+  };
+
+  const attachResizeObserver = (autoSize: boolean): void => {
+    detachResizeObserver();
+    observedAutoSize = autoSize;
+    if (destroyed || !autoSize) return;
+    const win = getWindow(container) as
+      (Window & { ResizeObserver?: typeof ResizeObserver }) | null;
+    const ResizeObserverCtor =
+      (win && typeof win.ResizeObserver === "function" ? win.ResizeObserver : null) ??
+      (typeof globalThis.ResizeObserver === "function" ? globalThis.ResizeObserver : null);
+    if (!ResizeObserverCtor) return;
+    const obs = new ResizeObserverCtor(() => {
+      if (destroyed || callbacks.isInNotification()) return;
+      callbacks.onResizeObserved();
+    });
+    obs.observe(container);
+    resizeObserver = obs;
+  };
+
+  // Per-section memoization state (instance-local, zero global WeakMaps)
+  let lastLabel = initialLabel;
+  let lastSummaryPrepared: PreparedDataset | null = null;
+  let lastSummaryGeometry: ParallelGeometry | null = null;
+  let lastSummarySequenceLabels: Readonly<Record<string, string>> | null = null;
+  let lastBlockListKey: string | null = null;
   let optionByBlockId = new Map<string, HTMLOptionElement>();
   let emptyOptEl: HTMLOptionElement | null = null;
+  let lastSelectionPrepared: PreparedDataset | null = null;
+  let lastSelectionGeometry: ParallelGeometry | null = null;
+  let lastSelectedBlockId: string | null | undefined = undefined;
   let lastOverlayGeometry: ParallelGeometry | null = null;
   let lastOverlayWidth = -1;
   let lastOverlayHeight = -1;
   let lastOverlaySequenceLabels: Readonly<Record<string, string>> | null = null;
   let lastOverlayVisible = false;
+  let lastStatusText: string | null = null;
 
   const isFocusInside = (el: HTMLElement): boolean => {
     const active = doc.activeElement;
@@ -342,11 +532,26 @@ export function mountChartDom(
     return false;
   };
 
-  const syncDetails = (
+  const syncSelectionControls = (
     prepared: PreparedDataset,
     geometry: ParallelGeometry,
     selectedBlockId: string | null,
+    force: boolean,
   ): void => {
+    if (
+      !force &&
+      prepared === lastSelectionPrepared &&
+      geometry === lastSelectionGeometry &&
+      selectedBlockId === lastSelectedBlockId
+    ) {
+      return;
+    }
+    lastSelectionPrepared = prepared;
+    lastSelectionGeometry = geometry;
+    lastSelectedBlockId = selectedBlockId;
+
+    // Synchronize value without stealing focus
+    selectEl.value = selectedBlockId ?? "";
     if (selectedBlockId === null) {
       detailsEl.textContent = formatBlockDetailsText(null, false);
       return;
@@ -358,227 +563,252 @@ export function mountChartDom(
     );
   };
 
-  const syncSelection = (
-    prepared: PreparedDataset,
+  const syncTrackLabelsOverlay = (
     geometry: ParallelGeometry,
-    selectedBlockId: string | null,
+    width: number,
+    height: number,
+    sequenceLabels: Readonly<Record<string, string>>,
+    visible: boolean,
   ): void => {
-    // Synchronize value without stealing focus
-    selectEl.value = selectedBlockId ?? "";
-    syncDetails(prepared, geometry, selectedBlockId);
+    if (
+      visible === lastOverlayVisible &&
+      geometry === lastOverlayGeometry &&
+      width === lastOverlayWidth &&
+      height === lastOverlayHeight &&
+      sequenceLabels === lastOverlaySequenceLabels
+    ) {
+      return;
+    }
+    lastOverlayVisible = visible;
+    lastOverlayGeometry = geometry;
+    lastOverlayWidth = width;
+    lastOverlayHeight = height;
+    lastOverlaySequenceLabels = sequenceLabels;
+
+    trackLabelsEl.style.width = `${Math.max(0, width)}px`;
+    trackLabelsEl.style.height = `${Math.max(0, height)}px`;
+
+    if (!visible || geometry.status !== "ready" || width <= 0 || height <= 0) {
+      trackLabelsEl.replaceChildren();
+      return;
+    }
+
+    const nodes: HTMLElement[] = [];
+
+    for (const track of geometry.tracks) {
+      if (track.width < 18) continue;
+      const span = doc.createElement("span");
+      const mappedLabel = resolveSequenceDisplayLabel(
+        track.sequence.assemblyId,
+        track.sequence.sequenceId,
+        sequenceLabels,
+      );
+      const baseName = mappedLabel ?? track.sequence.sequenceId;
+      const basisTag = track.extentBasis === "full-length" ? "full" : "data";
+      span.textContent = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
+      span.style.position = "absolute";
+      span.style.left = `${track.x}px`;
+      span.style.width = `${track.width}px`;
+      span.style.top =
+        track.side === "query"
+          ? `${Math.max(2, track.y - 16)}px`
+          : `${Math.min(height - 14, track.y + track.height + 2)}px`;
+      span.style.fontSize = "10px";
+      span.style.lineHeight = "12px";
+      span.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, monospace";
+      span.style.color = "#334155";
+      span.style.whiteSpace = "nowrap";
+      span.style.overflow = "hidden";
+      span.style.textOverflow = "ellipsis";
+      span.style.textAlign = "center";
+      nodes.push(span);
+    }
+
+    if (geometry.emptyLabel !== null) {
+      const banner = doc.createElement("div");
+      banner.setAttribute("data-role", "empty-overlay");
+      banner.textContent = geometry.emptyLabel;
+      banner.style.position = "absolute";
+      banner.style.left = "0";
+      banner.style.right = "0";
+      banner.style.top = `${Math.max(0, Math.round(height / 2 - 12))}px`;
+      banner.style.textAlign = "center";
+      banner.style.fontSize = "13px";
+      banner.style.fontFamily = "system-ui, -apple-system, sans-serif";
+      banner.style.color = "#475569";
+      nodes.push(banner);
+    }
+
+    trackLabelsEl.replaceChildren(...nodes);
   };
 
   return {
-    root,
-    canvasHost,
     canvasSlot,
-    summaryEl,
-    listLabel,
-    selectEl,
-    clearBtn,
-    detailsEl,
-    statusEl,
 
-    updateLabels(label: string): void {
-      root.setAttribute("aria-label", label);
-      listLabel.textContent = `${label} eligible blocks (zero-based half-open)`;
-      selectEl.setAttribute("aria-label", `${label} block list`);
-      clearBtn.setAttribute("aria-label", `Clear selection for ${label}`);
-      detailsEl.setAttribute("aria-label", `${label} selection details`);
-      statusEl.setAttribute("aria-label", `${label} status`);
+    measureSurface(explicitWidth: number | null, explicitHeight: number): SurfaceMetrics {
+      return readSurfaceMetrics(container, explicitWidth, explicitHeight);
     },
 
-    syncSummary(
-      prepared: PreparedDataset,
-      geometry: ParallelGeometry,
-      sequenceLabels: Readonly<Record<string, string>>,
-    ): void {
-      summaryEl.textContent = formatSemanticSummaryText(prepared, geometry, sequenceLabels);
+    enableObservers(autoSize: boolean, dpr: number): void {
+      if (destroyed) return;
+      observersEnabled = true;
+      attachResizeObserver(autoSize);
+      attachDprObserver(dpr);
     },
 
-    syncTrackLabels(
-      geometry: ParallelGeometry,
-      width: number,
-      height: number,
-      sequenceLabels: Readonly<Record<string, string>>,
-      visible: boolean,
-    ): void {
+    sync(projection: DomProjection, options?: DomSyncOptions): void {
+      if (destroyed) return;
+      currentSurface = projection.surface;
+
+      // 1. Accessible labels
+      if (projection.label !== lastLabel) {
+        lastLabel = projection.label;
+        root.setAttribute("aria-label", projection.label);
+        listLabel.textContent = `${projection.label} eligible blocks (zero-based half-open)`;
+        selectEl.setAttribute("aria-label", `${projection.label} block list`);
+        clearBtn.setAttribute("aria-label", `Clear selection for ${projection.label}`);
+        detailsEl.setAttribute("aria-label", `${projection.label} selection details`);
+        statusEl.setAttribute("aria-label", `${projection.label} status`);
+      }
+
+      // 2. Semantic summary
       if (
-        visible === lastOverlayVisible &&
-        geometry === lastOverlayGeometry &&
-        width === lastOverlayWidth &&
-        height === lastOverlayHeight &&
-        sequenceLabels === lastOverlaySequenceLabels
+        projection.prepared !== lastSummaryPrepared ||
+        projection.geometry !== lastSummaryGeometry ||
+        projection.sequenceLabels !== lastSummarySequenceLabels
       ) {
-        return;
-      }
-      lastOverlayVisible = visible;
-      lastOverlayGeometry = geometry;
-      lastOverlayWidth = width;
-      lastOverlayHeight = height;
-      lastOverlaySequenceLabels = sequenceLabels;
-
-      trackLabelsEl.style.width = `${Math.max(0, width)}px`;
-      trackLabelsEl.style.height = `${Math.max(0, height)}px`;
-
-      if (!visible || geometry.status !== "ready" || width <= 0 || height <= 0) {
-        trackLabelsEl.replaceChildren();
-        return;
-      }
-
-      const nodes: HTMLElement[] = [];
-
-      for (const track of geometry.tracks) {
-        if (track.width < 18) continue;
-        const span = doc.createElement("span");
-        const mappedLabel = resolveSequenceDisplayLabel(
-          track.sequence.assemblyId,
-          track.sequence.sequenceId,
-          sequenceLabels,
+        lastSummaryPrepared = projection.prepared;
+        lastSummaryGeometry = projection.geometry;
+        lastSummarySequenceLabels = projection.sequenceLabels;
+        summaryEl.textContent = formatSemanticSummaryText(
+          projection.prepared,
+          projection.geometry,
+          projection.sequenceLabels,
         );
-        const baseName = mappedLabel ?? track.sequence.sequenceId;
-        const basisTag = track.extentBasis === "full-length" ? "full" : "data";
-        span.textContent = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
-        span.style.position = "absolute";
-        span.style.left = `${track.x}px`;
-        span.style.width = `${track.width}px`;
-        span.style.top =
-          track.side === "query"
-            ? `${Math.max(2, track.y - 16)}px`
-            : `${Math.min(height - 14, track.y + track.height + 2)}px`;
-        span.style.fontSize = "10px";
-        span.style.lineHeight = "12px";
-        span.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, monospace";
-        span.style.color = "#334155";
-        span.style.whiteSpace = "nowrap";
-        span.style.overflow = "hidden";
-        span.style.textOverflow = "ellipsis";
-        span.style.textAlign = "center";
-        nodes.push(span);
       }
 
-      if (geometry.emptyLabel !== null) {
-        const banner = doc.createElement("div");
-        banner.setAttribute("data-role", "empty-overlay");
-        banner.textContent = geometry.emptyLabel;
-        banner.style.position = "absolute";
-        banner.style.left = "0";
-        banner.style.right = "0";
-        banner.style.top = `${Math.max(0, Math.round(height / 2 - 12))}px`;
-        banner.style.textAlign = "center";
-        banner.style.fontSize = "13px";
-        banner.style.fontFamily = "system-ui, -apple-system, sans-serif";
-        banner.style.color = "#475569";
-        nodes.push(banner);
-      }
-
-      trackLabelsEl.replaceChildren(...nodes);
-    },
-
-    syncBlockList(
-      prepared: PreparedDataset,
-      geometry: ParallelGeometry,
-      eligibleBlockOrder: readonly string[],
-      selectedBlockId: string | null,
-      forceRebuild = false,
-      selectionChangeReason: SelectionReason | null = null,
-    ): void {
+      // 3. Eligible block list + selection + focus continuity
       const subpixelSet = new Set<string>();
-      for (const r of geometry.ribbons) {
+      for (const r of projection.geometry.ribbons) {
         if (r.displayTreatment === "subpixel-outline") {
           subpixelSet.add(r.blockId);
         }
       }
-      const signature = [
-        prepared.datasetId,
-        prepared.revision,
-        prepared.fingerprint,
-        geometry.emptyLabel ?? "",
-        eligibleBlockOrder.join(","),
+      const blockListKey = [
+        projection.prepared.datasetId,
+        projection.prepared.revision,
+        projection.prepared.fingerprint,
+        projection.geometry.emptyLabel ?? "",
+        projection.eligibleBlockOrder.join(","),
         [...subpixelSet].join(","),
       ].join("\0");
 
       const wasFocusInList = isFocusInside(selectEl);
       const wasFocusInControls = wasFocusInList || isFocusInside(clearBtn);
+      const reason = options?.selectionChangeReason ?? null;
       const clearedByUpdate =
-        selectionChangeReason === "block-removed" ||
-        selectionChangeReason === "filtered-out" ||
-        selectionChangeReason === "dataset-replaced";
+        reason === "block-removed" || reason === "filtered-out" || reason === "dataset-replaced";
 
-      if (!forceRebuild && signature === lastBlockListSignature) {
-        syncSelection(prepared, geometry, selectedBlockId);
+      if (!options?.forceBlockListRebuild && blockListKey === lastBlockListKey) {
+        syncSelectionControls(
+          projection.prepared,
+          projection.geometry,
+          projection.selectedBlockId,
+          false,
+        );
         if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
           selectEl.focus();
         }
-        return;
-      }
-      lastBlockListSignature = signature;
+      } else {
+        lastBlockListKey = blockListKey;
 
-      const emptyOpt = emptyOptEl ?? (doc.createElement("option") as HTMLOptionElement);
-      emptyOptEl = emptyOpt;
-      emptyOpt.setAttribute("value", "");
-      emptyOpt.value = "";
-      emptyOpt.textContent =
-        eligibleBlockOrder.length === 0
-          ? `(${geometry.emptyLabel ?? "No blocks"})`
-          : "(No selection)";
+        const emptyOpt = emptyOptEl ?? (doc.createElement("option") as HTMLOptionElement);
+        emptyOptEl = emptyOpt;
+        emptyOpt.setAttribute("value", "");
+        emptyOpt.value = "";
+        emptyOpt.textContent =
+          projection.eligibleBlockOrder.length === 0
+            ? `(${projection.geometry.emptyLabel ?? "No blocks"})`
+            : "(No selection)";
 
-      const nextOptionMap = new Map<string, HTMLOptionElement>();
-      const options: HTMLElement[] = [emptyOpt];
+        const nextOptionMap = new Map<string, HTMLOptionElement>();
+        const optionNodes: HTMLElement[] = [emptyOpt];
 
-      for (const blockId of eligibleBlockOrder) {
-        const opt =
-          optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
-        opt.setAttribute("value", blockId);
-        opt.value = blockId;
-        const detail = coreSelectBlock(prepared, blockId);
-        opt.textContent = detail.ok
-          ? formatBlockOptionLabel(detail.value, subpixelSet.has(blockId))
-          : blockId;
-        nextOptionMap.set(blockId, opt);
-        options.push(opt);
-      }
-      optionByBlockId = nextOptionMap;
+        for (const blockId of projection.eligibleBlockOrder) {
+          const opt =
+            optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
+          opt.setAttribute("value", blockId);
+          opt.value = blockId;
+          const detail = coreSelectBlock(projection.prepared, blockId);
+          opt.textContent = detail.ok
+            ? formatBlockOptionLabel(detail.value, subpixelSet.has(blockId))
+            : blockId;
+          nextOptionMap.set(blockId, opt);
+          optionNodes.push(opt);
+        }
+        optionByBlockId = nextOptionMap;
 
-      selectEl.replaceChildren(...options);
-      syncSelection(prepared, geometry, selectedBlockId);
+        selectEl.replaceChildren(...optionNodes);
+        syncSelectionControls(
+          projection.prepared,
+          projection.geometry,
+          projection.selectedBlockId,
+          true,
+        );
 
-      // Retain focus on reorder when user was in list, or move focus predictably to list on removal/filtering
-      if (wasFocusInControls && clearedByUpdate) {
-        if (doc.activeElement !== selectEl) {
+        if (wasFocusInControls && clearedByUpdate) {
+          if (doc.activeElement !== selectEl) {
+            selectEl.focus();
+          }
+        } else if (wasFocusInList && doc.activeElement !== selectEl) {
           selectEl.focus();
         }
-      } else if (wasFocusInList && doc.activeElement !== selectEl) {
-        selectEl.focus();
       }
-    },
 
-    syncSelection,
+      // 4. Track-label and empty-state overlay
+      syncTrackLabelsOverlay(
+        projection.geometry,
+        projection.surface.width,
+        projection.surface.height,
+        projection.sequenceLabels,
+        projection.trackLabelsVisible,
+      );
 
-    syncStatus({
-      label,
-      state,
-      activeBackend,
-      eligibleBlockCount,
-      emptyLabel,
-      diagnostics,
-      announcement,
-    }): void {
-      const parts = [
-        `${label}: state=${state}`,
-        `backend=${activeBackend ?? "none"}`,
-        `blocks=${eligibleBlockCount}`,
+      // 5. Status live region
+      const statusParts = [
+        `${projection.label}: state=${projection.state}`,
+        `backend=${projection.activeBackend ?? "none"}`,
+        `blocks=${projection.eligibleBlockOrder.length}`,
       ];
-      if (emptyLabel !== null) parts.push(emptyLabel);
-      if (announcement) parts.push(announcement);
-      if (diagnostics.length > 0) {
-        const last = diagnostics[diagnostics.length - 1]!;
-        parts.push(`[${last.code}] ${last.message}`);
+      if (projection.geometry.emptyLabel !== null) statusParts.push(projection.geometry.emptyLabel);
+      if (projection.announcement) statusParts.push(projection.announcement);
+      if (projection.diagnostics.length > 0) {
+        const last = projection.diagnostics[projection.diagnostics.length - 1]!;
+        statusParts.push(`[${last.code}] ${last.message}`);
       }
-      statusEl.textContent = parts.join(" | ");
+      const nextStatusText = statusParts.join(" | ");
+      if (nextStatusText !== lastStatusText) {
+        lastStatusText = nextStatusText;
+        statusEl.textContent = nextStatusText;
+      }
+
+      // 6. Viewport observer reconciliation (once enabled post-boot)
+      if (observersEnabled) {
+        if (projection.autoSize !== observedAutoSize) {
+          attachResizeObserver(projection.autoSize);
+        }
+        if (projection.surface.dpr !== observedDpr) {
+          attachDprObserver(projection.surface.dpr);
+        }
+      }
     },
 
     destroy(): void {
+      if (destroyed) return;
+      destroyed = true;
+      observersEnabled = false;
+      detachResizeObserver();
+      detachDprObserver();
       canvasHost.removeEventListener("pointermove", onPointerMoveDom);
       canvasHost.removeEventListener("pointerleave", onPointerLeaveDom);
       canvasHost.removeEventListener("click", onCanvasClickDom);
@@ -588,6 +818,11 @@ export function mountChartDom(
       clearBtn.removeEventListener("click", onClearClickDom);
       optionByBlockId.clear();
       emptyOptEl = null;
+      lastSummaryPrepared = null;
+      lastSummaryGeometry = null;
+      lastSummarySequenceLabels = null;
+      lastSelectionPrepared = null;
+      lastSelectionGeometry = null;
       lastOverlayGeometry = null;
       lastOverlaySequenceLabels = null;
       root.remove();

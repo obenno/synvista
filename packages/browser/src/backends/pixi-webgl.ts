@@ -11,6 +11,7 @@ import type {
   RendererInitResult,
 } from "../renderer-types.js";
 import {
+  BASE_STYLE_COLOR_KEYS,
   DEFAULT_CHART_COLORS,
   getRibbonFillHex,
   hexToNumber,
@@ -85,14 +86,7 @@ export interface PixiWebGLAdapterOptions {
 function styleSignature(style: ResolvedChartStyle): string {
   const c = style.colors;
   return [
-    c.forwardFill,
-    c.reverseFill,
-    c.unknownFill,
-    c.unknownStroke,
-    c.trackQueryFill,
-    c.trackSubjectFill,
-    c.trackStroke,
-    c.backgroundColor,
+    ...BASE_STYLE_COLOR_KEYS.map((key) => c[key]),
     style.opacity,
     style.subpixelOutlineWidth,
   ].join("|");
