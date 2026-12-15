@@ -1,7 +1,7 @@
 // Row operations derived from SynVista's frozen TS-row-optimized backend at ce43993 (MIT).
-import { checkPreparedOperation, handleMessage, operationError, success } from "./ownership.js";
-import { getPreparedState, type PreparedDataset } from "./prepare.js";
+import { checkPreparedOperation, requirePreparedState, type PreparedDataset } from "./prepare.js";
 import { sides } from "./prepared-index.js";
+import { operationError, success } from "./results.js";
 import type {
   BlockId,
   BlockSelection,
@@ -14,9 +14,7 @@ import type {
 } from "./types.js";
 
 export function summarizeDataset(handle: PreparedDataset): DatasetSummary {
-  const state = getPreparedState(handle);
-  if (!state) throw new TypeError(handleMessage);
-  return state.index.summary;
+  return requirePreparedState(handle).index.summary;
 }
 
 export function lookupFeature(handle: PreparedDataset, ref: FeatureRef): Result<ReadonlyFeature> {

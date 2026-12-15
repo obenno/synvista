@@ -10,7 +10,7 @@ import {
 } from "../packages/core/dist/index.js";
 // Time the actual production stages without adding a clock or hooks to core.
 import { buildPreparedIndex } from "../packages/core/dist/prepared-index.js";
-import { checkDataset } from "../packages/core/dist/validate.js";
+import { checkDataset } from "../packages/core/dist/ingress.js";
 
 const sequenceCount = 4;
 const samples = 7;

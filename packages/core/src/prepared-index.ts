@@ -1,5 +1,5 @@
 // Typed interval, adjacency, and extent indexing derived from TS-row-optimized at ce43993 (MIT).
-import { deepFreeze } from "./ownership.js";
+import { deepFreeze } from "./results.js";
 import { tupleKey, type SemanticIndexes } from "./semantics.js";
 import type {
   BlockId,

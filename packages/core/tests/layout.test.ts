@@ -802,6 +802,11 @@ test("visibleBlockIds filtering preserves S1 extents and original drawing order,
       { code: "duplicate-id", path: ["visibleBlockIds", 2] },
     ],
   });
+  if (!badFilter.ok) {
+    for (const d of badFilter.diagnostics) {
+      expect(d.record).toBeUndefined();
+    }
+  }
 });
 
 test("option validation, forged handles, resource-limit underflow, -0 normalization, immutability, determinism, and cross-realm options", () => {

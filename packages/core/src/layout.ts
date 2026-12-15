@@ -1,11 +1,5 @@
-import {
-  checkPreparedOperation,
-  diagnostic,
-  failure,
-  operationError,
-  success,
-} from "./ownership.js";
-import type { PreparedDataset } from "./prepare.js";
+import { checkPreparedOperation, type PreparedDataset } from "./prepare.js";
+import { diagnostic, failure, operationError, success } from "./results.js";
 import type {
   Diagnostic,
   GeometryPathCommand,
@@ -74,23 +68,13 @@ export function layoutParallel(
       const blockId = opts.visibleBlockIds[i]!;
       if (seen.has(blockId)) {
         filterErrors.push(
-          diagnostic(
-            undefined,
-            "duplicate-id",
-            ["visibleBlockIds", i],
-            "Duplicate visible block ID.",
-          ),
+          diagnostic("duplicate-id", ["visibleBlockIds", i], "Duplicate visible block ID."),
         );
       } else {
         seen.add(blockId);
         if (!state.index.hasBlock(blockId)) {
           filterErrors.push(
-            diagnostic(
-              undefined,
-              "unresolved-reference",
-              ["visibleBlockIds", i],
-              "Block does not exist.",
-            ),
+            diagnostic("unresolved-reference", ["visibleBlockIds", i], "Block does not exist."),
           );
         }
       }
@@ -155,7 +139,6 @@ export function layoutParallel(
       },
       [
         diagnostic(
-          undefined,
           "insufficient-size",
           [],
           "Viewport lacks positive usable width or row separation.",
