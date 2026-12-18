@@ -7,6 +7,7 @@ import type {
   BlockSelection,
   DatasetSummary,
   FeatureRef,
+  ReadonlyBlock,
   ReadonlyFeature,
   RegionRequest,
   RegionSelection,
@@ -15,6 +16,10 @@ import type {
 
 export function summarizeDataset(handle: PreparedDataset): DatasetSummary {
   return requirePreparedState(handle).index.summary;
+}
+
+export function listBlocks(handle: PreparedDataset): readonly ReadonlyBlock[] {
+  return requirePreparedState(handle).data.blocks;
 }
 
 export function lookupFeature(handle: PreparedDataset, ref: FeatureRef): Result<ReadonlyFeature> {

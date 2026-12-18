@@ -3,6 +3,12 @@ export { schemaVersion } from "./generated.js";
 export { validateDataset } from "./ingress.js";
 export { prepareDataset } from "./prepare.js";
 export type { PreparedDataset } from "./prepare.js";
-export { lookupFeature, selectBlock, selectRegions, summarizeDataset } from "./operations.js";
+export {
+  listBlocks,
+  lookupFeature,
+  selectBlock,
+  selectRegions,
+  summarizeDataset,
+} from "./operations.js";
 export { layoutParallel } from "./layout.js";
 export type * from "./types.js";

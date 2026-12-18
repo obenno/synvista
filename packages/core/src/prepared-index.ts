@@ -137,6 +137,7 @@ function blockRelation(feature: ReadonlyFeature, region: DeepReadonly<Region>): 
 
 type ExtentRow = {
   readonly sequence: SequenceRef;
+  readonly label?: string;
   readonly length: number | null;
   readonly featureCount: number;
   readonly observedStart: number;
@@ -201,6 +202,7 @@ export function buildPreparedIndex(
       });
       extents.set(sequenceId, {
         sequence: { assemblyId: role.assemblyId, sequenceId },
+        ...(sequence.label !== undefined ? { label: sequence.label } : {}),
         length: sequence.length,
         featureCount: group.length,
         observedStart: first,
@@ -244,6 +246,7 @@ export function buildPreparedIndex(
         row.dataStart === Infinity ? null : { start: row.dataStart, end: row.dataEnd };
       return {
         sequence: row.sequence,
+        ...(row.label !== undefined ? { label: row.label } : {}),
         length: row.length,
         featureCount: row.featureCount,
         observedExtent,

@@ -42,7 +42,7 @@ CI (`.github/workflows/ci.yml`) runs across both Node `22.12.0` and Node `24` on
 
 - **`@synvista/core`** (`ES2022`, `types: []`, zero DOM/Node/WebCrypto globals):
   - `validateDataset(input)` / `prepareDataset(input)` — strict canonical `schemaVersion: "0.1.0"` validation and immutable SHA-256-fingerprinted handle creation.
-  - `summarizeDataset(prepared)` — direct immutable `DatasetSummary` (counts, orientations, coverage, per-role sequence extents).
+  - `summarizeDataset(prepared)` / `listBlocks(prepared)` — direct immutable `DatasetSummary` (counts, orientations, coverage, per-role sequence extents and optional sequence `label`s) and frozen canonical `readonly ReadonlyBlock[]` list.
   - `lookupFeature(prepared, ref)`, `selectBlock(prepared, blockId)`, `selectRegions(prepared, request)` — deterministic, deeply read-only biological queries.
   - `layoutParallel(prepared, options)` — pure shared-scale CSS-pixel parallel geometry (`ParallelGeometry`) with fixed cubic curvature `0.45`, exact reverse contours, dashed unknown-orientation envelopes, subpixel display flags, and `insufficient-size` suspension.
   - Shipped Draft 2020-12 JSON Schemas under `@synvista/core/schemas/*.schema.json` (13 assets).
