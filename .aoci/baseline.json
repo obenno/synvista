@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-12-20T02:40:24Z",
+  "updated_at": "2026-12-20T03:08:30Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -44,9 +44,9 @@
       "normalized_sha256": "59deb139d48d4585352f90ec5dc2ae6ce7ca73e06cb98593bd28c0ea8298552d"
     },
     "DEVELOPMENT.md": {
-      "sha256": "4d7805343d0332ae8fb569f2221ba4937fdd72ffd375a6f2fac7b069cd1e6e7e",
-      "size": 32269,
-      "normalized_sha256": "4d7805343d0332ae8fb569f2221ba4937fdd72ffd375a6f2fac7b069cd1e6e7e"
+      "sha256": "74f8ce96c64c6437b11d220cab917f4ecf1853840566c1d9af293733b12ed2d3",
+      "size": 32812,
+      "normalized_sha256": "74f8ce96c64c6437b11d220cab917f4ecf1853840566c1d9af293733b12ed2d3"
     },
     "GLOSSARY.md": {
       "sha256": "83738db6919eeaa0f291e52b452b8f3ec563a637c214d9a4cc0616989d2811c0",
@@ -64,9 +64,9 @@
       "normalized_sha256": "ea7cec4762dba38bda811accd3959d23a848fdedc335b94c36c69606f88443c7"
     },
     "aoci.code.txt": {
-      "sha256": "d8ff555281afab01940c72a116b02f1d8f876fef34b4f70a2c76f702209836f6",
-      "size": 391378,
-      "normalized_sha256": "d8ff555281afab01940c72a116b02f1d8f876fef34b4f70a2c76f702209836f6"
+      "sha256": "0911c3de8cd00591de797bb6583991e6926e59e16d7e820418b4176ed2b8069e",
+      "size": 391516,
+      "normalized_sha256": "0911c3de8cd00591de797bb6583991e6926e59e16d7e820418b4176ed2b8069e"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
@@ -89,9 +89,9 @@
       "normalized_sha256": "1518e48b1900d64fc53eaa6c6227b3dbd7db4ba27faa37d1a5759758ba0fd0d6"
     },
     "demo/src/main.ts": {
-      "sha256": "d4547907b43ed45be99a50ff2693ce5f2b31e90f486d77cef871c95ac85aaa43",
-      "size": 16403,
-      "normalized_sha256": "d4547907b43ed45be99a50ff2693ce5f2b31e90f486d77cef871c95ac85aaa43"
+      "sha256": "c24ea8805280eb3f1219456fc17e64572ca8ae7db5076a4c02fc6621ee127c25",
+      "size": 15858,
+      "normalized_sha256": "c24ea8805280eb3f1219456fc17e64572ca8ae7db5076a4c02fc6621ee127c25"
     },
     "demo/src/scenes.ts": {
       "sha256": "47b306f7331682304af9e26218b3ba60cca88cc7ed7d025a03cc68c66d7131e3",
@@ -2975,9 +2975,9 @@
       "normalized_sha256": "d90858455569d82dd2c47e23aa4b3066bbcab0b85995939fd1104d113da78654"
     },
     "packages/browser/src/dom.ts": {
-      "sha256": "897a061c1860671262300740fe481272499ee739eae808d25a74919ab16b9d1d",
-      "size": 31630,
-      "normalized_sha256": "897a061c1860671262300740fe481272499ee739eae808d25a74919ab16b9d1d"
+      "sha256": "7b40b1f0241c2fba455d7f74c922063108601ec46a74dcae187604cd1a779ff3",
+      "size": 32919,
+      "normalized_sha256": "7b40b1f0241c2fba455d7f74c922063108601ec46a74dcae187604cd1a779ff3"
     },
     "packages/browser/src/geometry-math.ts": {
       "sha256": "2ae92a15c856b38df77bab97cf4c6d53eea22702e772aa52d866e58e177f8691",
@@ -2995,9 +2995,9 @@
       "normalized_sha256": "92ee9d4bbfc473ffb80d665123e1b4d81bb8b7beb02d9cc1d18de12ae86ed11d"
     },
     "packages/browser/src/semantic-engine.ts": {
-      "sha256": "aed40a233859f0f2e090f4692dc4d76d9d579be5ca98847923a100e226782d14",
-      "size": 47561,
-      "normalized_sha256": "aed40a233859f0f2e090f4692dc4d76d9d579be5ca98847923a100e226782d14"
+      "sha256": "9c2b399fbc18feff6bd1b4e10345e7faf90b29491bfd9e1f28e1dd71d911bae0",
+      "size": 45183,
+      "normalized_sha256": "9c2b399fbc18feff6bd1b4e10345e7faf90b29491bfd9e1f28e1dd71d911bae0"
     },
     "packages/browser/src/track-labels.ts": {
       "sha256": "c65c4a9376432e42f2a45ab60cd191697c4c768b52bc82405a18da047a742488",
@@ -3015,9 +3015,9 @@
       "normalized_sha256": "9a3c6126165c3f7290b74dadea05bc9bfe49e34c9ba0c0a6090135b1a4aba94a"
     },
     "packages/browser/tests/atomic-updates-lifecycle.test.ts": {
-      "sha256": "187673171c54e7f73dab1014ff1a1b83960b40886c6525aa08b043beacbc75b2",
-      "size": 39629,
-      "normalized_sha256": "187673171c54e7f73dab1014ff1a1b83960b40886c6525aa08b043beacbc75b2"
+      "sha256": "f91b8bdfd38ad4bee0c143330699f928ff55d044e806d43707a6799ffd06163e",
+      "size": 45031,
+      "normalized_sha256": "f91b8bdfd38ad4bee0c143330699f928ff55d044e806d43707a6799ffd06163e"
     },
     "packages/browser/tests/bare-import.test.ts": {
       "sha256": "f6aa74ed444109e1b2a15a63e09961e2de69e66e6b760d0512f22c36e2506d60",
