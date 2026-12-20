@@ -90,6 +90,17 @@ export interface PreparedIndex {
   ): RegionMatch;
   queryBlock(blockId: BlockId): BlockMatch | undefined;
   reduceOneBestHit(params: OneBestHitIndexParams): OneBestHitIndexResult;
+  selectSideFeatureStarts(side: Side, region: Region, mode: RegionMode): Float64Array;
+  selectSidePairFeatureStarts(
+    side: Side,
+    region: Region,
+    mode: RegionMode,
+    filter?: {
+      readonly pairedRegion?: Region | null;
+      readonly pairedRegionMode?: RegionMode;
+      readonly pairIds?: ReadonlySet<string> | null;
+    },
+  ): Float64Array;
 }
 
 /** Group canonical ordinals into contiguous slices, preserving order within each group. */
@@ -180,6 +191,7 @@ type RetainedIndexState = {
   readonly featureRank: Readonly<Record<Side, Uint32Array>>;
   readonly pairFeatures: Readonly<Record<Side, Uint32Array>>;
   readonly pairsByQuery: Adjacency;
+  readonly pairsBySubject: Adjacency;
   readonly observationsByPair: Adjacency;
   readonly membershipsByBlock: Adjacency;
   readonly membershipPairs: Uint32Array;
@@ -202,6 +214,7 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
     featureRank,
     pairFeatures,
     pairsByQuery,
+    pairsBySubject,
     observationsByPair,
     membershipsByBlock,
     membershipPairs,
@@ -490,6 +503,61 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
         },
       };
     },
+
+    selectSideFeatureStarts(side: Side, region: Region, mode: RegionMode): Float64Array {
+      const ordinals = selectFeatureOrdinals(side, region, mode);
+      const starts = new Float64Array(ordinals.length);
+      for (let i = 0; i < ordinals.length; i++) {
+        starts[i] = featureStart[ordinals[i]!]!;
+      }
+      return starts;
+    },
+
+    selectSidePairFeatureStarts(
+      side: Side,
+      region: Region,
+      mode: RegionMode,
+      filter?: {
+        readonly pairedRegion?: Region | null;
+        readonly pairedRegionMode?: RegionMode;
+        readonly pairIds?: ReadonlySet<string> | null;
+      },
+    ): Float64Array {
+      const sideOrdinals = selectFeatureOrdinals(side, region, mode);
+      if (sideOrdinals.length === 0) return new Float64Array(0);
+
+      const otherSide: Side = side === "query" ? "subject" : "query";
+      let pairedSet: Set<number> | null = null;
+      if (filter?.pairedRegion !== undefined && filter.pairedRegion !== null) {
+        const pairedOrdinals = selectFeatureOrdinals(
+          otherSide,
+          filter.pairedRegion,
+          filter.pairedRegionMode ?? mode,
+        );
+        if (pairedOrdinals.length === 0) return new Float64Array(0);
+        pairedSet = new Set(pairedOrdinals);
+      }
+
+      const allowedPairIds = filter?.pairIds ?? null;
+      const bySide = side === "query" ? pairsByQuery : pairsBySubject;
+      const otherPairFeatures = pairFeatures[otherSide];
+      const { offsets, ordinals } = bySide;
+      const starts: number[] = [];
+
+      for (const featOrdinal of sideOrdinals) {
+        const startPos = featureStart[featOrdinal]!;
+        const end = offsets[featOrdinal + 1]!;
+        for (let i = offsets[featOrdinal]!; i < end; i++) {
+          const pairOrdinal = ordinals[i]!;
+          if (pairedSet !== null && !pairedSet.has(otherPairFeatures[pairOrdinal]!)) continue;
+          if (allowedPairIds !== null && !allowedPairIds.has(data.anchorPairs[pairOrdinal]!.id)) {
+            continue;
+          }
+          starts.push(startPos);
+        }
+      }
+      return Float64Array.from(starts);
+    },
   };
 }
 
@@ -644,6 +712,7 @@ export function buildPreparedIndex(
   });
 
   const pairsByQuery = groupOrdinals(data.features.length, pairFeatures.query);
+  const pairsBySubject = groupOrdinals(data.features.length, pairFeatures.subject);
   const observationsByPair = groupOrdinals(data.anchorPairs.length, observationPairs);
   const membershipsByBlock = groupOrdinals(data.blocks.length, membershipBlocks);
   const citedObservations = indexCitations(data, references);
@@ -658,6 +727,7 @@ export function buildPreparedIndex(
     featureRank,
     pairFeatures,
     pairsByQuery,
+    pairsBySubject,
     observationsByPair,
     membershipsByBlock,
     membershipPairs,

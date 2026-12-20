@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "datasetId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "side": { "type": "string", "enum": ["query", "subject"] },
+        "sequence": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "assemblyId": { "type": "string", "minLength": 1 },
+                "sequenceId": { "type": "string", "minLength": 1 }
+              },
+              "required": ["assemblyId", "sequenceId"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "sequenceLabel": { "type": ["string", "null"] },
+        "domain": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              },
+              "required": ["start", "end"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "extentBasis": {
+          "type": "string",
+          "enum": ["explicit-region", "full-length", "data-extent", "unavailable"]
+        },
+        "metric": { "type": "string", "enum": ["feature-count", "anchor-count"] },
+        "displayMode": { "type": "string", "enum": ["heatmap", "bars"] },
+        "binningMode": { "type": "string", "enum": ["auto", "fixed-count", "fixed-size"] },
+        "binSizeBp": { "type": "number", "minimum": 0 },
+        "plotArea": {
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number", "minimum": 0 },
+            "height": { "type": "number", "minimum": 0 }
+          },
+          "required": ["x", "y", "width", "height"],
+          "additionalProperties": false
+        },
+        "axisY": { "type": "number" },
+        "pxPerBp": { "type": "number", "minimum": 0 },
+        "totalCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "maxCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "featureCountInDomain": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "bins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "normalized": { "type": "number", "minimum": 0, "maximum": 1 },
+              "x": { "type": "number" },
+              "width": { "type": "number", "minimum": 0 },
+              "heatmapRect": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "barRect": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "index",
+              "start",
+              "end",
+              "count",
+              "normalized",
+              "x",
+              "width",
+              "heatmapRect",
+              "barRect"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "ticks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "x": { "type": "number" },
+              "label": { "type": "string" }
+            },
+            "required": ["position", "x", "label"],
+            "additionalProperties": false
+          }
+        },
+        "status": { "type": "string", "const": "ready" },
+        "reason": { "type": "null" },
+        "emptyLabel": {
+          "anyOf": [{ "type": "string", "enum": ["No available extents"] }, { "type": "null" }]
+        }
+      },
+      "required": [
+        "datasetId",
+        "revision",
+        "coordinateSystem",
+        "width",
+        "height",
+        "side",
+        "sequence",
+        "sequenceLabel",
+        "domain",
+        "extentBasis",
+        "metric",
+        "displayMode",
+        "binningMode",
+        "binSizeBp",
+        "plotArea",
+        "axisY",
+        "pxPerBp",
+        "totalCount",
+        "maxCount",
+        "featureCountInDomain",
+        "bins",
+        "ticks",
+        "status",
+        "reason",
+        "emptyLabel"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "datasetId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "side": { "type": "string", "enum": ["query", "subject"] },
+        "sequence": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "assemblyId": { "type": "string", "minLength": 1 },
+                "sequenceId": { "type": "string", "minLength": 1 }
+              },
+              "required": ["assemblyId", "sequenceId"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "sequenceLabel": { "type": ["string", "null"] },
+        "domain": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              },
+              "required": ["start", "end"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "extentBasis": {
+          "type": "string",
+          "enum": ["explicit-region", "full-length", "data-extent", "unavailable"]
+        },
+        "metric": { "type": "string", "enum": ["feature-count", "anchor-count"] },
+        "displayMode": { "type": "string", "enum": ["heatmap", "bars"] },
+        "binningMode": { "type": "string", "enum": ["auto", "fixed-count", "fixed-size"] },
+        "binSizeBp": { "type": "number", "minimum": 0 },
+        "plotArea": {
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number", "minimum": 0 },
+            "height": { "type": "number", "minimum": 0 }
+          },
+          "required": ["x", "y", "width", "height"],
+          "additionalProperties": false
+        },
+        "axisY": { "type": "number" },
+        "pxPerBp": { "type": "number", "minimum": 0 },
+        "totalCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "maxCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "featureCountInDomain": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "bins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "normalized": { "type": "number", "minimum": 0, "maximum": 1 },
+              "x": { "type": "number" },
+              "width": { "type": "number", "minimum": 0 },
+              "heatmapRect": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "barRect": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "index",
+              "start",
+              "end",
+              "count",
+              "normalized",
+              "x",
+              "width",
+              "heatmapRect",
+              "barRect"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "ticks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "x": { "type": "number" },
+              "label": { "type": "string" }
+            },
+            "required": ["position", "x", "label"],
+            "additionalProperties": false
+          }
+        },
+        "status": { "type": "string", "const": "suspended" },
+        "reason": { "type": "string", "const": "insufficient-size" },
+        "emptyLabel": { "type": "null" }
+      },
+      "required": [
+        "datasetId",
+        "revision",
+        "coordinateSystem",
+        "width",
+        "height",
+        "side",
+        "sequence",
+        "sequenceLabel",
+        "domain",
+        "extentBasis",
+        "metric",
+        "displayMode",
+        "binningMode",
+        "binSizeBp",
+        "plotArea",
+        "axisY",
+        "pxPerBp",
+        "totalCount",
+        "maxCount",
+        "featureCountInDomain",
+        "bins",
+        "ticks",
+        "status",
+        "reason",
+        "emptyLabel"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -22,6 +22,8 @@ for (const asset of [
   "parallel-geometry",
   "circular-layout-options",
   "circular-geometry",
+  "density-layout-options",
+  "density-geometry",
 ]) {
   const schema = JSON.parse(
     await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
@@ -46,17 +48,23 @@ for (const name of [
 
 const core = await import("@synvista/core");
 assert.deepEqual(Object.keys(core).sort(), [
+  "DEFAULT_DENSITY_SVG_COLORS",
   "circularChordWindingNumber",
   "decomposeCircularChord",
+  "densityBpToX",
+  "densityXToBp",
   "distanceToCircularChordBoundary",
   "escapeXml",
   "formatSvgNumber",
   "hitTestCircularChord",
+  "interpolateDensityHexColor",
   "layoutCircular",
+  "layoutDensity",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
   "pickCircularChord",
+  "pickDensityBin",
   "pointOnCircle",
   "prepareDataset",
   "reduceOneBestHit",
@@ -64,6 +72,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "selectBlock",
   "selectRegions",
   "serializeCircularSvg",
+  "serializeDensitySvg",
   "serializeParallelSvg",
   "summarizeDataset",
   "svgDocument",
@@ -266,3 +275,16 @@ assert.equal(circularSvg.ok, true);
 assert.equal(circularSvg.value.svg.includes("foreignObject"), false);
 assert.equal(circularSvg.value.svg.includes("Circular &amp; &lt;Test&gt;"), true);
 assert.equal(serializeCircularSvg(circularSuspended.value).ok, false);
+
+const density = core.layoutDensity(handle, { width: 500, height: 120 });
+assert.equal(density.ok, true);
+assert.equal(density.value.status, "ready");
+assert.equal(density.value.totalCount, 1);
+const densitySvg = core.serializeDensitySvg(density.value, {
+  title: `Density & <Test>`,
+  brushWindow: { start: 0, end: 100 },
+});
+assert.equal(densitySvg.ok, true);
+assert.equal(densitySvg.value.svg.includes("foreignObject"), false);
+assert.equal(densitySvg.value.svg.includes("Density &amp; &lt;Test&gt;"), true);
+assert.equal(densitySvg.value.svg.includes('data-layer="brush"'), true);
