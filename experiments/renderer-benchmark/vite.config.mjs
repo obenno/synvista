@@ -40,11 +40,7 @@ function synvistaCorePrepareInstrumentation() {
         { name: "checkDataset", re: /const checked = checkDataset\(input\);/ },
         { name: "checkedOkGuard", re: /if \(!checked\.ok\)\s+return checked;/ },
         { name: "fingerprint", re: /fingerprint\(data\)/ },
-        {
-          name: "buildOperationIndexes",
-          re: /const operations = buildOperationIndexes\(data, indexes\);/,
-        },
-        { name: "buildSummary", re: /buildSummary\(data, operations\.roles\)/ },
+        { name: "buildPreparedIndex", re: /buildPreparedIndex\(data, indexes\)/ },
       ];
 
       for (const anchor of anchors) {
@@ -65,12 +61,8 @@ function synvistaCorePrepareInstrumentation() {
         '((__fp) => (globalThis.performance?.mark?.("synvista:fingerprint-done"), __fp))(fingerprint(data))',
       );
       out = out.replace(
-        /const operations = buildOperationIndexes\(data, indexes\);/,
-        'const operations = buildOperationIndexes(data, indexes);\n    globalThis.performance?.mark?.("synvista:indexes-done");',
-      );
-      out = out.replace(
-        /buildSummary\(data, operations\.roles\)/,
-        '((__sum) => (globalThis.performance?.mark?.("synvista:summary-done"), __sum))(buildSummary(data, operations.roles))',
+        /buildPreparedIndex\(data, indexes\)/,
+        '((__idx) => (globalThis.performance?.mark?.("synvista:indexes-done"), globalThis.performance?.mark?.("synvista:summary-done"), __idx))(buildPreparedIndex(data, indexes))',
       );
 
       if (
