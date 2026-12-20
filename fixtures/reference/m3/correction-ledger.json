@@ -1,0 +1,217 @@
+{
+  "ledgerVersion": 1,
+  "milestone": "M3",
+  "fixtureId": "reference-m3-extended-2026-12-20",
+  "sourceRevision": "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b",
+  "description": "Machine-readable Milestone 3 intentional-correction ledger documenting every deliberate SynVista divergence from pinned ShinySyn execution across circular macro, density+brush, microsynteny, dotplot, and export workflows.",
+  "entries": {
+    "half-open-genomic-intervals": {
+      "id": "half-open-genomic-intervals",
+      "area": "coordinates-and-binning",
+      "evidenceClass": "executed-reference",
+      "evidence": {
+        "recording": "m3",
+        "artifactIds": ["raw-results", "r-results"],
+        "assertions": [
+          "circular-inclusive-query-lengths",
+          "circular-inclusive-subject-lengths",
+          "density-tier-101to1000-bin0-inclusive-bounds",
+          "dotplot-accumulated-query-end",
+          "dotplot-accumulated-subject-end"
+        ]
+      },
+      "legacy": {
+        "formula": "end - start + 1 (inclusive) with 1-based accumulated coordinates and closed [start, end] density bins",
+        "queryChrLengths": [239401, 609701],
+        "subjectChrLengths": [428801, 1219401],
+        "block1Bin0Bounds": [0, 2388],
+        "dotplotAccumulatedEnds": { "query": 849102, "subject": 1648202 }
+      },
+      "synvista": {
+        "formula": "zero-based half-open [start, end) with width = end - start and half-open bin partitioning without boundary double-counting",
+        "queryDataExtents": [239400, 609700],
+        "subjectDataExtents": [428800, 1219400],
+        "dotplotAccumulatedHalfOpenSpans": { "query": 849100, "subject": 1648200 },
+        "featureMidpoint": "(start + end) / 2"
+      },
+      "rationale": "Canonical SyntenyDataset 0.1.0 preserves zero-based half-open [start, end) coordinates uniformly across all M3 layouts, density binning, and dotplot midpoint placement without off-by-one inclusive inflation or bin-boundary double-counting."
+    },
+    "shared-circular-base-pair-scale": {
+      "id": "shared-circular-base-pair-scale",
+      "area": "circular-macro",
+      "evidenceClass": "executed-reference",
+      "evidence": {
+        "recording": "m3",
+        "artifactIds": ["raw-results", "r-results"],
+        "assertions": [
+          "circular-inclusive-query-lengths",
+          "circular-inclusive-subject-lengths",
+          "circular-query-semicircle-start",
+          "circular-query-semicircle-end",
+          "circular-subject-semicircle-start",
+          "circular-subject-semicircle-end"
+        ]
+      },
+      "legacy": {
+        "allocation": "hardcoded independent semicircles: query [pi, 2*pi] and subject [0, pi]",
+        "queryTotalBp": 849102,
+        "subjectTotalBp": 1648202,
+        "queryAngleSpanRadians": 3.141592653589793,
+        "subjectAngleSpanRadians": 3.1415926535897927
+      },
+      "synvista": {
+        "defaultAllocation": "shared-scale",
+        "optInCompatibilityAllocation": "half-circle",
+        "invariant": "Under shared-scale default, equal genomic spans across query and subject reference sequences subtend equal angular widths; half-circle remains explicitly selectable for ShinySyn layout compatibility."
+      },
+      "rationale": "Giving 849 kb of query and 1.65 Mb of subject identical 180-degree arcs visually distorts genomic span comparisons by ~1.94x; SynVista defaults to shared base-pair angular scaling while preserving half-circle as an explicit option."
+    },
+    "explicit-one-best-hit-rules": {
+      "id": "explicit-one-best-hit-rules",
+      "area": "one-best-hit-reduction",
+      "evidenceClass": "executed-reference",
+      "evidence": {
+        "recording": "m3",
+        "artifactIds": ["raw-results", "r-results"],
+        "assertions": [
+          "micro-block1-one-best-off-anchor-rows",
+          "micro-block1-one-best-on-anchor-rows",
+          "micro-block1-one-best-higher-score-wins",
+          "micro-block1-one-best-equal-score-tie-first-wins"
+        ]
+      },
+      "legacy": {
+        "implementation": "implicit group_by(q_Gene) %>% summarise(s_Gene = first(s_Gene, order_by = desc(score))) on vroom-inferred numeric score",
+        "block1RowsOff": 130,
+        "block1RowsOn": 122,
+        "higherScoreExample": { "query": "q1_114", "selected": "s1_115", "scores": { "s1_114": 800, "s1_115": 950 } },
+        "tieExample": { "query": "q1_116", "selected": "s1_116", "scores": { "s1_116": 800, "s1_117": 800 }, "tieReported": false }
+      },
+      "synvista": {
+        "api": "reduceOneBestHit(preparedDataset, request)",
+        "required": ["scoreDefinitionId"],
+        "directionPolicy": "derive from ScoreDefinition.direction ('higher'|'lower') or require explicit request direction ('higher-is-better'|'lower-is-better') when unspecified",
+        "missingScorePolicy": ["rank-last", "exclude"],
+        "tiePolicy": ["canonical-first", "keep-all-ties"],
+        "sourceArtifactFilter": "optional explicit sourceId",
+        "auditSummary": "returns retainedPairIds, droppedPairIds, tiedQueryCount, unscoredPairCount, and excludedUnscoredPairCount"
+      },
+      "rationale": "Silent score-direction guessing, source mixing, and unreported tie dropping make hit reduction non-auditable; SynVista makes one-best-hit opt-in, explicit, deterministic, and auditable."
+    },
+    "always-renderable-density-continuous-brush": {
+      "id": "always-renderable-density-continuous-brush",
+      "area": "density-and-brush",
+      "evidenceClass": "executed-reference",
+      "evidence": {
+        "recording": "m3",
+        "artifactIds": ["raw-results", "r-results"],
+        "assertions": [
+          "density-tier-le50-suppressed",
+          "density-tier-51to100-suppressed",
+          "density-tier-101to1000-bin-count",
+          "density-tier-gt1000-bin-count",
+          "density-block1-initial-micro-query-bounds",
+          "density-block1-brushed-query-bounds"
+        ]
+      },
+      "legacy": {
+        "suppressionRule": "if (queryGeneNum > 100) append heatmapSVG; regions with <= 100 query features render no density view",
+        "observedSuppressedTiers": { "block2_40Genes": false, "block3_65Genes": false },
+        "observedRenderedTiers": { "block1_120Genes_bins": 50, "block4_1020Genes_bins": 100 },
+        "initialSelectionMismatch": "initial microsynteny slices last 4 bins while initial brush highlights last 5 bins",
+        "brushConstraints": "snapped to integer bin edges and hard-capped at 5 bins"
+      },
+      "synvista": {
+        "renderability": "always renderable including < 100 features and 0 features",
+        "metrics": ["feature-count", "anchor-count"],
+        "displayModes": ["heatmap", "bars"],
+        "binningModes": ["auto", "fixed-count", "fixed-size"],
+        "brushMode": "continuous base-pair coordinates by default with optional snapToBins and no artificial 5-bin cap or 4-vs-5 initial mismatch"
+      },
+      "rationale": "Dropping the density strip on sparse loci breaks multi-view layout continuity, and snapping/capping the brush at 5 bins with a 4-vs-5 initial mismatch confuses exploration; SynVista keeps density always renderable with continuous base-pair brushing."
+    },
+    "explicit-unknown-strand-and-orientation-styling": {
+      "id": "explicit-unknown-strand-and-orientation-styling",
+      "area": "microsynteny-and-macro-styling",
+      "evidenceClass": "executed-reference",
+      "evidence": {
+        "recording": "m3",
+        "artifactIds": ["raw-results", "r-results"],
+        "assertions": [
+          "micro-unknown-strand-styled-as-reverse",
+          "circular-reverse-chord-block2-orientation",
+          "circular-reverse-chord-block2-target-start",
+          "circular-reverse-chord-block2-target-end"
+        ]
+      },
+      "legacy": {
+        "featureStrandRule": "d.strand === '+' ? forwardColor : reverseColor",
+        "observedDotStrandGene": "q1_111",
+        "observedDotStrand": ".",
+        "observedDotStrandFill": "rgb(127, 191, 123)",
+        "blockOrientationRule": "d.orientation === '+' ? untwisted : twisted; no distinct unknown block orientation styling"
+      },
+      "synvista": {
+        "featureStrand": "forward and reverse render strand-colored directional arrows (rectangle fallback when narrow); unknown strand renders as a non-directional rectangle with an explicit distinct unknown color",
+        "blockOrientation": "forward, reverse (corrective non-self-intersecting lobe decomposition), and unknown (explicit distinct styling without pretending forward or reverse)"
+      },
+      "rationale": "Conflating unknown feature strand with reverse strand or unknown block orientation with forward/reverse misleads biological interpretation; SynVista represents unknown strand and unknown orientation explicitly."
+    },
+    "compact-dotplot-viewport-payloads": {
+      "id": "compact-dotplot-viewport-payloads",
+      "area": "dotplot-interaction",
+      "evidenceClass": "executed-reference",
+      "evidence": {
+        "recording": "m3",
+        "artifactIds": ["raw-results", "r-results"],
+        "assertions": [
+          "dotplot-initial-selected-anchors-count",
+          "dotplot-initial-selected-anchors-sha256",
+          "dotplot-zoomed-selected-anchors-count",
+          "dotplot-zoomed-selected-anchors-sha256",
+          "dotplot-zoomed-q1-label-recentered",
+          "dotplot-zoomed-s1-label-recentered"
+        ]
+      },
+      "legacy": {
+        "eventPayload": "Shiny.setInputValue('selected_anchors', formatAnchorData(selectedAnchors)) serializes all 11 columns for every visible seed anchor on initial load (74 rows here; 22,675 rows on sample) and on every 2D brush zoom (21 rows post-zoom)",
+        "pointCoordinate": "uses feature start_query and start_subject"
+      },
+      "synvista": {
+        "eventPayload": "compact viewportchange event carrying only xDomain, yDomain, isZoomed, and visiblePairCount",
+        "onDemandLookup": "getVisiblePairIds(limit?) and queryVisiblePairs() backed by PreparedDataset",
+        "pointCoordinate": "zero-based half-open feature midpoints"
+      },
+      "rationale": "Cloning and serializing tens or hundreds of thousands of anchor records on every zoom blocks the UI thread; compact viewport events plus on-demand core queries keep 100,000-pair dotplots responsive."
+    },
+    "pure-vector-svg-export": {
+      "id": "pure-vector-svg-export",
+      "area": "publication-export",
+      "evidenceClass": "executed-reference",
+      "evidence": {
+        "recording": "m3",
+        "artifactIds": ["raw-results", "r-results"],
+        "assertions": [
+          "dotplot-foreign-object-canvas"
+        ]
+      },
+      "legacy": {
+        "dotplotSvgMarkup": "<svg viewBox='0,0,660,660'> embeds a raster <canvas> inside <foreignObject>",
+        "observedHasForeignObjectCanvas": true,
+        "exportPath": "downloadSVGwithForeign rasterizes the SVG+canvas hybrid to PNG only; macro/micro SVG export depends on live DOM serialization"
+      },
+      "synvista": {
+        "svgSerializers": [
+          "serializeParallelSvg",
+          "serializeCircularSvg",
+          "serializeDensitySvg",
+          "serializeMicroSvg",
+          "serializeDotplotSvg"
+        ],
+        "svgInvariants": "pure host-neutral ES2022 vector SVG with zero <foreignObject>, XML-escaped text, explicit width/height/viewBox, semantic <g> layers, and configurable maxVectorPoints + overflowPolicy ('error'|'truncate'|'allow') on dotplot",
+        "pngExport": "exportPng() renders committed geometry plus labels/ticks/axes onto an offscreen Canvas 2D at configurable scale and background across all five views"
+      },
+      "rationale": "Embedded <foreignObject><canvas> elements are non-portable in vector editors and headless pipelines; host-neutral pure vector SVG serializers in @synvista/core plus offscreen Canvas 2D exportPng() deliver clean publication figures across all five views."
+    }
+  }
+}

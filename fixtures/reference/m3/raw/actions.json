@@ -1,0 +1,162 @@
+[
+  {
+    "action": "navigate",
+    "url": "http://127.0.0.1:55257"
+  },
+  {
+    "action": "configure-inputs",
+    "querySpecies": "M3Query",
+    "subjectSpecies": "M3Subject",
+    "generateDotPlot": true,
+    "macroPlotMode": "Circular"
+  },
+  {
+    "action": "upload",
+    "input": "queryBED",
+    "file": "query.bed"
+  },
+  {
+    "action": "upload",
+    "input": "subjectBED",
+    "file": "subject.bed"
+  },
+  {
+    "action": "upload",
+    "input": "anchorFile",
+    "file": "seed.anchors"
+  },
+  {
+    "action": "upload",
+    "input": "anchorLiftedFile",
+    "file": "lifted.anchors"
+  },
+  {
+    "action": "select-all-sequences",
+    "order": {
+      "query": [
+        "Q1",
+        "Q2"
+      ],
+      "subject": [
+        "S1",
+        "S2"
+      ]
+    }
+  },
+  {
+    "action": "circular-ribbon-click",
+    "label": "block2-tier-le50-reverse",
+    "blockID": 2,
+    "oneBestSubject": false,
+    "pointer": {
+      "x": 1193.4237075805663,
+      "y": 356.765885925293
+    }
+  },
+  {
+    "action": "circular-ribbon-click",
+    "label": "block3-tier-51to100",
+    "blockID": 3,
+    "oneBestSubject": false,
+    "pointer": {
+      "x": 1116.606590270996,
+      "y": 288.5243316650391
+    }
+  },
+  {
+    "action": "circular-ribbon-click",
+    "label": "block4-tier-gt1000",
+    "blockID": 4,
+    "oneBestSubject": false,
+    "pointer": {
+      "x": 776.1315246582031,
+      "y": 227.94849548339843
+    }
+  },
+  {
+    "action": "circular-ribbon-click",
+    "label": "block1-tier-101to1000-off",
+    "blockID": 1,
+    "oneBestSubject": false,
+    "pointer": {
+      "x": 911.476675415039,
+      "y": 227.94849548339843
+    }
+  },
+  {
+    "action": "density-brush-drag",
+    "blockID": 1,
+    "from": {
+      "x": 579,
+      "y": 550
+    },
+    "to": {
+      "x": 679,
+      "y": 550
+    }
+  },
+  {
+    "action": "intermediate-circular-click",
+    "blockID": 2,
+    "oneBestSubject": true,
+    "pointer": {
+      "x": 1193.4237075805663,
+      "y": 531.7658874511719
+    }
+  },
+  {
+    "action": "circular-ribbon-click",
+    "label": "block1-tier-101to1000-on",
+    "blockID": 1,
+    "oneBestSubject": true,
+    "pointer": {
+      "x": 911.476675415039,
+      "y": 294.9484802246094
+    }
+  },
+  {
+    "action": "micro-table-row-click",
+    "targetGene": "q1_010",
+    "page": 1,
+    "rowOnPage": 10
+  },
+  {
+    "action": "switch-macro-mode",
+    "macroPlotMode": "Parallel",
+    "generateDotPlot": false
+  },
+  {
+    "action": "parallel-ribbon-click",
+    "label": "parallel-block2-reverse",
+    "blockID": 2,
+    "oneBestSubject": false,
+    "pointer": {
+      "x": 653.4521636962891,
+      "y": 218.7024887084961
+    }
+  },
+  {
+    "action": "parallel-ribbon-click",
+    "label": "parallel-block1-forward",
+    "blockID": 1,
+    "oneBestSubject": true,
+    "pointer": {
+      "x": 438.9695640563965,
+      "y": 218.7024887084961
+    }
+  },
+  {
+    "action": "open-dot-view-tab"
+  },
+  {
+    "action": "dotplot-2d-brush-zoom",
+    "from": {
+      "x": 77,
+      "y": 604
+    },
+    "to": {
+      "x": 204,
+      "y": 731
+    }
+  }
+]

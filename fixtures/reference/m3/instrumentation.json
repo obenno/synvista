@@ -1,0 +1,23 @@
+{
+  "sourcePatches": [],
+  "compatibilityPatches": [],
+  "files": {
+    "capture.py": "6dbbc08fa40b0cc0cb3df46d562d8005d396f6b1945c1d9cadf9735905f173c3",
+    "capture_m3.py": "ee2db67e98c16aeadf614a0b7fbb504e20d221fff0b49f0b01c306ad522ab734",
+    "browser_m3.mjs": "ca19a0aa4fbe9892801bfc7dfc5ba8fc6e07f7b7909c56229beb2f19ab7f6f23",
+    "capture_app_m3.R": "f116c3f6e76001f47c766a92fca96c6aecdaa7cb23266e833cb87ff0cc19cf40",
+    "reference.py": "dac1d72e8829a54c789ae2156f10272ab075cc64d87095742949a5bcb89f60c6",
+    "smoke.R": "786e34823467fbe2374e0047bce0f998e34de4741b003d38daaa3327db8e523b",
+    "source-pin.json": "3e7d1d6159b7184812a7075b3e4f466becc9a85d55023f66883ef8f1da1f2afc"
+  },
+  "hooks": [
+    "Real session sendCustomMessage via serverFuncSource hook; original method called with untouched arguments",
+    "Read-only observeEvent(input$selected_anchors) snapshot; no reactive mutations",
+    "Playwright passive WebSocket frames; read-only bound DOM data and native mouse/brush/table interactions"
+  ],
+  "verification": {
+    "appUntappedResultsEqual": true,
+    "beforeAfterSerializedMessageEqual": true,
+    "checkoutAndInputsUnchanged": true
+  }
+}
