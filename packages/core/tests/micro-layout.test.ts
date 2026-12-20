@@ -759,4 +759,207 @@ describe("layoutMicro", () => {
     });
     expect(centerRes.value.ribbons).toHaveLength(12);
   });
+
+  it("filters candidates to explicit subjectRegion under regionMode before reduceOneBestHit", () => {
+    const ds: SyntenyDataset = {
+      schemaVersion,
+      datasetId: "micro-explicit-subject-obh",
+      revision: "r1",
+      coordinateSystem: "zero-based-half-open",
+      comparison: {
+        query: { assemblyId: "aq", annotationSetId: "annq", sequenceIds: ["Q1"] },
+        subject: { assemblyId: "as", annotationSetId: "anns", sequenceIds: ["S1", "S2"] },
+      },
+      assemblies: [
+        { id: "aq", accession: null },
+        { id: "as", accession: null },
+      ],
+      sequences: [
+        { assemblyId: "aq", id: "Q1", label: "Q1", length: 20000 },
+        { assemblyId: "as", id: "S1", label: "S1", length: 20000 },
+        { assemblyId: "as", id: "S2", label: "S2", length: 20000 },
+      ],
+      annotationSets: [
+        { id: "annq", assemblyId: "aq", version: null },
+        { id: "anns", assemblyId: "as", version: null },
+      ],
+      features: [
+        {
+          annotationSetId: "annq",
+          id: "qf1",
+          sequence: { assemblyId: "aq", sequenceId: "Q1" },
+          start: 1000,
+          end: 3000,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "anns",
+          id: "sf_in",
+          sequence: { assemblyId: "as", sequenceId: "S1" },
+          start: 1000,
+          end: 3000,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "anns",
+          id: "sf_edge",
+          sequence: { assemblyId: "as", sequenceId: "S1" },
+          start: 9500,
+          end: 10500,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "anns",
+          id: "sf_out",
+          sequence: { assemblyId: "as", sequenceId: "S2" },
+          start: 1000,
+          end: 3000,
+          kind: "gene",
+          strand: "forward",
+        },
+      ],
+      anchorPairs: [
+        {
+          id: "p_in",
+          query: { annotationSetId: "annq", featureId: "qf1" },
+          subject: { annotationSetId: "anns", featureId: "sf_in" },
+        },
+        {
+          id: "p_edge",
+          query: { annotationSetId: "annq", featureId: "qf1" },
+          subject: { annotationSetId: "anns", featureId: "sf_edge" },
+        },
+        {
+          id: "p_out",
+          query: { annotationSetId: "annq", featureId: "qf1" },
+          subject: { annotationSetId: "anns", featureId: "sf_out" },
+        },
+      ],
+      observations: [
+        {
+          id: "obs_in",
+          pairId: "p_in",
+          sourceId: "src1",
+          sourceGroup: null,
+          sourceRecord: null,
+          tags: [],
+          scores: [{ raw: "50", definitionId: "score", numericValue: 50 }],
+        },
+        {
+          id: "obs_edge",
+          pairId: "p_edge",
+          sourceId: "src1",
+          sourceGroup: null,
+          sourceRecord: null,
+          tags: [],
+          scores: [{ raw: "80", definitionId: "score", numericValue: 80 }],
+        },
+        {
+          id: "obs_out",
+          pairId: "p_out",
+          sourceId: "src1",
+          sourceGroup: null,
+          sourceRecord: null,
+          tags: [],
+          scores: [{ raw: "99", definitionId: "score", numericValue: 99 }],
+        },
+      ],
+      blocks: [],
+      memberships: [],
+      sources: [
+        {
+          id: "src1",
+          kind: "synthetic",
+          label: "Test",
+          uri: null,
+          sha256: null,
+          producer: { name: null, version: null },
+        },
+      ],
+      sourceGroups: [],
+      sourceMappings: [],
+      scoreDefinitions: [
+        {
+          id: "score",
+          name: "Score",
+          description: "Anchor score",
+          units: null,
+          direction: "higher",
+        },
+      ],
+      provenance: { sourceIds: ["src1"], transformations: [] },
+    };
+
+    const prepared = prepareDataset(ds);
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const queryRegion = { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 };
+    const subjectRegion = {
+      sequence: { assemblyId: "as", sequenceId: "S1" },
+      start: 0,
+      end: 10000,
+    };
+
+    // contained: only p_in lies within S1 [0, 10000); higher-scoring p_out (S2) & p_edge (partially outside) must not drop p_in
+    const containedRes = layoutMicro(prepared.value, {
+      width: 640,
+      height: 300,
+      queryRegion,
+      subjectRegion,
+      regionMode: "contained",
+      oneBestHit: { scoreDefinitionId: "score" },
+    });
+    expect(containedRes.ok).toBe(true);
+    if (!containedRes.ok || containedRes.value.status !== "ready") return;
+    expect(containedRes.value.ribbons.map((r) => r.pairId)).toEqual(["p_in"]);
+    expect(containedRes.value.oneBestHitCounts).toEqual({
+      inputPairs: 1,
+      retainedPairs: 1,
+      droppedPairs: 0,
+      queryFeatures: 1,
+      tiedQueries: 0,
+      unscoredPairs: 0,
+      excludedUnscoredPairs: 0,
+    });
+
+    // overlap: p_in (50) and p_edge (80) overlap S1 [0, 10000); p_out (99, S2) is still excluded
+    const overlapRes = layoutMicro(prepared.value, {
+      width: 640,
+      height: 300,
+      queryRegion,
+      subjectRegion,
+      regionMode: "overlap",
+      oneBestHit: { scoreDefinitionId: "score" },
+    });
+    expect(overlapRes.ok).toBe(true);
+    if (!overlapRes.ok || overlapRes.value.status !== "ready") return;
+    expect(overlapRes.value.ribbons.map((r) => r.pairId)).toEqual(["p_edge"]);
+    expect(overlapRes.value.oneBestHitCounts).toEqual({
+      inputPairs: 2,
+      retainedPairs: 1,
+      droppedPairs: 1,
+      queryFeatures: 1,
+      tiedQueries: 0,
+      unscoredPairs: 0,
+      excludedUnscoredPairs: 0,
+    });
+
+    // Explicit caller-supplied oneBestHit.pairIds is still honored verbatim
+    const explicitPairIdsRes = layoutMicro(prepared.value, {
+      width: 640,
+      height: 300,
+      queryRegion,
+      subjectRegion,
+      regionMode: "contained",
+      oneBestHit: { scoreDefinitionId: "score", pairIds: ["p_in", "p_out"] },
+    });
+    expect(explicitPairIdsRes.ok).toBe(true);
+    if (!explicitPairIdsRes.ok || explicitPairIdsRes.value.status !== "ready") return;
+    expect(explicitPairIdsRes.value.ribbons).toHaveLength(0);
+    expect(explicitPairIdsRes.value.oneBestHitCounts?.inputPairs).toBe(2);
+  });
 });

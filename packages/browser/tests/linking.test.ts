@@ -1297,10 +1297,11 @@ describe("linking architectural boundary & real chart integration", () => {
       resolve(process.cwd(), "packages/browser/src/linking.ts"),
       "utf8",
     );
-    // Must not runtime-import any local chart/engine module
+    // Must not runtime-import any local chart/engine/dom/backend module (only pure validation leaf permitted)
     const runtimeLocalImports = linkingSrc
       .split("\n")
-      .filter((line) => /^\s*import\s+(?!type\b).*from\s+["']\.\//.test(line));
+      .filter((line) => /^\s*import\s+(?!type\b).*from\s+["']\.\//.test(line))
+      .filter((line) => !/from\s+["']\.\/validation\.js["']/.test(line));
     expect(runtimeLocalImports).toEqual([]);
 
     // No chart primitive or engine may import linking.ts
@@ -1544,4 +1545,195 @@ describe("linking architectural boundary & real chart integration", () => {
       micro.dispose();
     },
   );
+
+  it("updates micro.queryRegion to block.query when densitySide is 'subject' across query chromosomes, brush drags, and dataset switches", async () => {
+    const ds1 = makeLinkedDataset({ revision: "r1" });
+    const ds2: SyntenyDataset = {
+      ...ds1,
+      datasetId: "linking-alt-ds",
+      revision: "r2",
+      comparison: {
+        query: { assemblyId: "aq", annotationSetId: "annq", sequenceIds: ["Q_ALT"] },
+        subject: { assemblyId: "as", annotationSetId: "anns", sequenceIds: ["S_ALT"] },
+      },
+      sequences: [
+        { assemblyId: "aq", id: "Q_ALT", label: "Alt Query", length: 15000 },
+        { assemblyId: "as", id: "S_ALT", label: "Alt Subject", length: 15000 },
+      ],
+      features: [
+        {
+          annotationSetId: "annq",
+          id: "qf_alt",
+          sequence: { assemblyId: "aq", sequenceId: "Q_ALT" },
+          start: 1000,
+          end: 2500,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "anns",
+          id: "sf_alt",
+          sequence: { assemblyId: "as", sequenceId: "S_ALT" },
+          start: 2000,
+          end: 4000,
+          kind: "gene",
+          strand: "forward",
+        },
+      ],
+      anchorPairs: [
+        {
+          id: "p_alt",
+          query: { annotationSetId: "annq", featureId: "qf_alt" },
+          subject: { annotationSetId: "anns", featureId: "sf_alt" },
+        },
+      ],
+      observations: [
+        {
+          id: "o_alt",
+          pairId: "p_alt",
+          sourceId: "src1",
+          sourceGroup: null,
+          sourceRecord: "1",
+          tags: [],
+          scores: [{ raw: "90", definitionId: "score", numericValue: 90 }],
+        },
+      ],
+      blocks: [
+        {
+          id: "blk-alt",
+          query: { sequence: { assemblyId: "aq", sequenceId: "Q_ALT" }, start: 0, end: 8000 },
+          subject: { sequence: { assemblyId: "as", sequenceId: "S_ALT" }, start: 0, end: 9000 },
+          membershipCoverage: "complete",
+          orientation: "forward",
+          sourceIds: ["src1"],
+          metrics: [],
+        },
+      ],
+      memberships: [{ blockId: "blk-alt", pairId: "p_alt", observationIds: ["o_alt"] }],
+    };
+
+    const doc = new FakeDocument();
+    const { container: macroHost } = createFakeContainer(doc, { width: 640, height: 300 });
+    const { container: densityHost } = createFakeContainer(doc, { width: 640, height: 140 });
+    const { container: microHost } = createFakeContainer(doc, { width: 640, height: 280 });
+
+    const macroRes = await createParallelChartInternal(
+      macroHost as unknown as HTMLElement,
+      { dataset: ds1, label: "Macro", width: 640, height: 300, backend: "canvas" },
+      { createCanvasAdapter: () => createNoopAdapter<ParallelGeometry, RenderFrameState>() },
+    );
+    expect(macroRes.ok).toBe(true);
+    if (!macroRes.ok) return;
+
+    const densityRes = await createDensityChartInternal(
+      densityHost as unknown as HTMLElement,
+      {
+        dataset: ds1,
+        label: "Density",
+        width: 640,
+        height: 140,
+        backend: "canvas",
+        side: "subject",
+        sequence: { assemblyId: "as", sequenceId: "S1" },
+      },
+      {
+        createCanvasAdapter: () => createNoopAdapter<DensityGeometry, DensityRenderFrameState>(),
+      },
+    );
+    expect(densityRes.ok).toBe(true);
+    if (!densityRes.ok) return;
+
+    const microRes = await createMicroChartInternal(
+      microHost as unknown as HTMLElement,
+      {
+        dataset: ds1,
+        label: "Micro",
+        width: 640,
+        height: 280,
+        backend: "canvas",
+        queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 },
+        subjectRegion: { sequence: { assemblyId: "as", sequenceId: "S1" }, start: 0, end: 12000 },
+      },
+      {
+        createCanvasAdapter: () => createNoopAdapter<MicroGeometry, MicroRenderFrameState>(),
+      },
+    );
+    expect(microRes.ok).toBe(true);
+    if (!microRes.ok) return;
+
+    const macro = macroRes.value;
+    const density = densityRes.value;
+    const micro = microRes.value;
+
+    const diagnostics: BrowserDiagnostic[] = [];
+    const link = linkMacroDensityMicro({
+      macro,
+      density,
+      micro,
+      dataset: ds1,
+      densitySide: "subject",
+      onDiagnostic: (d) => diagnostics.push(d),
+    });
+
+    // 1. Select blk-2 (Q2 [0, 8000) x S2 [0, 9000)) while micro was previously on Q1
+    expect(macro.selectBlock("blk-2").ok).toBe(true);
+    await flushMicrotasks();
+
+    expect(density.getStatus().side).toBe("subject");
+    expect(density.getStatus().sequence?.sequenceId).toBe("S2");
+    expect(micro.getStatus().queryRegion).toEqual({
+      sequence: { assemblyId: "aq", sequenceId: "Q2" },
+      start: 0,
+      end: 8000,
+    });
+    expect(micro.getStatus().subjectRegion).toEqual({
+      sequence: { assemblyId: "as", sequenceId: "S2" },
+      start: 0,
+      end: 9000,
+    });
+    expect(micro.getStatus().ribbonCount).toBe(1);
+
+    // 2. Subsequent subject-side brush drag retains block.query (Q2) while narrowing subjectRegion
+    expect(density.setBrushWindow({ start: 1000, end: 6000 }).ok).toBe(true);
+    await flushMicrotasks();
+
+    expect(micro.getStatus().queryRegion).toEqual({
+      sequence: { assemblyId: "aq", sequenceId: "Q2" },
+      start: 0,
+      end: 8000,
+    });
+    expect(micro.getStatus().subjectRegion).toEqual({
+      sequence: { assemblyId: "as", sequenceId: "S2" },
+      start: 1000,
+      end: 6000,
+    });
+    expect(micro.getStatus().ribbonCount).toBe(1);
+
+    // 3. Switch to ds2 whose query/subject sequence IDs changed completely (Q_ALT / S_ALT)
+    expect(link.setDataset(ds2).ok).toBe(true);
+    expect((await macro.update({ dataset: ds2 })).ok).toBe(true);
+    await flushMicrotasks();
+
+    expect(macro.selectBlock("blk-alt").ok).toBe(true);
+    await flushMicrotasks();
+
+    expect(micro.getStatus().datasetId).toBe("linking-alt-ds");
+    expect(micro.getStatus().queryRegion).toEqual({
+      sequence: { assemblyId: "aq", sequenceId: "Q_ALT" },
+      start: 0,
+      end: 8000,
+    });
+    expect(micro.getStatus().subjectRegion).toEqual({
+      sequence: { assemblyId: "as", sequenceId: "S_ALT" },
+      start: 0,
+      end: 9000,
+    });
+    expect(micro.getStatus().ribbonCount).toBe(1);
+    expect(diagnostics).toEqual([]);
+
+    link.dispose();
+    macro.dispose();
+    density.dispose();
+    micro.dispose();
+  });
 });

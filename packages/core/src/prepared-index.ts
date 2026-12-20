@@ -792,7 +792,8 @@ export function buildPreparedIndex(
   const membershipsByPair = groupOrdinals(data.anchorPairs.length, membershipPairs);
   const citedObservations = indexCitations(data, references);
 
-  // Only features and blocks reference maps are retained; sequences/pairs/observations are indexed above.
+  // Retain lookup maps required for O(1) runtime resolution (features, blocks, pairs, sources, scoreDefinitions);
+  // sequence/observation/membership CSR indices are materialized into typed arrays above.
   return createPreparedIndex({
     data,
     summary,

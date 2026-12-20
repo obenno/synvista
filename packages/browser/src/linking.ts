@@ -3,7 +3,6 @@ import {
   selectBlock,
   selectRegions,
   summarizeDataset,
-  type Diagnostic as CoreDiagnostic,
   type GeometrySide,
   type MicroGlyphKind,
   type MicroScaleMode,
@@ -29,12 +28,12 @@ import type {
 } from "./micro-types.js";
 import type {
   BrowserDiagnostic,
-  BrowserDiagnosticCode,
   BrowserResult,
   CircularChart,
   ParallelChart,
   SelectionChangeEvent,
 } from "./types.js";
+import { fromCoreDiagnostic, makeDiagnostic } from "./validation.js";
 
 /**
  * Public chart surface consumed by `linkMacroDensityMicro`.
@@ -197,30 +196,6 @@ export interface CrossViewLink {
    * Underlying charts are never disposed.
    */
   dispose(): void;
-}
-
-function makeDiagnostic(
-  code: BrowserDiagnosticCode,
-  severity: "error" | "warning",
-  path: readonly (string | number)[],
-  message: string,
-): BrowserDiagnostic {
-  return Object.freeze({
-    code,
-    severity,
-    path: Object.freeze([...path]),
-    message,
-  });
-}
-
-function fromCoreDiagnostic(diag: CoreDiagnostic): BrowserDiagnostic {
-  return Object.freeze({
-    code: diag.code,
-    severity: diag.severity,
-    path: Object.freeze([...diag.path]),
-    ...(diag.record ? { record: Object.freeze({ ...diag.record }) } : {}),
-    message: diag.message,
-  });
 }
 
 function isPreparedHandleCandidate(input: unknown): input is PreparedDataset {
@@ -421,6 +396,7 @@ interface SharedLinkCoordinator {
   isMacroDensityUpdateInFlight(): boolean;
   getEffectivePairIds(): readonly string[] | null | undefined;
   getEffectiveSubjectRegion(): Region | null | undefined;
+  getEffectiveQueryRegion(): Region | null | undefined;
 }
 
 interface InternalDensityMicroLink extends CrossViewLink {
@@ -432,6 +408,7 @@ interface InternalDensityMicroLink extends CrossViewLink {
     overrides?: {
       readonly pairIds?: readonly string[] | null;
       readonly subjectRegion?: Region | null;
+      readonly queryRegion?: Region | null;
     },
   ): void;
 }
@@ -479,6 +456,7 @@ function createDensityMicroLink(
     overrides?: {
       readonly pairIds?: readonly string[] | null;
       readonly subjectRegion?: Region | null;
+      readonly queryRegion?: Region | null;
     },
   ): MicroChartUpdateInput => {
     const microStatus = micro.getStatus();
@@ -499,7 +477,14 @@ function createDensityMicroLink(
           ? shared.getEffectiveSubjectRegion()
           : options.subjectRegion;
 
-    const existingQueryRegion = microStatus.queryRegion;
+    const effectiveQueryRegion =
+      overrides && "queryRegion" in overrides
+        ? overrides.queryRegion
+        : shared
+          ? shared.getEffectiveQueryRegion()
+          : undefined;
+
+    const resolvedQueryRegion = effectiveQueryRegion ?? microStatus.queryRegion;
     const microOptions: MicroChartUpdateOptions = {
       ...(side === "query"
         ? {
@@ -507,7 +492,7 @@ function createDensityMicroLink(
             subjectRegion: effectiveSubjectRegion !== undefined ? effectiveSubjectRegion : null,
           }
         : {
-            ...(existingQueryRegion ? { queryRegion: existingQueryRegion } : {}),
+            ...(resolvedQueryRegion ? { queryRegion: resolvedQueryRegion } : {}),
             subjectRegion: region,
           }),
       ...(options.regionMode !== undefined ? { regionMode: options.regionMode } : {}),
@@ -528,6 +513,7 @@ function createDensityMicroLink(
     overrides?: {
       readonly pairIds?: readonly string[] | null;
       readonly subjectRegion?: Region | null;
+      readonly queryRegion?: Region | null;
     },
   ): void => {
     if (disposed || myGen !== getGeneration()) return;
@@ -1035,11 +1021,13 @@ export function linkMacroDensityMicro(options: LinkMacroDensityMicroOptions): Cr
   let syncingBrushDepth = 0;
   let macroDensityUpdateInFlight = 0;
   let activeMacroPairIds: readonly string[] | null = null;
+  let activeMacroQueryRegion: Region | null = null;
   let activeMacroSubjectRegion: Region | null = null;
   let macroUnsub: (() => void) | null = null;
 
   const clearActiveMacroContext = (): void => {
     activeMacroPairIds = null;
+    activeMacroQueryRegion = null;
     activeMacroSubjectRegion = null;
   };
 
@@ -1073,6 +1061,7 @@ export function linkMacroDensityMicro(options: LinkMacroDensityMicroOptions): Cr
         : options.constrainSubjectToBlock === true
           ? activeMacroSubjectRegion
           : null,
+    getEffectiveQueryRegion: () => activeMacroQueryRegion,
   };
 
   const densityMicroLink = createDensityMicroLink(
@@ -1216,7 +1205,9 @@ export function linkMacroDensityMicro(options: LinkMacroDensityMicroOptions): Cr
     if (
       densityStatus.state !== "disposed" &&
       densityStatus.sequence !== null &&
-      densityStatus.domain !== null
+      densityStatus.domain !== null &&
+      densityStatus.datasetId === prepared.datasetId &&
+      densityStatus.revision === prepared.revision
     ) {
       densityMicroLink.pushMicroUpdate(
         prepared,
@@ -1360,6 +1351,7 @@ export function linkMacroDensityMicro(options: LinkMacroDensityMicroOptions): Cr
     }
 
     activeMacroPairIds = resolvedPairIds;
+    activeMacroQueryRegion = block.query;
     activeMacroSubjectRegion = block.subject;
 
     const initialBrushRange = resolveInitialBrushRange(
@@ -1420,6 +1412,7 @@ export function linkMacroDensityMicro(options: LinkMacroDensityMicroOptions): Cr
     densityMicroLink.pushMicroUpdate(prepared, densitySide, microTargetRegion, myGen, {
       pairIds: resolvedPairIds,
       subjectRegion: microSubjectOverride,
+      ...(densitySide === "subject" ? { queryRegion: block.query } : {}),
     });
   };
 

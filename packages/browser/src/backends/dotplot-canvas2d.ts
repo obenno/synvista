@@ -67,7 +67,7 @@ export function createDotplotCanvas2DAdapter(): RendererAdapter<
           };
         }
         ctx = context;
-        host.appendChild(canvas);
+        host.replaceChildren(canvas);
         return { supported: true, activeBackend: "canvas2d", reason: null };
       } catch (err) {
         canvasEl = null;
@@ -91,7 +91,7 @@ export function createDotplotCanvas2DAdapter(): RendererAdapter<
 
     async render(scene: DotplotRenderScene, state: DotplotRenderFrameState): Promise<void> {
       if (disposed || !canvasEl || !ctx) {
-        throw new Error("Canvas 2D dotplot renderer is not initialized.");
+        return;
       }
       if (scene.status === "suspended" || curWidth <= 0 || curHeight <= 0) {
         return;
@@ -247,8 +247,12 @@ export function createDotplotCanvas2DAdapter(): RendererAdapter<
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      if (canvasEl && canvasEl.parentNode) {
-        canvasEl.parentNode.removeChild(canvasEl);
+      if (canvasEl) {
+        canvasEl.width = 0;
+        canvasEl.height = 0;
+        if (canvasEl.parentNode) {
+          canvasEl.parentNode.removeChild(canvasEl);
+        }
       }
       canvasEl = null;
       ctx = null;

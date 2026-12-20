@@ -677,12 +677,12 @@ export function layoutDotplot(
     const qEntry = queryOffsetMap.get(qFeat.sequence.sequenceId)!;
     const sEntry = subjectOffsetMap.get(sFeat.sequence.sequenceId)!;
 
-    const queryMidpoint = normalizeZero(
-      0.5 * (pairAccess.featureStart[qfOrd]! + pairAccess.featureEnd[qfOrd]!),
-    );
-    const subjectMidpoint = normalizeZero(
-      0.5 * (pairAccess.featureStart[sfOrd]! + pairAccess.featureEnd[sfOrd]!),
-    );
+    const qStart = pairAccess.featureStart[qfOrd]!;
+    const qEnd = pairAccess.featureEnd[qfOrd]!;
+    const sStart = pairAccess.featureStart[sfOrd]!;
+    const sEnd = pairAccess.featureEnd[sfOrd]!;
+    const queryMidpoint = normalizeZero(qStart + 0.5 * (qEnd - qStart));
+    const subjectMidpoint = normalizeZero(sStart + 0.5 * (sEnd - sStart));
     const accumulatedX = normalizeZero(
       qEntry.accumulatedStart + (queryMidpoint - qEntry.row.displayDomain!.start),
     );

@@ -45,7 +45,7 @@ function clearContainer(container: PixiContainerLike): void {
   const children = container.removeChildren();
   for (const child of children) {
     if (child && typeof child.destroy === "function") {
-      child.destroy({ children: true });
+      child.destroy({ children: true, context: true });
     }
   }
 }
@@ -368,7 +368,7 @@ export function createDensityPixiWebGLAdapter(
       if (overlayLayer) clearContainer(overlayLayer);
       if (stage) {
         try {
-          stage.destroy({ children: true });
+          stage.destroy({ children: true, context: true });
         } catch {
           // Ignore teardown errors
         }

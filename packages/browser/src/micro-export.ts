@@ -218,84 +218,89 @@ export async function exportMicroPng(
   if (!surfaceRes.ok) return surfaceRes;
   const { canvas, ctx } = surfaceRes.value;
 
-  const frameState: MicroRenderFrameState = {
-    hoveredFeature: null,
-    selectedFeature: norm.includeSelection ? context.selectedFeature : null,
-    focusedFeature: context.focusedFeature,
-    hoveredPairId: null,
-    selectedPairId: norm.includeSelection ? context.selectedPairId : null,
-    zoom: context.zoom,
-    style: context.style,
-    generation: 0,
-  };
+  try {
+    const frameState: MicroRenderFrameState = {
+      hoveredFeature: null,
+      selectedFeature: norm.includeSelection ? context.selectedFeature : null,
+      focusedFeature: context.focusedFeature,
+      hoveredPairId: null,
+      selectedPairId: norm.includeSelection ? context.selectedPairId : null,
+      zoom: context.zoom,
+      style: context.style,
+      generation: 0,
+    };
 
-  ctx.save();
-  ctx.setTransform(norm.scale, 0, 0, norm.scale, 0, 0);
-  drawMicroSceneToCanvas2D(ctx, geometry, frameState, {
-    background: norm.background,
-    includeTicks: norm.includeTicks,
-  });
-
-  // Draw crisp vector text labels, ticks, and empty-state label onto offscreen Canvas 2D
-  const mergedLabels = resolveChartSequenceLabels(context.prepared, context.sequenceLabels);
-  const { plotLeft } = microPlotFrame(geometry);
-  const tracks = [geometry.queryTrack, geometry.subjectTrack].filter(
-    (t): t is MicroTrack => t !== null,
-  );
-
-  for (const track of tracks) {
-    if (norm.includeTicks && norm.includeTickLabels) {
-      ctx.save();
-      ctx.font = `400 ${Math.max(9, norm.fontSize - 2)}px ${norm.fontFamily}`;
-      ctx.fillStyle = context.style.colors.tickLabelColor;
-      ctx.textAlign = "center";
-      ctx.textBaseline = track.side === "query" ? "bottom" : "top";
-      for (const tick of track.ticks) {
-        const tx = microLayoutToScreenX(tick.x, plotLeft, context.zoom);
-        if (tx < -40 || tx > geometry.width + 40) continue;
-        ctx.fillText(tick.label, tx, tick.labelY);
-      }
-      ctx.restore();
-    }
-
-    if (norm.includeLabels) {
-      const seqLabel = resolveTrackLabel(track, mergedLabels);
-      const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
-      const labelY =
-        track.side === "query"
-          ? Math.max(12, track.axisY - 26)
-          : Math.min(geometry.height - 6, track.axisY + 28);
-      ctx.save();
-      ctx.font = `${norm.fontWeight} ${norm.fontSize}px ${norm.fontFamily}`;
-      ctx.fillStyle = norm.labelColor;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText(labelText, track.x, labelY);
-      ctx.restore();
-    }
-  }
-
-  if (geometry.emptyLabel !== null) {
     ctx.save();
-    ctx.font = `500 ${norm.fontSize + 1}px ${norm.fontFamily}`;
-    ctx.fillStyle = "#475569";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(geometry.emptyLabel, geometry.width / 2, geometry.height / 2);
+    ctx.setTransform(norm.scale, 0, 0, norm.scale, 0, 0);
+    drawMicroSceneToCanvas2D(ctx, geometry, frameState, {
+      background: norm.background,
+      includeTicks: norm.includeTicks,
+    });
+
+    // Draw crisp vector text labels, ticks, and empty-state label onto offscreen Canvas 2D
+    const mergedLabels = resolveChartSequenceLabels(context.prepared, context.sequenceLabels);
+    const { plotLeft } = microPlotFrame(geometry);
+    const tracks = [geometry.queryTrack, geometry.subjectTrack].filter(
+      (t): t is MicroTrack => t !== null,
+    );
+
+    for (const track of tracks) {
+      if (norm.includeTicks && norm.includeTickLabels) {
+        ctx.save();
+        ctx.font = `400 ${Math.max(9, norm.fontSize - 2)}px ${norm.fontFamily}`;
+        ctx.fillStyle = context.style.colors.tickLabelColor;
+        ctx.textAlign = "center";
+        ctx.textBaseline = track.side === "query" ? "bottom" : "top";
+        for (const tick of track.ticks) {
+          const tx = microLayoutToScreenX(tick.x, plotLeft, context.zoom);
+          if (tx < -40 || tx > geometry.width + 40) continue;
+          ctx.fillText(tick.label, tx, tick.labelY);
+        }
+        ctx.restore();
+      }
+
+      if (norm.includeLabels) {
+        const seqLabel = resolveTrackLabel(track, mergedLabels);
+        const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
+        const labelY =
+          track.side === "query"
+            ? Math.max(12, track.axisY - 26)
+            : Math.min(geometry.height - 6, track.axisY + 28);
+        ctx.save();
+        ctx.font = `${norm.fontWeight} ${norm.fontSize}px ${norm.fontFamily}`;
+        ctx.fillStyle = norm.labelColor;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(labelText, track.x, labelY);
+        ctx.restore();
+      }
+    }
+
+    if (geometry.emptyLabel !== null) {
+      ctx.save();
+      ctx.font = `500 ${norm.fontSize + 1}px ${norm.fontFamily}`;
+      ctx.fillStyle = "#475569";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(geometry.emptyLabel, geometry.width / 2, geometry.height / 2);
+      ctx.restore();
+    }
+
     ctx.restore();
+
+    const blobRes = await canvasToPngBlob(canvas);
+    if (!blobRes.ok) return blobRes;
+
+    return okResult({
+      blob: blobRes.value,
+      width: pixelWidth,
+      height: pixelHeight,
+      cssWidth: geometry.width,
+      cssHeight: geometry.height,
+      scale: norm.scale,
+    });
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
-
-  ctx.restore();
-
-  const blobRes = await canvasToPngBlob(canvas);
-  if (!blobRes.ok) return blobRes;
-
-  return okResult({
-    blob: blobRes.value,
-    width: pixelWidth,
-    height: pixelHeight,
-    cssWidth: geometry.width,
-    cssHeight: geometry.height,
-    scale: norm.scale,
-  });
 }

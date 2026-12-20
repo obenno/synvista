@@ -3,7 +3,7 @@ import type { DotplotRenderScene } from "./dotplot-spatial.js";
 import type { TooltipContent } from "./tooltip.js";
 import type { ActiveBackend, BrowserDiagnostic, ChartLifecycleState } from "./types.js";
 import type { SurfaceMetrics } from "./renderer-types.js";
-import { qualifiedSequenceKey } from "./validation.js";
+import { hexToNumber, qualifiedSequenceKey } from "./validation.js";
 import { mountViewportHost, type ValidatedHostContainer } from "./viewport-host.js";
 
 const MIN_BRUSH_DRAG_PX = 4;
@@ -190,7 +190,8 @@ export function mountDotplotViewport(
     brushBoxEl.style.width = `${width}px`;
     brushBoxEl.style.height = `${height}px`;
     brushBoxEl.style.border = `1px solid ${brushStrokeColor}`;
-    brushBoxEl.style.backgroundColor = `${brushFillColor}26`;
+    const n = hexToNumber(brushFillColor);
+    brushBoxEl.style.backgroundColor = `rgba(${(n >> 16) & 0xff}, ${(n >> 8) & 0xff}, ${n & 0xff}, 0.15)`;
   };
 
   const cancelBrush = (): void => {

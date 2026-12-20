@@ -153,10 +153,31 @@ export function serializeDensitySvg(
   }
   const titleStr = typeof opts?.title === "string" ? opts.title : undefined;
   const descStr = typeof opts?.description === "string" ? opts.description : undefined;
-  const seqLabels =
-    opts?.sequenceLabels !== undefined && isPlainRecord(opts.sequenceLabels)
-      ? (opts.sequenceLabels as Readonly<Record<string, string>>)
-      : undefined;
+  let seqLabels: Readonly<Record<string, string>> | undefined;
+  if (opts?.sequenceLabels !== undefined) {
+    if (!isPlainRecord(opts.sequenceLabels)) {
+      errors.push(
+        diagnostic(
+          "invalid-shape",
+          ["sequenceLabels"],
+          "sequenceLabels must be an object mapping keys to strings.",
+        ),
+      );
+    } else {
+      for (const [k, v] of Object.entries(opts.sequenceLabels)) {
+        if (typeof v !== "string") {
+          errors.push(
+            diagnostic(
+              "invalid-shape",
+              ["sequenceLabels", k],
+              "sequenceLabels values must be strings.",
+            ),
+          );
+        }
+      }
+      seqLabels = opts.sequenceLabels as Readonly<Record<string, string>>;
+    }
+  }
 
   let resolvedColors: Record<keyof DensitySvgColors, string> = { ...DEFAULT_DENSITY_SVG_COLORS };
   if (options?.colors !== undefined) {

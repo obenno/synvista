@@ -604,4 +604,33 @@ describe("createDotplotChart: lifecycle, 2D zoom, compact events, on-demand look
     expect(afterDisposePng.ok).toBe(false);
     if (!afterDisposePng.ok) expect(afterDisposePng.diagnostics[0]?.code).toBe("disposed-instance");
   });
+
+  it("HV-6: expands 3-digit #RGB brushFill shorthand to a valid CSS color during brush drag", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 500, height: 500 });
+    const res = await createDotplotChart(container as unknown as HTMLElement, {
+      dataset: makeDotplotTestDataset(),
+      label: "Short Hex Brush",
+      width: 500,
+      height: 500,
+      backend: "canvas",
+      colors: { brushFill: "#09f" },
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const chart = res.value;
+
+    const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
+    canvasHost.setRect({ left: 0, top: 0, width: 500, height: 500 });
+    canvasHost.dispatchEvent("pointerdown", { button: 0, clientX: 120, clientY: 120 });
+    canvasHost.dispatchEvent("pointermove", { clientX: 240, clientY: 240 });
+
+    const brushEl = container.querySelector('[data-role="dotplot-brush"]')!;
+    expect(brushEl.style.backgroundColor).not.toBe("#09f26");
+    expect(brushEl.style.backgroundColor).toMatch(
+      /^(#[0-9a-fA-F]{8}|rgba\(\d+,\s*\d+,\s*\d+,\s*[\d.]+\))$/,
+    );
+
+    chart.dispose();
+  });
 });
