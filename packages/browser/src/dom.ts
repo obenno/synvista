@@ -521,6 +521,10 @@ export function mountHostViewport(
   let lastSelectionGeometry: ParallelGeometry | null = null;
   let lastSelectedBlockId: string | null | undefined = undefined;
   let lastOverlayPrepared: PreparedDataset | null = null;
+  let lastOverlayDatasetLabels: {
+    readonly query: ReadonlyMap<string, string>;
+    readonly subject: ReadonlyMap<string, string>;
+  } | null = null;
   let lastOverlayGeometry: ParallelGeometry | null = null;
   let lastOverlayWidth = -1;
   let lastOverlayHeight = -1;
@@ -591,6 +595,7 @@ export function mountHostViewport(
     ) {
       return;
     }
+    const preparedChanged = prepared !== lastOverlayPrepared;
     lastOverlayVisible = visible;
     lastOverlayPrepared = prepared;
     lastOverlayGeometry = geometry;
@@ -602,27 +607,28 @@ export function mountHostViewport(
     trackLabelsEl.style.height = `${Math.max(0, height)}px`;
 
     if (!visible || geometry.status !== "ready" || width <= 0 || height <= 0) {
+      if (preparedChanged) {
+        lastOverlayDatasetLabels = null;
+      }
       trackLabelsEl.replaceChildren();
       return;
     }
 
-    const datasetLabels = new Map<string, string>();
-    const summary = summarizeDataset(prepared);
-    for (const seq of summary.query) {
-      if (seq.label !== undefined && seq.label.length > 0) {
-        datasetLabels.set(
-          qualifiedSequenceKey(seq.sequence.assemblyId, seq.sequence.sequenceId),
-          seq.label,
-        );
+    if (preparedChanged || lastOverlayDatasetLabels === null) {
+      const queryLabels = new Map<string, string>();
+      const subjectLabels = new Map<string, string>();
+      const summary = summarizeDataset(prepared);
+      for (const seq of summary.query) {
+        if (seq.label !== undefined && seq.label.length > 0) {
+          queryLabels.set(seq.sequence.sequenceId, seq.label);
+        }
       }
-    }
-    for (const seq of summary.subject) {
-      if (seq.label !== undefined && seq.label.length > 0) {
-        datasetLabels.set(
-          qualifiedSequenceKey(seq.sequence.assemblyId, seq.sequence.sequenceId),
-          seq.label,
-        );
+      for (const seq of summary.subject) {
+        if (seq.label !== undefined && seq.label.length > 0) {
+          subjectLabels.set(seq.sequence.sequenceId, seq.label);
+        }
       }
+      lastOverlayDatasetLabels = { query: queryLabels, subject: subjectLabels };
     }
 
     const nodes: HTMLElement[] = [];
@@ -630,12 +636,13 @@ export function mountHostViewport(
     for (const track of geometry.tracks) {
       if (track.width < 18) continue;
       const span = doc.createElement("span");
-      const qualKey = qualifiedSequenceKey(track.sequence.assemblyId, track.sequence.sequenceId);
+      const sideLabels =
+        track.side === "query" ? lastOverlayDatasetLabels.query : lastOverlayDatasetLabels.subject;
       const mappedLabel = resolveSequenceDisplayLabel(
         track.sequence.assemblyId,
         track.sequence.sequenceId,
         overrideLabels,
-        datasetLabels.get(qualKey),
+        sideLabels.get(track.sequence.sequenceId),
       );
       const baseName = mappedLabel ?? track.sequence.sequenceId;
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
@@ -787,22 +794,24 @@ export function mountHostViewport(
 
           const nextOptionMap = new Map<string, HTMLOptionElement>();
           const optionNodes: HTMLElement[] = [emptyOpt];
-          const blocksById = new Map<string, ReadonlyBlock>();
-          for (const block of listBlocks(projection.prepared)) {
-            blocksById.set(block.id, block);
-          }
+          if (projection.eligibleBlockOrder.length > 0) {
+            const blocksById = new Map<string, ReadonlyBlock>();
+            for (const block of listBlocks(projection.prepared)) {
+              blocksById.set(block.id, block);
+            }
 
-          for (const blockId of projection.eligibleBlockOrder) {
-            const opt =
-              optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
-            opt.setAttribute("value", blockId);
-            opt.value = blockId;
-            const block = blocksById.get(blockId);
-            opt.textContent = block
-              ? formatBlockOptionLabel(block, subpixelSet.has(blockId))
-              : blockId;
-            nextOptionMap.set(blockId, opt);
-            optionNodes.push(opt);
+            for (const blockId of projection.eligibleBlockOrder) {
+              const opt =
+                optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
+              opt.setAttribute("value", blockId);
+              opt.value = blockId;
+              const block = blocksById.get(blockId);
+              opt.textContent = block
+                ? formatBlockOptionLabel(block, subpixelSet.has(blockId))
+                : blockId;
+              nextOptionMap.set(blockId, opt);
+              optionNodes.push(opt);
+            }
           }
           optionByBlockId = nextOptionMap;
 
@@ -881,8 +890,13 @@ export function mountHostViewport(
       lastSummaryPrepared = null;
       lastSummaryGeometry = null;
       lastSummarySequenceLabels = null;
+      lastBlockListPrepared = null;
+      lastBlockListGeometry = null;
+      lastBlockListOrder = null;
       lastSelectionPrepared = null;
       lastSelectionGeometry = null;
+      lastOverlayPrepared = null;
+      lastOverlayDatasetLabels = null;
       lastOverlayGeometry = null;
       lastOverlaySequenceLabels = null;
       root.remove();

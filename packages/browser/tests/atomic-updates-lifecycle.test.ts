@@ -1069,14 +1069,47 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     expect(trackLabelsEl.textContent).not.toContain("Prepared Subject ChrA");
     expect(trackLabelsEl.textContent).toContain(sSeq.id);
 
-    // Bare sequenceId caller override takes precedence over PreparedDataset label, and {} restores it
+    // Bare sequenceId caller override takes precedence over PreparedDataset label
     const updOverride = await chart.update({
       options: { sequenceLabels: { [qSeq.id]: "Bare Caller Override" } },
     });
     expect(updOverride.ok).toBe(true);
     expect(summaryEl.textContent).toContain("Bare Caller Override");
+    expect(summaryEl.textContent).not.toContain("Prepared Query Rev2");
     expect(trackLabelsEl.textContent).toContain("Bare Caller Override");
+    expect(trackLabelsEl.textContent).not.toContain("Prepared Query Rev2");
 
+    // Re-passing an equivalent sequenceLabels override is suppressed as a no-op
+    let statusEvents = 0;
+    const unsub = chart.on("statuschange", () => {
+      statusEvents++;
+    });
+    const genBeforeNoop = chart.getStatus().generation;
+    const updNoop = await chart.update({
+      options: { sequenceLabels: { [qSeq.id]: "Bare Caller Override" } },
+    });
+    expect(updNoop.ok).toBe(true);
+    expect(chart.getStatus().generation).toBe(genBeforeNoop);
+    expect(statusEvents).toBe(0);
+    if (unsub.ok) unsub.value();
+
+    // Simultaneous qualified + bare overrides: qualified wins over bare and SequenceSummary.label
+    const qQualKey = `${qSeq.assemblyId}\0${qSeq.id}`;
+    const updThreeTier = await chart.update({
+      options: {
+        sequenceLabels: {
+          [qSeq.id]: "Bare Caller Override",
+          [qQualKey]: "Qualified Caller Override",
+        },
+      },
+    });
+    expect(updThreeTier.ok).toBe(true);
+    expect(summaryEl.textContent).toContain("Qualified Caller Override");
+    expect(summaryEl.textContent).not.toContain("Bare Caller Override");
+    expect(trackLabelsEl.textContent).toContain("Qualified Caller Override");
+    expect(trackLabelsEl.textContent).not.toContain("Bare Caller Override");
+
+    // Clearing caller overrides with {} restores PreparedDataset SequenceSummary.label
     const updClear = await chart.update({ options: { sequenceLabels: {} } });
     expect(updClear.ok).toBe(true);
     expect(summaryEl.textContent).toContain("Prepared Query Rev2");

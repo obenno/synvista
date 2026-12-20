@@ -418,7 +418,7 @@ function sameRecord(
   const kb = Object.keys(b);
   if (ka.length !== kb.length) return false;
   for (const k of ka) {
-    if (a[k] !== b[k]) return false;
+    if (!Object.hasOwn(b, k) || a[k] !== b[k]) return false;
   }
   return true;
 }
@@ -470,6 +470,9 @@ function resolveEligibleBlockOrder(
   prepared: PreparedDataset,
   visibleBlockIds: readonly string[] | null,
 ): string[] {
+  if (visibleBlockIds !== null && visibleBlockIds.length === 0) {
+    return [];
+  }
   const blocks = listBlocks(prepared);
   if (visibleBlockIds === null) {
     return blocks.map((b) => b.id);
@@ -1078,10 +1081,13 @@ export function createSemanticEngine(
         }
       }
 
-      const nextSequenceLabels =
+      const normalizedSequenceLabels =
         opts?.sequenceLabels !== undefined
           ? normalizeSequenceLabels(opts.sequenceLabels)
           : curSequenceLabels;
+      const nextSequenceLabels = sameRecord(normalizedSequenceLabels, curSequenceLabels)
+        ? curSequenceLabels
+        : normalizedSequenceLabels;
 
       const nextSurface = (viewport ?? validatedHost).measureSurface(
         nextConfig.explicitWidth,
