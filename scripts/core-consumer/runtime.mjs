@@ -325,3 +325,72 @@ const microSvg = serializeMicroSvg(micro.value, { title: `Micro & <Test>` });
 assert.equal(microSvg.ok, true);
 assert.equal(microSvg.value.svg.includes("foreignObject"), false);
 assert.equal(microSvg.value.svg.includes("Micro &amp; &lt;Test&gt;"), true);
+
+// Exercise all remaining core geometry, density, and SVG primitive exports
+const pt = core.pointOnCircle(circular.value.center, 50, 0);
+assert.equal(Math.round(pt.x), Math.round(circular.value.center.x));
+const chord0 = circular.value.chords[0];
+const decomp0 = core.decomposeCircularChord(chord0, circular.value.center);
+assert.equal(Array.isArray(decomp0.lobes), true);
+const twistedDecomp = core.decomposeCircularChord(
+  {
+    source: { startAngle: 0.2, endAngle: 0.8, anticlockwise: false },
+    target: { startAngle: 3.8, endAngle: 3.2, anticlockwise: true },
+    radius: 120,
+    twisted: true,
+  },
+  circular.value.center,
+);
+assert.equal(twistedDecomp.lobes.length, 2);
+assert.equal(
+  typeof core.circularChordWindingNumber(
+    circular.value.center.x,
+    circular.value.center.y,
+    chord0,
+    circular.value.center,
+  ),
+  "number",
+);
+assert.equal(
+  typeof core.distanceToCircularChordBoundary(
+    circular.value.center.x,
+    circular.value.center.y,
+    chord0,
+    circular.value.center,
+  ),
+  "number",
+);
+assert.equal(
+  typeof core.hitTestCircularChord(
+    circular.value.center.x,
+    circular.value.center.y,
+    chord0,
+    circular.value.center,
+    2,
+  ),
+  "boolean",
+);
+core.pickCircularChord(circular.value, circular.value.center.x, circular.value.center.y, 2);
+
+const bpX = core.densityBpToX(density.value, density.value.domain.start);
+assert.equal(typeof bpX, "number");
+assert.equal(typeof core.densityXToBp(density.value, bpX), "number");
+assert.match(core.interpolateDensityHexColor("#ffffff", "#000000", 0.5), /^#[0-9a-f]{6}$/i);
+core.pickDensityBin(density.value, bpX, density.value.plotArea.y + 1);
+
+assert.equal(core.escapeXml(`a&<>"'`), "a&amp;&lt;&gt;&quot;&apos;");
+assert.equal(core.formatSvgNumber(1.5), "1.5");
+const rawDoc = core.svgDocument({
+  width: 100,
+  height: 50,
+  layers: [
+    core.svgLayer("layer", [
+      core.svgElement("rect", { width: 10, height: 10 }),
+      core.svgText("hi", { x: 1, y: 2 }),
+    ]),
+  ],
+});
+assert.equal(rawDoc.includes("<svg"), true);
+assert.equal(typeof core.DEFAULT_DENSITY_SVG_COLORS.barFill, "string");
+assert.equal(typeof core.DEFAULT_MICRO_SVG_COLORS.forwardFeatureFill, "string");
+assert.equal(core.DEFAULT_DOTPLOT_MAX_VECTOR_POINTS, 25_000);

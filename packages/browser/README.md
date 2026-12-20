@@ -1,82 +1,82 @@
 # @synvista/browser
 
-Instance-local browser synteny visualization package for SynVista, consuming `@synvista/core` ([S3](https://github.com/obenno/synvista/issues/4), [ADR 0007](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md)).
+Instance-local multi-view browser synteny visualization package for SynVista, consuming `@synvista/core` ([S3](https://github.com/obenno/synvista/issues/4), [M3](https://github.com/obenno/synvista/issues/46), [ADR 0007](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md)).
 
-## Public API (internal alpha)
+Bare ESM `import("@synvista/browser")` defers all DOM, Canvas, `ResizeObserver`, and PixiJS WebGL access until a chart factory executes, so SSR/Node environments import cleanly without browser globals. Public `dist/**/*.d.ts` declarations emit zero `pixi.js` types and compile cleanly under `skipLibCheck: false`.
 
-### Entrypoint
+## Chart Factories
 
-- `createParallelChart(container: HTMLElement, options: ParallelChartOptions): Promise<BrowserResult<ParallelChart>>`
-  - Defers all browser DOM, Canvas, `ResizeObserver`, and PixiJS WebGL access until invoked. Bare Node ESM `import("@synvista/browser")` succeeds with zero browser globals defined.
-  - Validates `container`, `dataset`, and `options` before modifying `container`. Invalid initial inputs return `{ ok: false, diagnostics }` leaving the container untouched.
-  - Accepts either a raw canonical `SyntenyDataset` or an opaque `@synvista/core` `PreparedDataset`.
-  - Emits no `selectionchange` event during initial creation.
+All five views are independent typed factories sharing uniform ADR 0007 rendering (PixiJS `8.23.0` WebGL2 primary with corrective lobe decomposition, automatic native Canvas 2D fallback and 8-step `webglcontextlost` recovery, zero-size suspend/resume, atomic `update()`, revision fingerprint protection, XSS-safe hover tooltips, accessible controls, and idempotent `dispose()`).
 
-### Options (`ParallelChartOptions`)
+| Factory                                | View               | Key capabilities & methods                                                                                                                                                                                                     |
+| -------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `createParallelChart(container, opts)` | Parallel macro     | Shared-scale parallel tracks/ribbons, `SHINYSYN_CHART_STYLE`, `selectBlock`/`clearSelection`, accessible block `<select>`, `exportSvg`/`exportPng`                                                                             |
+| `createCircularChart(container, opts)` | Circular macro     | `arcAllocation: "shared-scale" \| "half-circle"`, radial bp ticks, upright labels, twisted reverse chords, selection/a11y parity, `exportSvg`/`exportPng`                                                                      |
+| `createDensityChart(container, opts)`  | 1D Density + Brush | `feature-count`/`anchor-count`, `heatmap`/`bars`, continuous/snapped pointer & keyboard 1D brush, `setBrushWindow`/`getBrushWindow`/`clearBrush`, `brushchange`                                                                |
+| `createMicroChart(container, opts)`    | Microsynteny       | Independent/shared track scale, strand arrows, `oneBestHit`, horizontal zoom/pan (`setZoom`/`resetZoom`), `centerOnFeature`, `selectFeature`/`selectPair`, `focuschange`/`zoomchange`/`selectionchange`                        |
+| `createDotplotChart(container, opts)`  | 2D Genome Dotplot  | Batched WebGL points, `colorBy: "uniform" \| "orientation" \| "score"`, 2D brush zoom + double-click/API `resetZoom`, `setViewport`/`getViewport`, compact `viewportchange`, on-demand `getVisiblePairIds`/`queryVisiblePairs` |
 
-| Option                 | Type                                | Default  | Contract                                                                              |
-| ---------------------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------------- |
-| `dataset`              | `SyntenyDataset \| PreparedDataset` | required | Canonical dataset (`schemaVersion: "0.1.0"`) or core prepared handle                  |
-| `label`                | `string`                            | required | Non-empty accessible chart name (unique per instance recommended)                     |
-| `height`               | `number`                            | `400`    | Finite non-negative CSS px height (`0` enters `suspended`)                            |
-| `width`                | `number`                            | auto     | Optional explicit CSS px width; measured from `container` when omitted                |
-| `autoSize`             | `boolean`                           | `true`   | Observe container resize (`ResizeObserver`) and DPR changes (`matchMedia`)            |
-| `visibleBlockIds`      | `readonly string[] \| null`         | `null`   | `null` displays all blocks; `[]` displays none; duplicates/unknown IDs are errors     |
-| `colors`               | `Partial<ParallelChartColors>`      | defaults | Runtime-validated `#RGB` / `#RRGGBB` hex color overrides                              |
-| `opacity`              | `number`                            | `0.6`    | Ribbon fill opacity in `[0, 1]`                                                       |
-| `horizontalPadding`    | `number`                            | `16`     | Shared horizontal margin in CSS px                                                    |
-| `verticalPadding`      | `number`                            | `32`     | Shared top/bottom reserved space in CSS px                                            |
-| `topPadding`           | `number`                            | `32`     | Explicit top reserved space in CSS px (overrides `verticalPadding`)                   |
-| `bottomPadding`        | `number`                            | `32`     | Explicit bottom reserved space in CSS px (overrides `verticalPadding`)                |
-| `gap`                  | `number`                            | `12`     | Shared inter-sequence gap in CSS px                                                   |
-| `trackHeight`          | `number`                            | `12`     | Sequence track height in CSS px                                                       |
-| `trackCornerRadius`    | `number`                            | `0`      | Sequence track rounded corner radius in CSS px (`5` in ShinySyn preset)               |
-| `trackStrokeWidth`     | `number`                            | `1`      | Sequence track border stroke width in CSS px (`2` in ShinySyn preset)                 |
-| `trackOpacity`         | `number`                            | `1`      | Sequence track fill/stroke opacity in `[0, 1]` (`0.8` in ShinySyn preset)             |
-| `hitTolerance`         | `number`                            | `2`      | Pointer boundary hit tolerance in CSS px                                              |
-| `subpixelOutlineWidth` | `number`                            | `1`      | Minimum-width display outline in CSS px for subpixel spans                            |
-| `backend`              | `"auto" \| "canvas"`                | `"auto"` | `"auto"` = PixiJS WebGL2 + Canvas 2D fallback; `"canvas"` = forced Canvas 2D          |
-| `sequenceLabels`       | `Readonly<Record<string, string>>`  | optional | Display label overrides keyed by `` `${assemblyId}\0${sequenceId}` `` or `sequenceId` |
+### Common Lifecycle & Options
 
-### Supported Color Syntax
+- Every factory validates `container`, `dataset` (`SyntenyDataset | PreparedDataset`), and `options` before modifying the DOM, returning `Promise<BrowserResult<*Chart>>`.
+- `backend`: `"auto"` (default: PixiJS WebGL2 with permanent Canvas 2D fallback on init failure or `webglcontextlost`) or `"canvas"` (forced Canvas 2D). Dual-backend failure enters `state: "render-error"` while preserving accessible semantic controls.
+- `autoSize` (default `true`): observes container resize via `ResizeObserver` and DPR changes via deferred `matchMedia`; zero-sized hosts transition cleanly to `state: "suspended"` and resume when positive dimensions return.
+- `sequenceLabels`: optional display label overrides keyed by `` `${assemblyId}\0${sequenceId}` `` or `sequenceId`.
+- **Supported color syntax:** 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hex strings validated against `HEX_COLOR_PATTERN` before commit. Exported palettes/presets: `DEFAULT_CHART_COLORS`, `SHINYSYN_CHART_COLORS`, `SHINYSYN_CHART_STYLE`, `DEFAULT_DENSITY_COLORS`, `DEFAULT_MICRO_CHART_COLORS`, `DEFAULT_DOTPLOT_COLORS`.
 
-- Exported constants: `HEX_COLOR_PATTERN` (`/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/`), `DEFAULT_CHART_COLORS`, `SHINYSYN_CHART_COLORS`, and `SHINYSYN_CHART_STYLE` (upstream ShinySyn macro style: `#69a3b2` query / `#b27869` subject rounded 15 px tracks with `ry = 5`, `2 px` black border, `0.8` track opacity, `#808080` ribbons at `0.6` opacity, `#ff0000` hover/selection fill highlight).
-- Every color token (`forwardFill`, `reverseFill`, `unknownFill`, `unknownStroke`, `trackQueryFill`, `trackSubjectFill`, `trackStroke`, `hoverStroke`, `selectedStroke`, `backgroundColor`, plus optional `hoverFill` / `selectedFill` or `null`) must be a 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal string.
-- Arbitrary CSS color keywords, `rgb(...)`/`hsl(...)`, or malformed strings fail atomically with `invalid-style` diagnostics before creation or update commits.
+## Publication Export (`exportSvg`, `exportPng`, `downloadBlob`)
 
-### Instance Methods (`ParallelChart`)
+Every chart instance (Parallel, Circular, Density, Microsynteny, Dotplot) exposes:
 
-| Method                           | Contract                                                                                                                                                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `update({ dataset?, options? })` | Async atomic update returning `Promise<BrowserResult<ChartStatus>>`. Invalid updates preserve current state and pending valid work.                                                                                               |
-| `selectBlock(blockId)`           | Synchronous semantic commit returning `BrowserResult<BlockSelection>` resolved via `@synvista/core`.                                                                                                                              |
-| `clearSelection()`               | Synchronous semantic clear returning `BrowserResult<null>`; empty clear is a no-op emitting nothing.                                                                                                                              |
-| `getSelection()`                 | Immutable `{ datasetId, revision, blockId }` or `null` (returns `null` when empty or disposed).                                                                                                                                   |
-| `getStatus()`                    | Immutable `ChartStatus` (`state`, `requestedBackend`, `activeBackend`, `datasetId`, `revision`, `generation`, dimensions, `dpr`, `eligibleBlockCount`, `emptyLabel`, `diagnostics`). Usable after disposal (`state: "disposed"`). |
-| `resize()`                       | Remeasures host container and DPR, updates layout (suspending zero-sized hosts cleanly), and returns `BrowserResult<ChartStatus>`.                                                                                                |
-| `on(event, listener)`            | Subscribes to `"selectionchange"`, `"statuschange"`, or `"diagnostic"`; returns `BrowserResult<() => void>` with an idempotent unsubscribe callback.                                                                              |
-| `dispose()`                      | Idempotent permanent release of observers, listeners, revision registry, GPU/Canvas resources, and instance DOM. Emits no events. Later mutations return `disposed-instance`.                                                     |
+- `chart.exportSvg(options?): BrowserResult<ChartSvgExportResult>` — delegates to `@synvista/core`'s pure vector serializer with current committed geometry, colors, labels, selection/brush/zoom state, and zero `<foreignObject>`. On `DotplotChart`, supports `maxVectorPoints` and `overflowPolicy: "error" | "truncate" | "allow"`.
+- `chart.exportPng(options?): Promise<BrowserResult<ChartPngExportResult>>` — renders committed geometry plus crisp text labels, ticks, and axes onto an offscreen Canvas 2D at configurable `scale` (default `2`) and `background` (`#RGB`/`#RRGGBB`/`"transparent"`/`null`), independent of WebGL `preserveDrawingBuffer` or DOM overlays.
+- `downloadBlob(blobOrSvg, filename, mimeType?): BrowserResult<null>` — triggers a client-side browser download for exported SVG strings or PNG `Blob`s (returns an `export-failed` diagnostic cleanly in headless/non-DOM environments).
 
-## Backend Policy & Failure Recovery
+Disposed or suspended charts return `{ ok: false, diagnostics }` without throwing.
 
-- **`"auto"`:** Initializes `pixi.js@8.23.0` WebGL2 (`activeBackend: "pixi-webgl"`) with SynVista's winding-aware two-cubic corrective lobe decomposition for self-crossing reverse ribbons. On WebGL initialization failure or runtime `webglcontextlost`, the instance transitions through `recovering` to native Canvas 2D (`activeBackend: "canvas2d"`), preserves dataset/options/selection, fences stale async work, and remains on Canvas 2D for its lifetime.
-- **`"canvas"`:** Selects native Canvas 2D (`activeBackend: "canvas2d"`) directly for deterministic fallback and testing.
-- **Dual-backend failure:** Enters `state: "render-error"` with `activeBackend: null` while keeping the dataset, selection, and native HTML `<select>` semantic controls usable.
-- **Zero-sized / detached hosts:** Observed zero-width/height hosts enter `state: "suspended"` (`insufficient-size` warning) preserving dataset and selection, and resume to `ready` when resized to positive dimensions.
+## Optional Cross-View Linking Helpers
+
+Charts are 100% independent of linking helpers so host apps (React, Vue, or future Shiny adapters) can coordinate views manually if preferred. When convenient, two thin helpers built strictly on public chart methods and events are exported:
+
+- `linkDensityMicro(options): CrossViewLink` — wires a `DensityChart` brush to a `MicroChart` query interval and syncs `MicroChart` `focuschange` (`centerOnFeature`) back to `density.setBrushWindow(..., { silent: true })` without feedback loops.
+- `linkMacroDensityMicro(options): CrossViewLink` — wires either a `ParallelChart` or `CircularChart` selection (`selectionMode: "block" | "region"`) into `DensityChart` + initial brush (`initialBrush`: `"full"`, `"fraction"`, `"span"`, `"none"`, or custom callback) and onward to `MicroChart`, with monotonic async generation fencing, dataset-revision sync (`link.setDataset(prepared)`), configurable `onMacroDeselect` (`"clear-brush"` | `"reset-domain"` | `"preserve"`), and diagnostic forwarding (`onDiagnostic`).
+
+```ts
+import {
+  createParallelChart,
+  createDensityChart,
+  createMicroChart,
+  linkMacroDensityMicro,
+} from "@synvista/browser";
+
+const link = linkMacroDensityMicro({
+  macro: parallelChart, // or circularChart
+  density: densityChart,
+  micro: microChart,
+  dataset: preparedDataset,
+  oneBestHit: { scoreDefinitionId: "bitscore" },
+  initialBrush: { kind: "full" },
+  onMacroDeselect: "reset-domain",
+});
+
+// Update dataset revision without tearing down the link:
+link.setDataset(nextPreparedDataset);
+
+// Unsubscribe all listeners and cancel in-flight updates (charts remain alive):
+link.dispose();
+```
 
 ## Events, Selection Continuity & Accessibility
 
-- **Delivery order:** Within a committed batch, listeners fire synchronously after semantic commit and before `update()` resolves in exact order: `selectionchange` -> `statuschange` -> `diagnostic`.
-- **Reentrancy & isolation:** Reentrant calls to `update`, `selectBlock`, `clearSelection`, or `resize` inside a listener fail with `reentrant-mutation`. Listener exceptions are isolated and reported via `diagnostic` without rolling back committed state. Calling `dispose()` inside a listener halts all subsequent notifications and scheduled rendering.
-- **Selection continuity:** Same `datasetId` + eligible block on a new revision preserves selection and emits `revision-refresh`; removed blocks clear with `block-removed`; blocks excluded by `visibleBlockIds` clear with `filtered-out`; replacing `datasetId` clears with `dataset-replaced`. Reusing `(datasetId, revision)` with a different core fingerprint fails atomically with `revision-fingerprint-mismatch`.
-- **Accessible controls:** Each chart mounts unique instance-scoped DOM IDs, a single-tab-stop native `<select>` listing every eligible block (including occluded/subpixel blocks) with zero-based half-open `[start, end)` intervals, orientation (`"orientation unknown"` when unknown), and membership coverage, plus a clear control, synchronized core-resolved details region, and `aria-live="polite"` status region.
+- **Delivery order:** Listeners fire synchronously after semantic commit and before `update()` resolves (`selectionchange` / `brushchange` / `viewportchange` -> `statuschange` -> `diagnostic`).
+- **Reentrancy & isolation:** Reentrant chart mutations inside listeners return `reentrant-mutation`. Listener exceptions are isolated and surfaced via `diagnostic`. Calling `dispose()` halts further notifications.
+- **Selection continuity:** Same `datasetId` + eligible block on a new revision emits `revision-refresh`; removed/filtered/replaced targets clear with explicit reasons. Reusing `(datasetId, revision)` with a different core fingerprint fails atomically with `revision-fingerprint-mismatch`.
+- **Accessibility:** Every chart mounts instance-scoped IDs, keyboard-accessible semantic controls (macro block `<select>`, density keyboard brush, micro keyboard feature/pair selection, dotplot reset/status), and `aria-live="polite"` status regions with XSS-safe `textContent` tooltips.
 
-## Internal-Alpha Limitations
+## Current Scope & Limits
 
-- Parallel macro view only (no circular/micro/dot views or pan/zoom).
-- Single-block selection only; no PNG/SVG download export.
-- No automatic GPU retry after Canvas 2D fallback within an instance.
-- Private internal alpha (`0.0.0`); install locally from packed tarballs with explicit `@synvista/core` overrides (`npm run test:packed`).
-- Public `.d.ts` declarations emit zero `pixi.js` types so external browser consumers compile cleanly with `skipLibCheck: false`.
+- **No automatic GPU retry:** An instance that falls back from WebGL2 to Canvas 2D remains on Canvas 2D for its lifetime.
+- **Post-M3 ecosystem adapters:** Shiny bridge (`@synvista/shiny`), MCscan parser (`@synvista/mcscan`), CLI, and MCP adapters are scheduled for Milestone 4.
+- **Private pre-release (`0.0.0`):** Install locally from packed tarballs with explicit `@synvista/core` overrides (`npm run test:packed`).
 
 See [`docs/architecture.md`](../../docs/architecture.md) and [`docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md`](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md).

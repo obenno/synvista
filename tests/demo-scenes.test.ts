@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { startStaticServer } from "../scripts/check-packed.mjs";
 import {
+  layoutDotplot,
   prepareDataset,
+  reduceOneBestHit,
   selectBlock,
   summarizeDataset,
   validateDataset,
@@ -24,13 +26,16 @@ import {
   createInvalidUpdateProbe,
   createNextRevisionDataset,
   getDemoSceneById,
+  getDefaultMicroQueryRegion,
+  getPrimaryScoreDefinitionId,
 } from "../demo/src/scenes.ts";
-import { formatCoreDetailReport } from "../demo/src/details.ts";
+import { formatCoreDetailReport, formatVisibleAnchorsReport } from "../demo/src/details.ts";
 import { FakeDocument, FakeElement } from "../packages/browser/tests/helpers/fake-dom.ts";
 
 describe("T12 demo scenes and core-resolved detail formatting", () => {
-  test("all required demo scenes (reference, synthetic, empty, block-only) validate and prepare cleanly", () => {
+  test("all required demo scenes (Arabidopsis showcase, reference, synthetic, empty, block-only) validate and prepare cleanly", () => {
     const ids = DEMO_SCENES.map((s) => s.id);
+    expect(ids).toContain("arabidopsis-synteny");
     expect(ids).toContain("reference-reverse");
     expect(ids).toContain("reference-scores");
     expect(ids).toContain("reference-unknown");
@@ -44,6 +49,91 @@ describe("T12 demo scenes and core-resolved detail formatting", () => {
       const prepared = prepareDataset(scene.dataset);
       expect(prepared.ok, `Scene ${scene.id} failed preparation`).toBe(true);
     }
+  });
+
+  test("arabidopsis-synteny scene supports multi-chromosome macro, oneBestHit reduction, density/micro regions, and scored dotplot", () => {
+    const scene = getDemoSceneById("arabidopsis-synteny");
+    expect(scene).toBeDefined();
+    const prepared = prepareDataset(scene!.dataset);
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const summary = summarizeDataset(prepared.value);
+    expect(summary.query.length).toBeGreaterThanOrEqual(3);
+    expect(summary.subject.length).toBeGreaterThanOrEqual(3);
+    expect(summary.counts.blocks).toBeGreaterThanOrEqual(4);
+    expect(summary.counts.features).toBeGreaterThanOrEqual(30);
+    expect(summary.orientationCounts.forward).toBeGreaterThanOrEqual(2);
+    expect(summary.orientationCounts.reverse).toBeGreaterThanOrEqual(1);
+    expect(summary.orientationCounts.unknown).toBeGreaterThanOrEqual(1);
+
+    const scoreDefId = getPrimaryScoreDefinitionId(scene!.dataset);
+    expect(scoreDefId).toBeTruthy();
+
+    const reduced = reduceOneBestHit(prepared.value, { scoreDefinitionId: scoreDefId! });
+    expect(reduced.ok).toBe(true);
+    if (!reduced.ok) return;
+    expect(reduced.value.counts.droppedPairs).toBeGreaterThanOrEqual(1);
+    expect(reduced.value.counts.retainedPairs).toBeGreaterThanOrEqual(10);
+
+    const region = getDefaultMicroQueryRegion(prepared.value);
+    expect(region).not.toBeNull();
+    expect(region!.end).toBeGreaterThan(region!.start);
+
+    const dotplot = layoutDotplot(prepared.value, {
+      width: 500,
+      height: 400,
+      colorBy: "score",
+      scoreDefinitionId: scoreDefId!,
+    });
+    expect(dotplot.ok).toBe(true);
+    if (!dotplot.ok || dotplot.value.status !== "ready") return;
+    expect(dotplot.value.points.length).toBeGreaterThanOrEqual(12);
+    expect(dotplot.value.points.some((p) => p.score !== null)).toBe(true);
+  });
+
+  test("formatVisibleAnchorsReport formats bounded dotplot anchor readouts cleanly", () => {
+    const text = formatVisibleAnchorsReport({
+      datasetId: "arabidopsis-synteny",
+      revision: "r1",
+      totalVisible: 25,
+      offset: 0,
+      truncated: true,
+      pairs: [
+        {
+          pairId: "pair-1",
+          queryFeature: {
+            annotationSetId: "at-genes",
+            id: "AT1G01010",
+            sequence: { assemblyId: "athaliana-syn", sequenceId: "AtChr1" },
+            start: 1000,
+            end: 3000,
+            kind: "gene",
+            strand: "forward",
+          },
+          subjectFeature: {
+            annotationSetId: "al-genes",
+            id: "AL1G01010",
+            sequence: { assemblyId: "alyrata-syn", sequenceId: "AlChr1" },
+            start: 1200,
+            end: 3200,
+            kind: "gene",
+            strand: "forward",
+          },
+          queryMidpoint: 2000,
+          subjectMidpoint: 2200,
+          accumulatedX: 2000,
+          accumulatedY: 2200,
+          orientation: "forward",
+          blockId: "at-blk-1",
+          score: 420,
+        },
+      ],
+    });
+    expect(text).toContain("Showing 1 of 25 visible anchor pairs (bounded)");
+    expect(text).toContain("AT1G01010");
+    expect(text).toContain("AL1G01010");
+    expect(text).toContain("score=420");
   });
 
   test("synthetic-mixed scene covers full-length, data-extent, unavailable-extent, and all three orientations", () => {
@@ -123,30 +213,73 @@ describe("T12 demo scenes and core-resolved detail formatting", () => {
   });
 });
 
-function buildDemoPanelDom(doc: FakeDocument, panelId: string): FakeElement {
-  const panel = doc.createElement("section");
-  panel.setAttribute("data-demo-panel", panelId);
-  const add = (tag: string, attr: string, val: string): FakeElement => {
+function buildDemoWorkspaceDom(doc: FakeDocument): {
+  macroPanel: FakeElement;
+  revisionBtn: FakeElement;
+  coreDetailsEl: FakeElement;
+} {
+  const add = (parent: FakeElement, tag: string, attr: string, val: string): FakeElement => {
     const el = doc.createElement(tag);
     el.setAttribute(attr, val);
-    panel.appendChild(el);
+    parent.appendChild(el);
     return el;
   };
-  add("select", "data-control", "scene");
-  add("select", "data-control", "backend");
-  add("select", "data-control", "filter");
-  add("button", "data-control", "revision");
-  add("button", "data-control", "resize");
-  add("button", "data-control", "invalid-update");
-  add("button", "data-control", "dispose-toggle");
-  add("p", "data-output", "scene-summary");
-  add("div", "data-output", "status");
-  add("div", "data-output", "chart-frame");
-  add("div", "data-output", "chart-host");
-  add("pre", "data-output", "core-details");
-  add("pre", "data-output", "diagnostics");
-  doc.body.appendChild(panel);
-  return panel;
+
+  add(doc.body, "select", "data-control", "workspace-scene");
+  add(doc.body, "select", "data-control", "workspace-backend");
+  const revisionBtn = add(doc.body, "button", "data-control", "workspace-revision");
+  add(doc.body, "button", "data-control", "workspace-invalid-update");
+  add(doc.body, "p", "data-output", "scene-summary");
+  add(doc.body, "pre", "data-output", "workspace-diagnostics");
+
+  const macroPanel = add(doc.body, "section", "data-demo-panel", "macro");
+  add(macroPanel, "select", "data-control", "macro-mode");
+  add(macroPanel, "select", "data-control", "macro-style");
+  add(macroPanel, "select", "data-control", "macro-arc-allocation");
+  add(macroPanel, "select", "data-control", "macro-filter");
+  add(macroPanel, "button", "data-control", "export-svg");
+  add(macroPanel, "button", "data-control", "export-png");
+  add(macroPanel, "span", "data-output", "backend-badge");
+  add(macroPanel, "div", "data-output", "status");
+  add(macroPanel, "div", "data-output", "chart-host");
+  const coreDetailsEl = add(macroPanel, "pre", "data-output", "core-details");
+
+  const densityPanel = add(doc.body, "section", "data-demo-panel", "density");
+  add(densityPanel, "select", "data-control", "density-metric");
+  add(densityPanel, "select", "data-control", "density-display");
+  add(densityPanel, "input", "data-control", "density-snap");
+  add(densityPanel, "button", "data-control", "density-clear-brush");
+  add(densityPanel, "button", "data-control", "export-svg");
+  add(densityPanel, "button", "data-control", "export-png");
+  add(densityPanel, "span", "data-output", "backend-badge");
+  add(densityPanel, "div", "data-output", "status");
+  add(densityPanel, "div", "data-output", "chart-host");
+
+  const microPanel = add(doc.body, "section", "data-demo-panel", "micro");
+  add(microPanel, "input", "data-control", "micro-one-best-hit");
+  add(microPanel, "select", "data-control", "micro-scale-mode");
+  add(microPanel, "select", "data-control", "micro-glyph");
+  add(microPanel, "button", "data-control", "micro-zoom-in");
+  add(microPanel, "button", "data-control", "micro-zoom-out");
+  add(microPanel, "button", "data-control", "micro-zoom-reset");
+  add(microPanel, "button", "data-control", "export-svg");
+  add(microPanel, "button", "data-control", "export-png");
+  add(microPanel, "span", "data-output", "backend-badge");
+  add(microPanel, "div", "data-output", "status");
+  add(microPanel, "div", "data-output", "chart-host");
+  add(microPanel, "div", "data-output", "micro-anchor-list");
+
+  const dotplotPanel = add(doc.body, "section", "data-demo-panel", "dotplot");
+  add(dotplotPanel, "select", "data-control", "dotplot-color-by");
+  add(dotplotPanel, "button", "data-control", "dotplot-reset-zoom");
+  add(dotplotPanel, "button", "data-control", "export-svg");
+  add(dotplotPanel, "button", "data-control", "export-png");
+  add(dotplotPanel, "span", "data-output", "backend-badge");
+  add(dotplotPanel, "div", "data-output", "status");
+  add(dotplotPanel, "div", "data-output", "chart-host");
+  add(dotplotPanel, "pre", "data-output", "dotplot-anchors");
+
+  return { macroPanel, revisionBtn, coreDetailsEl };
 }
 
 function makeFakeChart(
@@ -245,10 +378,41 @@ function makeFakeChart(
   return { chart, getDisposed: () => disposed };
 }
 
-describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selectionchange sync (B8)", () => {
+function makeFakeStubBrowserModule(
+  createParallelChartImpl: (
+    host: HTMLElement,
+    opts: ParallelChartOptions,
+  ) => Promise<BrowserResult<ParallelChart>>,
+) {
+  return {
+    DEFAULT_CHART_COLORS: {},
+    SHINYSYN_CHART_STYLE: {},
+    createParallelChart: createParallelChartImpl,
+    createCircularChart: createParallelChartImpl,
+    createDensityChart: async () => ({
+      ok: false as const,
+      diagnostics: [],
+    }),
+    createMicroChart: async () => ({
+      ok: false as const,
+      diagnostics: [],
+    }),
+    createDotplotChart: async () => ({
+      ok: false as const,
+      diagnostics: [],
+    }),
+    downloadBlob: () => ({ ok: true as const, value: null, diagnostics: [] }),
+    linkMacroDensityMicro: () => ({
+      disposed: false,
+      setDataset: () => ({ ok: false as const, diagnostics: [] }),
+      dispose: () => {},
+    }),
+  };
+}
+
+describe("DemoWorkspace mount concurrency (B7) and atomic revision / selectionchange sync (B8)", () => {
   test("fences concurrent mount() calls and immediately disposes stale resolved charts (B7)", async () => {
     const doc = new FakeDocument();
-    buildDemoPanelDom(doc, "test-b7");
     const prevDoc = (globalThis as { document?: unknown }).document;
     (globalThis as { document?: unknown }).document = doc;
 
@@ -258,26 +422,23 @@ describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selecti
     }> = [];
 
     vi.resetModules();
-    vi.doMock("@synvista/browser", () => ({
-      SHINYSYN_CHART_STYLE: {},
-      createParallelChart: (_host: HTMLElement, opts: ParallelChartOptions) =>
-        new Promise<BrowserResult<ParallelChart>>((resolve) => {
-          pending.push({ resolve, prepared: opts.dataset as PreparedDataset });
-        }),
-    }));
+    vi.doMock("@synvista/browser", () =>
+      makeFakeStubBrowserModule(
+        (_host: HTMLElement, opts: ParallelChartOptions) =>
+          new Promise<BrowserResult<ParallelChart>>((resolve) => {
+            pending.push({ resolve, prepared: opts.dataset as PreparedDataset });
+          }),
+      ),
+    );
 
     try {
-      const { DemoChartPanel } = await import("../demo/src/main.ts");
-      const panel = new DemoChartPanel({
-        panelId: "test-b7",
-        label: "B7 Panel",
-        initialSceneId: "reference-reverse",
-        initialBackend: "auto",
-      });
+      const { DemoWorkspace } = await import("../demo/src/main.ts");
+      buildDemoWorkspaceDom(doc);
+      const workspace = new DemoWorkspace("reference-reverse");
 
-      const m1 = panel.mount();
-      const m2 = panel.mount();
-      expect(pending).toHaveLength(2);
+      const m1 = workspace.mount();
+      const m2 = workspace.mount();
+      expect(pending.length).toBeGreaterThanOrEqual(2);
 
       const c1 = makeFakeChart("chart-1", pending[0]!.prepared);
       const c2 = makeFakeChart("chart-2", pending[1]!.prepared);
@@ -298,9 +459,8 @@ describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selecti
     }
   });
 
-  test("commits panel state atomically on update() success and refreshes currentPrepared before selectionchange (B8)", async () => {
+  test("commits revision state atomically on update() success and refreshes currentPrepared before selectionchange (B8)", async () => {
     const doc = new FakeDocument();
-    const panelEl = buildDemoPanelDom(doc, "test-b8");
     const prevDoc = (globalThis as { document?: unknown }).document;
     (globalThis as { document?: unknown }).document = doc;
 
@@ -308,11 +468,11 @@ describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selecti
     let nextUpdateMode: "fail" | "succeed-with-selectionchange" = "fail";
     let lastRequestedRevision: string | null = null;
     let detailsDuringSelectionChange = "";
+    let coreDetailsEl!: FakeElement;
 
     vi.resetModules();
-    vi.doMock("@synvista/browser", () => ({
-      SHINYSYN_CHART_STYLE: {},
-      createParallelChart: async (_host: HTMLElement, opts: ParallelChartOptions) => {
+    vi.doMock("@synvista/browser", () =>
+      makeFakeStubBrowserModule(async (_host: HTMLElement, opts: ParallelChartOptions) => {
         const fake = makeFakeChart(
           "chart-b8",
           opts.dataset as PreparedDataset,
@@ -338,17 +498,15 @@ describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selecti
                 datasetId: ds.datasetId,
                 revision: ds.revision,
                 blockId: null,
-                reason: "dataset-replaced",
+                reason: "revision-refresh",
               });
-              detailsDuringSelectionChange = panelEl.querySelector(
-                '[data-output="core-details"]',
-              )!.textContent;
+              detailsDuringSelectionChange = coreDetailsEl.textContent;
             }
             return {
               ok: true,
               value: {
                 instanceId: "chart-b8",
-                label: "B8 Panel",
+                label: "B8 Macro",
                 state: "ready",
                 requestedBackend: "auto",
                 activeBackend: "canvas2d",
@@ -356,7 +514,7 @@ describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selecti
                 revision: ds?.revision ?? initialScene.dataset.revision,
                 generation: 2,
                 width: 640,
-                height: 300,
+                height: 360,
                 dpr: 1,
                 eligibleBlockCount: 1,
                 emptyLabel: null,
@@ -367,50 +525,30 @@ describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selecti
           },
         );
         return { ok: true, value: fake.chart, diagnostics: [] };
-      },
-    }));
+      }),
+    );
 
     try {
-      const { DemoChartPanel } = await import("../demo/src/main.ts");
-      const panel = new DemoChartPanel({
-        panelId: "test-b8",
-        label: "B8 Panel",
-        initialSceneId: "reference-reverse",
-        initialBackend: "auto",
-      });
-      await panel.mount();
+      const { DemoWorkspace } = await import("../demo/src/main.ts");
+      const built = buildDemoWorkspaceDom(doc);
+      coreDetailsEl = built.coreDetailsEl;
+      const revisionBtn = built.revisionBtn;
+      const workspace = new DemoWorkspace("reference-reverse");
+      await workspace.mount();
 
-      const sceneSelect = panelEl.querySelector('[data-control="scene"]')!;
-      const revisionBtn = panelEl.querySelector('[data-control="revision"]')!;
-      const summaryEl = panelEl.querySelector('[data-output="scene-summary"]')!;
-      expect(summaryEl.textContent).toBe(initialScene.summary);
-
-      // 1. Rejected scene update must NOT overwrite sceneSummaryEl or currentSceneId
+      // 1. Rejected revision click must NOT advance revisionStep
       nextUpdateMode = "fail";
-      sceneSelect.value = "synthetic-mixed";
-      sceneSelect.dispatchEvent("change");
-      await new Promise((r) => setTimeout(r, 10));
-      expect(summaryEl.textContent).toBe(initialScene.summary);
-
-      // 2. Rejected revision click must NOT advance revisionStep
       revisionBtn.dispatchEvent("click");
       await new Promise((r) => setTimeout(r, 10));
       expect(lastRequestedRevision).toContain("-rev2");
 
+      // 2. Subsequent succeeding revision click must still request -rev2 and update coreDetailsEl before selectionchange
       nextUpdateMode = "succeed-with-selectionchange";
+      detailsDuringSelectionChange = "";
       revisionBtn.dispatchEvent("click");
       await new Promise((r) => setTimeout(r, 10));
-      // Must still request -rev2 (not -rev3!)
       expect(lastRequestedRevision).toContain("-rev2");
-
-      // 3. Synchronous selectionchange fired inside update() must see the NEW prepared dataset
-      detailsDuringSelectionChange = "";
-      sceneSelect.value = "synthetic-mixed";
-      sceneSelect.dispatchEvent("change");
-      await new Promise((r) => setTimeout(r, 10));
-      const syntheticScene = getDemoSceneById("synthetic-mixed")!;
-      expect(detailsDuringSelectionChange).toContain(syntheticScene.dataset.datasetId);
-      expect(summaryEl.textContent).toBe(syntheticScene.summary);
+      expect(detailsDuringSelectionChange).toContain("-rev2");
     } finally {
       vi.doUnmock("@synvista/browser");
       vi.resetModules();
