@@ -1,8 +1,6 @@
 import { realpath } from "node:fs/promises";
-import { decodeUtf8, openVerifiedManifest, sha256 } from "../../scripts/fixtures/files.mjs";
+import { decodeUtf8, openVerifiedManifest } from "../../scripts/fixtures/files.mjs";
 import pin from "../reference/source-pin.json" with { type: "json" };
-
-export { sha256 };
 
 // Exact manifest bytes from the accepted T03 integration (666f99e). The supplied
 // directory only locates copies; neither its metadata nor its paths set the pin.
@@ -12,6 +10,8 @@ const manifestPins = {
 };
 
 export async function referenceRecording(directory, mode) {
+  if (!Object.hasOwn(manifestPins, mode))
+    throw new Error(`Unsupported T03 recording mode: ${String(mode)}.`);
   const root = await realpath(directory);
   const store = await openVerifiedManifest(root, root, {
     expectedSha256: manifestPins[mode],

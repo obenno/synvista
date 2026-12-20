@@ -47,7 +47,7 @@ export async function inspectFixtureFile(root, path) {
 }
 
 export async function readFixtureFile(root, path, options = {}) {
-  const { aliases, aliasLabel, expectedSha256, label } = options;
+  const { aliases, aliasLabel, expectedSha256, label, mismatchMessage } = options;
   const identity = await inspectFixtureFile(root, path);
   if (aliases) {
     if (aliases.has(identity)) throw aliasedError(aliasLabel ?? path, aliases.get(identity));
@@ -55,12 +55,16 @@ export async function readFixtureFile(root, path, options = {}) {
   }
   const bytes = await readFile(path);
   const digest = sha256(bytes);
-  if (expectedSha256 !== undefined && digest !== expectedSha256)
-    throw Object.assign(new Error(`SHA-256 mismatch: ${label ?? aliasLabel ?? path}`), {
+  if (expectedSha256 !== undefined && digest !== expectedSha256) {
+    const message = mismatchMessage
+      ? mismatchMessage(expectedSha256, digest)
+      : `SHA-256 mismatch: ${label ?? aliasLabel ?? path}`;
+    throw Object.assign(new Error(message), {
       code: "hash-mismatch",
       expected: expectedSha256,
       actual: digest,
     });
+  }
   return { identity, bytes, sha256: digest };
 }
 
@@ -76,17 +80,11 @@ export async function openVerifiedManifest(root, directory = root, options = {})
   const manifestFile = await readFixtureFile(root, manifestPath, {
     aliases,
     aliasLabel: "manifest.json",
+    expectedSha256,
+    mismatchMessage:
+      manifestMismatchMessage ??
+      ((expected, actual) => `Manifest SHA-256 mismatch: expected ${expected}, got ${actual}.`),
   });
-  if (expectedSha256 !== undefined && manifestFile.sha256 !== expectedSha256) {
-    const message = manifestMismatchMessage
-      ? manifestMismatchMessage(expectedSha256, manifestFile.sha256)
-      : `Manifest SHA-256 mismatch: expected ${expectedSha256}, got ${manifestFile.sha256}.`;
-    throw Object.assign(new Error(message), {
-      code: "hash-mismatch",
-      expected: expectedSha256,
-      actual: manifestFile.sha256,
-    });
-  }
   const manifest = fixtureManifest.parse(parseUtf8Json(manifestFile.bytes));
   const entries = new Map(manifest.artifacts.map((entry) => [entry.id, entry]));
   const present = new Set();
@@ -112,32 +110,45 @@ export async function openVerifiedManifest(root, directory = root, options = {})
   }
 
   const consumed = new Map();
+  const verified = new Set();
   async function verifyEntry(entry) {
-    const file = await readFixtureFile(root, join(directory, entry.path), {
-      ...(inspectAllArtifacts ? {} : { aliases, aliasLabel: entry.id }),
-      expectedSha256: entry.sha256,
-      label: entry.id,
-    });
-    return file.bytes;
-  }
-
-  function getEntry(id) {
-    const entry = entries.get(id);
-    if (!entry) throw new Error(`Missing declared artifact: ${id}`);
-    return entry;
+    try {
+      const file = await readFixtureFile(root, join(directory, entry.path), {
+        ...(inspectAllArtifacts ? {} : { aliases, aliasLabel: entry.id }),
+        expectedSha256: entry.sha256,
+        label: entry.id,
+      });
+      return file.bytes;
+    } catch (error) {
+      if (error.code === "ENOENT" && entry.retrieval) throw missingExternal(entry.id);
+      throw error;
+    }
   }
 
   async function read(id) {
-    const entry = getEntry(id);
+    const entry = entries.get(id);
+    if (!entry) throw new Error(`Missing declared artifact: ${id}`);
     if (inspectAllArtifacts && !present.has(id)) throw missingExternal(id);
-    if (!consumed.has(id)) consumed.set(id, verifyEntry(entry));
-    return { entry, bytes: await consumed.get(id) };
+    let pending = consumed.get(id);
+    if (!pending) {
+      pending = verifyEntry(entry).then(
+        (bytes) => {
+          verified.add(id);
+          return bytes;
+        },
+        (error) => {
+          consumed.delete(id);
+          throw error;
+        },
+      );
+      consumed.set(id, pending);
+    }
+    return { entry, bytes: await pending };
   }
 
   return {
     manifest,
     manifestSha256: manifestFile.sha256,
-    entry: getEntry,
     read,
     async text(id) {
       return decodeUtf8((await read(id)).bytes);
@@ -146,10 +157,12 @@ export async function openVerifiedManifest(root, directory = root, options = {})
       return parseUtf8Json((await read(id)).bytes);
     },
     async verifyRemaining() {
-      for (const id of present) if (!consumed.has(id)) await verifyEntry(entries.get(id));
+      if (!inspectAllArtifacts)
+        throw new Error("verifyRemaining() requires inspectAllArtifacts: true.");
+      for (const id of present) if (!verified.has(id)) await verifyEntry(entries.get(id));
     },
     consumedArtifacts() {
-      return manifest.artifacts.filter(({ id }) => consumed.has(id));
+      return manifest.artifacts.filter(({ id }) => verified.has(id));
     },
   };
 }

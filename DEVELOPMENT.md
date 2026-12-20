@@ -29,7 +29,7 @@
 
 ## LOG
 
-2026-12-20T02:18Z FIXTURE-STORE[WTF]: D:Deepen scripts/fixtures/files.mjs into one verified fixture store (sha256, fatal UTF-8/JSON, readFixtureFile, openVerifiedManifest) across all fixture callers. | C:Fatal UTF-8 everywhere; check.mjs diagnostics & T03 pins intact; verifyRemaining skips consumedArtifacts. | F:scripts/fixtures/{files,check}.mjs, tools/{fixtures,reference}/, tests/fixtures/check.test.ts, DEVELOPMENT.md | V:typecheck, 334 Vitest, fixtures:check 4/4, check-recorded 36/36 | L:-
+2026-12-20T02:18Z FIXTURE-STORE[WTF]: D:Deepen scripts/fixtures/files.mjs into verified store across all callers; guard recording mode pin, evict failed reads, and reject targeted verifyRemaining. | C:Fatal UTF-8; check.mjs/T03 pins intact. | F:scripts/fixtures/{files,check}.mjs, tools/{fixtures,reference}/, tests/fixtures/check.test.ts | V:typecheck, 334 Vitest, fixtures:check 4/4, check-recorded 36/36 @a7f79c9 | L:-
 
 2026-12-10T14:32Z T13-SIGNOFF[AQG]: D:Sign off T13/S4/A0 internal alpha on Linux Radeon 8060S evidence (PR #44) with explicit maintainer amendment. | C:No silent waivers; Win/macOS/Safari & phys display deferred pre-release; FF ±20.56ms diag accepted per ADR 0007; dev->main separate. | F:docs/{verification/t13-alpha-verification.md,architecture.md}, README.md, DEVELOPMENT.md | V:check @e112482 #19 #5 #1 | L:Post-alpha & release.
 
