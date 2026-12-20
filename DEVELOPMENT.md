@@ -29,6 +29,8 @@
 
 ## LOG
 
+2026-12-20T06:20Z SHINYSYN-STYLE[WBF]: D:Add ShinySyn track/highlight style options (SHINYSYN_CHART_STYLE, tracks on top, single-pass translucent hoverFill/selectedFill, bold sans labels) and reusable humanized DOM hover tooltip module (tooltip.ts); apply in demo. | C:Defaults unchanged; XSS-safe textContent tooltip; 5 exports. | F:packages/browser/, demo/src/main.ts, scripts/packed-consumers/ | V:typecheck/schema/demo/packed, 341 Vitest, 18 PW, 72 bench on base @a0d27ea | L:Local WebKit deps.
+
 2026-12-20T03:07Z BROWSER-METADATA-WIRE[WBF]: D:Wire browser/demo to SequenceSummary.label and listBlocks; drop raw label sniffing, 1000x400 suspended probe, per-option selectBlock loop, and demo buildSequenceLabels. | C:PreparedDataset preserves labels; caller overrides win; zero API change. | F:packages/browser/{src,tests}, demo/src/main.ts | V:typecheck/schema/demo/packed, 338 Vitest, 18 PW, 72 bench on base @0159db9 | L:Local WebKit deps.
 
 2026-12-20T02:18Z FIXTURE-STORE[WTF]: D:Deepen scripts/fixtures/files.mjs into verified store across all callers; guard recording mode pin, evict failed reads, and reject targeted verifyRemaining. | C:Fatal UTF-8; check.mjs/T03 pins intact. | F:scripts/fixtures/{files,check}.mjs, tools/{fixtures,reference}/, tests/fixtures/check.test.ts | V:typecheck, 334 Vitest, fixtures:check 4/4, check-recorded 36/36 @a7f79c9 | L:-

@@ -1,5 +1,6 @@
 import { prepareDataset, type PreparedDataset, type SyntenyDataset } from "@synvista/core";
 import {
+  SHINYSYN_CHART_STYLE,
   createParallelChart,
   type BackendPreference,
   type ChartStatus,
@@ -195,6 +196,7 @@ export class DemoChartPanel {
     this.chartHostEl.style.width = `${chartWidth}px`;
 
     const res = await createParallelChart(this.chartHostEl, {
+      ...SHINYSYN_CHART_STYLE,
       dataset: this.currentPrepared,
       label: this.label,
       height: 300,

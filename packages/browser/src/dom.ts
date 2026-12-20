@@ -9,6 +9,7 @@ import {
   type SequenceSummary,
 } from "@synvista/core";
 import type { SurfaceMetrics } from "./renderer-types.js";
+import { formatBlockTooltip, mountHoverTooltip } from "./tooltip.js";
 import type {
   ActiveBackend,
   BrowserDiagnostic,
@@ -261,6 +262,8 @@ export interface DomSyncOptions {
 export interface HostViewportPort {
   measureSurface(explicitWidth: number | null, explicitHeight: number): SurfaceMetrics;
   sync(projection: DomProjection, options?: DomSyncOptions): void;
+  showBlockTooltip(blockId: string, cssX: number, cssY: number): void;
+  hideHoverTooltip(): void;
   enableObservers(autoSize: boolean, dpr: number): void;
   destroy(): void;
 }
@@ -316,6 +319,7 @@ export function mountHostViewport(
 
   canvasHost.appendChild(canvasSlot);
   canvasHost.appendChild(trackLabelsEl);
+  const hoverTooltip = mountHoverTooltip(canvasHost);
 
   const summaryEl = doc.createElement("div");
   summaryEl.id = `${instanceId}-summary`;
@@ -530,6 +534,8 @@ export function mountHostViewport(
   let lastOverlayHeight = -1;
   let lastOverlaySequenceLabels: Readonly<Record<string, string>> | null = null;
   let lastOverlayVisible = false;
+  let lastTooltipPrepared: PreparedDataset | null = null;
+  let tooltipBlocksById: ReadonlyMap<string, ReadonlyBlock> | null = null;
   let lastStatusText: string | null = null;
 
   const isFocusInside = (el: HTMLElement): boolean => {
@@ -652,12 +658,13 @@ export function mountHostViewport(
       span.style.width = `${track.width}px`;
       span.style.top =
         track.side === "query"
-          ? `${Math.max(2, track.y - 16)}px`
-          : `${Math.min(height - 14, track.y + track.height + 2)}px`;
-      span.style.fontSize = "10px";
-      span.style.lineHeight = "12px";
-      span.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, monospace";
-      span.style.color = "#334155";
+          ? `${Math.max(2, track.y - 18)}px`
+          : `${Math.min(height - 16, track.y + track.height + 4)}px`;
+      span.style.fontSize = "12px";
+      span.style.fontWeight = "700";
+      span.style.lineHeight = "14px";
+      span.style.fontFamily = "system-ui, -apple-system, sans-serif";
+      span.style.color = "#0f172a";
       span.style.whiteSpace = "nowrap";
       span.style.overflow = "hidden";
       span.style.textOverflow = "ellipsis";
@@ -695,6 +702,61 @@ export function mountHostViewport(
       observersEnabled = true;
       attachResizeObserver(autoSize);
       attachDprObserver(dpr);
+    },
+
+    showBlockTooltip(blockId: string, cssX: number, cssY: number): void {
+      if (
+        destroyed ||
+        !lastOverlayVisible ||
+        !lastSummaryPrepared ||
+        currentSurface.width <= 0 ||
+        currentSurface.height <= 0
+      ) {
+        hoverTooltip.hide();
+        return;
+      }
+      if (lastTooltipPrepared !== lastSummaryPrepared || tooltipBlocksById === null) {
+        const map = new Map<string, ReadonlyBlock>();
+        for (const block of listBlocks(lastSummaryPrepared)) {
+          map.set(block.id, block);
+        }
+        lastTooltipPrepared = lastSummaryPrepared;
+        tooltipBlocksById = map;
+      }
+      const block = tooltipBlocksById.get(blockId);
+      if (!block) {
+        hoverTooltip.hide();
+        return;
+      }
+      const overrides = lastSummarySequenceLabels ?? {};
+      const qSeq = block.query.sequence;
+      const sSeq = block.subject.sequence;
+      const qLabel =
+        resolveSequenceDisplayLabel(
+          qSeq.assemblyId,
+          qSeq.sequenceId,
+          overrides,
+          lastOverlayDatasetLabels?.query.get(qSeq.sequenceId),
+        ) ?? qSeq.sequenceId;
+      const sLabel =
+        resolveSequenceDisplayLabel(
+          sSeq.assemblyId,
+          sSeq.sequenceId,
+          overrides,
+          lastOverlayDatasetLabels?.subject.get(sSeq.sequenceId),
+        ) ?? sSeq.sequenceId;
+      const content = formatBlockTooltip(block, qLabel, sLabel);
+      hoverTooltip.show(content, {
+        x: cssX,
+        y: cssY,
+        boundsWidth: currentSurface.width,
+        boundsHeight: currentSurface.height,
+      });
+    },
+
+    hideHoverTooltip(): void {
+      if (destroyed) return;
+      hoverTooltip.hide();
     },
 
     sync(projection: DomProjection, options?: DomSyncOptions): void {
@@ -842,6 +904,9 @@ export function mountHostViewport(
         projection.sequenceLabels,
         projection.trackLabelsVisible,
       );
+      if (!projection.trackLabelsVisible || projection.state !== "ready") {
+        hoverTooltip.hide();
+      }
 
       // 5. Status live region
       const statusParts = [
@@ -899,6 +964,9 @@ export function mountHostViewport(
       lastOverlayDatasetLabels = null;
       lastOverlayGeometry = null;
       lastOverlaySequenceLabels = null;
+      lastTooltipPrepared = null;
+      tooltipBlocksById = null;
+      hoverTooltip.destroy();
       root.remove();
     },
   };

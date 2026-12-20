@@ -77,7 +77,11 @@ export interface ParallelChartColors {
   readonly trackQueryFill: string;
   readonly trackSubjectFill: string;
   readonly trackStroke: string;
+  /** Optional fill hex highlight for hovered ribbons (`null`/omitted keeps outline-only). */
+  readonly hoverFill?: string | null;
   readonly hoverStroke: string;
+  /** Optional fill hex highlight for selected ribbons (`null`/omitted keeps outline-only). */
+  readonly selectedFill?: string | null;
   readonly selectedStroke: string;
   readonly backgroundColor: string;
 }
@@ -110,6 +114,12 @@ export interface ParallelChartOptions {
   readonly gap?: number;
   /** Sequence track height in CSS pixels (default: 12). */
   readonly trackHeight?: number;
+  /** Sequence track rounded corner radius in CSS pixels (default: 0). */
+  readonly trackCornerRadius?: number;
+  /** Sequence track border stroke width in CSS pixels (default: 1). */
+  readonly trackStrokeWidth?: number;
+  /** Sequence track fill/stroke opacity in `[0, 1]` (default: 1). */
+  readonly trackOpacity?: number;
   /** Pointer boundary hit tolerance in CSS pixels (default: 2). */
   readonly hitTolerance?: number;
   /** Minimum-width display outline width in CSS pixels for subpixel ribbons/tracks (default: 1). */
@@ -134,6 +144,9 @@ export interface ParallelChartUpdateOptions {
   readonly bottomPadding?: number;
   readonly gap?: number;
   readonly trackHeight?: number;
+  readonly trackCornerRadius?: number;
+  readonly trackStrokeWidth?: number;
+  readonly trackOpacity?: number;
   readonly hitTolerance?: number;
   readonly subpixelOutlineWidth?: number;
   readonly sequenceLabels?: Readonly<Record<string, string>>;

@@ -30,6 +30,9 @@ Instance-local browser synteny visualization package for SynVista, consuming `@s
 | `bottomPadding`        | `number`                            | `32`     | Explicit bottom reserved space in CSS px (overrides `verticalPadding`)                |
 | `gap`                  | `number`                            | `12`     | Shared inter-sequence gap in CSS px                                                   |
 | `trackHeight`          | `number`                            | `12`     | Sequence track height in CSS px                                                       |
+| `trackCornerRadius`    | `number`                            | `0`      | Sequence track rounded corner radius in CSS px (`5` in ShinySyn preset)               |
+| `trackStrokeWidth`     | `number`                            | `1`      | Sequence track border stroke width in CSS px (`2` in ShinySyn preset)                 |
+| `trackOpacity`         | `number`                            | `1`      | Sequence track fill/stroke opacity in `[0, 1]` (`0.8` in ShinySyn preset)             |
 | `hitTolerance`         | `number`                            | `2`      | Pointer boundary hit tolerance in CSS px                                              |
 | `subpixelOutlineWidth` | `number`                            | `1`      | Minimum-width display outline in CSS px for subpixel spans                            |
 | `backend`              | `"auto" \| "canvas"`                | `"auto"` | `"auto"` = PixiJS WebGL2 + Canvas 2D fallback; `"canvas"` = forced Canvas 2D          |
@@ -37,8 +40,8 @@ Instance-local browser synteny visualization package for SynVista, consuming `@s
 
 ### Supported Color Syntax
 
-- Exported constants: `HEX_COLOR_PATTERN` (`/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/`) and `DEFAULT_CHART_COLORS`.
-- Every color token (`forwardFill`, `reverseFill`, `unknownFill`, `unknownStroke`, `trackQueryFill`, `trackSubjectFill`, `trackStroke`, `hoverStroke`, `selectedStroke`, `backgroundColor`) must be a 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal string.
+- Exported constants: `HEX_COLOR_PATTERN` (`/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/`), `DEFAULT_CHART_COLORS`, `SHINYSYN_CHART_COLORS`, and `SHINYSYN_CHART_STYLE` (upstream ShinySyn macro style: `#69a3b2` query / `#b27869` subject rounded 15 px tracks with `ry = 5`, `2 px` black border, `0.8` track opacity, `#808080` ribbons at `0.6` opacity, `#ff0000` hover/selection fill highlight).
+- Every color token (`forwardFill`, `reverseFill`, `unknownFill`, `unknownStroke`, `trackQueryFill`, `trackSubjectFill`, `trackStroke`, `hoverStroke`, `selectedStroke`, `backgroundColor`, plus optional `hoverFill` / `selectedFill` or `null`) must be a 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal string.
 - Arbitrary CSS color keywords, `rgb(...)`/`hsl(...)`, or malformed strings fail atomically with `invalid-style` diagnostics before creation or update commits.
 
 ### Instance Methods (`ParallelChart`)

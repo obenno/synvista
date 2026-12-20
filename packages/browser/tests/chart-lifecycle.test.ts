@@ -4,9 +4,16 @@ import {
   selectBlock as coreSelectBlock,
   type SyntenyDataset,
 } from "@synvista/core";
-import { createParallelChart } from "../src/index.js";
+import { createParallelChartInternal } from "../src/chart.js";
+import {
+  HEX_COLOR_PATTERN,
+  SHINYSYN_CHART_COLORS,
+  SHINYSYN_CHART_STYLE,
+  createParallelChart,
+} from "../src/index.js";
 import {
   createFakeContainer,
+  createMockWebGLAdapter,
   FakeDocument,
   FakeResizeObserver,
   loadCompactDatasets,
@@ -285,5 +292,97 @@ describe("createParallelChart: creation, validation, semantics, and two-chart is
 
     chartB.dispose();
     expect(cB.children).toHaveLength(0);
+  });
+
+  it("exports frozen SHINYSYN_CHART_STYLE preset matching upstream tracks, opacity, and hover/selection fill, and validates style bounds", async () => {
+    expect(Object.isFrozen(SHINYSYN_CHART_COLORS)).toBe(true);
+    expect(Object.isFrozen(SHINYSYN_CHART_STYLE)).toBe(true);
+    for (const val of Object.values(SHINYSYN_CHART_COLORS)) {
+      if (val !== null && val !== undefined) {
+        expect(HEX_COLOR_PATTERN.test(val)).toBe(true);
+      }
+    }
+    expect(SHINYSYN_CHART_COLORS.trackQueryFill).toBe("#69a3b2");
+    expect(SHINYSYN_CHART_COLORS.trackSubjectFill).toBe("#b27869");
+    expect(SHINYSYN_CHART_COLORS.trackStroke).toBe("#000000");
+    expect(SHINYSYN_CHART_COLORS.forwardFill).toBe("#808080");
+    expect(SHINYSYN_CHART_COLORS.reverseFill).toBe("#808080");
+    expect(SHINYSYN_CHART_COLORS.hoverFill).toBe("#ff0000");
+    expect(SHINYSYN_CHART_COLORS.selectedFill).toBe("#ff0000");
+    expect(SHINYSYN_CHART_STYLE.trackHeight).toBe(15);
+    expect(SHINYSYN_CHART_STYLE.trackCornerRadius).toBe(5);
+    expect(SHINYSYN_CHART_STYLE.trackStrokeWidth).toBe(2);
+    expect(SHINYSYN_CHART_STYLE.trackOpacity).toBe(0.8);
+    expect(SHINYSYN_CHART_STYLE.gap).toBe(10);
+    expect(SHINYSYN_CHART_STYLE.opacity).toBe(0.6);
+
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 400 });
+    const mockGl = createMockWebGLAdapter(doc);
+    const created = await createParallelChartInternal(
+      container as unknown as HTMLElement,
+      {
+        ...SHINYSYN_CHART_STYLE,
+        dataset: compactDatasets["eligible-reverse-unequal"]!.unfiltered,
+        label: "ShinySyn Style Chart",
+        backend: "auto",
+      },
+      { createWebglAdapter: () => mockGl.adapter },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    expect(mockGl.renderedFrames.length).toBeGreaterThanOrEqual(1);
+    const st = mockGl.renderedFrames[0]!.state.style;
+    expect(st.colors).toEqual(SHINYSYN_CHART_COLORS);
+    expect(st.trackCornerRadius).toBe(5);
+    expect(st.trackStrokeWidth).toBe(2);
+    expect(st.trackOpacity).toBe(0.8);
+    created.value.dispose();
+
+    // Canvas 2D uses roundRect for rounded chromosome tracks and renders selection fill
+    const { container: c2d } = createFakeContainer(doc, { width: 800, height: 400 });
+    const created2d = await createParallelChart(c2d as unknown as HTMLElement, {
+      ...SHINYSYN_CHART_STYLE,
+      dataset: compactDatasets["eligible-reverse-unequal"]!.unfiltered,
+      label: "ShinySyn Canvas2D Chart",
+      backend: "canvas",
+    });
+    expect(created2d.ok).toBe(true);
+    if (!created2d.ok) return;
+    const canvas = c2d.querySelector("canvas")!;
+    const blockId = compactDatasets["eligible-reverse-unequal"]!.unfiltered.blocks[0]!.id;
+    canvas.ctx2dCalls.length = 0;
+    expect(created2d.value.selectBlock(blockId).ok).toBe(true);
+    const firstRoundRectIdx = canvas.ctx2dCalls.findIndex((c) => c.method === "roundRect");
+    let lastBezierIdx = -1;
+    for (let i = canvas.ctx2dCalls.length - 1; i >= 0; i--) {
+      if (canvas.ctx2dCalls[i]!.method === "bezierCurveTo") {
+        lastBezierIdx = i;
+        break;
+      }
+    }
+    expect(firstRoundRectIdx).toBeGreaterThan(-1);
+    expect(lastBezierIdx).toBeGreaterThan(-1);
+    expect(firstRoundRectIdx).toBeGreaterThan(lastBezierIdx);
+    created2d.value.dispose();
+
+    // Invalid track/highlight style options fail atomically before mounting DOM
+    const { container: cBad } = createFakeContainer(doc, { width: 800, height: 400 });
+    const bad = await createParallelChart(cBad as unknown as HTMLElement, {
+      dataset: compactDatasets["eligible-reverse-unequal"]!.unfiltered,
+      label: "Invalid Style Chart",
+      backend: "canvas",
+      trackCornerRadius: -1,
+      trackStrokeWidth: -2,
+      trackOpacity: 1.5,
+      colors: { hoverFill: "red", selectedFill: "rgb(255,0,0)" },
+    });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      expect(bad.diagnostics.every((d) => d.code === "invalid-style")).toBe(true);
+      expect(bad.diagnostics.length).toBe(5);
+    }
+    expect(cBad.children).toHaveLength(0);
   });
 });

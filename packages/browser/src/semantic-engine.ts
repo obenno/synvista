@@ -49,8 +49,12 @@ import {
   DEFAULT_HIT_TOLERANCE,
   DEFAULT_HORIZONTAL_PADDING,
   DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
+  DEFAULT_TRACK_CORNER_RADIUS,
   DEFAULT_TRACK_HEIGHT,
+  DEFAULT_TRACK_OPACITY,
+  DEFAULT_TRACK_STROKE_WIDTH,
   DEFAULT_VERTICAL_PADDING,
+  OPTIONAL_COLOR_KEYS,
   failResult,
   fromCoreDiagnostic,
   isValidHexColor,
@@ -88,6 +92,9 @@ const DEFAULT_CHART_CONFIG: ResolvedChartConfig = Object.freeze({
   style: Object.freeze({
     colors: DEFAULT_CHART_COLORS,
     opacity: DEFAULT_CHART_OPACITY,
+    trackCornerRadius: DEFAULT_TRACK_CORNER_RADIUS,
+    trackStrokeWidth: DEFAULT_TRACK_STROKE_WIDTH,
+    trackOpacity: DEFAULT_TRACK_OPACITY,
     hitTolerance: DEFAULT_HIT_TOLERANCE,
     subpixelOutlineWidth: DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
   }),
@@ -140,6 +147,19 @@ function validateColors(colors: ParallelChartColors): BrowserDiagnostic[] {
       );
     }
   }
+  for (const key of OPTIONAL_COLOR_KEYS) {
+    const val = colors[key];
+    if (val !== undefined && val !== null && !isValidHexColor(val)) {
+      diags.push(
+        makeDiagnostic(
+          "invalid-style",
+          "error",
+          ["colors", key],
+          `Invalid color for colors.${key}: expected #RGB or #RRGGBB hex string or null (got ${String(val)}).`,
+        ),
+      );
+    }
+  }
   return diags;
 }
 
@@ -157,6 +177,49 @@ function validateStyle(style: ResolvedChartStyle): BrowserDiagnostic[] {
         "error",
         ["opacity"],
         `Opacity must be a finite number in [0, 1] (got ${String(style.opacity)}).`,
+      ),
+    );
+  }
+  if (
+    typeof style.trackCornerRadius !== "number" ||
+    !Number.isFinite(style.trackCornerRadius) ||
+    style.trackCornerRadius < 0
+  ) {
+    diags.push(
+      makeDiagnostic(
+        "invalid-style",
+        "error",
+        ["trackCornerRadius"],
+        `trackCornerRadius must be a finite number >= 0 (got ${String(style.trackCornerRadius)}).`,
+      ),
+    );
+  }
+  if (
+    typeof style.trackStrokeWidth !== "number" ||
+    !Number.isFinite(style.trackStrokeWidth) ||
+    style.trackStrokeWidth < 0
+  ) {
+    diags.push(
+      makeDiagnostic(
+        "invalid-style",
+        "error",
+        ["trackStrokeWidth"],
+        `trackStrokeWidth must be a finite number >= 0 (got ${String(style.trackStrokeWidth)}).`,
+      ),
+    );
+  }
+  if (
+    typeof style.trackOpacity !== "number" ||
+    !Number.isFinite(style.trackOpacity) ||
+    style.trackOpacity < 0 ||
+    style.trackOpacity > 1
+  ) {
+    diags.push(
+      makeDiagnostic(
+        "invalid-style",
+        "error",
+        ["trackOpacity"],
+        `trackOpacity must be a finite number in [0, 1] (got ${String(style.trackOpacity)}).`,
       ),
     );
   }
@@ -273,6 +336,11 @@ function resolveAndValidateChartOptions(
   const style: ResolvedChartStyle = Object.freeze({
     colors,
     opacity: opts?.opacity !== undefined ? opts.opacity : base.style.opacity,
+    trackCornerRadius:
+      opts?.trackCornerRadius !== undefined ? opts.trackCornerRadius : base.style.trackCornerRadius,
+    trackStrokeWidth:
+      opts?.trackStrokeWidth !== undefined ? opts.trackStrokeWidth : base.style.trackStrokeWidth,
+    trackOpacity: opts?.trackOpacity !== undefined ? opts.trackOpacity : base.style.trackOpacity,
     hitTolerance: opts?.hitTolerance !== undefined ? opts.hitTolerance : base.style.hitTolerance,
     subpixelOutlineWidth:
       opts?.subpixelOutlineWidth !== undefined
@@ -388,6 +456,9 @@ function sameStringArrayOrNull(a: readonly string[] | null, b: readonly string[]
 function sameStyle(a: ResolvedChartStyle, b: ResolvedChartStyle): boolean {
   if (
     a.opacity !== b.opacity ||
+    a.trackCornerRadius !== b.trackCornerRadius ||
+    a.trackStrokeWidth !== b.trackStrokeWidth ||
+    a.trackOpacity !== b.trackOpacity ||
     a.hitTolerance !== b.hitTolerance ||
     a.subpixelOutlineWidth !== b.subpixelOutlineWidth
   ) {
@@ -395,6 +466,9 @@ function sameStyle(a: ResolvedChartStyle, b: ResolvedChartStyle): boolean {
   }
   for (const key of COLOR_KEYS) {
     if (a.colors[key] !== b.colors[key]) return false;
+  }
+  for (const key of OPTIONAL_COLOR_KEYS) {
+    if ((a.colors[key] ?? null) !== (b.colors[key] ?? null)) return false;
   }
   return true;
 }
@@ -895,6 +969,7 @@ export function createSemanticEngine(
     geometry = nextLayoutRes.value;
     hitIndex = createRibbonHitIndex(geometry);
     hoveredBlockId = null;
+    viewport?.hideHoverTooltip();
 
     // Preserves dataset, eligibleBlockOrder, eligibleBlockIds, and selectedBlockId across suspend/resume
     if (geometry.status === "ready") {
@@ -969,6 +1044,7 @@ export function createSemanticEngine(
       }
       activeBackend = null;
       hoveredBlockId = null;
+      viewport?.hideHoverTooltip();
       committedGeneration++;
       backendPhase = "recovering";
       reconcileLifecycleState();
@@ -997,6 +1073,7 @@ export function createSemanticEngine(
       if (isDisposed()) return;
       if (opts.bumpGeneration) {
         hoveredBlockId = null;
+        viewport?.hideHoverTooltip();
         committedGeneration++;
       }
       if (priorDiagnostics.length > 0) {
@@ -1225,6 +1302,7 @@ export function createSemanticEngine(
         prepared.fingerprint,
       );
       hoveredBlockId = null;
+      viewport?.hideHoverTooltip();
       reconcileLifecycleState();
 
       // Selection continuity rules (S3)
@@ -1406,6 +1484,11 @@ export function createSemanticEngine(
     handlePointerHover(cssX: number, cssY: number): void {
       if (state !== "ready") return;
       const nextHovered = pickEligibleBlockAt(cssX, cssY);
+      if (nextHovered !== null) {
+        viewport?.showBlockTooltip(nextHovered, cssX, cssY);
+      } else {
+        viewport?.hideHoverTooltip();
+      }
       if (nextHovered !== hoveredBlockId) {
         hoveredBlockId = nextHovered;
         void backend?.render(committedGeneration);
@@ -1413,7 +1496,9 @@ export function createSemanticEngine(
     },
 
     handlePointerLeave(): void {
-      if (isDisposed() || hoveredBlockId === null) return;
+      if (isDisposed()) return;
+      viewport?.hideHoverTooltip();
+      if (hoveredBlockId === null) return;
       hoveredBlockId = null;
       if (state === "ready") {
         void backend?.render(committedGeneration);
