@@ -19,6 +19,8 @@ describe("@synvista/browser bare Node ESM import", () => {
       `if (typeof mod.DEFAULT_MICRO_CHART_COLORS !== "object") throw new Error("Missing DEFAULT_MICRO_CHART_COLORS");`,
       `if (typeof mod.createDotplotChart !== "function") throw new Error("Missing createDotplotChart");`,
       `if (typeof mod.DEFAULT_DOTPLOT_COLORS !== "object") throw new Error("Missing DEFAULT_DOTPLOT_COLORS");`,
+      `if (typeof mod.linkDensityMicro !== "function") throw new Error("Missing linkDensityMicro");`,
+      `if (typeof mod.linkMacroDensityMicro !== "function") throw new Error("Missing linkMacroDensityMicro");`,
       `if (typeof mod.downloadBlob !== "function") throw new Error("Missing downloadBlob");`,
       `if (typeof mod.DEFAULT_CHART_COLORS !== "object") throw new Error("Missing DEFAULT_CHART_COLORS");`,
       `if (typeof mod.SHINYSYN_CHART_COLORS !== "object") throw new Error("Missing SHINYSYN_CHART_COLORS");`,
@@ -45,6 +47,8 @@ describe("@synvista/browser bare Node ESM import", () => {
       "createMicroChart",
       "createParallelChart",
       "downloadBlob",
+      "linkDensityMicro",
+      "linkMacroDensityMicro",
     ]);
   });
 });

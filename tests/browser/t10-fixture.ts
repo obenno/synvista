@@ -27,6 +27,8 @@ import {
   createMicroChart,
   createParallelChart,
   downloadBlob,
+  linkDensityMicro,
+  linkMacroDensityMicro,
   type CircularChart,
   type DensityChart,
   type DensityChartOptions,
@@ -112,6 +114,8 @@ interface SynVistaT10Window extends Window {
       adapters?: InternalChartAdapters<DotplotRenderScene, DotplotRenderFrameState>,
     ) => ReturnType<typeof createDotplotChartInternal>;
     downloadBlob: typeof downloadBlob;
+    linkDensityMicro: typeof linkDensityMicro;
+    linkMacroDensityMicro: typeof linkMacroDensityMicro;
     createFailingAdapter: typeof createFailingAdapter;
     prepareDataset: typeof prepareDataset;
     layoutParallel: typeof layoutParallel;
@@ -152,6 +156,8 @@ win.__synvistaT10 = {
   createDotplotChart,
   createDotplotChartInternal,
   downloadBlob,
+  linkDensityMicro,
+  linkMacroDensityMicro,
   createFailingAdapter,
   prepareDataset,
   layoutParallel,

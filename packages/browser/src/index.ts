@@ -12,6 +12,7 @@ export { createMicroChart } from "./micro-chart.js";
 export { DEFAULT_MICRO_CHART_COLORS } from "./micro-types.js";
 export { createDotplotChart } from "./dotplot-chart.js";
 export { DEFAULT_DOTPLOT_COLORS } from "./dotplot-types.js";
+export { linkDensityMicro, linkMacroDensityMicro } from "./linking.js";
 export { downloadBlob } from "./export.js";
 export {
   DEFAULT_CHART_COLORS,
@@ -105,3 +106,21 @@ export type {
   DensitySvgExportOptions,
   SetBrushWindowOptions,
 } from "./density-types.js";
+export type {
+  CrossViewLink,
+  DensityBrushClearBehavior,
+  InitialBrushContext,
+  InitialBrushStrategy,
+  LinkableDensityChart,
+  LinkableMacroChart,
+  LinkableMicroChart,
+  LinkDatasetSource,
+  LinkDensityMicroOptions,
+  LinkDiagnosticContext,
+  LinkDiagnosticHandler,
+  LinkDiagnosticOperation,
+  LinkDiagnosticSource,
+  LinkMacroDensityMicroOptions,
+  MacroDeselectBehavior,
+  MacroSelectionMode,
+} from "./linking.js";

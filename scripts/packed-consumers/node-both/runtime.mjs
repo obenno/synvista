@@ -166,6 +166,8 @@ assert.deepEqual(Object.keys(browser).sort(), [
   "createMicroChart",
   "createParallelChart",
   "downloadBlob",
+  "linkDensityMicro",
+  "linkMacroDensityMicro",
 ]);
 
 // Run core operations from installed tarball.
