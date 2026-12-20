@@ -1,0 +1,290 @@
+{
+  "reviewBasis": "Actual pinned ShinySyn (0d48d7b9778084a5c3ec5488926e4b49c33c7e8b) R/Chromium app-session execution inspected across two identical repeat runs and an untapped control before freezing these literals and SHA-256 digests. Covers circular macro, adaptive density+brush, microsynteny (oneBestSubject on/off, unknown strand, center_microSynteny), and dotplot (2D brush zoom + selected_anchors).",
+  "assertions": [
+    {
+      "id": "m3-exact-semantic-results",
+      "path": ["m3"],
+      "sha256": "f7320347a928672c5511daff111566d93a826c2843bbc5ec171c991f4e7f58ce"
+    },
+    {
+      "id": "circular-plot-mode",
+      "path": ["m3", "circular", "macro", "plotMode"],
+      "equals": "circular"
+    },
+    {
+      "id": "circular-inclusive-query-lengths",
+      "path": ["m3", "circular", "macro", "queryChrInfo", "chrLength"],
+      "equals": [239401, 609701]
+    },
+    {
+      "id": "circular-inclusive-subject-lengths",
+      "path": ["m3", "circular", "macro", "subjectChrInfo", "chrLength"],
+      "equals": [428801, 1219401]
+    },
+    {
+      "id": "circular-query-arcs-sha256",
+      "path": ["m3", "circular", "dom", "queryArcs"],
+      "sha256": "912b9179da1e52c0fd35ebaf0d7dee82ede2a29c69a299055b5c277dcb76f9ba"
+    },
+    {
+      "id": "circular-subject-arcs-sha256",
+      "path": ["m3", "circular", "dom", "subjectArcs"],
+      "sha256": "dbd7080cb8650bb8d38d0b9e934c8ebf449c35dcba1aca321dc41be56d7cc43b"
+    },
+    {
+      "id": "circular-query-semicircle-start",
+      "path": ["m3", "circular", "dom", "queryArcs", 0, "startAngle"],
+      "equals": 3.141592653589793
+    },
+    {
+      "id": "circular-query-semicircle-end",
+      "path": ["m3", "circular", "dom", "queryArcs", 1, "endAngle"],
+      "equals": 6.283185307179586
+    },
+    {
+      "id": "circular-subject-semicircle-start",
+      "path": ["m3", "circular", "dom", "subjectArcs", 0, "startAngle"],
+      "equals": 0
+    },
+    {
+      "id": "circular-subject-semicircle-end",
+      "path": ["m3", "circular", "dom", "subjectArcs", 1, "endAngle"],
+      "equals": 3.1415926535897927
+    },
+    {
+      "id": "circular-q1-tick-count",
+      "path": ["m3", "circular", "dom", "queryArcs", 0, "ticks"],
+      "length": 12
+    },
+    {
+      "id": "circular-s2-tick-count",
+      "path": ["m3", "circular", "dom", "subjectArcs", 1, "ticks"],
+      "length": 25
+    },
+    {
+      "id": "circular-chords-sha256",
+      "path": ["m3", "circular", "dom", "chords"],
+      "sha256": "b4a06794682928fdd54ba555c25f98cf6a6fad62917bf04693d441e82cc0678d"
+    },
+    {
+      "id": "circular-reverse-chord-block2-orientation",
+      "path": ["m3", "circular", "dom", "chords", 3, "orientation"],
+      "equals": "-"
+    },
+    {
+      "id": "circular-reverse-chord-block2-target-start",
+      "path": ["m3", "circular", "dom", "chords", 3, "target", "startAngle"],
+      "equals": 0.9809192450265246
+    },
+    {
+      "id": "circular-reverse-chord-block2-target-end",
+      "path": ["m3", "circular", "dom", "chords", 3, "target", "endAngle"],
+      "equals": 0.8321693810095021
+    },
+    {
+      "id": "circular-parallel-parity-block1",
+      "path": ["m3", "parityChecks", 0, "circularInput"],
+      "equals": {
+        "macroQueryChr": "Q1",
+        "macroQueryStart": 0,
+        "macroQueryEnd": 119400,
+        "macroSubjectChr": "S1",
+        "macroSubjectStart": 0,
+        "macroSubjectEnd": 238800
+      }
+    },
+    {
+      "id": "circular-parallel-parity-block2",
+      "path": ["m3", "parityChecks", 1, "parallelInput"],
+      "equals": {
+        "macroQueryChr": "Q1",
+        "macroQueryStart": 200000,
+        "macroQueryEnd": 239400,
+        "macroSubjectChr": "S2",
+        "macroSubjectStart": 0,
+        "macroSubjectEnd": 78800
+      }
+    },
+    {
+      "id": "density-tier-le50-suppressed",
+      "path": ["m3", "density", "tiers", 0, "densityRendered"],
+      "equals": false
+    },
+    {
+      "id": "density-tier-51to100-suppressed",
+      "path": ["m3", "density", "tiers", 1, "densityRendered"],
+      "equals": false
+    },
+    {
+      "id": "density-tier-gt1000-bin-count",
+      "path": ["m3", "density", "tiers", 2, "binCount"],
+      "equals": 100
+    },
+    {
+      "id": "density-tier-gt1000-bins-sha256",
+      "path": ["m3", "density", "tiers", 2, "bins"],
+      "sha256": "d87d3e8cea7decc74427548b35eb975572750d849ded5a4776936ae8cbb62063"
+    },
+    {
+      "id": "density-tier-101to1000-bin-count",
+      "path": ["m3", "density", "tiers", 3, "binCount"],
+      "equals": 50
+    },
+    {
+      "id": "density-tier-101to1000-bins-sha256",
+      "path": ["m3", "density", "tiers", 3, "bins"],
+      "sha256": "40b2a228e56fa69c84caf8814678aa961ec132d516c08067555b0903f3fb936b"
+    },
+    {
+      "id": "density-tier-101to1000-bin0-inclusive-bounds",
+      "path": ["m3", "density", "tiers", 3, "bins", 0, "end"],
+      "equals": 2388
+    },
+    {
+      "id": "density-block1-initial-micro-query-bounds",
+      "path": ["m3", "density", "tiers", 3, "initialMicroQueryBounds"],
+      "equals": { "chr": "Q1", "start": 110000, "end": 119400 }
+    },
+    {
+      "id": "density-block1-brushed-query-bounds",
+      "path": ["m3", "density", "brush", "afterMicroQueryBounds"],
+      "equals": { "chr": "Q1", "start": 22000, "end": 33400 }
+    },
+    {
+      "id": "density-block1-brushed-subject-bounds",
+      "path": ["m3", "density", "brush", "afterMicroSubjectBounds"],
+      "equals": { "chr": "S1", "start": 44000, "end": 66800 }
+    },
+    {
+      "id": "density-block1-brushed-query-genes",
+      "path": ["m3", "density", "brush", "afterMicroQueryGenes"],
+      "equals": [
+        "q1_023",
+        "q1_024",
+        "q1_025",
+        "q1_026",
+        "q1_027",
+        "q1_028",
+        "q1_029",
+        "q1_030",
+        "q1_031",
+        "q1_032",
+        "q1_033",
+        "q1_034"
+      ]
+    },
+    {
+      "id": "micro-block1-one-best-off-anchor-rows",
+      "path": ["m3", "circular", "clicks", 3, "result", "microAnchors", "q_Gene"],
+      "length": 130
+    },
+    {
+      "id": "micro-block1-one-best-off-dom-ribbons",
+      "path": ["m3", "circular", "clicks", 3, "microDom", "ribbonCount"],
+      "equals": 14
+    },
+    {
+      "id": "micro-block1-one-best-on-anchor-rows",
+      "path": ["m3", "circular", "clicks", 4, "result", "microAnchors", "q_Gene"],
+      "length": 122
+    },
+    {
+      "id": "micro-block1-one-best-on-dom-ribbons",
+      "path": ["m3", "circular", "clicks", 4, "microDom", "ribbonCount"],
+      "equals": 10
+    },
+    {
+      "id": "micro-block1-one-best-higher-score-wins",
+      "path": ["m3", "circular", "clicks", 4, "result", "microAnchors", "s_Gene", 113],
+      "equals": "s1_115"
+    },
+    {
+      "id": "micro-block1-one-best-equal-score-tie-first-wins",
+      "path": ["m3", "circular", "clicks", 4, "result", "microAnchors", "s_Gene", 115],
+      "equals": "s1_116"
+    },
+    {
+      "id": "micro-unknown-strand-styled-as-reverse",
+      "path": ["m3", "circular", "clicks", 3, "microDom", "queryFeatures", 0, "fill"],
+      "equals": "rgb(127, 191, 123)"
+    },
+    {
+      "id": "micro-center-message-gene",
+      "path": ["m3", "center", "message"],
+      "equals": "q1_010"
+    },
+    {
+      "id": "micro-center-highlight-fill",
+      "path": ["m3", "center", "highlightedFill"],
+      "equals": "rgb(255, 87, 51)"
+    },
+    {
+      "id": "micro-center-five-bin-query-bounds",
+      "path": ["m3", "center", "microQueryBoundsAfterCenter"],
+      "equals": { "chr": "Q1", "start": 3000, "end": 14400 }
+    },
+    {
+      "id": "micro-center-five-bin-query-genes",
+      "path": ["m3", "center", "microQueryGenesAfterCenter"],
+      "equals": [
+        "q1_004",
+        "q1_005",
+        "q1_006",
+        "q1_007",
+        "q1_008",
+        "q1_009",
+        "q1_010",
+        "q1_011",
+        "q1_012",
+        "q1_013",
+        "q1_014",
+        "q1_015"
+      ]
+    },
+    {
+      "id": "dotplot-foreign-object-canvas",
+      "path": ["m3", "dotplot", "domBefore", "hasForeignObjectCanvas"],
+      "equals": true
+    },
+    {
+      "id": "dotplot-accumulated-query-end",
+      "path": ["m3", "dotplot", "domBefore", "queryAxes", 1, "accumulate_end"],
+      "equals": 849102
+    },
+    {
+      "id": "dotplot-accumulated-subject-end",
+      "path": ["m3", "dotplot", "domBefore", "subjectAxes", 1, "accumulate_end"],
+      "equals": 1648202
+    },
+    {
+      "id": "dotplot-initial-selected-anchors-count",
+      "path": ["m3", "dotplot", "initialSelectedAnchors", "queryGene"],
+      "length": 74
+    },
+    {
+      "id": "dotplot-initial-selected-anchors-sha256",
+      "path": ["m3", "dotplot", "initialSelectedAnchors"],
+      "sha256": "bfce2fd7109e4f97ca56cac67d638b551928ca1258138efbaf42faf33b6cc13c"
+    },
+    {
+      "id": "dotplot-zoomed-selected-anchors-count",
+      "path": ["m3", "dotplot", "zoomedSelectedAnchors", "queryGene"],
+      "length": 21
+    },
+    {
+      "id": "dotplot-zoomed-selected-anchors-sha256",
+      "path": ["m3", "dotplot", "zoomedSelectedAnchors"],
+      "sha256": "3a897808ddd5447e86ad6dbd759f235bc605978c0c012e3837a42a482987627b"
+    },
+    {
+      "id": "dotplot-zoomed-q1-label-recentered",
+      "path": ["m3", "dotplot", "domAfter", "queryAxes", 0, "labelX"],
+      "equals": 350
+    },
+    {
+      "id": "dotplot-zoomed-s1-label-recentered",
+      "path": ["m3", "dotplot", "domAfter", "subjectAxes", 0, "transform"],
+      "equals": "translate(-15, 310)"
+    }
+  ]
+}

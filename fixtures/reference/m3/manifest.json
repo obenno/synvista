@@ -1,0 +1,1151 @@
+{
+  "manifestVersion": 1,
+  "fixtureId": "reference-m3-extended-2026-12-20",
+  "purpose": "Actual pinned ShinySyn R/served-browser M3 reference evidence across circular macro, density+brush, microsynteny+centering, and dotplot, paired with the M3 intentional-correction ledger.",
+  "evidenceClass": "executed-reference",
+  "recordedAt": "2026-12-20T08:28:05.523191Z",
+  "provenance": {
+    "description": "Reviewed actual M3 app-session capture over self-authored redistributable inputs; zero source patches; untapped control equality; type-strict R-vs-browser validation across all four views.",
+    "source": {
+      "repository": "https://github.com/obenno/ShinySyn.git",
+      "revision": "0d48d7b9778084a5c3ec5488926e4b49c33c7e8b",
+      "files": [
+        {
+          "path": "LICENSE",
+          "artifactId": "source-LICENSE"
+        },
+        {
+          "path": "README.md",
+          "artifactId": "source-README-md"
+        },
+        {
+          "path": "app.R",
+          "artifactId": "source-app-R"
+        },
+        {
+          "path": "utils.R",
+          "artifactId": "source-utils-R"
+        },
+        {
+          "path": "server/main_view.server.R",
+          "artifactId": "source-server-main_view-server-R"
+        },
+        {
+          "path": "server/pipeline.server.R",
+          "artifactId": "source-server-pipeline-server-R"
+        },
+        {
+          "path": "ui/main_view.ui.R",
+          "artifactId": "source-ui-main_view-ui-R"
+        },
+        {
+          "path": "ui/dot_view.ui.R",
+          "artifactId": "source-ui-dot_view-ui-R"
+        },
+        {
+          "path": "www/js/synteny.js",
+          "artifactId": "source-www-js-synteny-js"
+        },
+        {
+          "path": "www/js/synteny.min.js",
+          "artifactId": "source-www-js-synteny-min-js"
+        }
+      ]
+    },
+    "capture": {
+      "capturedAt": "2026-12-20T08:28:05.523191Z",
+      "mode": "app-session",
+      "commands": [
+        "pixi run --locked python tools/reference/capture_m3.py capture --output /tmp/synvista-m3-final-uQDOYc/run1"
+      ],
+      "instrumentation": {
+        "artifactId": "instrumentation",
+        "description": "All M3 harness hashes/hooks recorded; upstream source untouched; tapped/untapped exact browser result equality."
+      },
+      "environment": {
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+        "pixiVersion": "pixi 0.77.1",
+        "pixiLockArtifactId": "pixi-lock",
+        "rVersion": "R version 4.4.3 (2025-02-28)",
+        "rPackages": [
+          {
+            "name": "askpass",
+            "version": "1.2.1"
+          },
+          {
+            "name": "assertthat",
+            "version": "0.2.1"
+          },
+          {
+            "name": "backports",
+            "version": "1.5.1"
+          },
+          {
+            "name": "base",
+            "version": "4.4.3"
+          },
+          {
+            "name": "base64enc",
+            "version": "0.1-6"
+          },
+          {
+            "name": "bit",
+            "version": "4.6.0"
+          },
+          {
+            "name": "bit64",
+            "version": "4.8.6"
+          },
+          {
+            "name": "blob",
+            "version": "1.3.0"
+          },
+          {
+            "name": "broom",
+            "version": "1.0.13"
+          },
+          {
+            "name": "bslib",
+            "version": "0.12.0"
+          },
+          {
+            "name": "cachem",
+            "version": "1.1.0"
+          },
+          {
+            "name": "callr",
+            "version": "3.7.6"
+          },
+          {
+            "name": "cellranger",
+            "version": "1.1.0"
+          },
+          {
+            "name": "cli",
+            "version": "3.6.6"
+          },
+          {
+            "name": "clipr",
+            "version": "0.8.1"
+          },
+          {
+            "name": "colorspace",
+            "version": "2.1-3"
+          },
+          {
+            "name": "colourpicker",
+            "version": "1.3.0"
+          },
+          {
+            "name": "commonmark",
+            "version": "2.0.0"
+          },
+          {
+            "name": "compiler",
+            "version": "4.4.3"
+          },
+          {
+            "name": "conflicted",
+            "version": "1.2.0"
+          },
+          {
+            "name": "cpp11",
+            "version": "0.5.5"
+          },
+          {
+            "name": "crayon",
+            "version": "1.5.3"
+          },
+          {
+            "name": "crosstalk",
+            "version": "1.2.2"
+          },
+          {
+            "name": "curl",
+            "version": "8.0.0"
+          },
+          {
+            "name": "data.table",
+            "version": "1.18.6.1"
+          },
+          {
+            "name": "datasets",
+            "version": "4.4.3"
+          },
+          {
+            "name": "DBI",
+            "version": "1.3.0"
+          },
+          {
+            "name": "dbplyr",
+            "version": "2.6.0"
+          },
+          {
+            "name": "digest",
+            "version": "0.6.39"
+          },
+          {
+            "name": "dplyr",
+            "version": "1.2.1"
+          },
+          {
+            "name": "DT",
+            "version": "0.34.0"
+          },
+          {
+            "name": "dtplyr",
+            "version": "1.3.3"
+          },
+          {
+            "name": "ellipsis",
+            "version": "0.3.3"
+          },
+          {
+            "name": "evaluate",
+            "version": "1.0.5"
+          },
+          {
+            "name": "fansi",
+            "version": "1.0.7"
+          },
+          {
+            "name": "farver",
+            "version": "2.1.2"
+          },
+          {
+            "name": "fastmap",
+            "version": "1.2.0"
+          },
+          {
+            "name": "fontawesome",
+            "version": "0.5.3"
+          },
+          {
+            "name": "forcats",
+            "version": "1.0.1"
+          },
+          {
+            "name": "fs",
+            "version": "2.1.0"
+          },
+          {
+            "name": "gargle",
+            "version": "1.7.0"
+          },
+          {
+            "name": "generics",
+            "version": "0.1.4"
+          },
+          {
+            "name": "ggplot2",
+            "version": "4.0.3"
+          },
+          {
+            "name": "glue",
+            "version": "1.8.1"
+          },
+          {
+            "name": "googledrive",
+            "version": "2.1.2"
+          },
+          {
+            "name": "googlesheets4",
+            "version": "1.1.3"
+          },
+          {
+            "name": "graphics",
+            "version": "4.4.3"
+          },
+          {
+            "name": "grDevices",
+            "version": "4.4.3"
+          },
+          {
+            "name": "grid",
+            "version": "4.4.3"
+          },
+          {
+            "name": "gtable",
+            "version": "0.3.6"
+          },
+          {
+            "name": "haven",
+            "version": "2.5.5"
+          },
+          {
+            "name": "highr",
+            "version": "0.12"
+          },
+          {
+            "name": "hms",
+            "version": "1.1.4"
+          },
+          {
+            "name": "htmltools",
+            "version": "0.5.9"
+          },
+          {
+            "name": "htmlwidgets",
+            "version": "1.6.4"
+          },
+          {
+            "name": "httpuv",
+            "version": "1.6.17"
+          },
+          {
+            "name": "httr",
+            "version": "1.4.9"
+          },
+          {
+            "name": "ids",
+            "version": "1.0.1"
+          },
+          {
+            "name": "isoband",
+            "version": "0.3.0"
+          },
+          {
+            "name": "jquerylib",
+            "version": "0.1.4"
+          },
+          {
+            "name": "jsonlite",
+            "version": "2.0.0"
+          },
+          {
+            "name": "knitr",
+            "version": "1.52"
+          },
+          {
+            "name": "labeling",
+            "version": "0.4.3"
+          },
+          {
+            "name": "later",
+            "version": "1.4.8"
+          },
+          {
+            "name": "lazyeval",
+            "version": "0.2.3"
+          },
+          {
+            "name": "lifecycle",
+            "version": "1.0.5"
+          },
+          {
+            "name": "litedown",
+            "version": "0.10"
+          },
+          {
+            "name": "lubridate",
+            "version": "1.9.5"
+          },
+          {
+            "name": "magrittr",
+            "version": "2.0.5"
+          },
+          {
+            "name": "markdown",
+            "version": "2.0"
+          },
+          {
+            "name": "memoise",
+            "version": "2.0.1"
+          },
+          {
+            "name": "methods",
+            "version": "4.4.3"
+          },
+          {
+            "name": "mime",
+            "version": "0.13"
+          },
+          {
+            "name": "miniUI",
+            "version": "0.1.2"
+          },
+          {
+            "name": "modelr",
+            "version": "0.1.11"
+          },
+          {
+            "name": "munsell",
+            "version": "0.5.1"
+          },
+          {
+            "name": "openssl",
+            "version": "2.5.0"
+          },
+          {
+            "name": "otel",
+            "version": "0.2.0"
+          },
+          {
+            "name": "parallel",
+            "version": "4.4.3"
+          },
+          {
+            "name": "pillar",
+            "version": "1.11.1"
+          },
+          {
+            "name": "pkgconfig",
+            "version": "2.0.3"
+          },
+          {
+            "name": "prettyunits",
+            "version": "1.2.0"
+          },
+          {
+            "name": "processx",
+            "version": "3.9.0"
+          },
+          {
+            "name": "progress",
+            "version": "1.2.3"
+          },
+          {
+            "name": "promises",
+            "version": "1.5.0"
+          },
+          {
+            "name": "ps",
+            "version": "1.9.3"
+          },
+          {
+            "name": "purrr",
+            "version": "1.2.2"
+          },
+          {
+            "name": "R6",
+            "version": "2.6.1"
+          },
+          {
+            "name": "ragg",
+            "version": "1.5.2"
+          },
+          {
+            "name": "rappdirs",
+            "version": "0.3.4"
+          },
+          {
+            "name": "RColorBrewer",
+            "version": "1.1-3"
+          },
+          {
+            "name": "Rcpp",
+            "version": "1.1.2"
+          },
+          {
+            "name": "readr",
+            "version": "2.2.0"
+          },
+          {
+            "name": "readxl",
+            "version": "1.6.0"
+          },
+          {
+            "name": "rematch",
+            "version": "2.0.0"
+          },
+          {
+            "name": "rematch2",
+            "version": "2.1.2"
+          },
+          {
+            "name": "reprex",
+            "version": "2.1.1"
+          },
+          {
+            "name": "rlang",
+            "version": "1.3.0"
+          },
+          {
+            "name": "rmarkdown",
+            "version": "2.32"
+          },
+          {
+            "name": "rstudioapi",
+            "version": "0.19.0"
+          },
+          {
+            "name": "rvest",
+            "version": "1.0.5"
+          },
+          {
+            "name": "S7",
+            "version": "0.2.2"
+          },
+          {
+            "name": "sass",
+            "version": "0.4.10"
+          },
+          {
+            "name": "scales",
+            "version": "1.4.0"
+          },
+          {
+            "name": "selectr",
+            "version": "0.6-0"
+          },
+          {
+            "name": "shiny",
+            "version": "1.14.0"
+          },
+          {
+            "name": "shinyalert",
+            "version": "3.1.0"
+          },
+          {
+            "name": "shinyjs",
+            "version": "2.1.1"
+          },
+          {
+            "name": "shinyWidgets",
+            "version": "0.9.1"
+          },
+          {
+            "name": "sourcetools",
+            "version": "0.1.7-2"
+          },
+          {
+            "name": "splines",
+            "version": "4.4.3"
+          },
+          {
+            "name": "stats",
+            "version": "4.4.3"
+          },
+          {
+            "name": "stats4",
+            "version": "4.4.3"
+          },
+          {
+            "name": "stringi",
+            "version": "1.8.9"
+          },
+          {
+            "name": "stringr",
+            "version": "1.6.0"
+          },
+          {
+            "name": "sys",
+            "version": "3.4.3"
+          },
+          {
+            "name": "systemfonts",
+            "version": "1.3.2"
+          },
+          {
+            "name": "tcltk",
+            "version": "4.4.3"
+          },
+          {
+            "name": "textshaping",
+            "version": "1.0.5"
+          },
+          {
+            "name": "tibble",
+            "version": "3.3.1"
+          },
+          {
+            "name": "tidyr",
+            "version": "1.3.2"
+          },
+          {
+            "name": "tidyselect",
+            "version": "1.2.1"
+          },
+          {
+            "name": "tidyverse",
+            "version": "2.0.0"
+          },
+          {
+            "name": "timechange",
+            "version": "0.4.0"
+          },
+          {
+            "name": "tinytex",
+            "version": "0.60"
+          },
+          {
+            "name": "tools",
+            "version": "4.4.3"
+          },
+          {
+            "name": "tzdb",
+            "version": "0.5.0"
+          },
+          {
+            "name": "utf8",
+            "version": "1.2.6"
+          },
+          {
+            "name": "utils",
+            "version": "4.4.3"
+          },
+          {
+            "name": "uuid",
+            "version": "1.2-2"
+          },
+          {
+            "name": "vctrs",
+            "version": "0.7.3"
+          },
+          {
+            "name": "viridisLite",
+            "version": "0.4.3"
+          },
+          {
+            "name": "vroom",
+            "version": "1.7.1"
+          },
+          {
+            "name": "waiter",
+            "version": "0.2.5.1"
+          },
+          {
+            "name": "withr",
+            "version": "3.0.3"
+          },
+          {
+            "name": "xfun",
+            "version": "0.61"
+          },
+          {
+            "name": "xml2",
+            "version": "1.6.0"
+          },
+          {
+            "name": "xtable",
+            "version": "1.8-8"
+          },
+          {
+            "name": "yaml",
+            "version": "2.3.12"
+          }
+        ],
+        "sessionInfoArtifactId": "session-info",
+        "browser": {
+          "name": "Chromium",
+          "version": "158.0.8127.18"
+        },
+        "assets": [
+          {
+            "role": "served",
+            "artifactId": "source-www-js-synteny-min-js",
+            "version": null
+          },
+          {
+            "role": "readable",
+            "artifactId": "source-www-js-synteny-js",
+            "version": null
+          }
+        ]
+      },
+      "rawMessagesArtifactId": "raw-messages",
+      "rawResultsArtifactId": "raw-results",
+      "actionLogArtifactId": "action-log",
+      "serialization": "Exact column-oriented R payloads, served DOM geometry/data, and passive WebSocket frames without biological normalization.",
+      "transportNormalization": {
+        "description": "None within biological or DOM geometry results; session IDs, ports, and upload RPCs remain isolated in raw/transport.json.",
+        "removedFields": []
+      }
+    }
+  },
+  "context": {
+    "query": {
+      "assemblyId": "self-authored-m3-query",
+      "assemblyAccession": null,
+      "annotationSetId": "self-authored-m3-query-features",
+      "sequenceIds": ["Q1", "Q2"]
+    },
+    "subject": {
+      "assemblyId": "self-authored-m3-subject",
+      "assemblyAccession": null,
+      "annotationSetId": "self-authored-m3-subject-features",
+      "sequenceIds": ["S1", "S2"]
+    },
+    "inputScope": "subset",
+    "options": {
+      "generateDotPlot": true,
+      "macroPlotModes": ["Circular", "Parallel"],
+      "oneBestSubject": "on/off per logged action",
+      "fullSequenceLengths": null
+    },
+    "witnesses": [
+      {
+        "artifactId": "input-lifted.anchors",
+        "rows": [12, 13, 122, 123, 124, 128, 129, 130],
+        "groups": ["1"],
+        "description": "Self-authored M3 lifted multi-hit, higher-score override, and equal-score tie witnesses in Block 1."
+      }
+    ]
+  },
+  "conversion": null,
+  "artifacts": [
+    {
+      "id": "source-LICENSE",
+      "kind": "source",
+      "format": "text",
+      "path": "source/LICENSE",
+      "sha256": "8e1fc9a4fde64e7fee369a35bede085fd6dfc70a1441b476dbf2302ba3868167",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-README-md",
+      "kind": "source",
+      "format": "text",
+      "path": "source/README.md",
+      "sha256": "17fc9ed0687de908e76adc812463336e2deea4791011a0764a921be0a93bf0ce",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-app-R",
+      "kind": "source",
+      "format": "text",
+      "path": "source/app.R",
+      "sha256": "7407c9d28170043a79be28939a1ec8cc828aa747dace8304c750b3e7cc48e3fe",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-utils-R",
+      "kind": "source",
+      "format": "text",
+      "path": "source/utils.R",
+      "sha256": "0210d6f896af9b1a933c848b103956b1e0772bf03e7cd4472e93398a5e0f349f",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-server-main_view-server-R",
+      "kind": "source",
+      "format": "text",
+      "path": "source/server/main_view.server.R",
+      "sha256": "bed204443f8d06020c12a090a0c3e90b87e64177029db701d0415ad76fa013dc",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-server-pipeline-server-R",
+      "kind": "source",
+      "format": "text",
+      "path": "source/server/pipeline.server.R",
+      "sha256": "e519d0b62415a8f2b5264432437e6d624907d45836681bfb4af4b7214f70c28f",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-ui-main_view-ui-R",
+      "kind": "source",
+      "format": "text",
+      "path": "source/ui/main_view.ui.R",
+      "sha256": "82d9e3e46bc0dc7f12c6544277aa0f3640418bbbf575bae0ad787174d161eeaf",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-ui-dot_view-ui-R",
+      "kind": "source",
+      "format": "text",
+      "path": "source/ui/dot_view.ui.R",
+      "sha256": "849828412a1e0898d5b6dcdd365743829c9b677217ad39c2e76e477f5cf7a8e6",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-www-js-synteny-js",
+      "kind": "source",
+      "format": "text",
+      "path": "source/www/js/synteny.js",
+      "sha256": "4b17be33f204f850402711c678372f7be1f6a2d5e4f25ebeffd64654473d0cad",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "source-www-js-synteny-min-js",
+      "kind": "source",
+      "format": "text",
+      "path": "source/www/js/synteny.min.js",
+      "sha256": "0845f810e5edb4dd50ed2128a51c3a247059f70d972e1733aef1f1934412af80",
+      "attribution": "ShinySyn copyright (c) 2021 obenno, MIT; LICENSE retained; readable JavaScript retains original D3/SynVisio/Observable attribution comments.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "pixi-lock",
+      "kind": "environment-lock",
+      "format": "text",
+      "path": "environment/pixi.lock",
+      "sha256": "cbea7e35d362d85877e185ead5a0570958ca3720ae82d488a4a1fb6a3dcd435e",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "session-info",
+      "kind": "session-info",
+      "format": "text",
+      "path": "environment/sessionInfo.txt",
+      "sha256": "c544ba05d29201c321fc7b75b73c3159d20b4ea678d043823b8adbe2680ef417",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "r-packages",
+      "kind": "session-info",
+      "format": "text",
+      "path": "environment/r-packages.tsv",
+      "sha256": "7bcb708873ea828ecd926503bd5512b66a394bc6f6b1952425f004247efcdcd9",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "instrumentation",
+      "kind": "instrumentation",
+      "format": "json",
+      "path": "instrumentation.json",
+      "sha256": "8b5cfda118f519210f76c94da7748338bd58e78a4596f793ac9b5f17d2295867",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "harness-capture.py",
+      "kind": "instrumentation",
+      "format": "text",
+      "path": "harness/capture.py",
+      "sha256": "6dbbc08fa40b0cc0cb3df46d562d8005d396f6b1945c1d9cadf9735905f173c3",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "harness-capture_m3.py",
+      "kind": "instrumentation",
+      "format": "text",
+      "path": "harness/capture_m3.py",
+      "sha256": "ee2db67e98c16aeadf614a0b7fbb504e20d221fff0b49f0b01c306ad522ab734",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "harness-browser_m3.mjs",
+      "kind": "instrumentation",
+      "format": "text",
+      "path": "harness/browser_m3.mjs",
+      "sha256": "ca19a0aa4fbe9892801bfc7dfc5ba8fc6e07f7b7909c56229beb2f19ab7f6f23",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "harness-capture_app_m3.R",
+      "kind": "instrumentation",
+      "format": "text",
+      "path": "harness/capture_app_m3.R",
+      "sha256": "f116c3f6e76001f47c766a92fca96c6aecdaa7cb23266e833cb87ff0cc19cf40",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "harness-reference.py",
+      "kind": "instrumentation",
+      "format": "text",
+      "path": "harness/reference.py",
+      "sha256": "dac1d72e8829a54c789ae2156f10272ab075cc64d87095742949a5bcb89f60c6",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "harness-smoke.R",
+      "kind": "instrumentation",
+      "format": "text",
+      "path": "harness/smoke.R",
+      "sha256": "786e34823467fbe2374e0047bce0f998e34de4741b003d38daaa3327db8e523b",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "harness-source-pin.json",
+      "kind": "instrumentation",
+      "format": "json",
+      "path": "harness/source-pin.json",
+      "sha256": "3e7d1d6159b7184812a7075b3e4f466becc9a85d55023f66883ef8f1da1f2afc",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "commands",
+      "kind": "action-log",
+      "format": "json",
+      "path": "commands.json",
+      "sha256": "6006dc4895b9503399a39b00b37fd9b30c820c1d15ac6369f30004391867bf83",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "capture-report",
+      "kind": "diagnostics",
+      "format": "json",
+      "path": "capture-report.json",
+      "sha256": "0a21d7787555c4da756d6e4a454e95470967a449c4e26b9e058d2bfb9bac8b9e",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "input-lifted.anchors",
+      "kind": "input",
+      "format": "text",
+      "path": "inputs/lifted.anchors",
+      "sha256": "dd2085a4a6a853838cd63fd16f1bd672e5bbb4ad55ad70d223f6e5d821dea7a2",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "input-query.bed",
+      "kind": "input",
+      "format": "text",
+      "path": "inputs/query.bed",
+      "sha256": "0aa5660e11b392f9beacb5235e1d5d07295d0512cc912ed6ebdad0cfd65a4e2f",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "input-seed.anchors",
+      "kind": "input",
+      "format": "text",
+      "path": "inputs/seed.anchors",
+      "sha256": "c3f9384aa0e151e35a65d56f523d5579bead55d64983261a13e346f0df605d4d",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "input-subject.bed",
+      "kind": "input",
+      "format": "text",
+      "path": "inputs/subject.bed",
+      "sha256": "c442198aa718737de42dea9d3cabfd6c2903a4181249b9fba30aa2f732fb98ff",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "raw-messages",
+      "kind": "raw-messages",
+      "format": "json",
+      "path": "raw/transport.json",
+      "sha256": "b61d3e0170886c6241b7d59782517bdecde12051ea81594183ca1e772989e710",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "raw-results",
+      "kind": "raw-results",
+      "format": "json",
+      "path": "raw/results.json",
+      "sha256": "5d7f946f14cd4fd6755675d1bf8654e8a2301bb5e33053379ee9cb30a71ec343",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "r-results",
+      "kind": "raw-results",
+      "format": "json",
+      "path": "raw/r-results.json",
+      "sha256": "e25ec24ccaaac4de35fcb60c73758bfe5a5b662e7eec798d19a88c92fadcd583",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "action-log",
+      "kind": "action-log",
+      "format": "json",
+      "path": "raw/actions.json",
+      "sha256": "4b1ae955bced3fdd9fc9e43bdf2ad1bcb99048f52edee15bd213d7aeaa042257",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "r-log",
+      "kind": "diagnostics",
+      "format": "text",
+      "path": "raw/r-output.txt",
+      "sha256": "e502039b30db2839b355fb7d06ddd39b16bd5212f5c0bd9b7ad049e7d1567e25",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "untapped-results",
+      "kind": "raw-results",
+      "format": "json",
+      "path": "raw/untapped-results.json",
+      "sha256": "5d7f946f14cd4fd6755675d1bf8654e8a2301bb5e33053379ee9cb30a71ec343",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "expected",
+      "kind": "expected",
+      "format": "json",
+      "path": "expected.json",
+      "sha256": "45f9b700fdf3d3af48263124c1e1fe56101ef3e583fa2313fbb884e16cf02528",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    },
+    {
+      "id": "m3-correction-ledger",
+      "kind": "correction-ledger",
+      "format": "json",
+      "path": "correction-ledger.json",
+      "sha256": "5061003f4349f495b0f074b9a2f54d9531fce2f7c03b475d4c8a15f013efabf1",
+      "attribution": "SynVista contributors; MIT; M3 capture harness/output over self-authored redistributable inputs.",
+      "producer": {
+        "name": null,
+        "version": null
+      },
+      "retrieval": null
+    }
+  ],
+  "expectations": [
+    {
+      "artifactId": "expected",
+      "basis": "executed-reference",
+      "description": "Separately reviewed M3 literal assertions and exact semantic hashes authored only after inspecting live R/browser capture across all four views.",
+      "evidenceArtifactIds": ["raw-results", "r-results", "raw-messages"]
+    }
+  ]
+}

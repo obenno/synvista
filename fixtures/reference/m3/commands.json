@@ -1,0 +1,27 @@
+{
+  "task": "pixi run --locked python tools/reference/capture_m3.py capture",
+  "captureArgv": [
+    "/home/xzx/.gemini/antigravity-cli/worktrees/6d215d81-8a72-4769-906a-6ad3e4fa442b/subagent-M3-T01-Reference-Implementer-implementer-f7d7783a/.pixi/envs/default/bin/python",
+    "tools/reference/capture_m3.py",
+    "capture",
+    "--output",
+    "/tmp/synvista-m3-final-uQDOYc/run1"
+  ],
+  "r": [
+    "/home/xzx/.gemini/antigravity-cli/worktrees/6d215d81-8a72-4769-906a-6ad3e4fa442b/subagent-M3-T01-Reference-Implementer-implementer-f7d7783a/.pixi/envs/default/bin/Rscript",
+    "--vanilla",
+    "/home/xzx/.gemini/antigravity-cli/worktrees/6d215d81-8a72-4769-906a-6ad3e4fa442b/subagent-M3-T01-Reference-Implementer-implementer-f7d7783a/tools/reference/capture_app_m3.R",
+    "/home/xzx/Development/synvista/.reference/ShinySyn",
+    "/tmp/synvista-m3-final-uQDOYc/run1/app",
+    "55257"
+  ],
+  "browser": [
+    "/home/xzx/.nvm/versions/node/v24.19.0/bin/node",
+    "/home/xzx/.gemini/antigravity-cli/worktrees/6d215d81-8a72-4769-906a-6ad3e4fa442b/subagent-M3-T01-Reference-Implementer-implementer-f7d7783a/tools/reference/browser_m3.mjs",
+    "http://127.0.0.1:55257",
+    "/home/xzx/Development/synvista/.reference/ShinySyn",
+    "/home/xzx/.gemini/antigravity-cli/worktrees/6d215d81-8a72-4769-906a-6ad3e4fa442b/subagent-M3-T01-Reference-Implementer-implementer-f7d7783a/tools/reference/inputs-m3",
+    "/tmp/synvista-m3-final-uQDOYc/run1/app"
+  ],
+  "pixiNoConfig": null
+}
