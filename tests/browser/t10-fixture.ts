@@ -4,12 +4,14 @@ import {
   distanceToCircularChordBoundary,
   layoutCircular,
   layoutDensity,
+  layoutDotplot,
   layoutMicro,
   layoutParallel,
   prepareDataset,
   selectBlock,
   serializeCircularSvg,
   serializeDensitySvg,
+  serializeDotplotSvg,
   serializeMicroSvg,
   serializeParallelSvg,
   type CircularGeometry,
@@ -21,12 +23,14 @@ import {
   SHINYSYN_CHART_STYLE,
   createCircularChart,
   createDensityChart,
+  createDotplotChart,
   createMicroChart,
   createParallelChart,
   downloadBlob,
   type CircularChart,
   type DensityChart,
   type DensityChartOptions,
+  type DotplotChart,
   type MicroChart,
   type MicroChartOptions,
   type ParallelChart,
@@ -41,6 +45,11 @@ import {
   windingNumber,
 } from "../../packages/browser/src/geometry-math.ts";
 import type { MicroRenderFrameState } from "../../packages/browser/src/micro-types.ts";
+import { createDotplotChartInternal } from "../../packages/browser/src/dotplot-chart.ts";
+import type {
+  DotplotRenderFrameState,
+  DotplotRenderScene,
+} from "../../packages/browser/src/dotplot-spatial.ts";
 import type {
   InternalChartAdapters,
   RenderFrameState,
@@ -48,6 +57,7 @@ import type {
 } from "../../packages/browser/src/renderer-types.ts";
 import type {
   CircularChartOptions,
+  DotplotChartOptions,
   ParallelChartOptions,
 } from "../../packages/browser/src/types.ts";
 
@@ -95,6 +105,12 @@ interface SynVistaT10Window extends Window {
       options: MicroChartOptions,
       adapters?: InternalChartAdapters<MicroGeometry, MicroRenderFrameState>,
     ) => ReturnType<typeof createMicroChartInternal>;
+    createDotplotChart: typeof createDotplotChart;
+    createDotplotChartInternal: (
+      container: HTMLElement,
+      options: DotplotChartOptions,
+      adapters?: InternalChartAdapters<DotplotRenderScene, DotplotRenderFrameState>,
+    ) => ReturnType<typeof createDotplotChartInternal>;
     downloadBlob: typeof downloadBlob;
     createFailingAdapter: typeof createFailingAdapter;
     prepareDataset: typeof prepareDataset;
@@ -102,10 +118,12 @@ interface SynVistaT10Window extends Window {
     layoutCircular: typeof layoutCircular;
     layoutDensity: typeof layoutDensity;
     layoutMicro: typeof layoutMicro;
+    layoutDotplot: typeof layoutDotplot;
     serializeParallelSvg: typeof serializeParallelSvg;
     serializeCircularSvg: typeof serializeCircularSvg;
     serializeDensitySvg: typeof serializeDensitySvg;
     serializeMicroSvg: typeof serializeMicroSvg;
+    serializeDotplotSvg: typeof serializeDotplotSvg;
     circularChordWindingNumber: typeof circularChordWindingNumber;
     distanceToCircularChordBoundary: typeof distanceToCircularChordBoundary;
     decomposeCircularChord: typeof decomposeCircularChord;
@@ -113,7 +131,10 @@ interface SynVistaT10Window extends Window {
     distanceToRibbonBoundary: typeof distanceToRibbonBoundary;
     SHINYSYN_CHART_STYLE: typeof SHINYSYN_CHART_STYLE;
     selectBlock: typeof selectBlock;
-    charts: Record<string, ParallelChart | CircularChart | DensityChart | MicroChart>;
+    charts: Record<
+      string,
+      ParallelChart | CircularChart | DensityChart | MicroChart | DotplotChart
+    >;
     ready: boolean;
   };
 }
@@ -128,6 +149,8 @@ win.__synvistaT10 = {
   createDensityChartInternal,
   createMicroChart,
   createMicroChartInternal,
+  createDotplotChart,
+  createDotplotChartInternal,
   downloadBlob,
   createFailingAdapter,
   prepareDataset,
@@ -135,10 +158,12 @@ win.__synvistaT10 = {
   layoutCircular,
   layoutDensity,
   layoutMicro,
+  layoutDotplot,
   serializeParallelSvg,
   serializeCircularSvg,
   serializeDensitySvg,
   serializeMicroSvg,
+  serializeDotplotSvg,
   circularChordWindingNumber,
   distanceToCircularChordBoundary,
   decomposeCircularChord,

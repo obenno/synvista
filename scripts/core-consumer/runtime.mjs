@@ -26,6 +26,8 @@ for (const asset of [
   "density-geometry",
   "micro-layout-options",
   "micro-geometry",
+  "dotplot-layout-options",
+  "dotplot-geometry",
 ]) {
   const schema = JSON.parse(
     await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
@@ -51,6 +53,7 @@ for (const name of [
 const core = await import("@synvista/core");
 assert.deepEqual(Object.keys(core).sort(), [
   "DEFAULT_DENSITY_SVG_COLORS",
+  "DEFAULT_DOTPLOT_MAX_VECTOR_POINTS",
   "DEFAULT_MICRO_SVG_COLORS",
   "circularChordWindingNumber",
   "decomposeCircularChord",
@@ -63,6 +66,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "interpolateDensityHexColor",
   "layoutCircular",
   "layoutDensity",
+  "layoutDotplot",
   "layoutMicro",
   "layoutParallel",
   "listBlocks",
@@ -77,6 +81,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "selectRegions",
   "serializeCircularSvg",
   "serializeDensitySvg",
+  "serializeDotplotSvg",
   "serializeMicroSvg",
   "serializeParallelSvg",
   "summarizeDataset",
@@ -93,9 +98,11 @@ const {
   layoutParallel,
   layoutCircular,
   layoutMicro,
+  layoutDotplot,
   serializeParallelSvg,
   serializeCircularSvg,
   serializeMicroSvg,
+  serializeDotplotSvg,
   listBlocks,
   lookupFeature,
   reduceOneBestHit,
@@ -282,6 +289,20 @@ assert.equal(circularSvg.ok, true);
 assert.equal(circularSvg.value.svg.includes("foreignObject"), false);
 assert.equal(circularSvg.value.svg.includes("Circular &amp; &lt;Test&gt;"), true);
 assert.equal(serializeCircularSvg(circularSuspended.value).ok, false);
+
+const dotplot = layoutDotplot(handle, { width: 500, height: 500 });
+assert.equal(dotplot.ok, true);
+assert.equal(dotplot.value.status, "ready");
+assert.equal(dotplot.value.points.length, 1);
+const dotplotSvg = serializeDotplotSvg(dotplot.value, { title: `Dotplot & <Test>` });
+assert.equal(dotplotSvg.ok, true);
+assert.equal(dotplotSvg.value.svg.includes("foreignObject"), false);
+assert.equal(dotplotSvg.value.svg.includes("Dotplot &amp; &lt;Test&gt;"), true);
+assert.equal(
+  serializeDotplotSvg(dotplot.value, { maxVectorPoints: 0, overflowPolicy: "error" }).diagnostics[0]
+    .code,
+  "resource-limit",
+);
 
 const density = core.layoutDensity(handle, { width: 500, height: 120 });
 assert.equal(density.ok, true);

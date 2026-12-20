@@ -1,6 +1,7 @@
 // Generated bidirectional checks against Zod inference at the JSON boundary.
 import type { z } from "zod";
 import type { authorities } from "./dataset.ts";
+import type { dotplotAuthorities } from "./dotplot.ts";
 import type { resultAuthorities } from "./results.ts";
 import type { operationAuthorities } from "./operations.ts";
 import type { microAuthorities } from "./micro.ts";
@@ -226,4 +227,31 @@ type MicroRibbonMatches = Assert<
 >;
 type MicroGeometryMatches = Assert<
   Matches<Generated.MicroGeometry, typeof microAuthorities.MicroGeometry>
+>;
+type DotplotColorByMatches = Assert<
+  Matches<Generated.DotplotColorBy, typeof dotplotAuthorities.DotplotColorBy>
+>;
+type DotplotDomainMatches = Assert<
+  Matches<Generated.DotplotDomain, typeof dotplotAuthorities.DotplotDomain>
+>;
+type DotplotScoreRangeMatches = Assert<
+  Matches<Generated.DotplotScoreRange, typeof dotplotAuthorities.DotplotScoreRange>
+>;
+type DotplotOneBestHitOptionsMatches = Assert<
+  Matches<Generated.DotplotOneBestHitOptions, typeof dotplotAuthorities.DotplotOneBestHitOptions>
+>;
+type DotplotLayoutOptionsMatches = Assert<
+  Matches<Generated.DotplotLayoutOptions, typeof dotplotAuthorities.DotplotLayoutOptions>
+>;
+type DotplotAxisSequenceMatches = Assert<
+  Matches<Generated.DotplotAxisSequence, typeof dotplotAuthorities.DotplotAxisSequence>
+>;
+type DotplotGridlineMatches = Assert<
+  Matches<Generated.DotplotGridline, typeof dotplotAuthorities.DotplotGridline>
+>;
+type DotplotPointMatches = Assert<
+  Matches<Generated.DotplotPoint, typeof dotplotAuthorities.DotplotPoint>
+>;
+type DotplotGeometryMatches = Assert<
+  Matches<Generated.DotplotGeometry, typeof dotplotAuthorities.DotplotGeometry>
 >;

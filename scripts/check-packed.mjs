@@ -33,6 +33,8 @@ const EXPECTED_CORE_SCHEMAS = [
   "density-geometry",
   "density-layout-options",
   "diagnostic",
+  "dotplot-geometry",
+  "dotplot-layout-options",
   "feature-ref",
   "layout-options",
   "micro-geometry",

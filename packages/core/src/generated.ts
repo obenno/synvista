@@ -700,6 +700,162 @@ export type MicroGeometry =
       reason: "insufficient-size";
       emptyLabel: null;
     };
+export type DotplotColorBy = "uniform" | "orientation" | "score";
+export type DotplotDomain = { start: number; end: number };
+export type DotplotScoreRange = { min: number; max: number };
+export type DotplotOneBestHitOptions = {
+  scoreDefinitionId: string;
+  sourceId?: string;
+  direction?: "higher-is-better" | "lower-is-better";
+  missingScore?: "rank-last" | "exclude";
+  ties?: "canonical-first" | "keep-all-ties";
+};
+export type DotplotLayoutOptions = {
+  width: number;
+  height: number;
+  paddingTop?: number;
+  paddingRight?: number;
+  paddingBottom?: number;
+  paddingLeft?: number;
+  pointRadius?: number;
+  opacity?: number;
+  xDomain?: DotplotDomain | null;
+  yDomain?: DotplotDomain | null;
+  querySequenceIds?: Array<string> | null;
+  subjectSequenceIds?: Array<string> | null;
+  sourceId?: string | null;
+  tag?: string | null;
+  blockIds?: Array<string> | null;
+  inBlockOnly?: boolean;
+  oneBestHit?: DotplotOneBestHitOptions | null;
+  colorBy?: DotplotColorBy;
+  scoreDefinitionId?: string | null;
+  scoreRange?: DotplotScoreRange | null;
+};
+export type DotplotAxisSequence = {
+  side: "query" | "subject";
+  sequence: SequenceRef;
+  label: string | null;
+  domain: { start: number; end: number };
+  extentBasis: "full-length" | "data-extent";
+  accumulatedStart: number;
+  accumulatedEnd: number;
+  visible: boolean;
+  clippedStartBp: number;
+  clippedEndBp: number;
+  startPx: number;
+  endPx: number;
+  clippedStartPx: number;
+  clippedEndPx: number;
+  labelPositionPx: number;
+  labelVisible: boolean;
+};
+export type DotplotGridline = {
+  axis: "x" | "y";
+  accumulatedPosition: number;
+  pixelPosition: number;
+  dashed: true;
+  beforeSequence: SequenceRef;
+  afterSequence: SequenceRef;
+};
+export type DotplotPoint = {
+  pairId: string;
+  queryFeatureId: string;
+  subjectFeatureId: string;
+  querySequenceId: string;
+  subjectSequenceId: string;
+  queryMidpoint: number;
+  subjectMidpoint: number;
+  accumulatedX: number;
+  accumulatedY: number;
+  x: number;
+  y: number;
+  orientation: "forward" | "reverse" | "unknown";
+  blockId: string | null;
+  score: number | null;
+  normalizedScore: number | null;
+};
+export type DotplotGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      queryAnnotationSetId: string;
+      subjectAnnotationSetId: string;
+      width: number;
+      height: number;
+      plotBounds: { x: number; y: number; width: number; height: number };
+      pointRadius: number;
+      opacity: number;
+      colorBy: DotplotColorBy;
+      scoreDefinitionId: string | null;
+      scoreDirection: "higher" | "lower" | "unspecified" | null;
+      scoreRange: DotplotScoreRange | null;
+      fullXDomain: DotplotDomain;
+      fullYDomain: DotplotDomain;
+      xDomain: DotplotDomain;
+      yDomain: DotplotDomain;
+      isZoomed: boolean;
+      totalFilteredPoints: number;
+      visiblePointCount: number;
+      oneBestHitCounts: {
+        inputPairs: number;
+        retainedPairs: number;
+        droppedPairs: number;
+        queryFeatures: number;
+        tiedQueries: number;
+        unscoredPairs: number;
+        excludedUnscoredPairs: number;
+      } | null;
+      querySequences: Array<DotplotAxisSequence>;
+      subjectSequences: Array<DotplotAxisSequence>;
+      gridlines: Array<DotplotGridline>;
+      points: Array<DotplotPoint>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "ready";
+      reason: null;
+      emptyLabel: "No anchor pairs" | "No visible pairs" | "No available extents" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      queryAnnotationSetId: string;
+      subjectAnnotationSetId: string;
+      width: number;
+      height: number;
+      plotBounds: { x: number; y: number; width: number; height: number };
+      pointRadius: number;
+      opacity: number;
+      colorBy: DotplotColorBy;
+      scoreDefinitionId: string | null;
+      scoreDirection: "higher" | "lower" | "unspecified" | null;
+      scoreRange: DotplotScoreRange | null;
+      fullXDomain: DotplotDomain;
+      fullYDomain: DotplotDomain;
+      xDomain: DotplotDomain;
+      yDomain: DotplotDomain;
+      isZoomed: boolean;
+      totalFilteredPoints: number;
+      visiblePointCount: number;
+      oneBestHitCounts: {
+        inputPairs: number;
+        retainedPairs: number;
+        droppedPairs: number;
+        queryFeatures: number;
+        tiedQueries: number;
+        unscoredPairs: number;
+        excludedUnscoredPairs: number;
+      } | null;
+      querySequences: Array<DotplotAxisSequence>;
+      subjectSequences: Array<DotplotAxisSequence>;
+      gridlines: Array<DotplotGridline>;
+      points: Array<DotplotPoint>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
 export const schemaVersion = "0.1.0";
 export const shapes = {
   SyntenyDataset: {
@@ -1406,6 +1562,92 @@ export const shapes = {
       curvature: { type: "number", minimum: 0, maximum: 1 },
     },
     required: ["width", "height", "queryRegion"],
+    additionalProperties: false,
+  },
+  DotplotLayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      paddingTop: { type: "number", minimum: 0 },
+      paddingRight: { type: "number", minimum: 0 },
+      paddingBottom: { type: "number", minimum: 0 },
+      paddingLeft: { type: "number", minimum: 0 },
+      pointRadius: { type: "number", minimum: 0 },
+      opacity: { type: "number", minimum: 0, maximum: 1 },
+      xDomain: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              start: { type: "number", minimum: 0 },
+              end: { type: "number", minimum: 0 },
+            },
+            required: ["start", "end"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      yDomain: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              start: { type: "number", minimum: 0 },
+              end: { type: "number", minimum: 0 },
+            },
+            required: ["start", "end"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      querySequenceIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      subjectSequenceIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      sourceId: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
+      tag: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
+      blockIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      inBlockOnly: { type: "boolean" },
+      oneBestHit: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              scoreDefinitionId: { type: "string", minLength: 1 },
+              sourceId: { type: "string", minLength: 1 },
+              direction: { type: "string", enum: ["higher-is-better", "lower-is-better"] },
+              missingScore: { type: "string", enum: ["rank-last", "exclude"] },
+              ties: { type: "string", enum: ["canonical-first", "keep-all-ties"] },
+            },
+            required: ["scoreDefinitionId"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      colorBy: { type: "string", enum: ["uniform", "orientation", "score"] },
+      scoreDefinitionId: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
+      scoreRange: {
+        anyOf: [
+          {
+            type: "object",
+            properties: { min: { type: "number" }, max: { type: "number" } },
+            required: ["min", "max"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+    },
+    required: ["width", "height"],
     additionalProperties: false,
   },
 } as const;

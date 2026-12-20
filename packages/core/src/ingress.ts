@@ -7,6 +7,7 @@ import type {
   CircularLayoutOptions,
   DensityLayoutOptions,
   Diagnostic,
+  DotplotLayoutOptions,
   FeatureRef,
   LayoutOptions,
   MicroLayoutOptions,
@@ -350,6 +351,7 @@ export type OperationArguments = {
   CircularLayoutOptions: CircularLayoutOptions;
   DensityLayoutOptions: DensityLayoutOptions;
   MicroLayoutOptions: MicroLayoutOptions;
+  DotplotLayoutOptions: DotplotLayoutOptions;
 };
 
 /** Enforces detachJson -> structuralDiagnostics ordering for operation arguments. */
