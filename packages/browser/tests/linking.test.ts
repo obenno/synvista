@@ -321,7 +321,7 @@ function createMockDensityChart(prepared: PreparedDataset): {
       return { ok: true, value: status, diagnostics: [] };
     },
     setBrushWindow(win, opts): BrowserResult<DensityBrushWindow | null> {
-      setBrushCalls.push({ window: win, options: opts });
+      setBrushCalls.push(opts !== undefined ? { window: win, options: opts } : { window: win });
       if (win === null) {
         brushWindow = null;
       } else {
@@ -1248,7 +1248,7 @@ describe("linkMacroDensityMicro", () => {
 function createNoopAdapter<TGeometry, TFrameState>(opts?: {
   readonly prepareHook?: (
     ctx: CandidatePrepareContext<TGeometry>,
-  ) => Promise<CandidateResourceHandle | null>;
+  ) => Promise<CandidateResourceHandle | void>;
 }): RendererAdapter<TGeometry, TFrameState> {
   let canvas: FakeElement | null = null;
   return {
