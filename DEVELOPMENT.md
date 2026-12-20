@@ -29,6 +29,8 @@
 
 ## LOG
 
+2026-12-20T16:21Z M3-CI-WEBKIT[RBB]: D:Fix PR #58 WebKit CI failures: switch DemoWorkspace scenes in-place via update() (avoiding WebKit active WebGL context exhaustion), zero detached WebGL canvas buffers on dispose, and poll circular suspend/resume via waitForFunction. | C:4 active WebGL contexts across demo scene switches; deterministic ResizeObserver waits. | F:demo/src/main.ts, packages/browser/src/backends/*pixi-webgl.ts, tests/browser/circular-chart.spec.ts | V:typecheck/schema/demo/packed, 473 Vitest, 8 PW Cr+FF @27f5ea5 #58 | L:Verify CI WebKit green.
+
 2026-12-20T11:27Z M3-REVIEW[RMB]: D:Fix M3 review (HV-1..7,F-01..04,S-3/5): Pixi instance/context teardown, async init/C2D cleanup, micro subjectRegion->oneBestHit & clipPath, subject-link queryRegion, exact centerOnFeature, SVG/hex/safe-int guards. | C:Instance-local GPU; 0 leaks; T03/0.1.0 intact. | F:packages/{core,browser}/{src,tests} | V:gates/fixtures(5/18)/demo/packed, 47 Pixi, 473 Vitest, 46 PW @a0ffa73 #46 | L:WebKit; M3-T11.
 
 2026-12-20T10:53Z M3-T10[WMF]: D:Upgrade Vite demo to linked 5-view DemoWorkspace (Parallel<->Circular, Density+Micro, Dotplot, SVG/PNG), expand packed consumers (38 core/15 browser exports), & update M3 docs. | C:0 page/console errors; global-free ESM; 0 pixi.js in dist/**/*.d.ts; skipLibCheck:false. | F:demo/, scripts/, tests/, READMEs, docs/architecture.md | V:check/pack/fixtures/demo/packed, 456 Vitest, 46 PW @f9e6529 #56 | L:WebKit; M3 merge.
