@@ -1,5 +1,5 @@
 import type { ParallelGeometry } from "@synvista/core";
-import type { ActiveBackend } from "./types.js";
+import type { ActiveBackend, BrowserDiagnostic } from "./types.js";
 import type { ResolvedChartStyle } from "./validation.js";
 
 export interface SurfaceMetrics {
@@ -25,11 +25,11 @@ export interface RendererInitResult {
   readonly reason: string | null;
 }
 
-export interface CandidatePrepareContext {
+export interface CandidatePrepareContext<TGeometry = ParallelGeometry> {
   readonly updateSeq: number;
   readonly datasetId: string;
   readonly revision: string;
-  readonly geometry: ParallelGeometry;
+  readonly geometry: TGeometry;
   readonly backend: ActiveBackend;
 }
 
@@ -37,7 +37,7 @@ export interface CandidateResourceHandle {
   release(): void;
 }
 
-export interface RendererAdapter {
+export interface RendererAdapter<TGeometry = ParallelGeometry, TFrameState = RenderFrameState> {
   readonly backendId: "pixi-webgl" | "canvas2d";
   init(
     host: HTMLElement,
@@ -45,18 +45,59 @@ export interface RendererAdapter {
     dpr: number,
     callbacks: RendererCallbacks,
   ): Promise<RendererInitResult>;
-  prepare?(ctx: CandidatePrepareContext): Promise<CandidateResourceHandle | void>;
-  render(geometry: ParallelGeometry, state: RenderFrameState): Promise<void>;
+  prepare?(ctx: CandidatePrepareContext<TGeometry>): Promise<CandidateResourceHandle | void>;
+  render(geometry: TGeometry, state: TFrameState): Promise<void>;
   resize(width: number, height: number, dpr: number): void;
   getCanvas(): HTMLCanvasElement | null;
   dispose(): void;
+}
+
+export interface RenderSnapshot<TGeometry = ParallelGeometry, TFrameState = RenderFrameState> {
+  readonly disposed: boolean;
+  readonly generation: number;
+  readonly surface: SurfaceMetrics;
+  readonly geometry: TGeometry;
+  readonly frameState: TFrameState;
+}
+
+export interface RenderBackendPort<TGeometry = ParallelGeometry> {
+  initialize(): Promise<void>;
+  prepareCandidate(req: {
+    readonly updateSeq: number;
+    readonly datasetId: string;
+    readonly revision: string;
+    readonly geometry: TGeometry;
+  }): Promise<CandidateResourceHandle | null>;
+  resize(surface: SurfaceMetrics): void;
+  render(generation: number): Promise<void>;
+  dispose(): void;
+}
+
+export interface BackendStatePort<TGeometry = ParallelGeometry, TFrameState = RenderFrameState> {
+  readRenderSnapshot(): RenderSnapshot<TGeometry, TFrameState>;
+  isCurrentGeneration(generation: number): boolean;
+  completeBoot(outcome: {
+    readonly activeBackend: ActiveBackend;
+    readonly diagnostics: readonly BrowserDiagnostic[];
+  }): { readonly shouldInitialRender: boolean; readonly generation: number };
+  beginRecovery(reason: string): { readonly disposed: boolean; readonly surface: SurfaceMetrics };
+  completeRecovery(activeBackend: ActiveBackend): void;
+  enterRenderError(
+    reason: string,
+    priorDiagnostics: readonly BrowserDiagnostic[],
+    opts: { readonly bumpGeneration: boolean },
+  ): void;
+  markRenderUnavailable(): void;
 }
 
 /**
  * Internal adapter injection seam for testing fallback, context-loss, and pre-commit staging.
  * Never exported from `@synvista/browser` public `index.ts`.
  */
-export interface InternalChartAdapters {
-  readonly createWebglAdapter?: () => RendererAdapter;
-  readonly createCanvasAdapter?: () => RendererAdapter;
+export interface InternalChartAdapters<
+  TGeometry = ParallelGeometry,
+  TFrameState = RenderFrameState,
+> {
+  readonly createWebglAdapter?: () => RendererAdapter<TGeometry, TFrameState>;
+  readonly createCanvasAdapter?: () => RendererAdapter<TGeometry, TFrameState>;
 }

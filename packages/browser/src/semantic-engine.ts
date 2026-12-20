@@ -19,8 +19,11 @@ import type {
 } from "./dom.js";
 import { createRibbonHitIndex, type RibbonHitIndex } from "./geometry-math.js";
 import type {
+  BackendStatePort,
   CandidateResourceHandle,
+  RenderBackendPort,
   RenderFrameState,
+  RenderSnapshot,
   SurfaceMetrics,
 } from "./renderer-types.js";
 import type {
@@ -578,43 +581,7 @@ function reentrantFailure<T>(methodName: string): BrowserResult<T> {
   ]);
 }
 
-export interface RenderSnapshot {
-  readonly disposed: boolean;
-  readonly generation: number;
-  readonly surface: SurfaceMetrics;
-  readonly geometry: ParallelGeometry;
-  readonly frameState: RenderFrameState;
-}
-
-export interface RenderBackendPort {
-  initialize(): Promise<void>;
-  prepareCandidate(req: {
-    readonly updateSeq: number;
-    readonly datasetId: string;
-    readonly revision: string;
-    readonly geometry: ParallelGeometry;
-  }): Promise<CandidateResourceHandle | null>;
-  resize(surface: SurfaceMetrics): void;
-  render(generation: number): Promise<void>;
-  dispose(): void;
-}
-
-export interface BackendStatePort {
-  readRenderSnapshot(): RenderSnapshot;
-  isCurrentGeneration(generation: number): boolean;
-  completeBoot(outcome: {
-    readonly activeBackend: ActiveBackend;
-    readonly diagnostics: readonly BrowserDiagnostic[];
-  }): { readonly shouldInitialRender: boolean; readonly generation: number };
-  beginRecovery(reason: string): { readonly disposed: boolean; readonly surface: SurfaceMetrics };
-  completeRecovery(activeBackend: ActiveBackend): void;
-  enterRenderError(
-    reason: string,
-    priorDiagnostics: readonly BrowserDiagnostic[],
-    opts: { readonly bumpGeneration: boolean },
-  ): void;
-  markRenderUnavailable(): void;
-}
+export type { BackendStatePort, RenderBackendPort, RenderSnapshot } from "./renderer-types.js";
 
 export interface UnbootedSemanticEngine {
   readonly instanceId: string;

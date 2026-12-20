@@ -99,11 +99,12 @@ export function formatBlockTooltip(
 }
 
 function serializeContentKey(content: TooltipContent): string {
-  const parts: string[] = [content.title ?? ""];
+  const title = content.title ?? "";
+  const parts: string[] = [`t:${title.length}:${title}`];
   for (const field of content.fields) {
-    parts.push(field.label, field.value);
+    parts.push(`f:${field.label.length}:${field.label}:${field.value.length}:${field.value}`);
   }
-  return parts.join("\0");
+  return parts.join("|");
 }
 
 function clampPosition(

@@ -9,133 +9,22 @@ import {
   type SequenceSummary,
 } from "@synvista/core";
 import type { SurfaceMetrics } from "./renderer-types.js";
-import { formatBlockTooltip, mountHoverTooltip } from "./tooltip.js";
+import { formatBlockTooltip } from "./tooltip.js";
 import type {
   ActiveBackend,
   BrowserDiagnostic,
   ChartLifecycleState,
   SelectionReason,
 } from "./types.js";
-import { makeDiagnostic, qualifiedSequenceKey } from "./validation.js";
+import { qualifiedSequenceKey } from "./validation.js";
+import {
+  mountViewportHost,
+  type HostContainerValidation,
+  type ValidatedHostContainer,
+  validateHostContainer,
+} from "./viewport-host.js";
 
-const FOCUS_STYLE_ATTR = "data-synvista-focus-styles";
-
-declare const VALIDATED_HOST_BRAND: unique symbol;
-
-export interface ValidatedHostContainer {
-  readonly [VALIDATED_HOST_BRAND]: true;
-  measureSurface(explicitWidth: number | null, explicitHeight: number): SurfaceMetrics;
-}
-
-export type HostContainerValidation =
-  | { readonly ok: true; readonly host: ValidatedHostContainer }
-  | { readonly ok: false; readonly diagnostics: readonly BrowserDiagnostic[] };
-
-interface InternalValidatedHost extends ValidatedHostContainer {
-  readonly element: HTMLElement;
-}
-
-function getWindow(container: HTMLElement): Window | null {
-  return container.ownerDocument?.defaultView ?? null;
-}
-
-function readDpr(container: HTMLElement): number {
-  const win = getWindow(container);
-  const raw =
-    win && typeof win.devicePixelRatio === "number"
-      ? win.devicePixelRatio
-      : typeof globalThis.devicePixelRatio === "number"
-        ? globalThis.devicePixelRatio
-        : 1;
-  return Number.isFinite(raw) && raw > 0 ? raw : 1;
-}
-
-function isContainerConnected(container: HTMLElement): boolean {
-  if (typeof container.isConnected === "boolean") {
-    return container.isConnected;
-  }
-  return true;
-}
-
-function measureHostWidth(container: HTMLElement): number {
-  if (!isContainerConnected(container)) {
-    return 0;
-  }
-  if (typeof container.getBoundingClientRect === "function") {
-    const rect = container.getBoundingClientRect();
-    if (rect && Number.isFinite(rect.width) && rect.width >= 0) {
-      return rect.width;
-    }
-  }
-  if (typeof container.clientWidth === "number" && Number.isFinite(container.clientWidth)) {
-    return Math.max(0, container.clientWidth);
-  }
-  return 0;
-}
-
-function readSurfaceMetrics(
-  container: HTMLElement,
-  explicitWidth: number | null,
-  explicitHeight: number,
-): SurfaceMetrics {
-  const dpr = readDpr(container);
-  if (!isContainerConnected(container)) {
-    return { width: 0, height: 0, dpr };
-  }
-  const width = explicitWidth !== null ? explicitWidth : measureHostWidth(container);
-  return { width: Math.max(0, width), height: Math.max(0, explicitHeight), dpr };
-}
-
-/**
- * Validates that `container` is a mountable DOM element without writing to the DOM.
- * Returns a capability token required by `mountHostViewport`.
- */
-export function validateHostContainer(container: unknown): HostContainerValidation {
-  if (
-    typeof container !== "object" ||
-    container === null ||
-    typeof (container as { appendChild?: unknown }).appendChild !== "function" ||
-    typeof (container as { ownerDocument?: unknown }).ownerDocument !== "object" ||
-    (container as { ownerDocument?: unknown }).ownerDocument === null ||
-    typeof (container as { ownerDocument: { createElement?: unknown } }).ownerDocument
-      .createElement !== "function"
-  ) {
-    return {
-      ok: false,
-      diagnostics: [
-        makeDiagnostic(
-          "invalid-container",
-          "error",
-          ["container"],
-          "Container must be a valid DOM element with an ownerDocument.",
-        ),
-      ],
-    };
-  }
-  const element = container as HTMLElement;
-  const host = {
-    element,
-    measureSurface: (explicitWidth: number | null, explicitHeight: number): SurfaceMetrics =>
-      readSurfaceMetrics(element, explicitWidth, explicitHeight),
-  } as InternalValidatedHost;
-  return { ok: true, host };
-}
-
-function ensureScopedFocusStyles(doc: Document): void {
-  const head = doc.head;
-  if (!head || typeof head.querySelector !== "function") return;
-  if (head.querySelector(`[${FOCUS_STYLE_ATTR}]`)) return;
-  const styleEl = doc.createElement("style");
-  styleEl.setAttribute(FOCUS_STYLE_ATTR, "1");
-  styleEl.textContent = [
-    "[data-synvista-instance] [data-role='block-list']:focus-visible,",
-    "[data-synvista-instance] [data-role='clear-selection']:focus-visible {",
-    "  outline: 2px solid #2563eb;",
-    "  outline-offset: 2px;",
-    "}",
-  ].join("\n");
-  head.appendChild(styleEl);
-}
+export { validateHostContainer, type HostContainerValidation, type ValidatedHostContainer };
 
 function resolveSequenceDisplayLabel(
   assemblyId: string,
@@ -290,124 +179,77 @@ export function mountHostViewport(
   initialLabel: string,
   callbacks: HostViewportCallbacks,
 ): HostDomViewport {
-  const container = (validatedHost as InternalValidatedHost).element;
-  const doc = container.ownerDocument;
-  ensureScopedFocusStyles(doc);
+  let doc!: Document;
+  let summaryEl!: HTMLDivElement;
+  let listLabel!: HTMLLabelElement;
+  let selectEl!: HTMLSelectElement;
+  let clearBtn!: HTMLButtonElement;
+  let detailsEl!: HTMLElement;
 
-  const root = doc.createElement("div");
-  root.setAttribute("data-synvista-instance", instanceId);
-  root.setAttribute("role", "region");
-  root.setAttribute("aria-label", initialLabel);
+  const viewportHost = mountViewportHost(validatedHost, {
+    instanceId,
+    initialLabel,
+    overlayRole: "track-labels",
+    overlayAriaHidden: true,
+    overlayPointerEvents: "none",
+    mountControls(root, ownerDoc) {
+      doc = ownerDoc;
 
-  const canvasHost = doc.createElement("div");
-  canvasHost.id = `${instanceId}-canvas-host`;
-  canvasHost.setAttribute("id", `${instanceId}-canvas-host`);
-  canvasHost.setAttribute("data-role", "canvas-host");
-  canvasHost.style.position = "relative";
+      summaryEl = ownerDoc.createElement("div");
+      summaryEl.id = `${instanceId}-summary`;
+      summaryEl.setAttribute("id", `${instanceId}-summary`);
+      summaryEl.setAttribute("data-role", "semantic-summary");
 
-  const canvasSlot = doc.createElement("div");
-  canvasSlot.setAttribute("data-role", "canvas-slot");
+      listLabel = ownerDoc.createElement("label");
+      listLabel.id = `${instanceId}-block-list-label`;
+      listLabel.setAttribute("id", `${instanceId}-block-list-label`);
+      listLabel.setAttribute("for", `${instanceId}-block-list`);
+      listLabel.textContent = `${initialLabel} eligible blocks (zero-based half-open)`;
 
-  const trackLabelsEl = doc.createElement("div");
-  trackLabelsEl.setAttribute("data-role", "track-labels");
-  trackLabelsEl.setAttribute("aria-hidden", "true");
-  trackLabelsEl.style.position = "absolute";
-  trackLabelsEl.style.left = "0";
-  trackLabelsEl.style.top = "0";
-  trackLabelsEl.style.pointerEvents = "none";
-  trackLabelsEl.style.overflow = "hidden";
+      selectEl = ownerDoc.createElement("select") as HTMLSelectElement;
+      selectEl.id = `${instanceId}-block-list`;
+      selectEl.setAttribute("id", `${instanceId}-block-list`);
+      selectEl.setAttribute("data-role", "block-list");
+      selectEl.setAttribute("aria-label", `${initialLabel} block list`);
+      selectEl.size = 6;
 
-  canvasHost.appendChild(canvasSlot);
-  canvasHost.appendChild(trackLabelsEl);
-  const hoverTooltip = mountHoverTooltip(canvasHost);
+      clearBtn = ownerDoc.createElement("button") as HTMLButtonElement;
+      clearBtn.id = `${instanceId}-clear`;
+      clearBtn.setAttribute("id", `${instanceId}-clear`);
+      clearBtn.setAttribute("data-role", "clear-selection");
+      clearBtn.setAttribute("aria-label", `Clear selection for ${initialLabel}`);
+      clearBtn.type = "button";
+      clearBtn.textContent = "Clear selection";
 
-  const summaryEl = doc.createElement("div");
-  summaryEl.id = `${instanceId}-summary`;
-  summaryEl.setAttribute("id", `${instanceId}-summary`);
-  summaryEl.setAttribute("data-role", "semantic-summary");
+      detailsEl = ownerDoc.createElement("section");
+      detailsEl.id = `${instanceId}-details`;
+      detailsEl.setAttribute("id", `${instanceId}-details`);
+      detailsEl.setAttribute("data-role", "details");
+      detailsEl.setAttribute("aria-label", `${initialLabel} selection details`);
+      detailsEl.setAttribute("aria-live", "polite");
 
-  const listLabel = doc.createElement("label");
-  listLabel.id = `${instanceId}-block-list-label`;
-  listLabel.setAttribute("id", `${instanceId}-block-list-label`);
-  listLabel.setAttribute("for", `${instanceId}-block-list`);
-  listLabel.textContent = `${initialLabel} eligible blocks (zero-based half-open)`;
+      root.appendChild(summaryEl);
+      root.appendChild(listLabel);
+      root.appendChild(selectEl);
+      root.appendChild(clearBtn);
+      root.appendChild(detailsEl);
+    },
+    callbacks: {
+      getCanvas: callbacks.getCanvas,
+      isInNotification: callbacks.isInNotification,
+      onPointerHover: callbacks.onPointerHover,
+      onPointerLeave: callbacks.onPointerLeave,
+      onCanvasClick: callbacks.onCanvasClick,
+      onResizeObserved: callbacks.onResizeObserved,
+      onDprChanged: callbacks.onDprChanged,
+    },
+  });
 
-  const selectEl = doc.createElement("select") as HTMLSelectElement;
-  selectEl.id = `${instanceId}-block-list`;
-  selectEl.setAttribute("id", `${instanceId}-block-list`);
-  selectEl.setAttribute("data-role", "block-list");
-  selectEl.setAttribute("aria-label", `${initialLabel} block list`);
-  selectEl.size = 6;
-
-  const clearBtn = doc.createElement("button") as HTMLButtonElement;
-  clearBtn.id = `${instanceId}-clear`;
-  clearBtn.setAttribute("id", `${instanceId}-clear`);
-  clearBtn.setAttribute("data-role", "clear-selection");
-  clearBtn.setAttribute("aria-label", `Clear selection for ${initialLabel}`);
-  clearBtn.type = "button";
-  clearBtn.textContent = "Clear selection";
-
-  const detailsEl = doc.createElement("section");
-  detailsEl.id = `${instanceId}-details`;
-  detailsEl.setAttribute("id", `${instanceId}-details`);
-  detailsEl.setAttribute("data-role", "details");
-  detailsEl.setAttribute("aria-label", `${initialLabel} selection details`);
-  detailsEl.setAttribute("aria-live", "polite");
-
-  const statusEl = doc.createElement("div");
-  statusEl.id = `${instanceId}-status`;
-  statusEl.setAttribute("id", `${instanceId}-status`);
-  statusEl.setAttribute("data-role", "status");
-  statusEl.setAttribute("role", "status");
-  statusEl.setAttribute("aria-label", `${initialLabel} status`);
-  statusEl.setAttribute("aria-live", "polite");
-
-  root.appendChild(canvasHost);
-  root.appendChild(summaryEl);
-  root.appendChild(listLabel);
-  root.appendChild(selectEl);
-  root.appendChild(clearBtn);
-  root.appendChild(detailsEl);
-  root.appendChild(statusEl);
-  container.appendChild(root);
+  const trackLabelsEl = viewportHost.overlaySlot;
+  const hoverTooltip = viewportHost.tooltip;
 
   let destroyed = false;
-  let currentSurface: SurfaceMetrics = { width: 0, height: 0, dpr: 1 };
 
-  const mapClientToCss = (
-    clientX: number,
-    clientY: number,
-  ): { readonly cssX: number; readonly cssY: number } | null => {
-    if (destroyed || currentSurface.width <= 0 || currentSurface.height <= 0) return null;
-    const targetEl = callbacks.getCanvas() ?? canvasHost;
-    if (typeof targetEl.getBoundingClientRect !== "function") return null;
-    const rect = targetEl.getBoundingClientRect();
-    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
-    return {
-      cssX: ((clientX - rect.left) / rect.width) * currentSurface.width,
-      cssY: ((clientY - rect.top) / rect.height) * currentSurface.height,
-    };
-  };
-
-  const onPointerMoveDom = (ev: Event): void => {
-    const pe = ev as { clientX?: number; clientY?: number };
-    if (typeof pe.clientX !== "number" || typeof pe.clientY !== "number") return;
-    const coords = mapClientToCss(pe.clientX, pe.clientY);
-    if (coords) {
-      callbacks.onPointerHover(coords.cssX, coords.cssY);
-    }
-  };
-  const onPointerLeaveDom = (): void => {
-    callbacks.onPointerLeave();
-  };
-  const onCanvasClickDom = (ev: Event): void => {
-    const pe = ev as { clientX?: number; clientY?: number };
-    if (typeof pe.clientX !== "number" || typeof pe.clientY !== "number") return;
-    const coords = mapClientToCss(pe.clientX, pe.clientY);
-    if (coords) {
-      callbacks.onCanvasClick(coords.cssX, coords.cssY);
-    }
-  };
   const onSelectChangeDom = (): void => {
     callbacks.onSelectChange(selectEl.value);
   };
@@ -434,81 +276,10 @@ export function mountHostViewport(
     callbacks.onClear(reason);
   };
 
-  canvasHost.addEventListener("pointermove", onPointerMoveDom);
-  canvasHost.addEventListener("pointerleave", onPointerLeaveDom);
-  canvasHost.addEventListener("click", onCanvasClickDom);
   selectEl.addEventListener("change", onSelectChangeDom);
   selectEl.addEventListener("keydown", onSelectKeyDownDom);
   clearBtn.addEventListener("keydown", onClearKeyDownDom);
   clearBtn.addEventListener("click", onClearClickDom);
-
-  // Viewport observers (ResizeObserver + DPR matchMedia with in-notification microtask deferral)
-  let observersEnabled = false;
-  let observedAutoSize = false;
-  let observedDpr = 1;
-  let resizeObserver: ResizeObserver | null = null;
-  let dprMediaQuery: MediaQueryList | null = null;
-  let dprChangeHandler: (() => void) | null = null;
-
-  const detachDprObserver = (): void => {
-    if (dprMediaQuery && dprChangeHandler) {
-      dprMediaQuery.removeEventListener("change", dprChangeHandler);
-    }
-    dprMediaQuery = null;
-    dprChangeHandler = null;
-  };
-
-  const attachDprObserver = (dpr: number): void => {
-    detachDprObserver();
-    observedDpr = dpr;
-    if (destroyed) return;
-    const win = getWindow(container);
-    if (!win || typeof win.matchMedia !== "function") return;
-    const mql = win.matchMedia(`(resolution: ${dpr}dppx)`);
-    const handler = (): void => {
-      if (destroyed) return;
-      if (callbacks.isInNotification()) {
-        detachDprObserver();
-        queueMicrotask(handler);
-        return;
-      }
-      const prevDpr = observedDpr;
-      if (readDpr(container) !== prevDpr) {
-        callbacks.onDprChanged();
-      }
-      if (!destroyed && observedDpr === prevDpr) {
-        attachDprObserver(observedDpr);
-      }
-    };
-    mql.addEventListener("change", handler);
-    dprMediaQuery = mql;
-    dprChangeHandler = handler;
-  };
-
-  const detachResizeObserver = (): void => {
-    if (resizeObserver) {
-      resizeObserver.disconnect();
-      resizeObserver = null;
-    }
-  };
-
-  const attachResizeObserver = (autoSize: boolean): void => {
-    detachResizeObserver();
-    observedAutoSize = autoSize;
-    if (destroyed || !autoSize) return;
-    const win = getWindow(container) as
-      (Window & { ResizeObserver?: typeof ResizeObserver }) | null;
-    const ResizeObserverCtor =
-      (win && typeof win.ResizeObserver === "function" ? win.ResizeObserver : null) ??
-      (typeof globalThis.ResizeObserver === "function" ? globalThis.ResizeObserver : null);
-    if (!ResizeObserverCtor) return;
-    const obs = new ResizeObserverCtor(() => {
-      if (destroyed || callbacks.isInNotification()) return;
-      callbacks.onResizeObserved();
-    });
-    obs.observe(container);
-    resizeObserver = obs;
-  };
 
   // Per-section memoization state (instance-local, zero global WeakMaps)
   let lastLabel = initialLabel;
@@ -536,7 +307,6 @@ export function mountHostViewport(
   let lastOverlayVisible = false;
   let lastTooltipPrepared: PreparedDataset | null = null;
   let tooltipBlocksById: ReadonlyMap<string, ReadonlyBlock> | null = null;
-  let lastStatusText: string | null = null;
 
   const isFocusInside = (el: HTMLElement): boolean => {
     const active = doc.activeElement;
@@ -691,20 +461,18 @@ export function mountHostViewport(
   };
 
   return {
-    canvasSlot,
+    canvasSlot: viewportHost.canvasSlot,
 
     measureSurface(explicitWidth: number | null, explicitHeight: number): SurfaceMetrics {
-      return readSurfaceMetrics(container, explicitWidth, explicitHeight);
+      return viewportHost.measureSurface(explicitWidth, explicitHeight);
     },
 
     enableObservers(autoSize: boolean, dpr: number): void {
-      if (destroyed) return;
-      observersEnabled = true;
-      attachResizeObserver(autoSize);
-      attachDprObserver(dpr);
+      viewportHost.enableObservers(autoSize, dpr);
     },
 
     showBlockTooltip(blockId: string, cssX: number, cssY: number): void {
+      const currentSurface = viewportHost.getSurface();
       if (
         destroyed ||
         !lastOverlayVisible ||
@@ -761,17 +529,16 @@ export function mountHostViewport(
 
     sync(projection: DomProjection, options?: DomSyncOptions): void {
       if (destroyed) return;
-      currentSurface = projection.surface;
+      viewportHost.setSurface(projection.surface);
 
       // 1. Accessible labels
       if (projection.label !== lastLabel) {
         lastLabel = projection.label;
-        root.setAttribute("aria-label", projection.label);
+        viewportHost.setLabel(projection.label);
         listLabel.textContent = `${projection.label} eligible blocks (zero-based half-open)`;
         selectEl.setAttribute("aria-label", `${projection.label} block list`);
         clearBtn.setAttribute("aria-label", `Clear selection for ${projection.label}`);
         detailsEl.setAttribute("aria-label", `${projection.label} selection details`);
-        statusEl.setAttribute("aria-label", `${projection.label} status`);
       }
 
       // 2. Semantic summary
@@ -920,32 +687,15 @@ export function mountHostViewport(
         const last = projection.diagnostics[projection.diagnostics.length - 1]!;
         statusParts.push(`[${last.code}] ${last.message}`);
       }
-      const nextStatusText = statusParts.join(" | ");
-      if (nextStatusText !== lastStatusText) {
-        lastStatusText = nextStatusText;
-        statusEl.textContent = nextStatusText;
-      }
+      viewportHost.setStatusText(statusParts.join(" | "));
 
       // 6. Viewport observer reconciliation (once enabled post-boot)
-      if (observersEnabled) {
-        if (projection.autoSize !== observedAutoSize) {
-          attachResizeObserver(projection.autoSize);
-        }
-        if (projection.surface.dpr !== observedDpr) {
-          attachDprObserver(projection.surface.dpr);
-        }
-      }
+      viewportHost.reconcileObservers(projection.autoSize, projection.surface.dpr);
     },
 
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
-      observersEnabled = false;
-      detachResizeObserver();
-      detachDprObserver();
-      canvasHost.removeEventListener("pointermove", onPointerMoveDom);
-      canvasHost.removeEventListener("pointerleave", onPointerLeaveDom);
-      canvasHost.removeEventListener("click", onCanvasClickDom);
       selectEl.removeEventListener("change", onSelectChangeDom);
       selectEl.removeEventListener("keydown", onSelectKeyDownDom);
       clearBtn.removeEventListener("keydown", onClearKeyDownDom);
@@ -966,8 +716,7 @@ export function mountHostViewport(
       lastOverlaySequenceLabels = null;
       lastTooltipPrepared = null;
       tooltipBlocksById = null;
-      hoverTooltip.destroy();
-      root.remove();
+      viewportHost.destroy();
     },
   };
 }
