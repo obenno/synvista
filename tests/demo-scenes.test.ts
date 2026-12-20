@@ -238,6 +238,7 @@ describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selecti
 
     vi.resetModules();
     vi.doMock("@synvista/browser", () => ({
+      SHINYSYN_CHART_STYLE: {},
       createParallelChart: (_host: HTMLElement, opts: ParallelChartOptions) =>
         new Promise<BrowserResult<ParallelChart>>((resolve) => {
           pending.push({ resolve, prepared: opts.dataset as PreparedDataset });
@@ -289,6 +290,7 @@ describe("DemoChartPanel mount concurrency (B7) and atomic panel state / selecti
 
     vi.resetModules();
     vi.doMock("@synvista/browser", () => ({
+      SHINYSYN_CHART_STYLE: {},
       createParallelChart: async (_host: HTMLElement, opts: ParallelChartOptions) => {
         const fake = makeFakeChart(
           "chart-b8",

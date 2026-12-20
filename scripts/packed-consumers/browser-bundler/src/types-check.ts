@@ -12,6 +12,8 @@ import {
   createParallelChart,
   DEFAULT_CHART_COLORS,
   HEX_COLOR_PATTERN,
+  SHINYSYN_CHART_COLORS,
+  SHINYSYN_CHART_STYLE,
   type ActiveBackend,
   type BackendPreference,
   type BrowserDiagnostic,
@@ -36,7 +38,10 @@ export async function verifyPublicBrowserTypes(
   events: SelectionChangeEvent[];
 }> {
   const pref: BackendPreference = "auto";
-  const colorValid: boolean = HEX_COLOR_PATTERN.test(DEFAULT_CHART_COLORS.forwardFill);
+  const colorValid: boolean =
+    HEX_COLOR_PATTERN.test(DEFAULT_CHART_COLORS.forwardFill) &&
+    HEX_COLOR_PATTERN.test(SHINYSYN_CHART_COLORS.trackQueryFill) &&
+    SHINYSYN_CHART_STYLE.trackCornerRadius === 5;
   if (!colorValid) {
     throw new Error("Default forward color failed pattern");
   }

@@ -4,6 +4,7 @@ import type {
   BrowserDiagnosticCode,
   BrowserResult,
   ParallelChartColors,
+  ParallelChartOptions,
 } from "./types.js";
 
 /**
@@ -26,9 +27,11 @@ export const COLOR_KEYS = [
   "hoverStroke",
   "selectedStroke",
   "backgroundColor",
-] as const satisfies ReadonlyArray<keyof ParallelChartColors>;
+] as const;
 
-export const BASE_STYLE_COLOR_KEYS: ReadonlyArray<keyof ParallelChartColors> = COLOR_KEYS.filter(
+export const OPTIONAL_COLOR_KEYS = ["hoverFill", "selectedFill"] as const;
+
+export const BASE_STYLE_COLOR_KEYS = COLOR_KEYS.filter(
   (k) => k !== "hoverStroke" && k !== "selectedStroke",
 );
 
@@ -45,18 +48,69 @@ export const DEFAULT_CHART_COLORS: ParallelChartColors = Object.freeze({
   backgroundColor: "#ffffff",
 });
 
+/**
+ * ShinySyn-inspired macro synteny color preset matching upstream `macroQueryColor`
+ * (`#69a3b2`), `macroSubjectColor` (`#b27869`), `macroRibbonColor` (`#808080`),
+ * black chromosome borders (`#000000`), and red hover fill (`#ff0000`).
+ */
+export const SHINYSYN_CHART_COLORS: ParallelChartColors = Object.freeze({
+  forwardFill: "#808080",
+  reverseFill: "#808080",
+  unknownFill: "#8b5cf6",
+  unknownStroke: "#4c1d95",
+  trackQueryFill: "#69a3b2",
+  trackSubjectFill: "#b27869",
+  trackStroke: "#000000",
+  hoverFill: "#ff0000",
+  hoverStroke: "#ff0000",
+  selectedFill: "#ff0000",
+  selectedStroke: "#ff0000",
+  backgroundColor: "#ffffff",
+});
+
+/**
+ * Full ShinySyn parallel macro style preset (`colors`, rounded 15 px tracks with
+ * `ry = 5`, `2 px` black border, `0.8` track opacity, `10 px` track gap, `0.6` ribbon opacity).
+ */
+export const SHINYSYN_CHART_STYLE: Readonly<
+  Pick<
+    ParallelChartOptions,
+    | "colors"
+    | "opacity"
+    | "gap"
+    | "trackHeight"
+    | "trackCornerRadius"
+    | "trackStrokeWidth"
+    | "trackOpacity"
+  >
+> = Object.freeze({
+  colors: SHINYSYN_CHART_COLORS,
+  opacity: 0.6,
+  gap: 10,
+  trackHeight: 15,
+  trackCornerRadius: 5,
+  trackStrokeWidth: 2,
+  trackOpacity: 0.8,
+});
+
 export const DEFAULT_CHART_HEIGHT = 400;
 export const DEFAULT_CHART_OPACITY = 0.6;
 export const DEFAULT_HORIZONTAL_PADDING = 16;
 export const DEFAULT_VERTICAL_PADDING = 32;
 export const DEFAULT_GAP = 12;
 export const DEFAULT_TRACK_HEIGHT = 12;
+export const DEFAULT_TRACK_CORNER_RADIUS = 0;
+export const DEFAULT_TRACK_STROKE_WIDTH = 1;
+export const DEFAULT_TRACK_OPACITY = 1;
 export const DEFAULT_HIT_TOLERANCE = 2;
 export const DEFAULT_SUBPIXEL_OUTLINE_WIDTH = 1;
 
 export interface ResolvedChartStyle {
   readonly colors: ParallelChartColors;
   readonly opacity: number;
+  readonly trackCornerRadius: number;
+  readonly trackStrokeWidth: number;
+  readonly trackOpacity: number;
   readonly hitTolerance: number;
   readonly subpixelOutlineWidth: number;
 }

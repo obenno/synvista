@@ -51,6 +51,36 @@ function traceCommandsOnContext(
   tracePathCommands(ctx, commands);
 }
 
+function traceRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+): void {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  ctx.beginPath();
+  if (r <= 0) {
+    ctx.rect(x, y, w, h);
+    return;
+  }
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
 export function createCanvas2DAdapter(): RendererAdapter {
   let canvasEl: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
@@ -130,24 +160,19 @@ export function createCanvas2DAdapter(): RendererAdapter {
     ctx.rect(0, 0, curWidth, curHeight);
     ctx.clip();
 
-    // 1. Sequence tracks
-    for (const track of geometry.tracks) {
-      const w = Math.max(track.width, track.subpixel ? style.subpixelOutlineWidth : 0);
-      if (w <= 0 || track.height <= 0) continue;
-      ctx.fillStyle =
-        track.side === "query" ? style.colors.trackQueryFill : style.colors.trackSubjectFill;
-      ctx.fillRect(track.x, track.y, w, track.height);
-      ctx.strokeStyle = style.colors.trackStroke;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(track.x, track.y, w, track.height);
-    }
-
-    // 2. Ribbons in supplied drawing order with nonzero winding and configured opacity
+    // 1. Ribbons in supplied drawing order with nonzero winding and configured opacity
     const ribbons = geometry.ribbons;
     for (let i = 0; i < ribbons.length; i++) {
       const ribbon = ribbons[i]!;
       const path = cachedPaths[i] ?? null;
-      const fillHex = getRibbonFillHex(ribbon, style);
+      const isSelected = ribbon.blockId === state.selectedBlockId;
+      const isHovered = !isSelected && ribbon.blockId === state.hoveredBlockId;
+      const fillHex =
+        isSelected && style.colors.selectedFill
+          ? style.colors.selectedFill
+          : isHovered && style.colors.hoverFill
+            ? style.colors.hoverFill
+            : getRibbonFillHex(ribbon, style);
 
       ctx.globalAlpha = ribbon.opacity;
       ctx.fillStyle = fillHex;
@@ -171,11 +196,11 @@ export function createCanvas2DAdapter(): RendererAdapter {
       }
     }
 
-    // 3. Hover and selection highlight overlays (never alter draw order or hit priority)
+    // 2. Hover and selection stroke overlays (outline-only default or contrasting stroke)
     ctx.globalAlpha = 1;
     if (state.hoveredBlockId && state.hoveredBlockId !== state.selectedBlockId) {
       const hr = ribbonByBlockId.get(state.hoveredBlockId);
-      if (hr) {
+      if (hr && (!style.colors.hoverFill || style.colors.hoverStroke !== style.colors.hoverFill)) {
         ctx.strokeStyle = style.colors.hoverStroke;
         ctx.lineWidth = 2;
         strokeRibbonPath(pathByBlockId.get(state.hoveredBlockId) ?? null, hr);
@@ -183,10 +208,38 @@ export function createCanvas2DAdapter(): RendererAdapter {
     }
     if (state.selectedBlockId) {
       const sr = ribbonByBlockId.get(state.selectedBlockId);
-      if (sr) {
+      if (
+        sr &&
+        (!style.colors.selectedFill || style.colors.selectedStroke !== style.colors.selectedFill)
+      ) {
         ctx.strokeStyle = style.colors.selectedStroke;
         ctx.lineWidth = 2.5;
         strokeRibbonPath(pathByBlockId.get(state.selectedBlockId) ?? null, sr);
+      }
+    }
+
+    // 3. Sequence tracks drawn on top of ribbons and highlight overlays
+    for (const track of geometry.tracks) {
+      const w = Math.max(track.width, track.subpixel ? style.subpixelOutlineWidth : 0);
+      if (w <= 0 || track.height <= 0) continue;
+      ctx.globalAlpha = style.trackOpacity;
+      ctx.fillStyle =
+        track.side === "query" ? style.colors.trackQueryFill : style.colors.trackSubjectFill;
+      if (style.trackCornerRadius > 0) {
+        traceRoundedRect(ctx, track.x, track.y, w, track.height, style.trackCornerRadius);
+        ctx.fill();
+        if (style.trackStrokeWidth > 0) {
+          ctx.strokeStyle = style.colors.trackStroke;
+          ctx.lineWidth = style.trackStrokeWidth;
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillRect(track.x, track.y, w, track.height);
+        if (style.trackStrokeWidth > 0) {
+          ctx.strokeStyle = style.colors.trackStroke;
+          ctx.lineWidth = style.trackStrokeWidth;
+          ctx.strokeRect(track.x, track.y, w, track.height);
+        }
       }
     }
 

@@ -5,7 +5,12 @@
  * executes so bare ESM import stays strictly free of browser globals.
  */
 export { createParallelChart } from "./chart.js";
-export { DEFAULT_CHART_COLORS, HEX_COLOR_PATTERN } from "./validation.js";
+export {
+  DEFAULT_CHART_COLORS,
+  HEX_COLOR_PATTERN,
+  SHINYSYN_CHART_COLORS,
+  SHINYSYN_CHART_STYLE,
+} from "./validation.js";
 export type {
   ActiveBackend,
   BackendPreference,

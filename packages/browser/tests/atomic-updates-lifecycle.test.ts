@@ -987,21 +987,37 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     if (!created.ok) return;
     const chart = created.value;
     const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
+    const tooltipEl = container.querySelector('[data-role="hover-tooltip"]')!;
+    expect(tooltipEl.style.display).toBe("none");
 
-    // Hover transitions across ribbons and clears on pointerleave
+    // Hover transitions across ribbons, updates humanized hover tooltip, and clears on pointerleave
+    const b0 = rev1.blocks.find((b) => b.id === id0)!;
+    const b1 = rev1.blocks.find((b) => b.id === id1)!;
     canvasHost.dispatchEvent("pointermove", p0);
     await Promise.resolve();
     expect(mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId).toBe(id0);
+    expect(tooltipEl.style.display).toBe("block");
+    expect(tooltipEl.textContent).toContain(
+      `${b0.query.sequence.sequenceId} → ${b0.subject.sequence.sequenceId}`,
+    );
+    expect(tooltipEl.textContent).toContain("Query:");
+    expect(tooltipEl.textContent).toContain("Subject:");
+    expect(tooltipEl.textContent).toContain("Members:");
 
     canvasHost.dispatchEvent("pointermove", p1);
     await Promise.resolve();
     expect(mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId).toBe(id1);
+    expect(tooltipEl.style.display).toBe("block");
+    expect(tooltipEl.textContent).toContain(
+      `${b1.query.sequence.sequenceId} → ${b1.subject.sequence.sequenceId}`,
+    );
 
     canvasHost.dispatchEvent("pointerleave");
     await Promise.resolve();
     expect(
       mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId,
     ).toBeNull();
+    expect(tooltipEl.style.display).toBe("none");
 
     // Synchronous click selects immediately without waiting on microtasks
     canvasHost.dispatchEvent("click", p0);

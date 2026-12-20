@@ -108,6 +108,8 @@ assert.deepEqual(Object.keys(core).sort(), [
 assert.deepEqual(Object.keys(browser).sort(), [
   "DEFAULT_CHART_COLORS",
   "HEX_COLOR_PATTERN",
+  "SHINYSYN_CHART_COLORS",
+  "SHINYSYN_CHART_STYLE",
   "createParallelChart",
 ]);
 

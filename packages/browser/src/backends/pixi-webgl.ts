@@ -31,6 +31,7 @@ interface PixiContainerLike {
 
 interface PixiGraphicsLike {
   rect(x: number, y: number, w: number, h: number): PixiGraphicsLike;
+  roundRect?(x: number, y: number, w: number, h: number, radius?: number): PixiGraphicsLike;
   moveTo(x: number, y: number): PixiGraphicsLike;
   lineTo(x: number, y: number): PixiGraphicsLike;
   fill(style: { color: number; alpha: number }): PixiGraphicsLike;
@@ -88,6 +89,9 @@ function styleSignature(style: ResolvedChartStyle): string {
   return [
     ...BASE_STYLE_COLOR_KEYS.map((key) => c[key]),
     style.opacity,
+    style.trackCornerRadius,
+    style.trackStrokeWidth,
+    style.trackOpacity,
     style.subpixelOutlineWidth,
   ].join("|");
 }
@@ -154,6 +158,7 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
   let stage: PixiContainerLike | null = null;
   let baseLayer: PixiContainerLike | null = null;
   let highlightLayer: PixiContainerLike | null = null;
+  let trackLayer: PixiContainerLike | null = null;
   let canvasEl: HTMLCanvasElement | null = null;
   let contextLostHandler: ((ev: Event) => void) | null = null;
 
@@ -164,6 +169,7 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
 
   let lastGeometry: ParallelGeometry | null = null;
   let lastStyleSig: string | null = null;
+  let lastFillOverrideSig = "";
 
   let cachedDecompositions = new Map<string, RibbonLobeDecomposition>();
   let ribbonById = new Map<string, GeometryRibbon>();
@@ -192,10 +198,12 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
   const clearSceneResources = (): void => {
     destroyContainerChildren(baseLayer);
     destroyContainerChildren(highlightLayer);
+    destroyContainerChildren(trackLayer);
     destroyTrackedGeometries();
     cachedDecompositions.clear();
     ribbonById.clear();
     lastStyleSig = null;
+    lastFillOverrideSig = "";
   };
 
   const applyCanvasCssSize = (width: number, height: number): void => {
@@ -205,37 +213,57 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
     canvasEl.style.display = width <= 0 || height <= 0 ? "none" : "block";
   };
 
-  const rebuildBaseLayer = (geometry: ParallelGeometry, style: ResolvedChartStyle): void => {
-    if (!pixi || !baseLayer) return;
-    destroyContainerChildren(baseLayer);
-    destroyTrackedGeometries();
-    cachedDecompositions.clear();
-    ribbonById.clear();
+  const rebuildTrackLayer = (geometry: ParallelGeometry, style: ResolvedChartStyle): void => {
+    if (!pixi || !trackLayer) return;
+    destroyContainerChildren(trackLayer);
 
-    const ribbons = geometry.ribbons;
-    for (const r of ribbons) {
-      ribbonById.set(r.blockId, r);
-    }
-
-    // 1. Sequence tracks
     const trackGraphics = new pixi.Graphics();
     const qFill = hexToNumber(style.colors.trackQueryFill);
     const sFill = hexToNumber(style.colors.trackSubjectFill);
     const tStroke = hexToNumber(style.colors.trackStroke);
+    const trackAlpha = style.trackOpacity;
+    const trackStrokeWidth = style.trackStrokeWidth;
+    const trackCornerRadius = style.trackCornerRadius;
 
     for (const track of geometry.tracks) {
       const fill = track.side === "query" ? qFill : sFill;
       const w = Math.max(track.width, track.subpixel ? style.subpixelOutlineWidth : 0);
       if (w > 0 && track.height > 0) {
-        trackGraphics
-          .rect(track.x, track.y, w, track.height)
-          .fill({ color: fill, alpha: 1 })
-          .stroke({ color: tStroke, width: 1, alpha: 1 });
+        const radius = Math.min(trackCornerRadius, w / 2, track.height / 2);
+        if (radius > 0 && typeof trackGraphics.roundRect === "function") {
+          trackGraphics.roundRect(track.x, track.y, w, track.height, radius);
+        } else {
+          trackGraphics.rect(track.x, track.y, w, track.height);
+        }
+        trackGraphics.fill({ color: fill, alpha: trackAlpha });
+        if (trackStrokeWidth > 0) {
+          trackGraphics.stroke({ color: tStroke, width: trackStrokeWidth, alpha: trackAlpha });
+        }
       }
     }
-    baseLayer.addChild(trackGraphics);
+    trackLayer.addChild(trackGraphics);
+  };
 
-    // 2. Corrective winding-aware lobe meshes in painter order, flushing around dashed/subpixel outlines
+  const rebuildRibbonLayer = (
+    geometry: ParallelGeometry,
+    state: RenderFrameState,
+    resetDecompositions: boolean,
+  ): void => {
+    if (!pixi || !baseLayer) return;
+    destroyContainerChildren(baseLayer);
+    destroyTrackedGeometries();
+    const style = state.style;
+
+    const ribbons = geometry.ribbons;
+    if (resetDecompositions) {
+      cachedDecompositions.clear();
+      ribbonById.clear();
+      for (const r of ribbons) {
+        ribbonById.set(r.blockId, r);
+      }
+    }
+
+    // Corrective winding-aware lobe meshes in painter order, flushing around dashed/subpixel outlines
     interface MeshBatch {
       colorNum: number;
       alpha: number;
@@ -273,10 +301,20 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
     };
 
     for (const ribbon of ribbons) {
-      const dec = decomposeRibbonToPolygons(ribbon, 0.15);
-      cachedDecompositions.set(ribbon.blockId, dec);
+      let dec = cachedDecompositions.get(ribbon.blockId);
+      if (!dec) {
+        dec = decomposeRibbonToPolygons(ribbon, 0.15);
+        cachedDecompositions.set(ribbon.blockId, dec);
+      }
 
-      const fillHex = getRibbonFillHex(ribbon, style);
+      const isSelected = ribbon.blockId === state.selectedBlockId;
+      const isHovered = !isSelected && ribbon.blockId === state.hoveredBlockId;
+      const fillHex =
+        isSelected && style.colors.selectedFill
+          ? style.colors.selectedFill
+          : isHovered && style.colors.hoverFill
+            ? style.colors.hoverFill
+            : getRibbonFillHex(ribbon, style);
       const fillNum = hexToNumber(fillHex);
       const alpha = ribbon.opacity;
 
@@ -343,7 +381,15 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
   const rebuildHighlightLayer = (state: RenderFrameState): void => {
     if (!pixi || !highlightLayer) return;
     destroyContainerChildren(highlightLayer);
-    if (!state.hoveredBlockId && !state.selectedBlockId) return;
+    const colors = state.style.colors;
+    const drawHoverStroke =
+      Boolean(state.hoveredBlockId) &&
+      state.hoveredBlockId !== state.selectedBlockId &&
+      (!colors.hoverFill || colors.hoverStroke !== colors.hoverFill);
+    const drawSelectedStroke =
+      Boolean(state.selectedBlockId) &&
+      (!colors.selectedFill || colors.selectedStroke !== colors.selectedFill);
+    if (!drawHoverStroke && !drawSelectedStroke) return;
 
     const g = new pixi.Graphics();
     const drawHighlightFor = (blockId: string, strokeHex: string, widthPx: number): void => {
@@ -361,11 +407,11 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
       g.stroke({ color: strokeColor, width: widthPx, alpha: 1 });
     };
 
-    if (state.hoveredBlockId && state.hoveredBlockId !== state.selectedBlockId) {
-      drawHighlightFor(state.hoveredBlockId, state.style.colors.hoverStroke, 2);
+    if (drawHoverStroke && state.hoveredBlockId) {
+      drawHighlightFor(state.hoveredBlockId, colors.hoverStroke, 2);
     }
-    if (state.selectedBlockId) {
-      drawHighlightFor(state.selectedBlockId, state.style.colors.selectedStroke, 2.5);
+    if (drawSelectedStroke && state.selectedBlockId) {
+      drawHighlightFor(state.selectedBlockId, colors.selectedStroke, 2.5);
     }
 
     highlightLayer.addChild(g);
@@ -497,7 +543,8 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
       stage = new pixi.Container();
       baseLayer = new pixi.Container();
       highlightLayer = new pixi.Container();
-      stage.addChild(baseLayer, highlightLayer);
+      trackLayer = new pixi.Container();
+      stage.addChild(baseLayer, highlightLayer, trackLayer);
       glRenderer.render(stage);
 
       if (disposed || isGlContextLost()) {
@@ -537,12 +584,26 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
       }
 
       const nextStyleSig = styleSignature(state.style);
-      const geometryChanged = geometry !== lastGeometry || nextStyleSig !== lastStyleSig;
+      const geomChanged = geometry !== lastGeometry;
+      const baseStyleChanged = nextStyleSig !== lastStyleSig;
+      const fillOverrideSig = [
+        state.style.colors.hoverFill && state.hoveredBlockId
+          ? `h:${state.hoveredBlockId}:${state.style.colors.hoverFill}`
+          : "",
+        state.style.colors.selectedFill && state.selectedBlockId
+          ? `s:${state.selectedBlockId}:${state.style.colors.selectedFill}`
+          : "",
+      ].join("|");
       lastGeometry = geometry;
 
-      if (geometryChanged) {
-        rebuildBaseLayer(geometry, state.style);
+      if (geomChanged || baseStyleChanged) {
+        rebuildTrackLayer(geometry, state.style);
+        rebuildRibbonLayer(geometry, state, geomChanged);
         lastStyleSig = nextStyleSig;
+        lastFillOverrideSig = fillOverrideSig;
+      } else if (fillOverrideSig !== lastFillOverrideSig) {
+        rebuildRibbonLayer(geometry, state, false);
+        lastFillOverrideSig = fillOverrideSig;
       }
 
       rebuildHighlightLayer(state);
@@ -582,6 +643,7 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
       }
       baseLayer = null;
       highlightLayer = null;
+      trackLayer = null;
 
       if (renderer) {
         try {
