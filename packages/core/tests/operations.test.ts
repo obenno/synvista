@@ -1,6 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { expect, test } from "vitest";
 import {
+  listBlocks,
   lookupFeature,
   prepareDataset,
   selectBlock,
@@ -129,6 +130,57 @@ test("summary distinguishes snapshot counts, role order, and full, feature, bloc
   expect(Object.isFrozen(summary.counts)).toBe(true);
   expect(Object.isFrozen(summary.query)).toBe(true);
   expect(() => Object.assign(summary.query[0]!.displayDomain!, { end: 0 })).toThrow(TypeError);
+  expect("label" in summary.query[0]!).toBe(false);
+});
+
+test("summary carries optional reference sequence labels and omits absent labels", () => {
+  const data = evidenceDataset();
+  data.sequences[0]!.label = "Chromosome 1 (Query)";
+  data.sequences[1]!.label = "";
+  data.sequences.push({ assemblyId: "aq", id: "unlabeled", length: 50 });
+  data.comparison.query.sequenceIds = ["chr1", "unlabeled"];
+
+  const prepared = unwrap(prepareDataset(data));
+  data.sequences[0]!.label = "mutated-after-prepare";
+  const summary = summarizeDataset(prepared);
+
+  expect(summary.query[0]!.label).toBe("Chromosome 1 (Query)");
+  expect("label" in summary.query[1]!).toBe(false);
+  expect(summary.query[1]!.label).toBeUndefined();
+  expect(summary.subject[0]!.label).toBe("");
+  expect("label" in summary.subject[0]!).toBe(true);
+});
+
+test("listBlocks returns frozen blocks in canonical order without materializing membership", () => {
+  const empty = unwrap(prepareDataset(emptyDataset()));
+  const emptyBlocks = listBlocks(empty);
+  expect(emptyBlocks).toEqual([]);
+  expect(Object.isFrozen(emptyBlocks)).toBe(true);
+
+  const data = evidenceDataset();
+  const secondBlock = {
+    ...data.blocks[0]!,
+    id: "b-second",
+    orientation: "reverse" as const,
+    membershipCoverage: "unavailable" as const,
+    query: { sequence: { assemblyId: "aq", sequenceId: "chr1" }, start: 1, end: 9 },
+  };
+  data.blocks.push(secondBlock);
+
+  const prepared = unwrap(prepareDataset(data));
+  data.blocks[0]!.id = "caller-mutated";
+  data.blocks[0]!.query.end = 999;
+
+  const blocks = listBlocks(prepared);
+  expect(blocks).toBe(listBlocks(prepared));
+  expect(blocks.map((block) => block.id)).toEqual(["b", "b-second"]);
+  expect(blocks[0]).toEqual(unwrap(selectBlock(prepared, "b")).block);
+  expect(blocks[1]).toEqual(unwrap(selectBlock(prepared, "b-second")).block);
+  expect(Object.isFrozen(blocks)).toBe(true);
+  expect(Object.isFrozen(blocks[0])).toBe(true);
+  expect(Object.isFrozen(blocks[0]!.query)).toBe(true);
+  expect(() => (blocks as unknown as unknown[]).push(secondBlock)).toThrow(TypeError);
+  expect(() => Object.assign(blocks[0]!.query, { end: 0 })).toThrow(TypeError);
 });
 
 // Small cross-block witness derived from the independent literal at ce43993.
@@ -316,6 +368,7 @@ test("forged handles have no state, even if their public fields match a prepared
     selectRegions(forged, { query: data.blocks[0]!.query, subject: data.blocks[0]!.subject }),
   ).toMatchObject(invalid);
   expect(() => summarizeDataset(forged)).toThrow(TypeError);
+  expect(() => listBlocks(forged)).toThrow(TypeError);
 });
 
 test("operation arguments are runtime-checked without reading accessors or coercing IDs", () => {

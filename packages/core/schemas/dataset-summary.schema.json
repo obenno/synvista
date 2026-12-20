@@ -50,6 +50,7 @@
             "required": ["assemblyId", "sequenceId"],
             "additionalProperties": false
           },
+          "label": { "type": "string" },
           "length": {
             "anyOf": [
               { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
@@ -130,6 +131,7 @@
             "required": ["assemblyId", "sequenceId"],
             "additionalProperties": false
           },
+          "label": { "type": "string" },
           "length": {
             "anyOf": [
               { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },

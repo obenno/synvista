@@ -150,6 +150,7 @@ export type ValidationSuccess = {
 export type ValidationResult = ValidationSuccess | OperationFailure;
 export type SequenceSummary = {
   sequence: SequenceRef;
+  label?: string;
   length: number | null;
   observedExtent: { start: number; end: number } | null;
   dataExtent: { start: number; end: number } | null;

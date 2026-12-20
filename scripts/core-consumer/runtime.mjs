@@ -43,6 +43,7 @@ for (const name of [
 const core = await import("@synvista/core");
 assert.deepEqual(Object.keys(core).sort(), [
   "layoutParallel",
+  "listBlocks",
   "lookupFeature",
   "prepareDataset",
   "schemaVersion",
@@ -56,6 +57,7 @@ const {
   validateDataset,
   prepareDataset,
   layoutParallel,
+  listBlocks,
   lookupFeature,
   summarizeDataset,
   selectBlock,
@@ -138,6 +140,12 @@ assert.deepEqual(summary.counts, {
 });
 assert.deepEqual(summary.query[0].displayDomain, { start: 0, end: span.end });
 assert.equal(Object.isFrozen(summary.query[0].displayDomain), true);
+assert.equal("label" in summary.query[0], false);
+
+const blocks = listBlocks(handle);
+assert.deepEqual(blocks, input.blocks);
+assert.equal(Object.isFrozen(blocks), true);
+assert.throws(() => blocks.push(input.blocks[0]), TypeError);
 
 const lookup = lookupFeature(handle, ref);
 assert.equal(lookup.ok, true);

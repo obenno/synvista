@@ -1,5 +1,6 @@
 import {
   layoutParallel,
+  listBlocks,
   lookupFeature,
   prepareDataset,
   selectBlock,
@@ -15,6 +16,7 @@ import {
   type OperationFailure,
   type ParallelGeometry,
   type PreparedDataset,
+  type ReadonlyBlock,
   type ReadonlyDataset,
   type ReadonlyFeature,
   type RegionRequest,
@@ -24,7 +26,7 @@ import {
   type ValidationSuccess,
 } from "@synvista/core";
 // @ts-expect-error implementation modules are not exported
-import { buildOperationIndexes } from "@synvista/core/dist/operation-indexes.js";
+import { buildPreparedIndex } from "@synvista/core/dist/prepared-index.js";
 
 export function consumer(
   input: SyntenyDataset,
@@ -71,10 +73,16 @@ export function consumer(
       handle.fingerprint = "changed";
 
       const summary: DatasetSummary = summarizeDataset(handle);
+      const seqLabel: string | undefined = summary.query[0]!.label;
       // @ts-expect-error the summary is direct, not a Result
       summary.ok;
       // @ts-expect-error domains in the generated summary are readonly
       summary.query[0]!.displayDomain!.end = 1;
+      const blocks: readonly ReadonlyBlock[] = listBlocks(handle);
+      // @ts-expect-error listed blocks are readonly
+      blocks.push(blocks[0]!);
+      // @ts-expect-error listed block fields are readonly
+      blocks[0]!.id = "changed";
       const feature = lookupFeature(handle, ref);
       const block = selectBlock(handle, blockId);
       const regions = selectRegions(handle, request);
@@ -92,7 +100,17 @@ export function consumer(
         geometry.tracks[0]!.x = 0;
         // @ts-expect-error computed ribbon path commands are readonly
         geometry.ribbons[0]!.commands.push({ type: "Z" });
-        return { revision, diagnostics, found, selectedBlock, selectedRegions, geometry, summary };
+        return {
+          revision,
+          diagnostics,
+          found,
+          selectedBlock,
+          selectedRegions,
+          geometry,
+          summary,
+          seqLabel,
+          blocks,
+        };
       }
       return { revision, diagnostics, forged, summary, undefinedGap };
     }

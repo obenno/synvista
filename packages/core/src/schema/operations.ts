@@ -19,6 +19,7 @@ import { datasetReferenceSchema } from "./results.ts";
 const extent = z.strictObject({ start: coordinateSchema, end: coordinateSchema });
 const sequenceSummary = z.strictObject({
   sequence: sequenceRefSchema,
+  label: sequenceSchema.shape.label,
   length: sequenceSchema.shape.length,
   observedExtent: extent.nullable(),
   dataExtent: extent.nullable(),

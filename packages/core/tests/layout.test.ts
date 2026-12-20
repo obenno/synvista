@@ -802,6 +802,11 @@ test("visibleBlockIds filtering preserves S1 extents and original drawing order,
       { code: "duplicate-id", path: ["visibleBlockIds", 2] },
     ],
   });
+  if (!badFilter.ok) {
+    for (const d of badFilter.diagnostics) {
+      expect("record" in d).toBe(false);
+    }
+  }
 });
 
 test("option validation, forged handles, resource-limit underflow, -0 normalization, immutability, determinism, and cross-realm options", () => {
@@ -844,7 +849,12 @@ test("option validation, forged handles, resource-limit underflow, -0 normalizat
   for (const invalid of badCases) {
     const res = layoutParallel(prepared, invalid as LayoutOptions);
     expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.diagnostics[0]!.code).toBe("invalid-shape");
+    if (!res.ok) {
+      expect(res.diagnostics[0]!.code).toBe("invalid-shape");
+      for (const d of res.diagnostics) {
+        expect("record" in d).toBe(false);
+      }
+    }
   }
 
   // Binary64 scale underflow returns resource-limit.

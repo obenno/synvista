@@ -8,14 +8,14 @@ import type {
   Region,
   SequenceRef,
 } from "./types.js";
-import { diagnostic } from "./ownership.js";
+import { datasetDiagnostic } from "./results.js";
 export const tupleKey = (...ids: string[]): string => JSON.stringify(ids);
 
 function sequencePairKey(query: Readonly<SequenceRef>, subject: Readonly<SequenceRef>) {
   return tupleKey(query.assemblyId, query.sequenceId, subject.assemblyId, subject.sequenceId);
 }
 
-const sides = ["query", "subject"] as const;
+export const sides = ["query", "subject"] as const;
 
 export type SemanticIndexes = {
   readonly features: ReadonlyMap<string, number>;
@@ -31,7 +31,7 @@ export function validateSemantics(data: ReadonlyDataset): {
 } {
   const errors: Diagnostic[] = [];
   const error = (code: Diagnostic["code"], path: (string | number)[], message: string) => {
-    errors.push(diagnostic(data, code, path, message));
+    errors.push(datasetDiagnostic(data, code, path, message));
   };
   function index<T>(collection: string, rows: readonly T[], key: (row: T) => string, field = "id") {
     const map = new Map<string, number>();

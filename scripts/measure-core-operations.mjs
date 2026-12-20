@@ -9,9 +9,8 @@ import {
   summarizeDataset,
 } from "../packages/core/dist/index.js";
 // Time the actual production stages without adding a clock or hooks to core.
-import { buildOperationIndexes } from "../packages/core/dist/operation-indexes.js";
-import { buildSummary } from "../packages/core/dist/summary.js";
-import { checkDataset } from "../packages/core/dist/validate.js";
+import { buildPreparedIndex } from "../packages/core/dist/prepared-index.js";
+import { checkDataset } from "../packages/core/dist/ingress.js";
 
 const sequenceCount = 4;
 const samples = 7;
@@ -165,15 +164,9 @@ for (const size of [2_000, 20_000]) {
     () => checkShape(input).data.features.length,
   );
   measure(
-    "Operation index build (already checked)",
+    "Prepared index + summary build (already checked)",
     1,
-    () => buildOperationIndexes(data, indexes).pairFeatures.query.length,
-  );
-  const operationIndexes = buildOperationIndexes(data, indexes);
-  measure(
-    "Summary build (already indexed)",
-    200,
-    () => buildSummary(data, operationIndexes.roles).query.length,
+    () => buildPreparedIndex(data, indexes).summary.query.length,
   );
 
   const handle = unwrap(prepareDataset(input));

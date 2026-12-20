@@ -26,7 +26,7 @@ assert.throws(() => require.resolve("zrender"), { code: "MODULE_NOT_FOUND" });
 assert.throws(() => require.resolve("@synvista/browser/dist/chart.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
-assert.throws(() => require.resolve("@synvista/core/dist/operation-indexes.js"), {
+assert.throws(() => require.resolve("@synvista/core/dist/prepared-index.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
 
@@ -96,6 +96,7 @@ const browser = await import("@synvista/browser");
 
 assert.deepEqual(Object.keys(core).sort(), [
   "layoutParallel",
+  "listBlocks",
   "lookupFeature",
   "prepareDataset",
   "schemaVersion",
@@ -202,6 +203,10 @@ const prepared = core.prepareDataset(dataset);
 assert.equal(prepared.ok, true);
 const summary = core.summarizeDataset(prepared.value);
 assert.equal(summary.counts.blocks, 1);
+const listedBlocks = core.listBlocks(prepared.value);
+assert.equal(listedBlocks.length, 1);
+assert.equal(listedBlocks[0].id, "blk-rev");
+assert.equal(Object.isFrozen(listedBlocks), true);
 const blockSel = core.selectBlock(prepared.value, "blk-rev");
 assert.equal(blockSel.ok, true);
 assert.equal(blockSel.value.block.orientation, "reverse");
