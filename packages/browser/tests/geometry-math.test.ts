@@ -8,6 +8,7 @@ import {
   type SyntenyDataset,
 } from "@synvista/core";
 import {
+  createRibbonHitIndex,
   decomposeRibbonToPolygons,
   distanceToRibbonBoundary,
   pickRibbon,
@@ -160,5 +161,16 @@ describe("geometry-math: corrective lobe decomposition and analytical picking", 
     expect(distanceToRibbonBoundary(101.7, 200, subpixelRibbon)).toBeCloseTo(1.5, 2);
     expect(pickRibbon([subpixelRibbon], 101.7, 200, 2)).toBe("subpixel-1");
     expect(pickRibbon([subpixelRibbon], 102.6, 200, 2)).toBeNull();
+
+    // RibbonHitIndex matches reverse-order picking and returns null for suspended/null geometry
+    const hitIndex = createRibbonHitIndex({ ...geom.value, ribbons: [first, second] });
+    expect(hitIndex.pick(cx, cy, 2)).toBe("last-drawn");
+    expect(hitIndex.pick(0, 0, 2)).toBeNull();
+    expect(createRibbonHitIndex(null).pick(cx, cy, 2)).toBeNull();
+    const suspendedGeom = layoutParallel(prep.value, { width: 0, height: 0 });
+    expect(suspendedGeom.ok).toBe(true);
+    if (suspendedGeom.ok) {
+      expect(createRibbonHitIndex(suspendedGeom.value).pick(cx, cy, 2)).toBeNull();
+    }
   });
 });

@@ -5,20 +5,18 @@ import {
   type RibbonLobeDecomposition,
 } from "../geometry-math.js";
 import type {
-  InternalResourceCounts,
   RenderFrameState,
   RendererAdapter,
   RendererCallbacks,
   RendererInitResult,
 } from "../renderer-types.js";
-import { DEFAULT_CHART_COLORS, hexToNumber, type ResolvedChartStyle } from "../validation.js";
 import {
-  FALLBACK_STYLE,
-  buildRibbonBboxCache,
+  BASE_STYLE_COLOR_KEYS,
+  DEFAULT_CHART_COLORS,
   getRibbonFillHex,
-  pickRibbonWithBboxCache,
-  syncTrackLabelOverlay,
-} from "./shared.js";
+  hexToNumber,
+  type ResolvedChartStyle,
+} from "../validation.js";
 
 /**
  * Minimal internal runtime surface of `pixi.js@8.23.0` so `@synvista/browser`
@@ -68,7 +66,7 @@ interface PixiWebGLRendererLike {
   destroy(options?: Record<string, unknown>): void;
 }
 
-interface PixiModuleLike {
+export interface PixiModuleLike {
   WebGLRenderer: new () => PixiWebGLRendererLike;
   Container: new () => PixiContainerLike;
   Graphics: new () => PixiGraphicsLike;
@@ -81,17 +79,14 @@ interface PixiModuleLike {
   Texture: { WHITE: unknown };
 }
 
+export interface PixiWebGLAdapterOptions {
+  readonly loadPixi?: () => Promise<PixiModuleLike>;
+}
+
 function styleSignature(style: ResolvedChartStyle): string {
   const c = style.colors;
   return [
-    c.forwardFill,
-    c.reverseFill,
-    c.unknownFill,
-    c.unknownStroke,
-    c.trackQueryFill,
-    c.trackSubjectFill,
-    c.trackStroke,
-    c.backgroundColor,
+    ...BASE_STYLE_COLOR_KEYS.map((key) => c[key]),
     style.opacity,
     style.subpixelOutlineWidth,
   ].join("|");
@@ -152,15 +147,14 @@ async function loadPixiModule(): Promise<PixiModuleLike> {
   return mod;
 }
 
-export function createPixiWebGLAdapter(): RendererAdapter {
+export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): RendererAdapter {
+  const customLoadPixi = options?.loadPixi;
   let pixi: PixiModuleLike | null = null;
   let renderer: PixiWebGLRendererLike | null = null;
   let stage: PixiContainerLike | null = null;
   let baseLayer: PixiContainerLike | null = null;
   let highlightLayer: PixiContainerLike | null = null;
-  let hostContainer: HTMLElement | null = null;
   let canvasEl: HTMLCanvasElement | null = null;
-  let labelOverlay: HTMLElement | null = null;
   let contextLostHandler: ((ev: Event) => void) | null = null;
 
   let curWidth = 0;
@@ -170,15 +164,11 @@ export function createPixiWebGLAdapter(): RendererAdapter {
 
   let lastGeometry: ParallelGeometry | null = null;
   let lastStyleSig: string | null = null;
-  let lastStyle: ResolvedChartStyle = FALLBACK_STYLE;
-  let lastSequenceLabels: Readonly<Record<string, string>> | undefined;
 
   let cachedDecompositions = new Map<string, RibbonLobeDecomposition>();
   let ribbonById = new Map<string, GeometryRibbon>();
-  let bboxCache = new Float64Array(0);
   // Explicitly track every MeshGeometry so GPU vertex/index buffers are destroyed via destroy(true).
   let trackedGeometries: PixiMeshGeometryLike[] = [];
-  let listenerCount = 0;
 
   const destroyContainerChildren = (container: PixiContainerLike | null): void => {
     if (!container) return;
@@ -205,7 +195,6 @@ export function createPixiWebGLAdapter(): RendererAdapter {
     destroyTrackedGeometries();
     cachedDecompositions.clear();
     ribbonById.clear();
-    bboxCache = new Float64Array(0);
     lastStyleSig = null;
   };
 
@@ -224,7 +213,6 @@ export function createPixiWebGLAdapter(): RendererAdapter {
     ribbonById.clear();
 
     const ribbons = geometry.ribbons;
-    bboxCache = buildRibbonBboxCache(ribbons);
     for (const r of ribbons) {
       ribbonById.set(r.blockId, r);
     }
@@ -394,11 +382,10 @@ export function createPixiWebGLAdapter(): RendererAdapter {
     ): Promise<RendererInitResult> {
       curWidth = size.width;
       curHeight = size.height;
-      hostContainer = host;
       disposed = false;
       contextLost = false;
 
-      if (typeof globalThis.document === "undefined") {
+      if (!customLoadPixi && typeof globalThis.document === "undefined") {
         return {
           supported: false,
           activeBackend: null,
@@ -411,7 +398,7 @@ export function createPixiWebGLAdapter(): RendererAdapter {
 
       let loaded: PixiModuleLike;
       try {
-        loaded = await loadPixiModule();
+        loaded = await (customLoadPixi ? customLoadPixi() : loadPixiModule());
       } catch (err) {
         return {
           supported: false,
@@ -506,7 +493,6 @@ export function createPixiWebGLAdapter(): RendererAdapter {
         }
       };
       canvasEl.addEventListener("webglcontextlost", contextLostHandler);
-      listenerCount = 1;
 
       stage = new pixi.Container();
       baseLayer = new pixi.Container();
@@ -541,22 +527,12 @@ export function createPixiWebGLAdapter(): RendererAdapter {
         throw new Error("WebGL context lost on pixi-webgl backend.");
       }
 
-      lastStyle = state.style;
-      lastSequenceLabels = state.sequenceLabels;
       renderer.background.color = hexToNumber(state.style.colors.backgroundColor);
 
       if (geometry.status === "suspended" || curWidth <= 0 || curHeight <= 0) {
         lastGeometry = geometry;
         clearSceneResources();
         renderer.render(stage);
-        labelOverlay = syncTrackLabelOverlay(
-          hostContainer,
-          labelOverlay,
-          geometry,
-          curWidth,
-          curHeight,
-          lastSequenceLabels,
-        );
         return;
       }
 
@@ -571,14 +547,6 @@ export function createPixiWebGLAdapter(): RendererAdapter {
 
       rebuildHighlightLayer(state);
       renderer.render(stage);
-      labelOverlay = syncTrackLabelOverlay(
-        hostContainer,
-        labelOverlay,
-        geometry,
-        curWidth,
-        curHeight,
-        lastSequenceLabels,
-      );
     },
 
     resize(width: number, height: number, dpr: number): void {
@@ -591,25 +559,8 @@ export function createPixiWebGLAdapter(): RendererAdapter {
       applyCanvasCssSize(width, height);
     },
 
-    async pick(cssX: number, cssY: number): Promise<string | null> {
-      if (disposed || contextLost) return null;
-      return pickRibbonWithBboxCache(lastGeometry, bboxCache, cssX, cssY, lastStyle.hitTolerance);
-    },
-
     getCanvas(): HTMLCanvasElement | null {
       return disposed ? null : canvasEl;
-    },
-
-    getResourceCounts(): InternalResourceCounts {
-      if (disposed) {
-        return { canvases: 0, listeners: 0, gpuBuffers: 0, disposed: true };
-      }
-      return {
-        canvases: canvasEl ? 1 : 0,
-        listeners: listenerCount,
-        gpuBuffers: trackedGeometries.length * 3,
-        disposed: false,
-      };
     },
 
     dispose(): void {
@@ -620,7 +571,6 @@ export function createPixiWebGLAdapter(): RendererAdapter {
         canvasEl.removeEventListener("webglcontextlost", contextLostHandler);
       }
       contextLostHandler = null;
-      listenerCount = 0;
 
       if (stage) {
         try {
@@ -644,12 +594,7 @@ export function createPixiWebGLAdapter(): RendererAdapter {
       if (canvasEl && canvasEl.parentNode) {
         canvasEl.parentNode.removeChild(canvasEl);
       }
-      if (labelOverlay && labelOverlay.parentNode) {
-        labelOverlay.parentNode.removeChild(labelOverlay);
-      }
-      labelOverlay = null;
       canvasEl = null;
-      hostContainer = null;
       lastGeometry = null;
     },
   };

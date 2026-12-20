@@ -420,8 +420,12 @@ test.describe("T10 browser rendering, sizing, picking, isolation, and backend re
               createParallelChartInternal: (
                 c: HTMLElement,
                 o: Record<string, unknown>,
-                hooks?: Record<string, unknown>,
+                adapters?: Record<string, unknown>,
               ) => Promise<{ ok: boolean; value?: Record<string, unknown> }>;
+              createFailingAdapter: (
+                backendId: "pixi-webgl" | "canvas2d",
+                reason?: string,
+              ) => unknown;
               charts: Record<string, Record<string, unknown>>;
             };
           }
@@ -487,7 +491,12 @@ test.describe("T10 browser rendering, sizing, picking, isolation, and backend re
             height: 360,
             backend: "auto",
           },
-          { failWebglInit: true, failCanvasInit: true },
+          {
+            createWebglAdapter: () =>
+              api.createFailingAdapter("pixi-webgl", "Injected WebGL unavailable"),
+            createCanvasAdapter: () =>
+              api.createFailingAdapter("canvas2d", "Injected Canvas unavailable"),
+          },
         );
         const chartB = resB.value!;
         const errStatusB = (chartB["getStatus"] as () => Record<string, unknown>)();

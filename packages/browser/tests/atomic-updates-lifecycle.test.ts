@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { prepareDataset, type SyntenyDataset } from "@synvista/core";
+import { layoutParallel, prepareDataset, type SyntenyDataset } from "@synvista/core";
+import { createCanvas2DAdapter } from "../src/backends/canvas2d.js";
 import { createParallelChartInternal } from "../src/chart.js";
+import { createRibbonHitIndex } from "../src/geometry-math.js";
 import {
   createParallelChart,
   type BrowserDiagnostic,
@@ -30,8 +32,7 @@ function createDeferred<T = void>(): {
   return { promise, resolve, reject };
 }
 
-const createMockWebGLAdapter = (doc: FakeDocument) =>
-  createBaseMockWebGLAdapter(doc, { useFixedPickReturn: true });
+const createMockWebGLAdapter = (doc: FakeDocument) => createBaseMockWebGLAdapter(doc);
 
 const compactDatasets = loadCompactDatasets();
 
@@ -476,16 +477,19 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Race Chart", backend: "canvas" },
       {
-        prepareCandidate: async (ctx) => {
-          const gate = createDeferred<void>();
-          gates.set(ctx.revision, gate);
-          await gate.promise;
-          return {
-            release: () => {
-              releasedRevs.push(ctx.revision);
-            },
-          };
-        },
+        createCanvasAdapter: () => ({
+          ...createCanvas2DAdapter(),
+          prepare: async (ctx) => {
+            const gate = createDeferred<void>();
+            gates.set(ctx.revision, gate);
+            await gate.promise;
+            return {
+              release: () => {
+                releasedRevs.push(ctx.revision);
+              },
+            };
+          },
+        }),
       },
     );
     expect(created.ok).toBe(true);
@@ -559,9 +563,12 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Concurrent Selection Chart", backend: "canvas" },
       {
-        prepareCandidate: async () => {
-          await gate.promise;
-        },
+        createCanvasAdapter: () => ({
+          ...createCanvas2DAdapter(),
+          prepare: async () => {
+            await gate.promise;
+          },
+        }),
       },
     );
     expect(created.ok).toBe(true);
@@ -619,16 +626,17 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     const mockGl = createMockWebGLAdapter(doc);
     let failPrepare = true;
 
+    mockGl.onPrepare = async () => {
+      if (failPrepare) {
+        throw new Error("Simulated GPU staging buffer allocation failed");
+      }
+    };
+
     const created = await createParallelChartInternal(
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Precommit vs Postcommit Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => mockGl.adapter,
-        prepareCandidate: async () => {
-          if (failPrepare) {
-            throw new Error("Simulated GPU staging buffer allocation failed");
-          }
-        },
+        createWebglAdapter: () => mockGl.adapter,
       },
     );
     expect(created.ok).toBe(true);
@@ -679,86 +687,71 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     chart.dispose();
   });
 
-  it("fences stale async picking and rendering across update, resize, and disposal, and settles pending updates with disposed-instance", async () => {
+  it("fences stale async render failures across updates and settles pending updates with disposed-instance", async () => {
     const doc = new FakeDocument();
     const { container } = createFakeContainer(doc, { width: 800, height: 400 });
     const rev1 = structuredClone(compactDatasets["scope-mapping"]!.unfiltered);
     const rev2 = makeRevisionDataset(rev1, "rev-2");
     const rev3 = makeRevisionDataset(rev1, "rev-3");
-    const block0 = rev1.blocks[0]!.id;
     const block1 = rev1.blocks[1]!.id;
 
     const mockGl = createMockWebGLAdapter(doc);
-    mockGl.pickReturn = block0;
 
-    let pickGate: ReturnType<typeof createDeferred<void>> | null = null;
     let renderGate: ReturnType<typeof createDeferred<void>> | null = null;
     let prepareGate: ReturnType<typeof createDeferred<void>> | null = null;
     const releasedOnDispose: string[] = [];
+
+    mockGl.onBeforeRender = async () => {
+      if (renderGate) {
+        const gate = renderGate;
+        renderGate = null;
+        await gate.promise;
+      }
+    };
+    mockGl.onPrepare = async (ctx) => {
+      if (prepareGate) {
+        await prepareGate.promise;
+        return {
+          release: () => {
+            releasedOnDispose.push(ctx.revision);
+          },
+        };
+      }
+      return undefined;
+    };
 
     const created = await createParallelChartInternal(
       container as unknown as HTMLElement,
       { dataset: rev1, label: "Fencing Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => mockGl.adapter,
-        beforePick: async () => {
-          if (pickGate) await pickGate.promise;
-        },
-        beforeRenderFrame: async () => {
-          if (renderGate) await renderGate.promise;
-        },
-        prepareCandidate: async (ctx) => {
-          if (prepareGate) {
-            await prepareGate.promise;
-            return {
-              release: () => {
-                releasedOnDispose.push(ctx.revision);
-              },
-            };
-          }
-          return undefined;
-        },
+        createWebglAdapter: () => mockGl.adapter,
       },
     );
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     const chart = created.value;
 
-    // 1. Stale async pick started at gen 1, then resize advances gen -> late pick result is fenced!
-    pickGate = createDeferred<void>();
-    const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
-    canvasHost.dispatchEvent("click", { clientX: 100, clientY: 100 });
-    await Promise.resolve();
-
-    container.setRect({ width: 640, height: 400 });
-    expect(chart.resize().ok).toBe(true);
-    expect(chart.getStatus().width).toBe(640);
-
-    // Resolve stale pick -> must NOT select block0!
-    pickGate.resolve();
-    pickGate = null;
-    await new Promise((r) => setTimeout(r, 10));
-    expect(chart.getSelection()).toBeNull();
-
-    // 2. Stale async render started at gen N, then update advances gen -> stale render is skipped!
+    // 1. Stale async render started at gen 1, then update advances gen -> late gen-1 failure is fenced!
     const framesBefore = mockGl.renderedFrames.length;
     renderGate = createDeferred<void>();
-    expect(chart.selectBlock(block1).ok).toBe(true); // schedules render blocked on renderGate
     const staleRenderGate = renderGate;
-    renderGate = null;
+    expect(chart.selectBlock(block1).ok).toBe(true); // schedules render blocked on staleRenderGate
 
-    // Commit rev2 while previous render is paused -> advances generation
+    // Commit rev2 while previous render is paused -> advances generation and renders gen 2
     const upd2 = await chart.update({ dataset: rev2 });
     expect(upd2.ok).toBe(true);
     const framesAfterUpd2 = mockGl.renderedFrames.length;
     expect(framesAfterUpd2).toBeGreaterThan(framesBefore);
 
-    // Release stale render gate -> MUST NOT paint a stale frame!
-    staleRenderGate.resolve();
+    // Reject stale gen-1 render -> fenced! Must NOT trigger context-loss recovery or render-error
+    staleRenderGate.reject(new Error("Stale gen-1 draw error"));
     await new Promise((r) => setTimeout(r, 10));
+    expect(chart.getStatus().state).toBe("ready");
+    expect(chart.getStatus().activeBackend).toBe("pixi-webgl");
+    expect(chart.getStatus().diagnostics.some((d) => d.code === "context-lost")).toBe(false);
     expect(mockGl.renderedFrames.length).toBe(framesAfterUpd2);
 
-    // 3. Resize during pending update does not cancel the update and update commits with latest host width
+    // 2. Resize during pending update does not cancel the update; dispose settles with disposed-instance and releases candidate
     prepareGate = createDeferred<void>();
     const pendingRev3 = chart.update({ dataset: rev3 });
     await Promise.resolve();
@@ -795,7 +788,7 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
       container as unknown as HTMLElement,
       { dataset: rev1, label: "PostCommit Canvas Fail Chart", backend: "canvas" },
       {
-        canvasAdapterFactory: () => {
+        createCanvasAdapter: () => {
           const fakeCanvas = doc.createElement("canvas");
           return {
             backendId: "canvas2d",
@@ -803,32 +796,23 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
               (host as unknown as FakeElement).replaceChildren(fakeCanvas);
               return { supported: true, activeBackend: "canvas2d", reason: null };
             },
+            async prepare() {
+              if (!gateUsed) {
+                gateUsed = true;
+                await prepareGate.promise;
+              }
+            },
             async render() {
               if (failCanvasRender) {
                 throw new Error("Post-commit Canvas 2D draw error");
               }
             },
             resize() {},
-            async pick() {
-              return null;
-            },
             getCanvas: () => fakeCanvas as unknown as HTMLCanvasElement,
-            getResourceCounts: () => ({
-              canvases: 1,
-              listeners: 0,
-              gpuBuffers: 0,
-              disposed: false,
-            }),
             dispose() {
               fakeCanvas.remove();
             },
           };
-        },
-        prepareCandidate: async () => {
-          if (!gateUsed) {
-            gateUsed = true;
-            await prepareGate.promise;
-          }
         },
       },
     );
@@ -964,32 +948,39 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     chart2.dispose();
   });
 
-  it("fences async pointer picks across overlapping pointermove/click picks and pointerleave within the same generation", async () => {
+  it("resolves pointer hover, pointerleave, click selection, and empty-space clear synchronously over committed geometry", async () => {
     const doc = new FakeDocument();
     const { container } = createFakeContainer(doc, { width: 800, height: 400 });
     const rev1 = structuredClone(compactDatasets["scope-mapping"]!.unfiltered);
-    const block0 = rev1.blocks[0]!.id;
-    const block1 = rev1.blocks[1]!.id;
+    const prep = prepareDataset(rev1);
+    expect(prep.ok).toBe(true);
+    if (!prep.ok) return;
+    const geom = layoutParallel(prep.value, { width: 800, height: 400 });
+    expect(geom.ok).toBe(true);
+    if (!geom.ok || geom.value.status !== "ready") return;
+
+    const hitIndex = createRibbonHitIndex(geom.value);
+    const hits = new Map<string, { clientX: number; clientY: number }>();
+    for (const r of geom.value.ribbons) {
+      const m = r.commands[0] as { type: "M"; x: number; y: number };
+      const c = r.commands[3] as { type: "C"; x: number; y: number };
+      const pt = { clientX: 0.5 * (m.x + c.x), clientY: m.y + 4 };
+      const picked = hitIndex.pick(pt.clientX, pt.clientY, 2);
+      if (picked !== null && !hits.has(picked)) {
+        hits.set(picked, pt);
+      }
+    }
+    const entries = [...hits.entries()];
+    expect(entries.length).toBeGreaterThanOrEqual(2);
+    const [id0, p0] = entries[0]!;
+    const [id1, p1] = entries[1]!;
 
     const mockGl = createMockWebGLAdapter(doc);
-    const pickQueue: Array<{
-      readonly gate: ReturnType<typeof createDeferred<void>>;
-      readonly result: string | null;
-    }> = [];
-    let callIndex = 0;
-
     const created = await createParallelChartInternal(
       container as unknown as HTMLElement,
-      { dataset: rev1, label: "Pick Fencing Chart", backend: "auto" },
+      { dataset: rev1, label: "Sync Pick Chart", backend: "auto" },
       {
-        webglAdapterFactory: () => mockGl.adapter,
-        beforePick: async () => {
-          const entry = pickQueue[callIndex++];
-          if (entry) {
-            await entry.gate.promise;
-            mockGl.pickReturn = entry.result;
-          }
-        },
+        createWebglAdapter: () => mockGl.adapter,
       },
     );
     expect(created.ok).toBe(true);
@@ -997,95 +988,31 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
     const chart = created.value;
     const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
 
-    // Case A: Overlapping hover picks — pick 1 (block0) resolves AFTER pick 2 (block1)
-    const hover1Gate = createDeferred<void>();
-    const hover2Gate = createDeferred<void>();
-    pickQueue.push({ gate: hover1Gate, result: block0 }, { gate: hover2Gate, result: block1 });
-
-    canvasHost.dispatchEvent("pointermove", { clientX: 100, clientY: 100 });
-    canvasHost.dispatchEvent("pointermove", { clientX: 200, clientY: 100 });
-
-    // Pick 2 resolves first -> hoveredBlockId becomes block1
-    hover2Gate.resolve();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId).toBe(
-      block1,
-    );
-    const framesAfterHover2 = mockGl.renderedFrames.length;
-
-    // Pick 1 resolves late -> fenced! Must NOT overwrite hoveredBlockId back to block0
-    hover1Gate.resolve();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(mockGl.renderedFrames.length).toBe(framesAfterHover2);
-    expect(mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId).toBe(
-      block1,
-    );
-
-    // Clear hover via pointerleave before Case B
-    canvasHost.dispatchEvent("pointerleave");
-    await new Promise((r) => setTimeout(r, 10));
-    expect(
-      mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId,
-    ).toBeNull();
-    const framesAfterLeave = mockGl.renderedFrames.length;
-
-    // Case B: pointerleave fires while a hover pick is in flight (hoveredBlockId is currently null)
-    const hover3Gate = createDeferred<void>();
-    pickQueue.push({ gate: hover3Gate, result: block0 });
-
-    canvasHost.dispatchEvent("pointermove", { clientX: 100, clientY: 100 });
+    // Hover transitions across ribbons and clears on pointerleave
+    canvasHost.dispatchEvent("pointermove", p0);
     await Promise.resolve();
-    canvasHost.dispatchEvent("pointerleave");
+    expect(mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId).toBe(id0);
 
-    // In-flight hover pick resolves AFTER pointerleave -> fenced! Must stay null with no render
-    hover3Gate.resolve();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(mockGl.renderedFrames.length).toBe(framesAfterLeave);
+    canvasHost.dispatchEvent("pointermove", p1);
+    await Promise.resolve();
+    expect(mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId).toBe(id1);
+
+    canvasHost.dispatchEvent("pointerleave");
+    await Promise.resolve();
     expect(
       mockGl.renderedFrames[mockGl.renderedFrames.length - 1]?.state.hoveredBlockId,
     ).toBeNull();
 
-    // Case C: Overlapping click picks — click 1 (block0) resolves AFTER click 2 (block1)
-    const click1Gate = createDeferred<void>();
-    const click2Gate = createDeferred<void>();
-    pickQueue.push({ gate: click1Gate, result: block0 }, { gate: click2Gate, result: block1 });
+    // Synchronous click selects immediately without waiting on microtasks
+    canvasHost.dispatchEvent("click", p0);
+    expect(chart.getSelection()?.blockId).toBe(id0);
 
-    canvasHost.dispatchEvent("click", { clientX: 100, clientY: 100 });
-    canvasHost.dispatchEvent("click", { clientX: 200, clientY: 100 });
+    canvasHost.dispatchEvent("click", p1);
+    expect(chart.getSelection()?.blockId).toBe(id1);
 
-    click2Gate.resolve();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(chart.getSelection()?.blockId).toBe(block1);
-
-    // Click 1 resolves late -> fenced! Selection must stay block1 (neither reverted to block0 nor cleared)
-    click1Gate.resolve();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(chart.getSelection()?.blockId).toBe(block1);
-
-    // Case D (B1): pointermove while a click pick is in flight must NOT cancel the click
-    const clickMoveGate = createDeferred<void>();
-    const moveDuringClickGate = createDeferred<void>();
-    pickQueue.push(
-      { gate: clickMoveGate, result: block0 },
-      { gate: moveDuringClickGate, result: block1 },
-    );
-    canvasHost.dispatchEvent("click", { clientX: 100, clientY: 100 });
-    canvasHost.dispatchEvent("pointermove", { clientX: 200, clientY: 100 });
-    moveDuringClickGate.resolve();
-    await new Promise((r) => setTimeout(r, 10));
-    clickMoveGate.resolve();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(chart.getSelection()?.blockId).toBe(block0);
-
-    // Case E (B1): pointerleave while a click pick is in flight must NOT cancel the click
-    const clickLeaveGate = createDeferred<void>();
-    pickQueue.push({ gate: clickLeaveGate, result: block1 });
-    canvasHost.dispatchEvent("click", { clientX: 200, clientY: 100 });
-    await Promise.resolve();
-    canvasHost.dispatchEvent("pointerleave");
-    clickLeaveGate.resolve();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(chart.getSelection()?.blockId).toBe(block1);
+    // Click on empty background clears selection synchronously
+    canvasHost.dispatchEvent("click", { clientX: 2, clientY: 2 });
+    expect(chart.getSelection()).toBeNull();
 
     chart.dispose();
   });

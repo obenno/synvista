@@ -1,4 +1,4 @@
-import type { GeometryPathCommand, GeometryRibbon } from "@synvista/core";
+import type { GeometryPathCommand, GeometryRibbon, ParallelGeometry } from "@synvista/core";
 
 export interface Point2D {
   readonly x: number;
@@ -829,4 +829,54 @@ export function pickRibbon(
     }
   }
   return null;
+}
+
+export interface RibbonHitIndex {
+  pick(cssX: number, cssY: number, hitTolerance: number): string | null;
+}
+
+/**
+ * Synchronous bounding-box-accelerated analytical hit index built once per ParallelGeometry.
+ * Evaluates ribbons in reverse drawing order (last-drawn wins) with zero per-pointer allocations.
+ */
+export function createRibbonHitIndex(geometry: ParallelGeometry | null): RibbonHitIndex {
+  if (!geometry || geometry.status !== "ready" || geometry.ribbons.length === 0) {
+    return {
+      pick: () => null,
+    };
+  }
+  const ribbons = geometry.ribbons;
+  const bboxCache = new Float64Array(ribbons.length * 4);
+  for (let i = 0; i < ribbons.length; i++) {
+    const b = ribbons[i]!.bounds;
+    const off = i * 4;
+    bboxCache[off] = b.x;
+    bboxCache[off + 1] = b.y;
+    bboxCache[off + 2] = b.x + b.width;
+    bboxCache[off + 3] = b.y + b.height;
+  }
+
+  return {
+    pick(cssX: number, cssY: number, hitTolerance: number): string | null {
+      for (let i = ribbons.length - 1; i >= 0; i--) {
+        const off = i * 4;
+        if (
+          cssX < bboxCache[off]! - hitTolerance ||
+          cssX > bboxCache[off + 2]! + hitTolerance ||
+          cssY < bboxCache[off + 1]! - hitTolerance ||
+          cssY > bboxCache[off + 3]! + hitTolerance
+        ) {
+          continue;
+        }
+        const ribbon = ribbons[i]!;
+        if (
+          windingNumber(cssX, cssY, ribbon) !== 0 ||
+          distanceToRibbonBoundary(cssX, cssY, ribbon) <= hitTolerance
+        ) {
+          return ribbon.blockId;
+        }
+      }
+      return null;
+    },
+  };
 }

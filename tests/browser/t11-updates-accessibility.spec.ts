@@ -513,8 +513,12 @@ test.describe("T11 browser native keyboard navigation, focus continuity, event o
               createParallelChartInternal: (
                 c: HTMLElement,
                 o: Record<string, unknown>,
-                h?: Record<string, unknown>,
+                adapters?: Record<string, unknown>,
               ) => Promise<{ ok: boolean; value?: Record<string, unknown> }>;
+              createFailingAdapter: (
+                backendId: "pixi-webgl" | "canvas2d",
+                reason?: string,
+              ) => unknown;
               prepareDataset: (d: unknown) => { ok: boolean; value?: unknown };
               layoutParallel: (
                 p: unknown,
@@ -551,7 +555,12 @@ test.describe("T11 browser native keyboard navigation, focus continuity, event o
             height: 280,
             backend: "auto",
           },
-          { failWebglInit: true, failCanvasInit: true },
+          {
+            createWebglAdapter: () =>
+              api.createFailingAdapter("pixi-webgl", "Injected WebGL unavailable"),
+            createCanvasAdapter: () =>
+              api.createFailingAdapter("canvas2d", "Injected Canvas unavailable"),
+          },
         );
         if (!resA.ok || !resA.value || !resB.ok || !resB.value) {
           throw new Error("Failed to mount two charts");

@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ParallelGeometry, SyntenyDataset } from "@synvista/core";
-import { pickRibbon } from "../../src/geometry-math.js";
 import type {
+  CandidatePrepareContext,
+  CandidateResourceHandle,
   RenderFrameState,
   RendererAdapter,
   RendererCallbacks,
@@ -386,6 +387,24 @@ export function makeOccludedDataset(
   return base;
 }
 
+export function createFailingAdapter(
+  backendId: "pixi-webgl" | "canvas2d",
+  reason = `Injected ${backendId} initialization failure.`,
+): RendererAdapter {
+  return {
+    backendId,
+    async init(): Promise<RendererInitResult> {
+      return { supported: false, activeBackend: null, reason };
+    },
+    async render(): Promise<void> {},
+    resize(): void {},
+    getCanvas(): HTMLCanvasElement | null {
+      return null;
+    },
+    dispose(): void {},
+  };
+}
+
 export interface MockWebGLController {
   readonly adapter: RendererAdapter;
   readonly renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }>;
@@ -393,18 +412,14 @@ export interface MockWebGLController {
   readonly resizedCalls: Array<{ width: number; height: number; dpr: number }>;
   disposed: boolean;
   failNextRender: string | null;
-  pickReturn: string | null | undefined;
+  onPrepare: ((ctx: CandidatePrepareContext) => Promise<CandidateResourceHandle | void>) | null;
+  onBeforeRender: ((state: RenderFrameState) => Promise<void>) | null;
   triggerLost(reason?: string): void;
 }
 
-export function createMockWebGLAdapter(
-  doc: FakeDocument,
-  options: { readonly useFixedPickReturn?: boolean } = {},
-): MockWebGLController {
+export function createMockWebGLAdapter(doc: FakeDocument): MockWebGLController {
   let canvas: FakeElement | null = null;
   let callbacks: RendererCallbacks | null = null;
-  let lastGeom: ParallelGeometry | null = null;
-  let lastStyleTol = 2;
   const renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }> = [];
   const renderedStates: RenderFrameState[] = [];
   const resizedCalls: Array<{ width: number; height: number; dpr: number }> = [];
@@ -415,7 +430,8 @@ export function createMockWebGLAdapter(
     resizedCalls,
     disposed: false,
     failNextRender: null,
-    pickReturn: options.useFixedPickReturn ? null : undefined,
+    onPrepare: null,
+    onBeforeRender: null,
     triggerLost(reason = "Simulated WebGL context lost") {
       callbacks?.onContextLost(reason);
     },
@@ -430,14 +446,21 @@ export function createMockWebGLAdapter(
         (host as unknown as FakeElement).replaceChildren(canvas);
         return { supported: true, activeBackend: "pixi-webgl", reason: null };
       },
+      async prepare(ctx): Promise<CandidateResourceHandle | void> {
+        if (ctrl.onPrepare) {
+          return ctrl.onPrepare(ctx);
+        }
+        return undefined;
+      },
       async render(geometry, state): Promise<void> {
+        if (ctrl.onBeforeRender) {
+          await ctrl.onBeforeRender(state);
+        }
         if (ctrl.failNextRender !== null) {
           const msg = ctrl.failNextRender;
           ctrl.failNextRender = null;
           throw new Error(msg);
         }
-        lastGeom = geometry;
-        lastStyleTol = state.style.hitTolerance;
         renderedFrames.push({ geometry, state });
         renderedStates.push(state);
       },
@@ -449,23 +472,8 @@ export function createMockWebGLAdapter(
           canvas.setRect({ width, height });
         }
       },
-      async pick(cssX, cssY): Promise<string | null> {
-        if (ctrl.pickReturn !== undefined) {
-          return ctrl.pickReturn;
-        }
-        if (!lastGeom || lastGeom.status !== "ready") return null;
-        return pickRibbon(lastGeom.ribbons, cssX, cssY, lastStyleTol);
-      },
       getCanvas(): HTMLCanvasElement | null {
         return ctrl.disposed ? null : (canvas as unknown as HTMLCanvasElement);
-      },
-      getResourceCounts() {
-        return {
-          canvases: ctrl.disposed || !canvas ? 0 : 1,
-          listeners: ctrl.disposed ? 0 : 1,
-          gpuBuffers: ctrl.disposed ? 0 : 3,
-          disposed: ctrl.disposed,
-        };
       },
       dispose(): void {
         ctrl.disposed = true;
