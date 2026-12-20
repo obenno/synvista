@@ -195,6 +195,34 @@ function buildAnnularSectorMesh(
   return { originX: minX, originY: minY, localVertices, indices, outline };
 }
 
+function destroyPendingRenderer(r: {
+  canvas?: HTMLCanvasElement | null;
+  destroy(options?: Record<string, unknown>): void;
+}): void {
+  let canvas: HTMLCanvasElement | null = null;
+  try {
+    canvas = r.canvas ?? null;
+  } catch {
+    canvas = null;
+  }
+  try {
+    r.destroy({ removeView: true });
+  } catch {
+    // Ignore cleanup errors
+  }
+  if (canvas) {
+    try {
+      canvas.width = 0;
+      canvas.height = 0;
+    } catch {
+      // Ignore canvas teardown errors
+    }
+    if (canvas.parentNode) {
+      canvas.parentNode.removeChild(canvas);
+    }
+  }
+}
+
 async function loadPixiModule(): Promise<PixiModuleLike> {
   const mod = (await import("pixi.js")) as unknown as PixiModuleLike;
   return mod;
@@ -553,11 +581,7 @@ export function createCircularPixiWebGLAdapter(
           backgroundColor: DEFAULT_CHART_COLORS.backgroundColor,
         });
       } catch (err) {
-        try {
-          glRenderer.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors on failed init
-        }
+        destroyPendingRenderer(glRenderer);
         return {
           supported: false,
           activeBackend: null,
@@ -566,21 +590,13 @@ export function createCircularPixiWebGLAdapter(
       }
 
       if (disposed) {
-        try {
-          glRenderer.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(glRenderer);
         return { supported: false, activeBackend: null, reason: "Adapter disposed during init." };
       }
 
       const glCtx = glRenderer.context;
       if (glCtx?.webGLVersion !== 2 || glCtx.supports?.uint32Indices === false) {
-        try {
-          glRenderer.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(glRenderer);
         return {
           supported: false,
           activeBackend: null,
@@ -594,11 +610,7 @@ export function createCircularPixiWebGLAdapter(
         Boolean(glRenderer.gl?.isContextLost?.());
 
       if (isGlContextLost()) {
-        try {
-          glRenderer.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(glRenderer);
         return {
           supported: false,
           activeBackend: null,

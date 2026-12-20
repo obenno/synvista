@@ -74,6 +74,34 @@ function drawDashedLine(
   }
 }
 
+function destroyPendingRenderer(r: {
+  canvas?: HTMLCanvasElement | null;
+  destroy(options?: Record<string, unknown>): void;
+}): void {
+  let canvas: HTMLCanvasElement | null = null;
+  try {
+    canvas = r.canvas ?? null;
+  } catch {
+    canvas = null;
+  }
+  try {
+    r.destroy({ removeView: true });
+  } catch {
+    // Ignore cleanup failure
+  }
+  if (canvas) {
+    try {
+      canvas.width = 0;
+      canvas.height = 0;
+    } catch {
+      // Ignore canvas teardown errors
+    }
+    if (canvas.parentNode) {
+      canvas.parentNode.removeChild(canvas);
+    }
+  }
+}
+
 /**
  * ADR 0007 batched PixiJS 8.23.0 WebGL2 dotplot renderer.
  *
@@ -369,11 +397,7 @@ export function createDotplotPixiWebGLAdapter(
         });
 
         if (disposed) {
-          try {
-            r.destroy({ removeView: true });
-          } catch {
-            // Ignore cleanup failure
-          }
+          destroyPendingRenderer(r);
           pendingRenderer = null;
           return {
             supported: false,
@@ -386,11 +410,7 @@ export function createDotplotPixiWebGLAdapter(
         const supportsUint32 = r.context?.supports?.uint32Indices ?? false;
         const alreadyLost = Boolean(r.context?.isLost) || Boolean(r.gl?.isContextLost?.());
         if (webglVersion < 2 || !supportsUint32 || alreadyLost) {
-          try {
-            r.destroy({ removeView: true });
-          } catch {
-            // Ignore cleanup failure
-          }
+          destroyPendingRenderer(r);
           pendingRenderer = null;
           return {
             supported: false,
@@ -424,11 +444,7 @@ export function createDotplotPixiWebGLAdapter(
         return { supported: true, activeBackend: "pixi-webgl", reason: null };
       } catch (err) {
         if (pendingRenderer) {
-          try {
-            pendingRenderer.destroy({ removeView: true });
-          } catch {
-            // Ignore cleanup failure
-          }
+          destroyPendingRenderer(pendingRenderer);
           pendingRenderer = null;
         }
         return {

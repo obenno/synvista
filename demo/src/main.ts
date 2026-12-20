@@ -188,6 +188,7 @@ export class DemoWorkspace {
   // Monotonic mount fences
   private workspaceMountSeq = 0;
   private macroMountSeq = 0;
+  private revisionApplySeq = 0;
 
   // Workspace state
   private currentSceneId = "arabidopsis-synteny";
@@ -694,6 +695,8 @@ export class DemoWorkspace {
 
   async mount(): Promise<void> {
     const mySeq = ++this.workspaceMountSeq;
+    ++this.revisionApplySeq;
+    this.pendingPrepared.clear();
     this.disposeLink();
     for (const c of [this.macroChart, this.densityChart, this.microChart, this.dotplotChart]) {
       if (c && c.getStatus().state !== "disposed") {
@@ -885,6 +888,9 @@ export class DemoWorkspace {
     }
 
     const mySeq = ++this.workspaceMountSeq;
+    const macroSeq = this.macroMountSeq;
+    ++this.revisionApplySeq;
+    this.pendingPrepared.clear();
     this.disposeLink();
     this.currentPrepared = prepared;
 
@@ -947,7 +953,16 @@ export class DemoWorkspace {
 
     const [macroRes] = await Promise.all([macroUpdate, densityUpdate, microUpdate, dotplotUpdate]);
 
-    if (mySeq !== this.workspaceMountSeq) return;
+    if (
+      mySeq !== this.workspaceMountSeq ||
+      macroSeq !== this.macroMountSeq ||
+      !this.macroChart ||
+      !this.densityChart ||
+      !this.microChart ||
+      !this.dotplotChart
+    ) {
+      return;
+    }
 
     this.macroChart.clearSelection();
     this.densityChart.clearBrush({ silent: true });
@@ -1050,6 +1065,9 @@ export class DemoWorkspace {
         this.pushLog(`revision prepare failed: ${prep.diagnostics.map((d) => d.code).join(", ")}`);
         return;
       }
+      const wsSeq = this.workspaceMountSeq;
+      const macroSeq = this.macroMountSeq;
+      const revSeq = ++this.revisionApplySeq;
       const pendingKey = `${prep.value.datasetId}\0${prep.value.revision}`;
       this.pendingPrepared.set(pendingKey, prep.value);
 
@@ -1060,21 +1078,48 @@ export class DemoWorkspace {
       if (this.microChart) updates.push(this.microChart.update({ dataset: prep.value }));
       if (this.dotplotChart) updates.push(this.dotplotChart.update({ dataset: prep.value }));
 
-      void Promise.all(updates).then((results) => {
-        this.pendingPrepared.delete(pendingKey);
-        if (results[0]?.ok) {
-          this.revisionStep = nextStep;
-          this.currentDataset = nextDataset;
-          this.currentPrepared = prep.value;
-          this.link?.setDataset(prep.value);
-          this.pushLog(`revision updated -> ${prep.value.revision}`);
+      const cleanupPending = (): void => {
+        if (this.pendingPrepared.get(pendingKey) === prep.value) {
+          this.pendingPrepared.delete(pendingKey);
         }
-        this.refreshMacroDisplay();
-        this.refreshDensityDisplay();
-        this.refreshMicroDisplay();
-        this.refreshDotplotDisplay();
-        this.refreshCoreDetails();
-      });
+      };
+
+      void Promise.all(updates)
+        .then((results) => {
+          cleanupPending();
+          if (
+            wsSeq !== this.workspaceMountSeq ||
+            macroSeq !== this.macroMountSeq ||
+            revSeq !== this.revisionApplySeq
+          ) {
+            return;
+          }
+          if (results[0]?.ok) {
+            this.revisionStep = nextStep;
+            this.currentDataset = nextDataset;
+            this.currentPrepared = prep.value;
+            this.link?.setDataset(prep.value);
+            this.pushLog(`revision updated -> ${prep.value.revision}`);
+          }
+          this.refreshMacroDisplay();
+          this.refreshDensityDisplay();
+          this.refreshMicroDisplay();
+          this.refreshDotplotDisplay();
+          this.refreshCoreDetails();
+        })
+        .catch((err) => {
+          cleanupPending();
+          if (
+            wsSeq !== this.workspaceMountSeq ||
+            macroSeq !== this.macroMountSeq ||
+            revSeq !== this.revisionApplySeq
+          ) {
+            return;
+          }
+          this.pushLog(
+            `revision update failed: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        });
     });
 
     // Simulate invalid update on macro chart

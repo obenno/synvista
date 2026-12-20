@@ -37,6 +37,34 @@ interface PixiWebGLRendererLike {
   destroy(options?: Record<string, unknown>): void;
 }
 
+function destroyPendingRenderer(r: {
+  canvas?: HTMLCanvasElement | null;
+  destroy(options?: Record<string, unknown>): void;
+}): void {
+  let canvas: HTMLCanvasElement | null = null;
+  try {
+    canvas = r.canvas ?? null;
+  } catch {
+    canvas = null;
+  }
+  try {
+    r.destroy({ removeView: true });
+  } catch {
+    // Ignore cleanup errors
+  }
+  if (canvas) {
+    try {
+      canvas.width = 0;
+      canvas.height = 0;
+    } catch {
+      // Ignore canvas teardown errors
+    }
+    if (canvas.parentNode) {
+      canvas.parentNode.removeChild(canvas);
+    }
+  }
+}
+
 function defaultLoadPixi(): Promise<PixiModuleLike> {
   return import("pixi.js") as unknown as Promise<PixiModuleLike>;
 }
@@ -207,7 +235,7 @@ export function createDensityPixiWebGLAdapter(
     if (hasDraw) {
       overlayLayer.addChild(g);
     } else {
-      g.destroy();
+      g.destroy({ context: true });
     }
   };
 
@@ -255,11 +283,7 @@ export function createDensityPixiWebGLAdapter(
           powerPreference: "high-performance",
         });
       } catch (err) {
-        try {
-          r.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(r);
         return {
           supported: false,
           activeBackend: null,
@@ -268,11 +292,7 @@ export function createDensityPixiWebGLAdapter(
       }
 
       if (disposed) {
-        try {
-          r.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(r);
         return { supported: false, activeBackend: null, reason: "Adapter disposed after init" };
       }
 
@@ -281,11 +301,7 @@ export function createDensityPixiWebGLAdapter(
       const isLost = r.context?.isLost === true || r.gl?.isContextLost?.() === true;
 
       if (!isWebGL2 || !supportsUint32 || isLost) {
-        try {
-          r.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(r);
         return {
           supported: false,
           activeBackend: null,

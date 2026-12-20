@@ -774,4 +774,215 @@ describe("createMicroChart: lifecycle, zoom/pan, centerOnFeature, selection, rec
 
     chart.dispose();
   });
+
+  it("B1: invalid concurrent update does not supersede an in-flight valid update", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const raw = makeMicroTestDataset("r1");
+    const mockWebgl = createMockWebGLAdapter<MicroGeometry, MicroRenderFrameState>(doc);
+
+    const created = await createMicroChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: raw,
+        label: "Micro Concurrent",
+        queryRegion: DEFAULT_QUERY_REGION,
+        width: 800,
+        height: 320,
+      },
+      { createWebglAdapter: () => mockWebgl.adapter },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    let resolvePrepare!: () => void;
+    mockWebgl.onPrepare = () =>
+      new Promise<void>((resolve) => {
+        resolvePrepare = resolve;
+      });
+
+    const validUpdatePromise = chart.update({ options: { glyph: "rect" } });
+    // Invalid concurrent update must fail validation without bumping updateSeq
+    const invalidRes = await chart.update({ options: { opacity: 5 } });
+    expect(invalidRes.ok).toBe(false);
+    if (!invalidRes.ok) {
+      expect(invalidRes.diagnostics.some((d) => d.code === "invalid-option")).toBe(true);
+    }
+
+    resolvePrepare();
+    const validRes = await validUpdatePromise;
+    expect(validRes.ok).toBe(true);
+    if (validRes.ok) {
+      expect(validRes.value.glyph).toBe("rect");
+    }
+    expect(chart.getStatus().glyph).toBe("rect");
+
+    chart.dispose();
+  });
+
+  it("B1: committed prepareCandidate handles are released on subsequent commit and on dispose", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const raw = makeMicroTestDataset("r1");
+    const mockWebgl = createMockWebGLAdapter<MicroGeometry, MicroRenderFrameState>(doc);
+
+    const releaseCounts: number[] = [];
+    mockWebgl.onPrepare = async () => {
+      const idx = releaseCounts.length;
+      releaseCounts.push(0);
+      return {
+        release() {
+          releaseCounts[idx] = (releaseCounts[idx] ?? 0) + 1;
+        },
+      };
+    };
+
+    const created = await createMicroChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: raw,
+        label: "Micro Handles",
+        queryRegion: DEFAULT_QUERY_REGION,
+        width: 800,
+        height: 320,
+      },
+      { createWebglAdapter: () => mockWebgl.adapter },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const u1 = await chart.update({ options: { glyph: "rect" } });
+    expect(u1.ok).toBe(true);
+    expect(releaseCounts).toEqual([0]);
+
+    const u2 = await chart.update({ options: { scaleMode: "shared" } });
+    expect(u2.ok).toBe(true);
+    expect(releaseCounts).toEqual([1, 0]);
+
+    chart.dispose();
+    expect(releaseCounts).toEqual([1, 1]);
+  });
+
+  it("B1: disposal while backend.render() is awaiting inside update() emits no stale events and returns disposed-instance", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const raw = makeMicroTestDataset("r1");
+    const mockWebgl = createMockWebGLAdapter<MicroGeometry, MicroRenderFrameState>(doc);
+
+    const created = await createMicroChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: raw,
+        label: "Micro Dispose During Render",
+        queryRegion: DEFAULT_QUERY_REGION,
+        width: 800,
+        height: 320,
+      },
+      { createWebglAdapter: () => mockWebgl.adapter },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    let disposedDuringRender = false;
+    const postDisposeEvents: string[] = [];
+    const seenStates: string[] = [];
+    chart.on("statuschange", (ev) => {
+      seenStates.push(ev.status.state);
+      if (disposedDuringRender) postDisposeEvents.push(`statuschange:${ev.status.state}`);
+    });
+    chart.on("selectionchange", () => {
+      if (disposedDuringRender) postDisposeEvents.push("selectionchange");
+    });
+    chart.on("diagnostic", () => {
+      if (disposedDuringRender) postDisposeEvents.push("diagnostic");
+    });
+
+    let resolveRender!: () => void;
+    let renderStarted!: () => void;
+    const renderStartedPromise = new Promise<void>((resolve) => {
+      renderStarted = resolve;
+    });
+    mockWebgl.onBeforeRender = async () => {
+      renderStarted();
+      await new Promise<void>((resolve) => {
+        resolveRender = resolve;
+      });
+    };
+
+    const updatePromise = chart.update({ options: { glyph: "rect" } });
+    await renderStartedPromise;
+
+    disposedDuringRender = true;
+    chart.dispose();
+    resolveRender();
+
+    const res = await updatePromise;
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.diagnostics[0]?.code).toBe("disposed-instance");
+    }
+    expect(postDisposeEvents).toEqual([]);
+    expect(seenStates).not.toContain("disposed");
+  });
+
+  it("B4: pointercancel clears active drag state so subsequent pointermove does not pan and restores hover", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const raw = makeMicroTestDataset();
+    const prepared = prepareDataset(raw);
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: prepared.value,
+      label: "Micro PointerCancel",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      zoomExtent: [1, 10],
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const baseGeom = layoutMicro(prepared.value, {
+      width: 800,
+      height: 320,
+      queryRegion: DEFAULT_QUERY_REGION,
+    });
+    expect(baseGeom.ok).toBe(true);
+    if (!baseGeom.ok || baseGeom.value.status !== "ready") return;
+    const qf2 = baseGeom.value.queryFeatures.find((f) => f.featureId === "qf2")!;
+    const plotLeft = baseGeom.value.queryTrack!.x;
+
+    chart.setZoom({ scale: 3, translateX: -200 });
+    const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
+    const canvas = container.querySelector("canvas")!;
+    canvas.setRect({ left: 0, top: 0, width: 800, height: 320 });
+
+    // Start dragging and pan once
+    canvasHost.dispatchEvent("pointerdown", { button: 0, clientX: 400, clientY: 160 });
+    canvasHost.dispatchEvent("pointermove", { clientX: 430, clientY: 160 });
+    const txAfterDrag = chart.getZoom().translateX;
+    expect(txAfterDrag).not.toBe(-200);
+
+    // OS/touch cancels pointer without pointerup
+    canvasHost.dispatchEvent("pointercancel", { pointerId: 1 });
+
+    // Subsequent pointermove over qf2 must NOT pan further and MUST restore hover tooltip
+    const qf2ScreenX = plotLeft + (qf2.x + qf2.width / 2 - plotLeft) * 3 + txAfterDrag;
+    const qf2ScreenY = qf2.y + qf2.height / 2;
+    canvasHost.dispatchEvent("pointermove", { clientX: qf2ScreenX, clientY: qf2ScreenY });
+
+    expect(chart.getZoom().translateX).toBe(txAfterDrag);
+    const tooltip = container.querySelector('[data-role="hover-tooltip"]');
+    expect(tooltip?.style.display).toBe("block");
+    expect(tooltip?.textContent).toContain("qf2");
+
+    chart.dispose();
+  });
 });

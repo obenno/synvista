@@ -9,11 +9,13 @@ import {
   type MicroGeometry,
   type SyntenyDataset,
 } from "@synvista/core";
+import { createCircularPixiWebGLAdapter } from "../src/backends/circular-pixi-webgl.js";
 import { createDensityPixiWebGLAdapter } from "../src/backends/density-pixi-webgl.js";
 import { createDotplotCanvas2DAdapter } from "../src/backends/dotplot-canvas2d.js";
 import { createDotplotPixiWebGLAdapter } from "../src/backends/dotplot-pixi-webgl.js";
 import { createMicroCanvas2DAdapter } from "../src/backends/micro-canvas2d.js";
 import { createMicroPixiWebGLAdapter } from "../src/backends/micro-pixi-webgl.js";
+import { createPixiWebGLAdapter } from "../src/backends/pixi-webgl.js";
 import type { DensityRenderFrameState } from "../src/density-types.js";
 import { DEFAULT_DENSITY_COLORS } from "../src/density-validation.js";
 import {
@@ -22,6 +24,7 @@ import {
   type DotplotRenderFrameState,
 } from "../src/dotplot-spatial.js";
 import { DEFAULT_DOTPLOT_COLORS } from "../src/dotplot-types.js";
+import { DEFAULT_MICRO_CHART_COLORS, type MicroRenderFrameState } from "../src/micro-types.js";
 import { FakeDocument } from "./helpers/fake-dom.js";
 
 function makeMinimalDataset(): SyntenyDataset {
@@ -97,6 +100,7 @@ interface MockPixiRecorder {
   readonly rendererDestroyCalls: unknown[];
   readonly graphicsDestroyCalls: unknown[];
   readonly stageDestroyCalls: unknown[];
+  readonly canvases: HTMLCanvasElement[];
   readonly rendererInstances: number;
   readonly mod: Record<string, unknown>;
 }
@@ -113,6 +117,7 @@ function createMockPixiModule(
   const rendererDestroyCalls: unknown[] = [];
   const graphicsDestroyCalls: unknown[] = [];
   const stageDestroyCalls: unknown[] = [];
+  const canvases: HTMLCanvasElement[] = [];
   let rendererInstances = 0;
 
   class MockGraphics {
@@ -159,6 +164,7 @@ function createMockPixiModule(
   }
 
   class MockMesh {
+    position = { set() {} };
     tint = 0xffffff;
     alpha = 1;
     destroy() {}
@@ -178,9 +184,15 @@ function createMockPixiModule(
 
     constructor() {
       rendererInstances++;
+      canvases.push(this.canvas);
     }
 
-    async init() {
+    async init(initOpts?: { width?: number; height?: number; resolution?: number }) {
+      const w = initOpts?.width ?? 300;
+      const h = initOpts?.height ?? 150;
+      const res = initOpts?.resolution ?? 1;
+      this.canvas.width = Math.max(1, Math.round(w * res));
+      this.canvas.height = Math.max(1, Math.round(h * res));
       if (opts?.initPromise) {
         await opts.initPromise();
       }
@@ -196,6 +208,7 @@ function createMockPixiModule(
     rendererDestroyCalls,
     graphicsDestroyCalls,
     stageDestroyCalls,
+    canvases,
     get rendererInstances() {
       return rendererInstances;
     },
@@ -509,5 +522,139 @@ describe("Renderer backend lifecycle & PixiJS resource hygiene (HV-1, HV-2, HV-3
     expect(dpCanvas.width).toBe(0);
     expect(dpCanvas.height).toBe(0);
     await expect(dpC2d.render(dotplotScene, dpState)).resolves.toBeUndefined();
+  });
+
+  it("S1: empty-overlay paths in density-pixi-webgl and micro-pixi-webgl destroy unused Graphics with { context: true }", async () => {
+    const doc = new FakeDocument();
+    const { density, micro } = makeGeometries();
+
+    // 1. density-pixi-webgl with no hover and no brush -> unused overlay Graphics destroyed with { context: true }
+    const dHost = doc.createElement("div") as unknown as HTMLElement;
+    const dRec = createMockPixiModule(doc);
+    const dAdapter = createDensityPixiWebGLAdapter({ loadPixi: async () => dRec.mod as never });
+    const dInit = await dAdapter.init(dHost, { width: 400, height: 120 }, 1, noopCallbacks);
+    expect(dInit.supported).toBe(true);
+    await dAdapter.render(density, {
+      hoveredBinIndex: null,
+      brushWindow: null,
+      style: { colors: DEFAULT_DENSITY_COLORS, brushOpacity: 0.25 },
+      generation: 1,
+    });
+    expect(dRec.graphicsDestroyCalls).toContainEqual({ context: true });
+    for (const arg of dRec.graphicsDestroyCalls) {
+      expect(arg).toMatchObject({ context: true });
+    }
+    dAdapter.dispose();
+
+    // 2. micro-pixi-webgl with no highlights, no focused/unknown features, no dashed/subpixel ribbons
+    const mHost = doc.createElement("div") as unknown as HTMLElement;
+    const mRec = createMockPixiModule(doc);
+    const mAdapter = createMicroPixiWebGLAdapter({ loadPixi: async () => mRec.mod as never });
+    const mInit = await mAdapter.init(mHost, { width: 400, height: 240 }, 1, noopCallbacks);
+    expect(mInit.supported).toBe(true);
+    const mState: MicroRenderFrameState = {
+      hoveredFeature: null,
+      selectedFeature: null,
+      focusedFeature: null,
+      hoveredPairId: null,
+      selectedPairId: null,
+      zoom: { scale: 1, translateX: 0, minScale: 1, maxScale: 10 },
+      style: {
+        colors: DEFAULT_MICRO_CHART_COLORS,
+        opacity: 0.65,
+        hitTolerance: 6,
+        subpixelOutlineWidth: 1,
+      },
+      generation: 1,
+    };
+    await mAdapter.render(micro, mState);
+    // Unused ribbonStrokeGraphics, unknownFeatureOutline, focusedFeatureOutline, and highlight Graphics must all pass { context: true }
+    expect(mRec.graphicsDestroyCalls.length).toBeGreaterThanOrEqual(4);
+    for (const arg of mRec.graphicsDestroyCalls) {
+      expect(arg).toMatchObject({ context: true });
+    }
+    mAdapter.dispose();
+  });
+
+  it("S3: all five pixi-webgl adapters zero canvas dimensions on dispose() and aborted post-init teardowns", async () => {
+    const doc = new FakeDocument();
+    const factories = [
+      {
+        name: "pixi-webgl",
+        create: (loadPixi: () => Promise<never>) => createPixiWebGLAdapter({ loadPixi }),
+      },
+      {
+        name: "circular-pixi-webgl",
+        create: (loadPixi: () => Promise<never>) => createCircularPixiWebGLAdapter({ loadPixi }),
+      },
+      {
+        name: "density-pixi-webgl",
+        create: (loadPixi: () => Promise<never>) => createDensityPixiWebGLAdapter({ loadPixi }),
+      },
+      {
+        name: "dotplot-pixi-webgl",
+        create: (loadPixi: () => Promise<never>) => createDotplotPixiWebGLAdapter({ loadPixi }),
+      },
+      {
+        name: "micro-pixi-webgl",
+        create: (loadPixi: () => Promise<never>) => createMicroPixiWebGLAdapter({ loadPixi }),
+      },
+    ];
+
+    for (const entry of factories) {
+      // 1. Successful init -> dispose() zeros canvas backing store
+      const hostOk = doc.createElement("div") as unknown as HTMLElement;
+      const recOk = createMockPixiModule(doc);
+      const adapterOk = entry.create(async () => recOk.mod as never);
+      const initOk = await adapterOk.init(hostOk, { width: 320, height: 200 }, 2, noopCallbacks);
+      expect(initOk.supported, `${entry.name} init`).toBe(true);
+      const canvasOk = adapterOk.getCanvas()!;
+      expect(canvasOk.width, `${entry.name} init width`).toBeGreaterThan(0);
+      expect(canvasOk.height, `${entry.name} init height`).toBeGreaterThan(0);
+      adapterOk.dispose();
+      expect(canvasOk.width, `${entry.name} dispose width`).toBe(0);
+      expect(canvasOk.height, `${entry.name} dispose height`).toBe(0);
+
+      // 2. Post-init WebGL1 rejection -> early teardown zeros canvas backing store
+      const hostWebgl1 = doc.createElement("div") as unknown as HTMLElement;
+      const recWebgl1 = createMockPixiModule(doc, { webGLVersion: 1 });
+      const adapterWebgl1 = entry.create(async () => recWebgl1.mod as never);
+      const initWebgl1 = await adapterWebgl1.init(
+        hostWebgl1,
+        { width: 320, height: 200 },
+        2,
+        noopCallbacks,
+      );
+      expect(initWebgl1.supported, `${entry.name} webgl1 rejected`).toBe(false);
+      expect(recWebgl1.canvases).toHaveLength(1);
+      expect(recWebgl1.canvases[0]!.width, `${entry.name} webgl1 teardown width`).toBe(0);
+      expect(recWebgl1.canvases[0]!.height, `${entry.name} webgl1 teardown height`).toBe(0);
+
+      // 3. Mid-init disposal while r.init() is pending -> early teardown zeros canvas backing store
+      const hostAbort = doc.createElement("div") as unknown as HTMLElement;
+      let resolveInit!: () => void;
+      const recAbort = createMockPixiModule(doc, {
+        initPromise: () =>
+          new Promise<void>((resolve) => {
+            resolveInit = resolve;
+          }),
+      });
+      const adapterAbort = entry.create(async () => recAbort.mod as never);
+      const pendingInit = adapterAbort.init(
+        hostAbort,
+        { width: 320, height: 200 },
+        2,
+        noopCallbacks,
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      adapterAbort.dispose();
+      resolveInit();
+      const initAbort = await pendingInit;
+      expect(initAbort.supported, `${entry.name} aborted init`).toBe(false);
+      expect(recAbort.canvases).toHaveLength(1);
+      expect(recAbort.canvases[0]!.width, `${entry.name} aborted teardown width`).toBe(0);
+      expect(recAbort.canvases[0]!.height, `${entry.name} aborted teardown height`).toBe(0);
+    }
   });
 });

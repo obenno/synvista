@@ -103,7 +103,7 @@ Current Shiny message names to preserve in the planned M4 compatibility adapter:
 - Completed T08 hardware benchmark and selected PixiJS `8.23.0` WebGL2 with corrective lobe decomposition + Canvas 2D fallback (ADR 0007).
 - Delivered `createParallelChart`, independent multi-chart lifecycle/recovery, demo, packed consumers, and signed off T13 internal alpha verification.
 
-### 3. Multi-view browser parity and publication export (Done — M3)
+### 3. Multi-view browser parity and publication export (Implemented — M3, pending M3-T11 sign-off)
 
 - Recorded additive M3 executed reference fixtures and the 7-entry M3 intentional-correction ledger (`fixtures/reference/m3/`).
 - Generalized `@synvista/browser` renderer supervisor, viewport host, and tooltip seam across all five views.

@@ -124,6 +124,34 @@ function featureFillHex(
   return style.colors.unknownFeatureFill;
 }
 
+function destroyPendingRenderer(r: {
+  canvas?: HTMLCanvasElement | null;
+  destroy(options?: Record<string, unknown>): void;
+}): void {
+  let canvas: HTMLCanvasElement | null = null;
+  try {
+    canvas = r.canvas ?? null;
+  } catch {
+    canvas = null;
+  }
+  try {
+    r.destroy({ removeView: true });
+  } catch {
+    // Ignore cleanup failure
+  }
+  if (canvas) {
+    try {
+      canvas.width = 0;
+      canvas.height = 0;
+    } catch {
+      // Ignore canvas teardown errors
+    }
+    if (canvas.parentNode) {
+      canvas.parentNode.removeChild(canvas);
+    }
+  }
+}
+
 async function loadPixiModule(): Promise<PixiModuleLike> {
   const mod = (await import("pixi.js")) as unknown as PixiModuleLike;
   return mod;
@@ -255,7 +283,7 @@ export function createMicroPixiWebGLAdapter(
     if (hasRibbonStrokes) {
       ribbonLayer.addChild(ribbonStrokeGraphics);
     } else {
-      ribbonStrokeGraphics.destroy();
+      ribbonStrokeGraphics.destroy({ context: true });
     }
 
     // 2. Axes & base-pair ticks
@@ -279,7 +307,7 @@ export function createMicroPixiWebGLAdapter(
       axisGraphics.stroke({ color: axisColor, width: 1.25, alpha: 1 });
       axisLayer.addChild(axisGraphics);
     } else {
-      axisGraphics.destroy();
+      axisGraphics.destroy({ context: true });
     }
 
     // 3. Features (convex arrow/rect polygons via triangle fan Mesh + outline strokes)
@@ -343,7 +371,7 @@ export function createMicroPixiWebGLAdapter(
       featureOutline.stroke({ color: hexToNumber(style.colors.featureStroke), width: 1, alpha: 1 });
       featureLayer.addChild(featureOutline);
     } else {
-      featureOutline.destroy();
+      featureOutline.destroy({ context: true });
     }
     if (hasUnkOutline) {
       unknownFeatureOutline.stroke({
@@ -353,7 +381,7 @@ export function createMicroPixiWebGLAdapter(
       });
       featureLayer.addChild(unknownFeatureOutline);
     } else {
-      unknownFeatureOutline.destroy();
+      unknownFeatureOutline.destroy({ context: true });
     }
     if (hasFocusedOutline) {
       focusedFeatureOutline.stroke({
@@ -363,7 +391,7 @@ export function createMicroPixiWebGLAdapter(
       });
       featureLayer.addChild(focusedFeatureOutline);
     } else {
-      focusedFeatureOutline.destroy();
+      focusedFeatureOutline.destroy({ context: true });
     }
   };
 
@@ -417,7 +445,7 @@ export function createMicroPixiWebGLAdapter(
     if (drew) {
       highlightLayer.addChild(g);
     } else {
-      g.destroy();
+      g.destroy({ context: true });
     }
   };
 
@@ -467,11 +495,7 @@ export function createMicroPixiWebGLAdapter(
         });
 
         if (disposed) {
-          try {
-            r.destroy({ removeView: true });
-          } catch {
-            // Ignore cleanup failure
-          }
+          destroyPendingRenderer(r);
           pendingRenderer = null;
           return {
             supported: false,
@@ -484,11 +508,7 @@ export function createMicroPixiWebGLAdapter(
         const uint32Supported = r.context?.supports?.uint32Indices ?? false;
         const alreadyLost = Boolean(r.context?.isLost) || Boolean(r.gl?.isContextLost?.());
         if (webGLVersion < 2 || !uint32Supported || alreadyLost) {
-          try {
-            r.destroy({ removeView: true });
-          } catch {
-            // Ignore cleanup failure
-          }
+          destroyPendingRenderer(r);
           pendingRenderer = null;
           return {
             supported: false,
@@ -530,11 +550,7 @@ export function createMicroPixiWebGLAdapter(
         return { supported: true, activeBackend: "pixi-webgl", reason: null };
       } catch (err) {
         if (pendingRenderer) {
-          try {
-            pendingRenderer.destroy({ removeView: true });
-          } catch {
-            // Ignore cleanup failure
-          }
+          destroyPendingRenderer(pendingRenderer);
           pendingRenderer = null;
         }
         return {

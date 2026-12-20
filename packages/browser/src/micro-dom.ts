@@ -312,6 +312,27 @@ export function mountMicroViewport(
     }
   };
 
+  const onPointerCancel = (ev: Event): void => {
+    if (!dragging) return;
+    dragging = false;
+    dragMovedPx = 0;
+    clearSuppressedClick();
+    const pe = ev as { pointerId?: number };
+    if (typeof pe.pointerId === "number") {
+      const capHost = host.canvasHost as unknown as {
+        hasPointerCapture?: (id: number) => boolean;
+        releasePointerCapture?: (id: number) => void;
+      };
+      try {
+        if (capHost.hasPointerCapture?.(pe.pointerId)) {
+          capHost.releasePointerCapture?.(pe.pointerId);
+        }
+      } catch {
+        // Ignore releasePointerCapture errors if pointer is not captured
+      }
+    }
+  };
+
   const onSelectChange = (): void => {
     callbacks.onSelectItemValue(selectEl.value);
   };
@@ -329,6 +350,7 @@ export function mountMicroViewport(
   host.canvasHost.addEventListener("pointerdown", onPointerDown);
   host.canvasHost.addEventListener("pointermove", onPointerMoveDrag);
   host.canvasHost.addEventListener("pointerup", onPointerUp);
+  host.canvasHost.addEventListener("pointercancel", onPointerCancel);
   selectEl.addEventListener("change", onSelectChange);
   clearBtn.addEventListener("click", onClearClick);
   zoomInBtn.addEventListener("click", onZoomInClick);
@@ -493,6 +515,7 @@ export function mountMicroViewport(
       host.canvasHost.removeEventListener("pointerdown", onPointerDown);
       host.canvasHost.removeEventListener("pointermove", onPointerMoveDrag);
       host.canvasHost.removeEventListener("pointerup", onPointerUp);
+      host.canvasHost.removeEventListener("pointercancel", onPointerCancel);
       selectEl.removeEventListener("change", onSelectChange);
       clearBtn.removeEventListener("click", onClearClick);
       zoomInBtn.removeEventListener("click", onZoomInClick);

@@ -58,6 +58,7 @@ import {
 } from "./micro-types.js";
 import type {
   BackendStatePort,
+  CandidateResourceHandle,
   RenderBackendPort,
   RenderSnapshot,
   SurfaceMetrics,
@@ -989,6 +990,7 @@ export function createMicroEngine(
   let activeBackend: ActiveBackend = null;
   let generation = 1;
   let updateSeq = 0;
+  let activeCandidateHandle: CandidateResourceHandle | null = null;
 
   let selection: MicroSelectionReference | null = null;
   let focusedFeature: FeatureRef | null = null;
@@ -1017,6 +1019,10 @@ export function createMicroEngine(
     diagnostic: new Set(),
   };
   let notificationDepth = 0;
+
+  function isDisposed(): boolean {
+    return backendPhase === "disposed";
+  }
 
   function deriveLifecycleState(): ChartLifecycleState {
     if (backendPhase === "disposed") return "disposed";
@@ -1072,12 +1078,14 @@ export function createMicroEngine(
     event: K,
     payload: MicroChartEventMap[K],
   ): void {
+    if (isDisposed()) return;
     const set = listeners[event];
     if (set.size === 0) return;
     const snapshot = [...set];
     notificationDepth++;
     try {
       for (const fn of snapshot) {
+        if (isDisposed()) break;
         try {
           fn(payload);
         } catch (err) {
@@ -1300,7 +1308,6 @@ export function createMicroEngine(
           ]);
         }
 
-        const mySeq = ++updateSeq;
         const nextDatasetRes =
           input.dataset !== undefined ? normalizeDataset(input.dataset) : okResult(prepared);
         if (!nextDatasetRes.ok) return nextDatasetRes;
@@ -1333,7 +1340,8 @@ export function createMicroEngine(
         }
         const candGeom = candGeomRes.value;
 
-        let handle = null;
+        const mySeq = ++updateSeq;
+        let handle: CandidateResourceHandle | null = null;
         try {
           handle = await backend.prepareCandidate({
             updateSeq: mySeq,
@@ -1342,6 +1350,26 @@ export function createMicroEngine(
             geometry: candGeom,
           });
         } catch (err) {
+          if (backendPhase === "disposed") {
+            return failResult([
+              makeDiagnostic(
+                "disposed-instance",
+                "error",
+                [],
+                "MicroChart disposed during update.",
+              ),
+            ]);
+          }
+          if (mySeq !== updateSeq) {
+            return failResult([
+              makeDiagnostic(
+                "superseded-update",
+                "warning",
+                [],
+                "Update was superseded by a newer update.",
+              ),
+            ]);
+          }
           return failResult([
             makeDiagnostic(
               "candidate-prepare-failed",
@@ -1373,6 +1401,9 @@ export function createMicroEngine(
         const prevDatasetId = prepared.datasetId;
         const prevRevision = prepared.revision;
         const surfaceChanged = !sameSurfaceMetrics(surface, candSurface);
+
+        activeCandidateHandle?.release();
+        activeCandidateHandle = handle;
 
         prepared = candPrepared;
         revisionRegistry.set(revKey, candPrepared.fingerprint);
@@ -1427,18 +1458,12 @@ export function createMicroEngine(
           focusedFeature = null;
         }
 
-        generation++;
+        const myGen = ++generation;
         viewport.reconcileObservers(config.autoSize, surface.dpr);
-        if (surfaceChanged) {
-          backend.resize(surface);
-        }
         syncDom();
-        if (deriveLifecycleState() === "ready") {
-          await backend.render(generation);
-        }
 
-        const status = buildStatus();
-        emit("statuschange", Object.freeze({ status, reason: "update" }));
+        const committedStatus = buildStatus();
+        emit("statuschange", Object.freeze({ status: committedStatus, reason: "update" }));
         if (selReason !== null) {
           emit(
             "selectionchange",
@@ -1452,7 +1477,26 @@ export function createMicroEngine(
         }
         for (const diag of latestDiagnostics) emit("diagnostic", diag);
 
-        return okResult(status, latestDiagnostics);
+        if (isDisposed()) {
+          return failResult([
+            makeDiagnostic("disposed-instance", "error", [], "MicroChart disposed during update."),
+          ]);
+        }
+
+        if (surfaceChanged) {
+          backend.resize(surface);
+        }
+        if (deriveLifecycleState() === "ready") {
+          await backend.render(myGen);
+        }
+
+        if (isDisposed()) {
+          return failResult([
+            makeDiagnostic("disposed-instance", "error", [], "MicroChart disposed during update."),
+          ]);
+        }
+
+        return okResult(buildStatus(), latestDiagnostics);
       },
 
       selectFeature(featureRef: FeatureRef): BrowserResult<ReadonlyFeature> {
@@ -1925,6 +1969,11 @@ export function createMicroEngine(
         focusedFeature = null;
         hoveredFeature = null;
         hoveredPairId = null;
+        generation++;
+        updateSeq++;
+        revisionRegistry.clear();
+        activeCandidateHandle?.release();
+        activeCandidateHandle = null;
         for (const key of Object.keys(listeners) as Array<keyof MicroChartEventMap>) {
           listeners[key].clear();
         }
