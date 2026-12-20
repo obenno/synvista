@@ -1,9 +1,11 @@
 import {
+  listBlocks,
   selectBlock as coreSelectBlock,
   summarizeDataset,
   type BlockSelection,
   type ParallelGeometry,
   type PreparedDataset,
+  type ReadonlyBlock,
   type SequenceSummary,
 } from "@synvista/core";
 import type { SurfaceMetrics } from "./renderer-types.js";
@@ -137,25 +139,30 @@ function ensureScopedFocusStyles(doc: Document): void {
 function resolveSequenceDisplayLabel(
   assemblyId: string,
   sequenceId: string,
-  sequenceLabels: Readonly<Record<string, string>>,
+  overrideLabels: Readonly<Record<string, string>>,
+  datasetLabel?: string,
 ): string | undefined {
   const qualKey = qualifiedSequenceKey(assemblyId, sequenceId);
-  const rawMapped = Object.hasOwn(sequenceLabels, qualKey)
-    ? sequenceLabels[qualKey]
-    : Object.hasOwn(sequenceLabels, sequenceId)
-      ? sequenceLabels[sequenceId]
+  const rawOverride = Object.hasOwn(overrideLabels, qualKey)
+    ? overrideLabels[qualKey]
+    : Object.hasOwn(overrideLabels, sequenceId)
+      ? overrideLabels[sequenceId]
       : undefined;
-  return typeof rawMapped === "string" && rawMapped.length > 0 ? rawMapped : undefined;
+  if (typeof rawOverride === "string" && rawOverride.length > 0) {
+    return rawOverride;
+  }
+  return typeof datasetLabel === "string" && datasetLabel.length > 0 ? datasetLabel : undefined;
 }
 
 function formatExtentSummary(
   seq: SequenceSummary,
-  sequenceLabels: Readonly<Record<string, string>>,
+  overrideLabels: Readonly<Record<string, string>>,
 ): string {
   const mapped = resolveSequenceDisplayLabel(
     seq.sequence.assemblyId,
     seq.sequence.sequenceId,
-    sequenceLabels,
+    overrideLabels,
+    seq.label,
   );
   const displayName =
     mapped && mapped !== seq.sequence.sequenceId
@@ -197,15 +204,14 @@ function formatSemanticSummaryText(
   return lines.join("\n");
 }
 
-export function formatBlockOptionLabel(detail: BlockSelection, isSubpixel: boolean): string {
-  const b = detail.block;
-  const orientText = b.orientation === "unknown" ? "orientation unknown" : b.orientation;
+export function formatBlockOptionLabel(block: ReadonlyBlock, isSubpixel: boolean): string {
+  const orientText = block.orientation === "unknown" ? "orientation unknown" : block.orientation;
   const subpixelSuffix = isSubpixel ? " | display treatment: subpixel-outline" : "";
   return (
-    `${b.id} | ` +
-    `Q ${b.query.sequence.sequenceId}:[${b.query.start}, ${b.query.end}) ` +
-    `-> S ${b.subject.sequence.sequenceId}:[${b.subject.start}, ${b.subject.end}) ` +
-    `0-based half-open | ${orientText} | coverage: ${b.membershipCoverage}${subpixelSuffix}`
+    `${block.id} | ` +
+    `Q ${block.query.sequence.sequenceId}:[${block.query.start}, ${block.query.end}) ` +
+    `-> S ${block.subject.sequence.sequenceId}:[${block.subject.start}, ${block.subject.end}) ` +
+    `0-based half-open | ${orientText} | coverage: ${block.membershipCoverage}${subpixelSuffix}`
   );
 }
 
@@ -514,6 +520,11 @@ export function mountHostViewport(
   let lastSelectionPrepared: PreparedDataset | null = null;
   let lastSelectionGeometry: ParallelGeometry | null = null;
   let lastSelectedBlockId: string | null | undefined = undefined;
+  let lastOverlayPrepared: PreparedDataset | null = null;
+  let lastOverlayDatasetLabels: {
+    readonly query: ReadonlyMap<string, string>;
+    readonly subject: ReadonlyMap<string, string>;
+  } | null = null;
   let lastOverlayGeometry: ParallelGeometry | null = null;
   let lastOverlayWidth = -1;
   let lastOverlayHeight = -1;
@@ -567,33 +578,57 @@ export function mountHostViewport(
   };
 
   const syncTrackLabelsOverlay = (
+    prepared: PreparedDataset,
     geometry: ParallelGeometry,
     width: number,
     height: number,
-    sequenceLabels: Readonly<Record<string, string>>,
+    overrideLabels: Readonly<Record<string, string>>,
     visible: boolean,
   ): void => {
     if (
       visible === lastOverlayVisible &&
+      prepared === lastOverlayPrepared &&
       geometry === lastOverlayGeometry &&
       width === lastOverlayWidth &&
       height === lastOverlayHeight &&
-      sequenceLabels === lastOverlaySequenceLabels
+      overrideLabels === lastOverlaySequenceLabels
     ) {
       return;
     }
+    const preparedChanged = prepared !== lastOverlayPrepared;
     lastOverlayVisible = visible;
+    lastOverlayPrepared = prepared;
     lastOverlayGeometry = geometry;
     lastOverlayWidth = width;
     lastOverlayHeight = height;
-    lastOverlaySequenceLabels = sequenceLabels;
+    lastOverlaySequenceLabels = overrideLabels;
 
     trackLabelsEl.style.width = `${Math.max(0, width)}px`;
     trackLabelsEl.style.height = `${Math.max(0, height)}px`;
 
     if (!visible || geometry.status !== "ready" || width <= 0 || height <= 0) {
+      if (preparedChanged) {
+        lastOverlayDatasetLabels = null;
+      }
       trackLabelsEl.replaceChildren();
       return;
+    }
+
+    if (preparedChanged || lastOverlayDatasetLabels === null) {
+      const queryLabels = new Map<string, string>();
+      const subjectLabels = new Map<string, string>();
+      const summary = summarizeDataset(prepared);
+      for (const seq of summary.query) {
+        if (seq.label !== undefined && seq.label.length > 0) {
+          queryLabels.set(seq.sequence.sequenceId, seq.label);
+        }
+      }
+      for (const seq of summary.subject) {
+        if (seq.label !== undefined && seq.label.length > 0) {
+          subjectLabels.set(seq.sequence.sequenceId, seq.label);
+        }
+      }
+      lastOverlayDatasetLabels = { query: queryLabels, subject: subjectLabels };
     }
 
     const nodes: HTMLElement[] = [];
@@ -601,10 +636,13 @@ export function mountHostViewport(
     for (const track of geometry.tracks) {
       if (track.width < 18) continue;
       const span = doc.createElement("span");
+      const sideLabels =
+        track.side === "query" ? lastOverlayDatasetLabels.query : lastOverlayDatasetLabels.subject;
       const mappedLabel = resolveSequenceDisplayLabel(
         track.sequence.assemblyId,
         track.sequence.sequenceId,
-        sequenceLabels,
+        overrideLabels,
+        sideLabels.get(track.sequence.sequenceId),
       );
       const baseName = mappedLabel ?? track.sequence.sequenceId;
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
@@ -756,18 +794,24 @@ export function mountHostViewport(
 
           const nextOptionMap = new Map<string, HTMLOptionElement>();
           const optionNodes: HTMLElement[] = [emptyOpt];
+          if (projection.eligibleBlockOrder.length > 0) {
+            const blocksById = new Map<string, ReadonlyBlock>();
+            for (const block of listBlocks(projection.prepared)) {
+              blocksById.set(block.id, block);
+            }
 
-          for (const blockId of projection.eligibleBlockOrder) {
-            const opt =
-              optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
-            opt.setAttribute("value", blockId);
-            opt.value = blockId;
-            const detail = coreSelectBlock(projection.prepared, blockId);
-            opt.textContent = detail.ok
-              ? formatBlockOptionLabel(detail.value, subpixelSet.has(blockId))
-              : blockId;
-            nextOptionMap.set(blockId, opt);
-            optionNodes.push(opt);
+            for (const blockId of projection.eligibleBlockOrder) {
+              const opt =
+                optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
+              opt.setAttribute("value", blockId);
+              opt.value = blockId;
+              const block = blocksById.get(blockId);
+              opt.textContent = block
+                ? formatBlockOptionLabel(block, subpixelSet.has(blockId))
+                : blockId;
+              nextOptionMap.set(blockId, opt);
+              optionNodes.push(opt);
+            }
           }
           optionByBlockId = nextOptionMap;
 
@@ -791,6 +835,7 @@ export function mountHostViewport(
 
       // 4. Track-label and empty-state overlay
       syncTrackLabelsOverlay(
+        projection.prepared,
         projection.geometry,
         projection.surface.width,
         projection.surface.height,
@@ -845,8 +890,13 @@ export function mountHostViewport(
       lastSummaryPrepared = null;
       lastSummaryGeometry = null;
       lastSummarySequenceLabels = null;
+      lastBlockListPrepared = null;
+      lastBlockListGeometry = null;
+      lastBlockListOrder = null;
       lastSelectionPrepared = null;
       lastSelectionGeometry = null;
+      lastOverlayPrepared = null;
+      lastOverlayDatasetLabels = null;
       lastOverlayGeometry = null;
       lastOverlaySequenceLabels = null;
       root.remove();
