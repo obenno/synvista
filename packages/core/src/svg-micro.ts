@@ -787,6 +787,13 @@ export function serializeMicroSvg(
     );
   }
 
+  const defsClip = svgElement("defs", undefined, [
+    svgElement("clipPath", { id: "micro-viewport-clip" }, [
+      svgElement("rect", { x: 0, y: 0, width: geometry.width, height: geometry.height }),
+    ]),
+  ]);
+  const clipAttrs = { "clip-path": "url(#micro-viewport-clip)" };
+
   const svg = svgDocument({
     width: geometry.width,
     height: geometry.height,
@@ -795,10 +802,11 @@ export function serializeMicroSvg(
     background: style.background,
     fontFamily: style.fontFamily,
     layers: [
-      svgLayer("ribbons", ribbonNodes),
-      svgLayer("axes", axisNodes),
-      svgLayer("features", featureNodes),
-      svgLayer("highlights", highlightNodes),
+      defsClip,
+      svgLayer("ribbons", ribbonNodes, clipAttrs),
+      svgLayer("axes", axisNodes, clipAttrs),
+      svgLayer("features", featureNodes, clipAttrs),
+      svgLayer("highlights", highlightNodes, clipAttrs),
       svgLayer("labels", labelNodes),
     ],
   });

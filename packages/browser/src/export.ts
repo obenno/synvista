@@ -1139,6 +1139,8 @@ export function downloadBlob(
     ]);
   }
 
+  let objectUrl: string | null = null;
+  let anchor: HTMLAnchorElement | null = null;
   try {
     let blob: Blob;
     if (isString) {
@@ -1156,8 +1158,8 @@ export function downloadBlob(
       blob = blobOrSvg;
     }
 
-    const objectUrl = urlApi.createObjectURL(blob);
-    const anchor = doc.createElement("a") as HTMLAnchorElement;
+    objectUrl = urlApi.createObjectURL(blob);
+    anchor = doc.createElement("a") as HTMLAnchorElement;
     anchor.href = objectUrl;
     anchor.download = filename.trim();
     if (anchor.style) {
@@ -1175,22 +1177,43 @@ export function downloadBlob(
     } else if (anchor.parentNode && typeof anchor.parentNode.removeChild === "function") {
       anchor.parentNode.removeChild(anchor);
     }
+    anchor = null;
 
+    const urlToRevoke = objectUrl;
+    objectUrl = null;
     const schedule = (globalThis as { readonly setTimeout?: typeof setTimeout }).setTimeout;
     if (typeof schedule === "function") {
       schedule(() => {
         try {
-          urlApi.revokeObjectURL(objectUrl);
+          urlApi.revokeObjectURL(urlToRevoke);
         } catch {
           // Ignore revocation errors on teardown
         }
       }, 0);
     } else {
-      urlApi.revokeObjectURL(objectUrl);
+      urlApi.revokeObjectURL(urlToRevoke);
     }
 
     return okResult(null);
   } catch (err) {
+    if (anchor) {
+      try {
+        if (typeof anchor.remove === "function") {
+          anchor.remove();
+        } else if (anchor.parentNode && typeof anchor.parentNode.removeChild === "function") {
+          anchor.parentNode.removeChild(anchor);
+        }
+      } catch {
+        // Ignore cleanup errors on failure path
+      }
+    }
+    if (objectUrl !== null) {
+      try {
+        urlApi.revokeObjectURL(objectUrl);
+      } catch {
+        // Ignore revocation errors on failure path
+      }
+    }
     return failResult([
       makeDiagnostic(
         "export-failed",

@@ -104,8 +104,13 @@ function buildDensityTicks(
   return ticks;
 }
 
+const HEX_RGB_PATTERN = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
 function parseHexRgb(hex: string): readonly [number, number, number] {
-  const raw = hex.startsWith("#") ? hex.slice(1) : hex;
+  if (typeof hex !== "string") return [0, 0, 0];
+  const match = HEX_RGB_PATTERN.exec(hex);
+  if (!match) return [0, 0, 0];
+  const raw = match[1]!;
   if (raw.length === 3) {
     return [
       Number.parseInt(raw[0]! + raw[0]!, 16),
@@ -121,7 +126,7 @@ function parseHexRgb(hex: string): readonly [number, number, number] {
 }
 
 function byteToHex(value: number): string {
-  const clamped = Math.max(0, Math.min(255, Math.round(value)));
+  const clamped = Number.isFinite(value) ? Math.max(0, Math.min(255, Math.round(value))) : 0;
   return clamped.toString(16).padStart(2, "0");
 }
 
@@ -576,10 +581,12 @@ export function layoutDensity(
     const effectiveCount = Math.min(requestedCount, span);
     binStarts = new Array<number>(effectiveCount);
     binEnds = new Array<number>(effectiveCount);
+    const spanBig = BigInt(span);
+    const countBig = BigInt(effectiveCount);
     let maxW = 0;
     for (let i = 0; i < effectiveCount; i++) {
-      const s = domain.start + Math.floor((i * span) / effectiveCount);
-      const e = domain.start + Math.floor(((i + 1) * span) / effectiveCount);
+      const s = domain.start + Number((BigInt(i) * spanBig) / countBig);
+      const e = domain.start + Number((BigInt(i + 1) * spanBig) / countBig);
       binStarts[i] = s;
       binEnds[i] = e;
       if (e - s > maxW) maxW = e - s;

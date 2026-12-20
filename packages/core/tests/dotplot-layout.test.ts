@@ -884,4 +884,54 @@ describe("layoutDotplot — display domains, filters, colorBy, and diagnostics",
     expect(forged.ok).toBe(false);
     if (!forged.ok) expect(forged.diagnostics[0]?.code).toBe("invalid-prepared");
   });
+
+  it("computes feature midpoints without overflow near Number.MAX_SAFE_INTEGER", () => {
+    const start = Number.MAX_SAFE_INTEGER - 3;
+    const end = Number.MAX_SAFE_INTEGER - 1;
+    const ds: SyntenyDataset = {
+      ...emptyDataset(),
+      sequences: [
+        { assemblyId: "aq", id: "Q1", label: "Q1", length: end },
+        { assemblyId: "as", id: "S1", label: "S1", length: end },
+      ],
+      comparison: {
+        query: { assemblyId: "aq", annotationSetId: "nq", sequenceIds: ["Q1"] },
+        subject: { assemblyId: "as", annotationSetId: "ns", sequenceIds: ["S1"] },
+      },
+      features: [
+        {
+          annotationSetId: "nq",
+          id: "q1",
+          sequence: { assemblyId: "aq", sequenceId: "Q1" },
+          start,
+          end,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "ns",
+          id: "s1",
+          sequence: { assemblyId: "as", sequenceId: "S1" },
+          start,
+          end,
+          kind: "gene",
+          strand: "forward",
+        },
+      ],
+      anchorPairs: [
+        {
+          id: "p1",
+          query: { annotationSetId: "nq", featureId: "q1" },
+          subject: { annotationSetId: "ns", featureId: "s1" },
+        },
+      ],
+    };
+    const prepared = mustPrepare(ds);
+    const res = layoutDotplot(prepared, { width: 400, height: 400 });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    // Exact midpoint is start + 1 = Number.MAX_SAFE_INTEGER - 2; 0.5 * (start + end) overflows and rounds to start + 2
+    expect(res.value.points[0]!.queryMidpoint).toBe(start + 1);
+    expect(res.value.points[0]!.subjectMidpoint).toBe(start + 1);
+  });
 });

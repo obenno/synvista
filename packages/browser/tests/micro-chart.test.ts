@@ -575,4 +575,203 @@ describe("createMicroChart: lifecycle, zoom/pan, centerOnFeature, selection, rec
     expect(dispPng.ok).toBe(false);
     if (!dispPng.ok) expect(dispPng.diagnostics[0]?.code).toBe("disposed-instance");
   });
+
+  it("HV-7: drag ending without a click event does not swallow the next legitimate click", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const raw = makeMicroTestDataset();
+    const prepared = prepareDataset(raw);
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: prepared.value,
+      label: "Micro Drag Click",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const baseGeom = layoutMicro(prepared.value, {
+      width: 800,
+      height: 320,
+      queryRegion: DEFAULT_QUERY_REGION,
+    });
+    expect(baseGeom.ok).toBe(true);
+    if (!baseGeom.ok || baseGeom.value.status !== "ready") return;
+    const qf1 = baseGeom.value.queryFeatures.find((f) => f.featureId === "qf1")!;
+    const cx = qf1.x + qf1.width / 2;
+    const cy = qf1.y + qf1.height / 2;
+
+    const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
+    const canvas = container.querySelector("canvas")!;
+    canvas.setRect({ left: 0, top: 0, width: 800, height: 320 });
+
+    // Drag > 4px and release WITHOUT dispatching a click event (e.g. released outside canvas)
+    canvasHost.dispatchEvent("pointerdown", { button: 0, clientX: 200, clientY: 160 });
+    canvasHost.dispatchEvent("pointermove", { clientX: 240, clientY: 160 });
+    canvasHost.dispatchEvent("pointerup", { button: 0, clientX: 240, clientY: 160 });
+
+    // Next fresh click (pointerdown -> pointerup -> click) MUST NOT be swallowed
+    canvasHost.dispatchEvent("pointerdown", { button: 0, clientX: cx, clientY: cy });
+    canvasHost.dispatchEvent("pointerup", { button: 0, clientX: cx, clientY: cy });
+    canvasHost.dispatchEvent("click", { clientX: cx, clientY: cy });
+
+    const selAfterDrag = chart.getSelection();
+    expect(selAfterDrag?.kind).toBe("feature");
+    if (selAfterDrag?.kind === "feature") {
+      expect(selAfterDrag.feature.featureId).toBe("qf1");
+    }
+
+    // Also verify timer fallback clears suppressedClick even if a click arrives without pointerdown
+    chart.clearSelection();
+    canvasHost.dispatchEvent("pointerdown", { button: 0, clientX: 200, clientY: 160 });
+    canvasHost.dispatchEvent("pointermove", { clientX: 240, clientY: 160 });
+    canvasHost.dispatchEvent("pointerup", { button: 0, clientX: 240, clientY: 160 });
+    await new Promise((r) => setTimeout(r, 5));
+    canvasHost.dispatchEvent("click", { clientX: cx, clientY: cy });
+    expect(chart.getSelection()?.kind).toBe("feature");
+
+    chart.dispose();
+  });
+
+  it("F-03: centerOnFeature for a subject feature matches exact subject feature identity rather than nested/same-span features", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const ds: SyntenyDataset = {
+      schemaVersion,
+      datasetId: "micro-nested-subject",
+      revision: "r1",
+      coordinateSystem: "zero-based-half-open",
+      comparison: {
+        query: { assemblyId: "aq", annotationSetId: "annq", sequenceIds: ["Q1"] },
+        subject: { assemblyId: "as", annotationSetId: "anns", sequenceIds: ["S1"] },
+      },
+      assemblies: [
+        { id: "aq", accession: null },
+        { id: "as", accession: null },
+      ],
+      sequences: [
+        { assemblyId: "aq", id: "Q1", label: "Q1", length: 50000 },
+        { assemblyId: "as", id: "S1", label: "S1", length: 50000 },
+      ],
+      annotationSets: [
+        { id: "annq", assemblyId: "aq", version: null },
+        { id: "anns", assemblyId: "as", version: null },
+      ],
+      features: [
+        {
+          annotationSetId: "annq",
+          id: "qf_inner",
+          sequence: { assemblyId: "aq", sequenceId: "Q1" },
+          start: 1000,
+          end: 2000,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "annq",
+          id: "qf_outer",
+          sequence: { assemblyId: "aq", sequenceId: "Q1" },
+          start: 30000,
+          end: 32000,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "anns",
+          id: "sf_outer",
+          sequence: { assemblyId: "as", sequenceId: "S1" },
+          start: 1000,
+          end: 5000,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "anns",
+          id: "sf_inner",
+          sequence: { assemblyId: "as", sequenceId: "S1" },
+          start: 2000,
+          end: 3000,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "anns",
+          id: "sf_unpaired",
+          sequence: { assemblyId: "as", sequenceId: "S1" },
+          start: 2000,
+          end: 3000,
+          kind: "gene",
+          strand: "forward",
+        },
+      ],
+      anchorPairs: [
+        // Deliberately placed BEFORE p_outer in canonical order
+        {
+          id: "p_inner",
+          query: { annotationSetId: "annq", featureId: "qf_inner" },
+          subject: { annotationSetId: "anns", featureId: "sf_inner" },
+        },
+        {
+          id: "p_outer",
+          query: { annotationSetId: "annq", featureId: "qf_outer" },
+          subject: { annotationSetId: "anns", featureId: "sf_outer" },
+        },
+      ],
+      observations: [],
+      blocks: [],
+      memberships: [],
+      sources: [
+        {
+          id: "src1",
+          kind: "synthetic",
+          label: "Nested Subject",
+          uri: null,
+          sha256: null,
+          producer: { name: null, version: null },
+        },
+      ],
+      sourceGroups: [],
+      sourceMappings: [],
+      scoreDefinitions: [],
+      provenance: { sourceIds: ["src1"], transformations: [] },
+    };
+
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: ds,
+      label: "Micro Nested Subject",
+      queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 },
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    // Centering on sf_outer must frame qf_outer (midpoint 31000 -> [26000, 36000)), NOT nested sf_inner's partner qf_inner (~1500)
+    const outerRes = await chart.centerOnFeature({
+      annotationSetId: "anns",
+      featureId: "sf_outer",
+    });
+    expect(outerRes.ok).toBe(true);
+    const qRegAfterOuter = chart.getStatus().queryRegion!;
+    expect(qRegAfterOuter.start).toBe(26000);
+    expect(qRegAfterOuter.end).toBe(36000);
+
+    // Centering on sf_unpaired (same span as sf_inner, but no anchor pair) must NOT jump queryRegion to qf_inner
+    const unpairedRes = await chart.centerOnFeature({
+      annotationSetId: "anns",
+      featureId: "sf_unpaired",
+    });
+    expect(unpairedRes.ok).toBe(true);
+    expect(chart.getStatus().queryRegion).toEqual(qRegAfterOuter);
+
+    chart.dispose();
+  });
 });

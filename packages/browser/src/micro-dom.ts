@@ -160,6 +160,14 @@ export function mountMicroViewport(
   let detailsEl!: HTMLElement;
 
   let suppressedClick = false;
+  let suppressedClickTimer: ReturnType<typeof setTimeout> | null = null;
+  const clearSuppressedClick = (): void => {
+    suppressedClick = false;
+    if (suppressedClickTimer !== null) {
+      clearTimeout(suppressedClickTimer);
+      suppressedClickTimer = null;
+    }
+  };
   let dragging = false;
   let dragStartClientX = 0;
   let lastClientX = 0;
@@ -241,7 +249,7 @@ export function mountMicroViewport(
       },
       onCanvasClick: (cssX, cssY) => {
         if (suppressedClick) {
-          suppressedClick = false;
+          clearSuppressedClick();
           return;
         }
         callbacks.onCanvasClick(cssX, cssY);
@@ -270,6 +278,7 @@ export function mountMicroViewport(
     const pe = ev as { button?: number; clientX?: number };
     if (typeof pe.button === "number" && pe.button !== 0) return;
     if (typeof pe.clientX !== "number") return;
+    clearSuppressedClick();
     dragging = true;
     dragStartClientX = pe.clientX;
     lastClientX = pe.clientX;
@@ -292,7 +301,14 @@ export function mountMicroViewport(
     if (!dragging) return;
     dragging = false;
     if (dragMovedPx > 4) {
+      clearSuppressedClick();
       suppressedClick = true;
+      if (typeof setTimeout === "function") {
+        suppressedClickTimer = setTimeout(() => {
+          suppressedClick = false;
+          suppressedClickTimer = null;
+        }, 0);
+      }
     }
   };
 
@@ -472,6 +488,7 @@ export function mountMicroViewport(
     reconcileObservers: host.reconcileObservers,
 
     destroy(): void {
+      clearSuppressedClick();
       host.canvasHost.removeEventListener("wheel", onWheel);
       host.canvasHost.removeEventListener("pointerdown", onPointerDown);
       host.canvasHost.removeEventListener("pointermove", onPointerMoveDrag);

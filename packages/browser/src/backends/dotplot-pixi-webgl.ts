@@ -123,7 +123,7 @@ export function createDotplotPixiWebGLAdapter(
     const removed = container.removeChildren();
     for (const child of removed) {
       try {
-        child.destroy({ children: true });
+        child.destroy({ children: true, context: true });
       } catch {
         // Ignore cleanup errors
       }
@@ -340,6 +340,7 @@ export function createDotplotPixiWebGLAdapter(
           reason: "PixiJS WebGL dotplot adapter has already been disposed.",
         };
       }
+      let pendingRenderer: PixiWebGLRendererLike | null = null;
       try {
         const mod = await loadPixi();
         if (disposed) {
@@ -355,6 +356,7 @@ export function createDotplotPixiWebGLAdapter(
         curDpr = dpr;
 
         const r = new mod.WebGLRenderer();
+        pendingRenderer = r;
         await r.init({
           width: Math.max(1, curWidth),
           height: Math.max(1, curHeight),
@@ -366,27 +368,13 @@ export function createDotplotPixiWebGLAdapter(
           powerPreference: "high-performance",
         });
 
-        const webglVersion = r.context?.webGLVersion ?? 0;
-        const supportsUint32 = r.context?.supports?.uint32Indices ?? false;
-        if (webglVersion < 2 || !supportsUint32) {
-          try {
-            r.destroy({ removeView: true });
-          } catch {
-            // Ignore cleanup failure
-          }
-          return {
-            supported: false,
-            activeBackend: null,
-            reason: "PixiJS dotplot requires WebGL2 with uint32 index support.",
-          };
-        }
-
         if (disposed) {
           try {
             r.destroy({ removeView: true });
           } catch {
             // Ignore cleanup failure
           }
+          pendingRenderer = null;
           return {
             supported: false,
             activeBackend: null,
@@ -394,7 +382,27 @@ export function createDotplotPixiWebGLAdapter(
           };
         }
 
+        const webglVersion = r.context?.webGLVersion ?? 0;
+        const supportsUint32 = r.context?.supports?.uint32Indices ?? false;
+        const alreadyLost = Boolean(r.context?.isLost) || Boolean(r.gl?.isContextLost?.());
+        if (webglVersion < 2 || !supportsUint32 || alreadyLost) {
+          try {
+            r.destroy({ removeView: true });
+          } catch {
+            // Ignore cleanup failure
+          }
+          pendingRenderer = null;
+          return {
+            supported: false,
+            activeBackend: null,
+            reason: alreadyLost
+              ? "WebGL2 context lost immediately on init."
+              : "PixiJS dotplot requires WebGL2 with uint32 index support.",
+          };
+        }
+
         renderer = r;
+        pendingRenderer = null;
         canvasEl = r.canvas;
         canvasEl.setAttribute("data-backend", "pixi-webgl");
         applyCanvasCss(curWidth, curHeight);
@@ -411,10 +419,18 @@ export function createDotplotPixiWebGLAdapter(
           callbacks.onContextLost("WebGL context lost (webglcontextlost).");
         };
         canvasEl.addEventListener("webglcontextlost", contextLostHandler);
-        host.appendChild(canvasEl);
+        host.replaceChildren(canvasEl);
 
         return { supported: true, activeBackend: "pixi-webgl", reason: null };
       } catch (err) {
+        if (pendingRenderer) {
+          try {
+            pendingRenderer.destroy({ removeView: true });
+          } catch {
+            // Ignore cleanup failure
+          }
+          pendingRenderer = null;
+        }
         return {
           supported: false,
           activeBackend: null,
@@ -436,7 +452,7 @@ export function createDotplotPixiWebGLAdapter(
 
     async render(scene: DotplotRenderScene, state: DotplotRenderFrameState): Promise<void> {
       if (disposed || !renderer || !stage) {
-        throw new Error("PixiJS WebGL dotplot renderer is not initialized.");
+        return;
       }
       if (isContextLost()) {
         throw new Error("WebGL context is lost.");
@@ -484,7 +500,7 @@ export function createDotplotPixiWebGLAdapter(
       releasePointGeometries();
 
       try {
-        stage?.destroy({ children: true });
+        stage?.destroy({ children: true, context: true });
       } catch {
         // Ignore cleanup errors
       }

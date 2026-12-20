@@ -575,4 +575,18 @@ describe("serializeCircularSvg (pure Node, zero DOM)", () => {
       expect(badGeom.diagnostics[0]?.code).toBe("invalid-shape");
     }
   });
+
+  it("rejects foreignObject and invalid XML tag or attribute names in svgElement", () => {
+    expect(() => svgElement("foreignObject")).toThrow();
+    expect(() => svgElement("FOREIGNOBJECT")).toThrow();
+    expect(() => svgElement("svg:foreignObject")).toThrow();
+    expect(() => svgElement("rect><script")).toThrow();
+    expect(() => svgElement("1badtag")).toThrow();
+    expect(() => svgElement("rect", { 'id="x" onclick': "alert(1)" })).toThrow();
+    expect(() => svgElement("rect", { "1bad": "v" })).toThrow();
+    // Valid calls continue working
+    expect(svgElement("rect", { x: 1, "data-role": "box", "xml:space": "preserve" })).toBe(
+      '<rect x="1" data-role="box" xml:space="preserve"/>',
+    );
+  });
 });

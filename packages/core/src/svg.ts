@@ -176,10 +176,19 @@ export function formatSvgNumber(value: number, precision = 3): string {
     .replace(/(\.\d*[1-9])0+$/, "$1");
 }
 
+const XML_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9._:-]*$/;
+
+function assertValidXmlName(name: string, kind: "tag" | "attribute"): void {
+  if (typeof name !== "string" || !XML_NAME_PATTERN.test(name)) {
+    throw new Error(`Invalid SVG ${kind} name: ${String(name)}`);
+  }
+}
+
 function serializeAttributes(attrs?: SvgAttributes): string {
   if (!attrs) return "";
   let out = "";
   for (const key of Object.keys(attrs)) {
+    assertValidXmlName(key, "attribute");
     const raw = attrs[key];
     if (raw === undefined || raw === null || raw === false) continue;
     let formatted: string;
@@ -203,6 +212,11 @@ export function svgElement(
   attrs?: SvgAttributes,
   children?: string | readonly string[],
 ): string {
+  assertValidXmlName(tag, "tag");
+  const localTag = tag.includes(":") ? tag.slice(tag.lastIndexOf(":") + 1) : tag;
+  if (localTag.toLowerCase() === "foreignobject") {
+    throw new Error(`Disallowed SVG tag: ${tag}`);
+  }
   const attrStr = serializeAttributes(attrs);
   if (children === undefined) {
     return `<${tag}${attrStr}/>`;

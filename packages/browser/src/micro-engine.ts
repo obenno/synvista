@@ -1251,9 +1251,15 @@ export function createMicroEngine(
         subjectMode: "contained",
       });
       if (sel.ok && sel.value.pairs.length > 0) {
-        const pair = sel.value.pairs[0]!;
-        const qFeat = lookupFeature(prepared, pair.query);
-        if (qFeat.ok) return qFeat.value;
+        const pair = sel.value.pairs.find(
+          (p) =>
+            p.subject.annotationSetId === subjectFeature.annotationSetId &&
+            p.subject.featureId === subjectFeature.id,
+        );
+        if (pair) {
+          const qFeat = lookupFeature(prepared, pair.query);
+          if (qFeat.ok) return qFeat.value;
+        }
       }
     }
     return null;

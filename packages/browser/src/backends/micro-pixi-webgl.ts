@@ -430,9 +430,26 @@ export function createMicroPixiWebGLAdapter(
       dpr: number,
       callbacks: RendererCallbacks,
     ): Promise<RendererInitResult> {
+      if (disposed) {
+        return {
+          supported: false,
+          activeBackend: null,
+          reason: "PixiJS WebGL micro adapter has already been disposed.",
+        };
+      }
+      let pendingRenderer: InstanceType<PixiModuleLike["WebGLRenderer"]> | null = null;
       try {
-        pixi = customLoadPixi ? await customLoadPixi() : await loadPixiModule();
-        const r = new pixi.WebGLRenderer();
+        const mod = customLoadPixi ? await customLoadPixi() : await loadPixiModule();
+        if (disposed) {
+          return {
+            supported: false,
+            activeBackend: null,
+            reason: "PixiJS WebGL micro adapter was disposed during initialization.",
+          };
+        }
+        pixi = mod;
+        const r = new mod.WebGLRenderer();
+        pendingRenderer = r;
         const initWidth = Math.max(1, size.width);
         const initHeight = Math.max(1, size.height);
         await r.init({
@@ -449,11 +466,30 @@ export function createMicroPixiWebGLAdapter(
           clearBeforeRender: true,
         });
 
+        if (disposed) {
+          try {
+            r.destroy({ removeView: true });
+          } catch {
+            // Ignore cleanup failure
+          }
+          pendingRenderer = null;
+          return {
+            supported: false,
+            activeBackend: null,
+            reason: "PixiJS WebGL micro adapter was disposed during initialization.",
+          };
+        }
+
         const webGLVersion = r.context?.webGLVersion ?? 0;
         const uint32Supported = r.context?.supports?.uint32Indices ?? false;
         const alreadyLost = Boolean(r.context?.isLost) || Boolean(r.gl?.isContextLost?.());
         if (webGLVersion < 2 || !uint32Supported || alreadyLost) {
-          r.destroy(true as unknown as Record<string, unknown>);
+          try {
+            r.destroy({ removeView: true });
+          } catch {
+            // Ignore cleanup failure
+          }
+          pendingRenderer = null;
           return {
             supported: false,
             activeBackend: null,
@@ -467,11 +503,12 @@ export function createMicroPixiWebGLAdapter(
         }
 
         renderer = r;
-        stage = new pixi.Container();
-        ribbonLayer = new pixi.Container();
-        axisLayer = new pixi.Container();
-        featureLayer = new pixi.Container();
-        highlightLayer = new pixi.Container();
+        pendingRenderer = null;
+        stage = new mod.Container();
+        ribbonLayer = new mod.Container();
+        axisLayer = new mod.Container();
+        featureLayer = new mod.Container();
+        highlightLayer = new mod.Container();
         stage.addChild(ribbonLayer, axisLayer, featureLayer, highlightLayer);
 
         canvasEl = r.canvas;
@@ -480,7 +517,7 @@ export function createMicroPixiWebGLAdapter(
         curWidth = size.width;
         curHeight = size.height;
         applyCanvasCssSize(size.width, size.height);
-        host.appendChild(canvasEl);
+        host.replaceChildren(canvasEl);
 
         contextLostHandler = (ev: Event) => {
           if (typeof ev.preventDefault === "function") ev.preventDefault();
@@ -492,6 +529,14 @@ export function createMicroPixiWebGLAdapter(
 
         return { supported: true, activeBackend: "pixi-webgl", reason: null };
       } catch (err) {
+        if (pendingRenderer) {
+          try {
+            pendingRenderer.destroy({ removeView: true });
+          } catch {
+            // Ignore cleanup failure
+          }
+          pendingRenderer = null;
+        }
         return {
           supported: false,
           activeBackend: null,
@@ -561,7 +606,7 @@ export function createMicroPixiWebGLAdapter(
       highlightLayer = null;
       if (renderer) {
         try {
-          renderer.destroy(true as unknown as Record<string, unknown>);
+          renderer.destroy({ removeView: true });
         } catch {
           // Ignore teardown errors after context loss
         }

@@ -320,4 +320,54 @@ describe("downloadBlob utility", () => {
     }
     expect(revoked.length).toBeGreaterThanOrEqual(0);
   });
+
+  it("HV-7: revokes objectUrl in downloadBlob catch path if click throws", () => {
+    const fakeDoc = new FakeDocument();
+    const origCreate = fakeDoc.createElement.bind(fakeDoc);
+    fakeDoc.createElement = (tag: string) => {
+      const el = origCreate(tag) as unknown as {
+        href: string;
+        download: string;
+        style: Record<string, string>;
+        click: () => void;
+        remove: () => void;
+      };
+      el.href = "";
+      el.download = "";
+      el.click = () => {
+        throw new Error("Simulated click failure");
+      };
+      return el as never;
+    };
+
+    const revoked: string[] = [];
+    const origDoc = (globalThis as Record<string, unknown>).document;
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      writable: true,
+      value: fakeDoc,
+    });
+    URL.createObjectURL = () => "blob:synvista-fail-url";
+    URL.revokeObjectURL = (url: string) => {
+      revoked.push(url);
+    };
+
+    try {
+      const res = downloadBlob("<svg/>", "broken.svg");
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.diagnostics[0]?.code).toBe("export-failed");
+      expect(revoked).toEqual(["blob:synvista-fail-url"]);
+    } finally {
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        writable: true,
+        value: origDoc,
+      });
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+    }
+  });
 });

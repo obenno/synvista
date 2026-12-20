@@ -662,10 +662,26 @@ export function layoutMicro(
   for (let i = 0; i < queryMatch.pairs.length; i++) {
     const pair = queryMatch.pairs[i]!;
     if (pairIdFilter !== null && !pairIdFilter.has(pair.id)) continue;
+    const subjectFeature = queryMatch.pairSubjectFeatures[i]!;
+    if (explicitSubjectRegion !== null) {
+      if (
+        subjectFeature.sequence.assemblyId !== explicitSubjectRegion.sequence.assemblyId ||
+        subjectFeature.sequence.sequenceId !== explicitSubjectRegion.sequence.sequenceId
+      ) {
+        continue;
+      }
+      const inSubjectRegion =
+        regionMode === "contained"
+          ? subjectFeature.start >= explicitSubjectRegion.start &&
+            subjectFeature.end <= explicitSubjectRegion.end
+          : subjectFeature.start < explicitSubjectRegion.end &&
+            subjectFeature.end > explicitSubjectRegion.start;
+      if (!inSubjectRegion) continue;
+    }
     candidatePairs.push({
       pairId: pair.id,
       queryFeature: queryMatch.pairQueryFeatures[i]!,
-      subjectFeature: queryMatch.pairSubjectFeatures[i]!,
+      subjectFeature,
     });
   }
 

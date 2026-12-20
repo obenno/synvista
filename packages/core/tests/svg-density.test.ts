@@ -236,4 +236,26 @@ describe("serializeDensitySvg", () => {
     expect(oobBrush.ok).toBe(false);
     if (!oobBrush.ok) expect(oobBrush.diagnostics[0]?.code).toBe("out-of-bounds");
   });
+
+  it("rejects malformed sequenceLabels with structured diagnostics instead of throwing", () => {
+    const ready = makeGeometry();
+
+    const nonRecord = serializeDensitySvg(ready, {
+      sequenceLabels: ["bad"] as unknown as Record<string, string>,
+    });
+    expect(nonRecord.ok).toBe(false);
+    if (!nonRecord.ok) {
+      expect(nonRecord.diagnostics[0]?.code).toBe("invalid-shape");
+      expect(nonRecord.diagnostics[0]?.path).toEqual(["sequenceLabels"]);
+    }
+
+    const nonStringValue = serializeDensitySvg(ready, {
+      sequenceLabels: { Q1: ["not-a-string"] } as unknown as Record<string, string>,
+    });
+    expect(nonStringValue.ok).toBe(false);
+    if (!nonStringValue.ok) {
+      expect(nonStringValue.diagnostics[0]?.code).toBe("invalid-shape");
+      expect(nonStringValue.diagnostics[0]?.path).toEqual(["sequenceLabels", "Q1"]);
+    }
+  });
 });

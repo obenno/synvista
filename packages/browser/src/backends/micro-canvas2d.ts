@@ -261,6 +261,13 @@ export function createMicroCanvas2DAdapter(): RendererAdapter<
       dpr: number,
       _callbacks: RendererCallbacks,
     ): Promise<RendererInitResult> {
+      if (disposed) {
+        return {
+          supported: false,
+          activeBackend: null,
+          reason: "Canvas 2D micro adapter has already been disposed.",
+        };
+      }
       const doc = host.ownerDocument;
       if (!doc || typeof doc.createElement !== "function") {
         return { supported: false, activeBackend: null, reason: "Missing ownerDocument." };
@@ -275,7 +282,7 @@ export function createMicroCanvas2DAdapter(): RendererAdapter<
       canvas = el;
       ctx = context;
       applyDimensions(size.width, size.height, dpr);
-      host.appendChild(el);
+      host.replaceChildren(el);
       return { supported: true, activeBackend: "canvas2d", reason: null };
     },
 
@@ -301,6 +308,8 @@ export function createMicroCanvas2DAdapter(): RendererAdapter<
       if (disposed) return;
       disposed = true;
       if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
         canvas.remove();
         canvas = null;
       }

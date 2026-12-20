@@ -224,4 +224,34 @@ describe("serializeMicroSvg", () => {
     expect(badColor.ok).toBe(false);
     if (!badColor.ok) expect(badColor.diagnostics[0]?.code).toBe("invalid-shape");
   });
+
+  it("clips zoomed plot layers with a micro-viewport-clip clipPath", () => {
+    const prepared = prepareDataset(makeSvgMicroDataset());
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const geom = layoutMicro(prepared.value, {
+      width: 640,
+      height: 300,
+      queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 },
+    });
+    expect(geom.ok).toBe(true);
+    if (!geom.ok) return;
+
+    const res = serializeMicroSvg(geom.value, {
+      zoom: { scale: 4, translateX: -120 },
+      selectedPairId: "p_rev",
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    const { svg } = res.value;
+    expect(svg).toContain('<defs><clipPath id="micro-viewport-clip">');
+    expect(svg).toContain('data-layer="ribbons" clip-path="url(#micro-viewport-clip)"');
+    expect(svg).toContain('data-layer="axes" clip-path="url(#micro-viewport-clip)"');
+    expect(svg).toContain('data-layer="features" clip-path="url(#micro-viewport-clip)"');
+    expect(svg).toContain('data-layer="highlights" clip-path="url(#micro-viewport-clip)"');
+    expect(svg).not.toContain('data-layer="labels" clip-path=');
+    assertWellFormedXml(svg);
+  });
 });

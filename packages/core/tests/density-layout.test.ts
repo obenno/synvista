@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   densityBpToX,
   densityXToBp,
+  interpolateDensityHexColor,
   layoutDensity,
   pickDensityBin,
   prepareDataset,
@@ -472,6 +473,34 @@ describe("layoutDensity core contract", () => {
       expect(suspended.value.status).toBe("suspended");
       expect(suspended.value.reason).toBe("insufficient-size");
       expect(suspended.diagnostics.some((d) => d.code === "insufficient-size")).toBe(true);
+    }
+  });
+
+  it("never emits NaN hex strings from interpolateDensityHexColor on malformed hex inputs", () => {
+    const validHex = /^#[0-9a-f]{6}$/;
+    expect(interpolateDensityHexColor("#000000", "#ffffff", 0.5)).toMatch(validHex);
+    expect(interpolateDensityHexColor("#09f", "#f90", 0.5)).toMatch(validHex);
+    expect(interpolateDensityHexColor("not-a-color", "#ffffff", 0.5)).toMatch(validHex);
+    expect(interpolateDensityHexColor("#zzzzzz", "", 0.5)).toMatch(validHex);
+    expect(interpolateDensityHexColor("#12", "#1234567", Number.NaN)).toMatch(validHex);
+    expect(interpolateDensityHexColor("not-a-color", "bad", 0.5)).not.toContain("NaN");
+  });
+
+  it("computes fixed-count bin boundaries accurately near Number.MAX_SAFE_INTEGER", () => {
+    const nearMax = Number.MAX_SAFE_INTEGER - 2;
+    const prepared = mustPrepare(buildSyntheticDensityDataset({ queryLength: nearMax }));
+    const res = layoutDensity(prepared, {
+      width: 400,
+      height: 100,
+      binning: { mode: "fixed-count", count: 7 },
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.bins).toHaveLength(7);
+    const spanBig = BigInt(nearMax);
+    for (let i = 0; i < 7; i++) {
+      expect(res.value.bins[i]!.start).toBe(Number((BigInt(i) * spanBig) / 7n));
+      expect(res.value.bins[i]!.end).toBe(Number((BigInt(i + 1) * spanBig) / 7n));
     }
   });
 });
