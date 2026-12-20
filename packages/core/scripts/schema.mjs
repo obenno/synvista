@@ -36,6 +36,7 @@ const runtimeNames = new Set([
   "FeatureRef",
   "RegionRequest",
   "BlockId",
+  "OneBestHitRequest",
   "LayoutOptions",
 ]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
@@ -304,6 +305,8 @@ const assets = {
   "region-selection": schemas.RegionSelection,
   "block-id": schemas.BlockId,
   "block-selection": schemas.BlockSelection,
+  "one-best-hit-request": schemas.OneBestHitRequest,
+  "one-best-hit-reduction": schemas.OneBestHitReduction,
   "layout-options": schemas.LayoutOptions,
   "parallel-geometry": schemas.ParallelGeometry,
 };

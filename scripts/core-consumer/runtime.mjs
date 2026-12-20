@@ -16,6 +16,8 @@ for (const asset of [
   "region-selection",
   "block-id",
   "block-selection",
+  "one-best-hit-request",
+  "one-best-hit-reduction",
   "layout-options",
   "parallel-geometry",
 ]) {
@@ -46,6 +48,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "listBlocks",
   "lookupFeature",
   "prepareDataset",
+  "reduceOneBestHit",
   "schemaVersion",
   "selectBlock",
   "selectRegions",
@@ -59,6 +62,7 @@ const {
   layoutParallel,
   listBlocks,
   lookupFeature,
+  reduceOneBestHit,
   summarizeDataset,
   selectBlock,
   selectRegions,
@@ -86,7 +90,7 @@ const input = {
       sourceGroup: null,
       sourceRecord: null,
       tags: ["raw"],
-      scores: [],
+      scores: [{ raw: "42", definitionId: "score", numericValue: 42 }],
     },
   ],
   blocks: [
@@ -113,7 +117,9 @@ const input = {
   ],
   sourceGroups: [],
   sourceMappings: [],
-  scoreDefinitions: [],
+  scoreDefinitions: [
+    { id: "score", name: "score", description: "Example score", units: null, direction: "higher" },
+  ],
   provenance: { sourceIds: ["source"], transformations: [] },
 };
 const snapshot = validateDataset(input);
@@ -194,3 +200,17 @@ assert.equal(suspended.diagnostics[0].code, "insufficient-size");
 assert.equal(suspended.diagnostics[0].severity, "warning");
 assert.equal(Object.isFrozen(suspended.diagnostics), true);
 assert.equal(Object.isFrozen(suspended.diagnostics[0]), true);
+
+const reduced = reduceOneBestHit(handle, { scoreDefinitionId: "score", sourceId: "source" });
+assert.equal(reduced.ok, true);
+assert.deepEqual(reduced.value.retainedPairIds, ["p"]);
+assert.deepEqual(reduced.value.droppedPairIds, []);
+assert.equal(reduced.value.direction, "higher-is-better");
+assert.equal(reduced.value.counts.retainedPairs, 1);
+assert.equal(Object.isFrozen(reduced.value.retainedPairIds), true);
+assert.throws(() => reduced.value.retainedPairIds.push("x"), TypeError);
+assert.equal(
+  reduceOneBestHit(handle, { scoreDefinitionId: "missing" }).diagnostics[0].code,
+  "unresolved-reference",
+);
+assert.throws(() => reduceOneBestHit({}, { scoreDefinitionId: "score" }), TypeError);

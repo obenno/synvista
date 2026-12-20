@@ -7,6 +7,7 @@ import type {
   Diagnostic,
   FeatureRef,
   LayoutOptions,
+  OneBestHitRequest,
   OperationFailure,
   ReadonlyDataset,
   RegionRequest,
@@ -341,6 +342,7 @@ export type OperationArguments = {
   BlockId: BlockId;
   FeatureRef: FeatureRef;
   RegionRequest: RegionRequest;
+  OneBestHitRequest: OneBestHitRequest;
   LayoutOptions: LayoutOptions;
 };
 

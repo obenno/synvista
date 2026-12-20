@@ -100,6 +100,24 @@ type EndpointRelationMatches = Assert<
 type BlockSelectionMatches = Assert<
   Matches<Generated.BlockSelection, typeof operationAuthorities.BlockSelection>
 >;
+type OneBestHitDirectionMatches = Assert<
+  Matches<Generated.OneBestHitDirection, typeof operationAuthorities.OneBestHitDirection>
+>;
+type OneBestHitMissingScoreMatches = Assert<
+  Matches<Generated.OneBestHitMissingScore, typeof operationAuthorities.OneBestHitMissingScore>
+>;
+type OneBestHitTiesMatches = Assert<
+  Matches<Generated.OneBestHitTies, typeof operationAuthorities.OneBestHitTies>
+>;
+type OneBestHitRequestMatches = Assert<
+  Matches<Generated.OneBestHitRequest, typeof operationAuthorities.OneBestHitRequest>
+>;
+type OneBestHitCountsMatches = Assert<
+  Matches<Generated.OneBestHitCounts, typeof operationAuthorities.OneBestHitCounts>
+>;
+type OneBestHitReductionMatches = Assert<
+  Matches<Generated.OneBestHitReduction, typeof operationAuthorities.OneBestHitReduction>
+>;
 type LayoutOptionsMatches = Assert<
   Matches<Generated.LayoutOptions, typeof operationAuthorities.LayoutOptions>
 >;
