@@ -56,6 +56,7 @@ import {
   makeDiagnostic,
   okResult,
   qualifiedSequenceKey,
+  sameSurfaceMetrics,
   type ResolvedChartStyle,
 } from "./validation.js";
 
@@ -408,10 +409,6 @@ function mergeSequenceLabels(
   return Object.freeze(out);
 }
 
-function sameSurfaceMetrics(a: SurfaceMetrics, b: SurfaceMetrics): boolean {
-  return a.width === b.width && a.height === b.height && a.dpr === b.dpr;
-}
-
 function sameStringArrayOrNull(a: readonly string[] | null, b: readonly string[] | null): boolean {
   if (a === b) return true;
   if (a === null || b === null) return false;
@@ -665,6 +662,7 @@ export function createSemanticEngine(
 
   let geometry: ParallelGeometry = initialLayoutRes.value;
   let hitIndex: RibbonHitIndex = createRibbonHitIndex(geometry);
+  let activeCandidateHandle: CandidateResourceHandle | null = null;
   let eligibleBlockOrder: string[] =
     geometry.status === "ready"
       ? geometry.ribbons.map((r) => r.blockId)
@@ -1246,6 +1244,8 @@ export function createSemanticEngine(
       const sizeChanged = !sameSurfaceMetrics(commitSurface, curSurface);
 
       const myGen = ++committedGeneration;
+      activeCandidateHandle?.release();
+      activeCandidateHandle = candidateHandle;
       config = nextConfig;
       prepared = nextPrepared;
       geometry = commitLayoutRes.value;
@@ -1419,6 +1419,8 @@ export function createSemanticEngine(
       committedGeneration++;
       latestUpdateSeq++;
       revisionRegistry.clear();
+      activeCandidateHandle?.release();
+      activeCandidateHandle = null;
       for (const e of listeners.selectionchange) e.active = false;
       for (const e of listeners.statuschange) e.active = false;
       for (const e of listeners.diagnostic) e.active = false;

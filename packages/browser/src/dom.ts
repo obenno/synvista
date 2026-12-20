@@ -506,6 +506,9 @@ export function mountHostViewport(
   let lastSummaryGeometry: ParallelGeometry | null = null;
   let lastSummarySequenceLabels: Readonly<Record<string, string>> | null = null;
   let lastBlockListKey: string | null = null;
+  let lastBlockListPrepared: PreparedDataset | null = null;
+  let lastBlockListGeometry: ParallelGeometry | null = null;
+  let lastBlockListOrder: readonly string[] | null = null;
   let optionByBlockId = new Map<string, HTMLOptionElement>();
   let emptyOptEl: HTMLOptionElement | null = null;
   let lastSelectionPrepared: PreparedDataset | null = null;
@@ -688,28 +691,18 @@ export function mountHostViewport(
       }
 
       // 3. Eligible block list + selection + focus continuity
-      const subpixelSet = new Set<string>();
-      for (const r of projection.geometry.ribbons) {
-        if (r.displayTreatment === "subpixel-outline") {
-          subpixelSet.add(r.blockId);
-        }
-      }
-      const blockListKey = [
-        projection.prepared.datasetId,
-        projection.prepared.revision,
-        projection.prepared.fingerprint,
-        projection.geometry.emptyLabel ?? "",
-        projection.eligibleBlockOrder.join(","),
-        [...subpixelSet].join(","),
-      ].join("\0");
-
       const wasFocusInList = isFocusInside(selectEl);
       const wasFocusInControls = wasFocusInList || isFocusInside(clearBtn);
       const reason = options?.selectionChangeReason ?? null;
       const clearedByUpdate =
         reason === "block-removed" || reason === "filtered-out" || reason === "dataset-replaced";
 
-      if (!options?.forceBlockListRebuild && blockListKey === lastBlockListKey) {
+      if (
+        !options?.forceBlockListRebuild &&
+        projection.prepared === lastBlockListPrepared &&
+        projection.geometry === lastBlockListGeometry &&
+        projection.eligibleBlockOrder === lastBlockListOrder
+      ) {
         syncSelectionControls(
           projection.prepared,
           projection.geometry,
@@ -720,48 +713,79 @@ export function mountHostViewport(
           selectEl.focus();
         }
       } else {
-        lastBlockListKey = blockListKey;
-
-        const emptyOpt = emptyOptEl ?? (doc.createElement("option") as HTMLOptionElement);
-        emptyOptEl = emptyOpt;
-        emptyOpt.setAttribute("value", "");
-        emptyOpt.value = "";
-        emptyOpt.textContent =
-          projection.eligibleBlockOrder.length === 0
-            ? `(${projection.geometry.emptyLabel ?? "No blocks"})`
-            : "(No selection)";
-
-        const nextOptionMap = new Map<string, HTMLOptionElement>();
-        const optionNodes: HTMLElement[] = [emptyOpt];
-
-        for (const blockId of projection.eligibleBlockOrder) {
-          const opt =
-            optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
-          opt.setAttribute("value", blockId);
-          opt.value = blockId;
-          const detail = coreSelectBlock(projection.prepared, blockId);
-          opt.textContent = detail.ok
-            ? formatBlockOptionLabel(detail.value, subpixelSet.has(blockId))
-            : blockId;
-          nextOptionMap.set(blockId, opt);
-          optionNodes.push(opt);
+        const subpixelSet = new Set<string>();
+        for (const r of projection.geometry.ribbons) {
+          if (r.displayTreatment === "subpixel-outline") {
+            subpixelSet.add(r.blockId);
+          }
         }
-        optionByBlockId = nextOptionMap;
+        const blockListKey = [
+          projection.prepared.datasetId,
+          projection.prepared.revision,
+          projection.prepared.fingerprint,
+          projection.geometry.emptyLabel ?? "",
+          projection.eligibleBlockOrder.join(","),
+          [...subpixelSet].join(","),
+        ].join("\0");
 
-        selectEl.replaceChildren(...optionNodes);
-        syncSelectionControls(
-          projection.prepared,
-          projection.geometry,
-          projection.selectedBlockId,
-          true,
-        );
+        lastBlockListPrepared = projection.prepared;
+        lastBlockListGeometry = projection.geometry;
+        lastBlockListOrder = projection.eligibleBlockOrder;
 
-        if (wasFocusInControls && clearedByUpdate) {
-          if (doc.activeElement !== selectEl) {
+        if (!options?.forceBlockListRebuild && blockListKey === lastBlockListKey) {
+          syncSelectionControls(
+            projection.prepared,
+            projection.geometry,
+            projection.selectedBlockId,
+            false,
+          );
+          if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
             selectEl.focus();
           }
-        } else if (wasFocusInList && doc.activeElement !== selectEl) {
-          selectEl.focus();
+        } else {
+          lastBlockListKey = blockListKey;
+
+          const emptyOpt = emptyOptEl ?? (doc.createElement("option") as HTMLOptionElement);
+          emptyOptEl = emptyOpt;
+          emptyOpt.setAttribute("value", "");
+          emptyOpt.value = "";
+          emptyOpt.textContent =
+            projection.eligibleBlockOrder.length === 0
+              ? `(${projection.geometry.emptyLabel ?? "No blocks"})`
+              : "(No selection)";
+
+          const nextOptionMap = new Map<string, HTMLOptionElement>();
+          const optionNodes: HTMLElement[] = [emptyOpt];
+
+          for (const blockId of projection.eligibleBlockOrder) {
+            const opt =
+              optionByBlockId.get(blockId) ?? (doc.createElement("option") as HTMLOptionElement);
+            opt.setAttribute("value", blockId);
+            opt.value = blockId;
+            const detail = coreSelectBlock(projection.prepared, blockId);
+            opt.textContent = detail.ok
+              ? formatBlockOptionLabel(detail.value, subpixelSet.has(blockId))
+              : blockId;
+            nextOptionMap.set(blockId, opt);
+            optionNodes.push(opt);
+          }
+          optionByBlockId = nextOptionMap;
+
+          selectEl.replaceChildren(...optionNodes);
+          syncSelectionControls(
+            projection.prepared,
+            projection.geometry,
+            projection.selectedBlockId,
+            true,
+          );
+
+          if (wasFocusInControls && clearedByUpdate) {
+            if (doc.activeElement !== selectEl) {
+              selectEl.focus();
+            }
+          } else if (wasFocusInList && doc.activeElement !== selectEl) {
+            selectEl.focus();
+          }
         }
       }
 

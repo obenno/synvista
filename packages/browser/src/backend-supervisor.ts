@@ -8,11 +8,7 @@ import type {
 } from "./renderer-types.js";
 import type { BackendStatePort, RenderBackendPort } from "./semantic-engine.js";
 import type { ActiveBackend, BackendPreference, BrowserDiagnostic } from "./types.js";
-import { makeDiagnostic } from "./validation.js";
-
-function sameSurfaceMetrics(a: SurfaceMetrics, b: SurfaceMetrics): boolean {
-  return a.width === b.width && a.height === b.height && a.dpr === b.dpr;
-}
+import { makeDiagnostic, sameSurfaceMetrics } from "./validation.js";
 
 export interface BackendSupervisorConfig {
   readonly requestedBackend: BackendPreference;
@@ -218,6 +214,7 @@ export function createBackendSupervisor(
             ) {
               return;
             }
+            recoveringInProgress = false;
             statePort.completeRecovery(fallbackRes.activeBackend);
             return;
           } catch (err) {
@@ -272,6 +269,7 @@ export function createBackendSupervisor(
     const currentAdapter = adapter;
     try {
       await currentAdapter.render(snap.geometry, snap.frameState);
+      if (disposed || !statePort.isCurrentGeneration(gen) || adapter !== currentAdapter) return;
     } catch (err) {
       if (disposed || !statePort.isCurrentGeneration(gen) || adapter !== currentAdapter) return;
       const errMsg = err instanceof Error ? err.message : String(err);
@@ -299,6 +297,10 @@ export function createBackendSupervisor(
           geometry: req.geometry,
           backend: currentAdapter.backendId,
         });
+        if (disposed || adapter !== currentAdapter) {
+          handle?.release();
+          return null;
+        }
         return handle ?? null;
       }
       await Promise.resolve();

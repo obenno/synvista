@@ -133,6 +133,13 @@ export function okResult<T>(
   });
 }
 
+export function sameSurfaceMetrics(
+  a: { readonly width: number; readonly height: number; readonly dpr: number },
+  b: { readonly width: number; readonly height: number; readonly dpr: number },
+): boolean {
+  return a.width === b.width && a.height === b.height && a.dpr === b.dpr;
+}
+
 export function failResult<T>(diagnostics: readonly BrowserDiagnostic[]): BrowserResult<T> {
   return Object.freeze({
     ok: false as const,
