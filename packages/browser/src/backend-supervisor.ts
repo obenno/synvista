@@ -1,48 +1,76 @@
-import { createCanvas2DAdapter } from "./backends/canvas2d.js";
-import { createPixiWebGLAdapter } from "./backends/pixi-webgl.js";
+import type { ParallelGeometry } from "@synvista/core";
 import type {
+  BackendStatePort,
   CandidateResourceHandle,
   InternalChartAdapters,
+  RenderBackendPort,
+  RenderFrameState,
   RendererAdapter,
   SurfaceMetrics,
 } from "./renderer-types.js";
-import type { BackendStatePort, RenderBackendPort } from "./semantic-engine.js";
 import type { ActiveBackend, BackendPreference, BrowserDiagnostic } from "./types.js";
 import { makeDiagnostic, sameSurfaceMetrics } from "./validation.js";
 
-export interface BackendSupervisorConfig {
+export interface BackendSupervisorConfig<
+  TGeometry = ParallelGeometry,
+  TFrameState = RenderFrameState,
+> {
   readonly requestedBackend: BackendPreference;
   readonly canvasSlot: HTMLElement;
-  readonly factories?: InternalChartAdapters | undefined;
-  readonly statePort: BackendStatePort;
+  readonly createDefaultWebglAdapter: () => RendererAdapter<TGeometry, TFrameState>;
+  readonly createDefaultCanvasAdapter: () => RendererAdapter<TGeometry, TFrameState>;
+  readonly factories?: InternalChartAdapters<TGeometry, TFrameState> | undefined;
+  readonly statePort: BackendStatePort<TGeometry, TFrameState>;
+  readonly isSuspendedGeometry?: ((geometry: TGeometry) => boolean) | undefined;
+  readonly sameFrameState?: ((before: TFrameState, after: TFrameState) => boolean) | undefined;
 }
 
-export interface BackendRecoverySupervisor extends RenderBackendPort {
+export interface BackendRecoverySupervisor<
+  TGeometry = ParallelGeometry,
+> extends RenderBackendPort<TGeometry> {
   getCanvas(): HTMLCanvasElement | null;
+}
+
+function defaultIsSuspendedGeometry(geometry: unknown): boolean {
+  return (
+    typeof geometry === "object" &&
+    geometry !== null &&
+    (geometry as { readonly status?: unknown }).status === "suspended"
+  );
 }
 
 /**
  * Owns the active `RendererAdapter` lifecycle, WebGL-to-Canvas-2D permanent fallback latch,
  * proactive `webglcontextlost` recovery with 8-step convergence, and generation-fenced rendering.
  */
-export function createBackendSupervisor(
-  config: BackendSupervisorConfig,
-): BackendRecoverySupervisor {
-  const { requestedBackend, canvasSlot, factories, statePort } = config;
+export function createBackendSupervisor<
+  TGeometry = ParallelGeometry,
+  TFrameState = RenderFrameState,
+>(config: BackendSupervisorConfig<TGeometry, TFrameState>): BackendRecoverySupervisor<TGeometry> {
+  const {
+    requestedBackend,
+    canvasSlot,
+    createDefaultWebglAdapter,
+    createDefaultCanvasAdapter,
+    factories,
+    statePort,
+  } = config;
+  const isSuspendedGeometry = config.isSuspendedGeometry ?? defaultIsSuspendedGeometry;
+  const sameFrameState = config.sameFrameState ?? (() => true);
 
-  let adapter: RendererAdapter | null = null;
+  let adapter: RendererAdapter<TGeometry, TFrameState> | null = null;
   let usingFallbackCanvas = requestedBackend === "canvas";
   let recoveringInProgress = false;
   let disposed = false;
 
-  const makeWebglAdapter = (): RendererAdapter =>
-    factories?.createWebglAdapter ? factories.createWebglAdapter() : createPixiWebGLAdapter();
+  const makeWebglAdapter = (): RendererAdapter<TGeometry, TFrameState> =>
+    factories?.createWebglAdapter ? factories.createWebglAdapter() : createDefaultWebglAdapter();
 
-  const makeCanvasAdapter = (): RendererAdapter =>
-    factories?.createCanvasAdapter ? factories.createCanvasAdapter() : createCanvas2DAdapter();
+  const makeCanvasAdapter = (): RendererAdapter<TGeometry, TFrameState> =>
+    factories?.createCanvasAdapter ? factories.createCanvasAdapter() : createDefaultCanvasAdapter();
 
   const tryInitAdapter = async (
-    candidate: RendererAdapter,
+    candidate: RendererAdapter<TGeometry, TFrameState>,
     defaultBackend: "pixi-webgl" | "canvas2d",
     isFallbackCanvas: boolean,
     unsupportedFallbackMsg: string,
@@ -175,7 +203,7 @@ export function createBackendSupervisor(
         const failureDiagnostics: BrowserDiagnostic[] = [...fallbackRes.diagnostics];
 
         if (adapter !== null && fallbackRes.activeBackend !== null) {
-          const recoveredAdapter: RendererAdapter = adapter;
+          const recoveredAdapter: RendererAdapter<TGeometry, TFrameState> = adapter;
           try {
             let renderedSurface = begun.surface;
             let attempts = 0;
@@ -191,16 +219,16 @@ export function createBackendSupervisor(
                 );
                 renderedSurface = beforeSnap.surface;
               }
-              const renderSelection = beforeSnap.frameState.selectedBlockId;
+              const beforeFrameState = beforeSnap.frameState;
               const recoveryGen = beforeSnap.generation;
-              await recoveredAdapter.render(beforeSnap.geometry, beforeSnap.frameState);
+              await recoveredAdapter.render(beforeSnap.geometry, beforeFrameState);
 
               const afterSnap = statePort.readRenderSnapshot();
               if (
                 disposed ||
                 afterSnap.disposed ||
                 adapter !== recoveredAdapter ||
-                (afterSnap.frameState.selectedBlockId === renderSelection &&
+                (sameFrameState(beforeFrameState, afterSnap.frameState) &&
                   afterSnap.generation === recoveryGen &&
                   sameSurfaceMetrics(afterSnap.surface, renderedSurface))
               ) {
@@ -250,7 +278,7 @@ export function createBackendSupervisor(
     const snap = statePort.readRenderSnapshot();
     if (snap.disposed) return;
 
-    if (snap.geometry.status === "suspended") {
+    if (isSuspendedGeometry(snap.geometry)) {
       if (adapter) {
         try {
           await adapter.render(snap.geometry, snap.frameState);
