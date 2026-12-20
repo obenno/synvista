@@ -31,6 +31,8 @@ const EXPECTED_CORE_SCHEMAS = [
   "diagnostic",
   "feature-ref",
   "layout-options",
+  "one-best-hit-reduction",
+  "one-best-hit-request",
   "parallel-geometry",
   "region-request",
   "region-selection",

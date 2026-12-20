@@ -76,6 +76,36 @@ const blockSelection = datasetReferenceSchema.extend({
     z.strictObject({ pairId: idSchema, query: endpointRelation, subject: endpointRelation }),
   ),
 });
+const oneBestHitDirection = z.enum(["higher-is-better", "lower-is-better"]);
+const oneBestHitMissingScore = z.enum(["rank-last", "exclude"]);
+const oneBestHitTies = z.enum(["canonical-first", "keep-all-ties"]);
+const oneBestHitRequest = z.strictObject({
+  scoreDefinitionId: idSchema,
+  pairIds: z.array(idSchema).optional(),
+  sourceId: idSchema.optional(),
+  direction: oneBestHitDirection.optional(),
+  missingScore: oneBestHitMissingScore.optional(),
+  ties: oneBestHitTies.optional(),
+});
+const oneBestHitCounts = z.strictObject({
+  inputPairs: coordinateSchema,
+  retainedPairs: coordinateSchema,
+  droppedPairs: coordinateSchema,
+  queryFeatures: coordinateSchema,
+  tiedQueries: coordinateSchema,
+  unscoredPairs: coordinateSchema,
+  excludedUnscoredPairs: coordinateSchema,
+});
+const oneBestHitReduction = datasetReferenceSchema.extend({
+  scoreDefinitionId: idSchema,
+  sourceId: idSchema.nullable(),
+  direction: oneBestHitDirection,
+  missingScore: oneBestHitMissingScore,
+  ties: oneBestHitTies,
+  retainedPairIds: z.array(idSchema),
+  droppedPairIds: z.array(idSchema),
+  counts: oneBestHitCounts,
+});
 
 const nonNegativeNumber = z.number().min(0);
 const unitInterval = z.number().min(0).max(1);
@@ -176,6 +206,12 @@ export const operationAuthorities = {
   BlockId: idSchema.clone(), // Name the argument without renaming every canonical ID type.
   EndpointRelation: endpointRelation,
   BlockSelection: blockSelection,
+  OneBestHitDirection: oneBestHitDirection,
+  OneBestHitMissingScore: oneBestHitMissingScore,
+  OneBestHitTies: oneBestHitTies,
+  OneBestHitRequest: oneBestHitRequest,
+  OneBestHitCounts: oneBestHitCounts,
+  OneBestHitReduction: oneBestHitReduction,
   LayoutOptions: layoutOptions,
   GeometrySide: geometrySide,
   GeometryBounds: geometryBounds,

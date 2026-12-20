@@ -7,6 +7,8 @@ import type {
   SequenceSummary as SequenceSummaryShape,
   RegionSelection as RegionSelectionShape,
   BlockSelection as BlockSelectionShape,
+  OneBestHitCounts as OneBestHitCountsShape,
+  OneBestHitReduction as OneBestHitReductionShape,
   GeometryBounds as GeometryBoundsShape,
   GeometryPathCommand as GeometryPathCommandShape,
   GeometryTrack as GeometryTrackShape,
@@ -35,6 +37,8 @@ export type DatasetSummary = DeepReadonly<DatasetSummaryShape>;
 export type SequenceSummary = DeepReadonly<SequenceSummaryShape>;
 export type RegionSelection = DeepReadonly<RegionSelectionShape>;
 export type BlockSelection = DeepReadonly<BlockSelectionShape>;
+export type OneBestHitCounts = DeepReadonly<OneBestHitCountsShape>;
+export type OneBestHitReduction = DeepReadonly<OneBestHitReductionShape>;
 export type GeometryBounds = DeepReadonly<GeometryBoundsShape>;
 export type GeometryPathCommand = DeepReadonly<GeometryPathCommandShape>;
 export type GeometryTrack = DeepReadonly<GeometryTrackShape>;

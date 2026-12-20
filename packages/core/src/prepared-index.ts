@@ -7,6 +7,10 @@ import type {
   DeepReadonly,
   EndpointRelation,
   FeatureRef,
+  OneBestHitCounts,
+  OneBestHitDirection,
+  OneBestHitMissingScore,
+  OneBestHitTies,
   ReadonlyDataset,
   ReadonlyFeature,
   Region,
@@ -53,9 +57,29 @@ export interface BlockMatch {
   }>;
 }
 
+export interface OneBestHitIndexParams {
+  readonly pairIds: readonly string[] | undefined;
+  readonly scoreDefinitionId: string;
+  readonly sourceId: string | null;
+  readonly direction: OneBestHitDirection;
+  readonly missingScore: OneBestHitMissingScore;
+  readonly ties: OneBestHitTies;
+}
+
+export interface OneBestHitIndexResult {
+  readonly retainedPairIds: readonly string[];
+  readonly droppedPairIds: readonly string[];
+  readonly counts: OneBestHitCounts;
+}
+
 export interface PreparedIndex {
   readonly summary: DatasetSummary;
   hasBlock(blockId: string): boolean;
+  hasSource(sourceId: string): boolean;
+  hasPair(pairId: string): boolean;
+  scoreDefinition(
+    scoreDefinitionId: string,
+  ): ReadonlyDataset["scoreDefinitions"][number] | undefined;
   lookupFeature(ref: FeatureRef): ReadonlyFeature | undefined;
   roleSequence(side: Side, sequence: SequenceRef): RoleSequenceInfo;
   queryRegion(
@@ -65,6 +89,7 @@ export interface PreparedIndex {
     subjectMode: RegionMode,
   ): RegionMatch;
   queryBlock(blockId: BlockId): BlockMatch | undefined;
+  reduceOneBestHit(params: OneBestHitIndexParams): OneBestHitIndexResult;
 }
 
 /** Group canonical ordinals into contiguous slices, preserving order within each group. */
@@ -161,6 +186,9 @@ type RetainedIndexState = {
   readonly citedObservations: Adjacency;
   readonly featureLookup: ReadonlyMap<string, number>;
   readonly blockLookup: ReadonlyMap<string, number>;
+  readonly pairLookup: ReadonlyMap<string, number>;
+  readonly sourceLookup: ReadonlyMap<string, number>;
+  readonly scoreDefinitionLookup: ReadonlyMap<string, number>;
 };
 
 /** Separate scope from buildPreparedIndex so V8 never retains build-time Maps/arrays in closure context. */
@@ -180,6 +208,9 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
     citedObservations,
     featureLookup,
     blockLookup,
+    pairLookup,
+    sourceLookup,
+    scoreDefinitionLookup,
   } = state;
 
   function selectFeatureOrdinals(side: Side, region: Region, mode: RegionMode): Uint32Array {
@@ -204,6 +235,21 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
 
     hasBlock(blockId: string): boolean {
       return blockLookup.has(blockId);
+    },
+
+    hasSource(sourceId: string): boolean {
+      return sourceLookup.has(sourceId);
+    },
+
+    hasPair(pairId: string): boolean {
+      return pairLookup.has(pairId);
+    },
+
+    scoreDefinition(
+      scoreDefinitionId: string,
+    ): ReadonlyDataset["scoreDefinitions"][number] | undefined {
+      const ordinal = scoreDefinitionLookup.get(scoreDefinitionId);
+      return ordinal === undefined ? undefined : data.scoreDefinitions[ordinal]!;
     },
 
     lookupFeature(ref: FeatureRef): ReadonlyFeature | undefined {
@@ -282,6 +328,166 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
             subject: blockRelation(data.features[pairFeatures.subject[pair]!]!, block.subject),
           };
         }),
+      };
+    },
+
+    reduceOneBestHit(params: OneBestHitIndexParams): OneBestHitIndexResult {
+      const { pairIds, scoreDefinitionId, sourceId, direction, missingScore, ties } = params;
+      const totalPairs = data.anchorPairs.length;
+
+      let pairOrdinals: Uint32Array;
+      if (pairIds === undefined) {
+        pairOrdinals = new Uint32Array(totalPairs);
+        for (let i = 0; i < totalPairs; i++) pairOrdinals[i] = i;
+      } else {
+        pairOrdinals = new Uint32Array(pairIds.length);
+        for (let i = 0; i < pairIds.length; i++) pairOrdinals[i] = pairLookup.get(pairIds[i]!)!;
+        pairOrdinals.sort();
+      }
+
+      const inputPairs = pairOrdinals.length;
+      if (inputPairs === 0) {
+        return {
+          retainedPairIds: [],
+          droppedPairIds: [],
+          counts: {
+            inputPairs: 0,
+            retainedPairs: 0,
+            droppedPairs: 0,
+            queryFeatures: 0,
+            tiedQueries: 0,
+            unscoredPairs: 0,
+            excludedUnscoredPairs: 0,
+          },
+        };
+      }
+
+      const higherIsBetter = direction === "higher-is-better";
+      const excludeUnscored = missingScore === "exclude";
+      const keepAllTies = ties === "keep-all-ties";
+
+      const groups = new Map<number, number[]>();
+      const pairHasScore = new Uint8Array(inputPairs);
+      const pairBestScore = new Float64Array(inputPairs);
+      let unscoredPairs = 0;
+
+      const { offsets: obsOffsets, ordinals: obsOrdinals } = observationsByPair;
+      for (let pos = 0; pos < inputPairs; pos++) {
+        const pairOrdinal = pairOrdinals[pos]!;
+        const queryFeatureOrdinal = pairFeatures.query[pairOrdinal]!;
+        let group = groups.get(queryFeatureOrdinal);
+        if (group === undefined) {
+          group = [];
+          groups.set(queryFeatureOrdinal, group);
+        }
+        group.push(pos);
+
+        let hasScore = false;
+        let best = 0;
+        for (let i = obsOffsets[pairOrdinal]!, end = obsOffsets[pairOrdinal + 1]!; i < end; i++) {
+          const obs = data.observations[obsOrdinals[i]!]!;
+          if (sourceId !== null && obs.sourceId !== sourceId) continue;
+          for (const score of obs.scores) {
+            if (score.definitionId !== scoreDefinitionId) continue;
+            const value = score.numericValue;
+            if (value === null || !Number.isFinite(value)) continue;
+            if (!hasScore) {
+              hasScore = true;
+              best = value;
+            } else if (higherIsBetter ? value > best : value < best) {
+              best = value;
+            }
+          }
+        }
+        if (hasScore) {
+          pairHasScore[pos] = 1;
+          pairBestScore[pos] = best;
+        } else {
+          unscoredPairs++;
+        }
+      }
+
+      const retainedMask = new Uint8Array(inputPairs);
+      let tiedQueries = 0;
+      let excludedUnscoredPairs = 0;
+
+      for (const group of groups.values()) {
+        let foundEligible = false;
+        let winningHasScore = false;
+        let winningScore = 0;
+        let winnerCount = 0;
+        let firstWinnerPos = -1;
+
+        for (const pos of group) {
+          const hasScore = pairHasScore[pos] === 1;
+          if (!hasScore && excludeUnscored) {
+            excludedUnscoredPairs++;
+            continue;
+          }
+          if (!foundEligible) {
+            foundEligible = true;
+            winningHasScore = hasScore;
+            winningScore = pairBestScore[pos]!;
+            winnerCount = 1;
+            firstWinnerPos = pos;
+            continue;
+          }
+          if (winningHasScore) {
+            if (!hasScore) continue;
+            const score = pairBestScore[pos]!;
+            if (higherIsBetter ? score > winningScore : score < winningScore) {
+              winningScore = score;
+              winnerCount = 1;
+              firstWinnerPos = pos;
+            } else if (score === winningScore) {
+              winnerCount++;
+            }
+          } else if (hasScore) {
+            winningHasScore = true;
+            winningScore = pairBestScore[pos]!;
+            winnerCount = 1;
+            firstWinnerPos = pos;
+          } else {
+            winnerCount++;
+          }
+        }
+
+        if (!foundEligible) continue;
+        if (winnerCount > 1) tiedQueries++;
+
+        if (!keepAllTies || winnerCount === 1) {
+          retainedMask[firstWinnerPos] = 1;
+        } else {
+          for (const pos of group) {
+            const hasScore = pairHasScore[pos] === 1;
+            if (!hasScore && excludeUnscored) continue;
+            if (winningHasScore ? hasScore && pairBestScore[pos]! === winningScore : !hasScore) {
+              retainedMask[pos] = 1;
+            }
+          }
+        }
+      }
+
+      const retainedPairIds: string[] = [];
+      const droppedPairIds: string[] = [];
+      for (let pos = 0; pos < inputPairs; pos++) {
+        const id = data.anchorPairs[pairOrdinals[pos]!]!.id;
+        if (retainedMask[pos] === 1) retainedPairIds.push(id);
+        else droppedPairIds.push(id);
+      }
+
+      return {
+        retainedPairIds,
+        droppedPairIds,
+        counts: {
+          inputPairs,
+          retainedPairs: retainedPairIds.length,
+          droppedPairs: droppedPairIds.length,
+          queryFeatures: groups.size,
+          tiedQueries,
+          unscoredPairs,
+          excludedUnscoredPairs,
+        },
       };
     },
   };
@@ -458,5 +664,8 @@ export function buildPreparedIndex(
     citedObservations,
     featureLookup: references.features,
     blockLookup: references.blocks,
+    pairLookup: references.pairs,
+    sourceLookup: references.sources,
+    scoreDefinitionLookup: references.scoreDefinitions,
   });
 }

@@ -3,6 +3,7 @@ import {
   listBlocks,
   lookupFeature,
   prepareDataset,
+  reduceOneBestHit,
   selectBlock,
   selectRegions,
   summarizeDataset,
@@ -13,6 +14,9 @@ import {
   type Diagnostic,
   type FeatureRef,
   type LayoutOptions,
+  type OneBestHitCounts,
+  type OneBestHitReduction,
+  type OneBestHitRequest,
   type OperationFailure,
   type ParallelGeometry,
   type PreparedDataset,
@@ -37,6 +41,7 @@ export function consumer(
   const omittedLabel: SyntenyDataset["assemblies"][number] = { id: "asm", accession: null };
   const defaultModes: RegionRequest = { query: request.query, subject: request.subject };
   const defaultLayout: LayoutOptions = { width: 400, height: 300 };
+  const defaultReduction: OneBestHitRequest = { scoreDefinitionId: "score" };
   // @ts-expect-error an absent label is omitted, not present with undefined
   const undefinedLabel: SyntenyDataset["assemblies"][number] = {
     ...omittedLabel,
@@ -46,6 +51,8 @@ export function consumer(
   const undefinedMode: RegionRequest = { ...defaultModes, queryMode: undefined };
   // @ts-expect-error an absent layout option is omitted, not present with undefined
   const undefinedGap: LayoutOptions = { ...defaultLayout, gap: undefined };
+  // @ts-expect-error an absent reduction option is omitted, not present with undefined
+  const undefinedSource: OneBestHitRequest = { ...defaultReduction, sourceId: undefined };
   const checked: ValidationResult = validateDataset(input);
   const diagnostics: readonly Diagnostic[] = checked.diagnostics;
   // @ts-expect-error the public result has immutable diagnostics
@@ -87,11 +94,14 @@ export function consumer(
       const block = selectBlock(handle, blockId);
       const regions = selectRegions(handle, request);
       const layout = layoutParallel(handle, defaultLayout);
-      if (feature.ok && block.ok && regions.ok && layout.ok) {
+      const reduction = reduceOneBestHit(handle, defaultReduction);
+      if (feature.ok && block.ok && regions.ok && layout.ok && reduction.ok) {
         const found: ReadonlyFeature = feature.value;
         const selectedBlock: BlockSelection = block.value;
         const selectedRegions: RegionSelection = regions.value;
         const geometry: ParallelGeometry = layout.value;
+        const reduced: OneBestHitReduction = reduction.value;
+        const counts: OneBestHitCounts = reduced.counts;
         // @ts-expect-error attached evidence keeps the readonly boundary
         selectedBlock.memberships[0]!.observationIds.push("other");
         // @ts-expect-error selected features are readonly
@@ -100,6 +110,10 @@ export function consumer(
         geometry.tracks[0]!.x = 0;
         // @ts-expect-error computed ribbon path commands are readonly
         geometry.ribbons[0]!.commands.push({ type: "Z" });
+        // @ts-expect-error reduction results and counts are readonly
+        reduced.retainedPairIds.push("other");
+        // @ts-expect-error reduction counts are readonly
+        counts.inputPairs = 0;
         return {
           revision,
           diagnostics,
@@ -107,12 +121,13 @@ export function consumer(
           selectedBlock,
           selectedRegions,
           geometry,
+          reduced,
           summary,
           seqLabel,
           blocks,
         };
       }
-      return { revision, diagnostics, forged, summary, undefinedGap };
+      return { revision, diagnostics, forged, summary, undefinedGap, undefinedSource };
     }
   } else {
     const failure: OperationFailure = checked;
