@@ -67,6 +67,8 @@ for (const asset of [
   "region-selection",
   "block-id",
   "block-selection",
+  "one-best-hit-request",
+  "one-best-hit-reduction",
   "layout-options",
   "parallel-geometry",
 ]) {
@@ -99,6 +101,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "listBlocks",
   "lookupFeature",
   "prepareDataset",
+  "reduceOneBestHit",
   "schemaVersion",
   "selectBlock",
   "selectRegions",
@@ -170,7 +173,7 @@ const dataset = {
       sourceGroup: null,
       sourceRecord: "1",
       tags: ["packed"],
-      scores: [],
+      scores: [{ raw: "10", definitionId: "score", numericValue: 10 }],
     },
   ],
   blocks: [
@@ -197,7 +200,9 @@ const dataset = {
   ],
   sourceGroups: [],
   sourceMappings: [],
-  scoreDefinitions: [],
+  scoreDefinitions: [
+    { id: "score", name: "score", description: "Packed score", units: null, direction: "higher" },
+  ],
   provenance: { sourceIds: ["src1"], transformations: [] },
 };
 
@@ -225,6 +230,11 @@ assert.equal(geom.value.status, "ready");
 const qTrack = geom.value.tracks.find((t) => t.side === "query");
 const sTrack = geom.value.tracks.find((t) => t.side === "subject");
 assert.ok(Math.abs(qTrack.width / sTrack.width - 295 / 585) < 1e-9);
+
+const reduced = core.reduceOneBestHit(prepared.value, { scoreDefinitionId: "score" });
+assert.equal(reduced.ok, true);
+assert.deepEqual(reduced.value.retainedPairIds, ["p1"]);
+assert.equal(reduced.value.counts.retainedPairs, 1);
 
 // Calling createParallelChart without a DOM container returns a structured diagnostic rather than throwing.
 const noDomResult = await browser.createParallelChart(null, {

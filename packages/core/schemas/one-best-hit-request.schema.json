@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "scoreDefinitionId": { "type": "string", "minLength": 1 },
+    "pairIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "sourceId": { "type": "string", "minLength": 1 },
+    "direction": { "type": "string", "enum": ["higher-is-better", "lower-is-better"] },
+    "missingScore": { "type": "string", "enum": ["rank-last", "exclude"] },
+    "ties": { "type": "string", "enum": ["canonical-first", "keep-all-ties"] }
+  },
+  "required": ["scoreDefinitionId"],
+  "additionalProperties": false
+}

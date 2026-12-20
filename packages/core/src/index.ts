@@ -6,6 +6,7 @@ export type { PreparedDataset } from "./prepare.js";
 export {
   listBlocks,
   lookupFeature,
+  reduceOneBestHit,
   selectBlock,
   selectRegions,
   summarizeDataset,

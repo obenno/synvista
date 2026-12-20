@@ -204,6 +204,38 @@ export type BlockSelection = {
   subjectFeatures: Array<AnnotationFeature>;
   relations: Array<{ pairId: string; query: EndpointRelation; subject: EndpointRelation }>;
 };
+export type OneBestHitDirection = "higher-is-better" | "lower-is-better";
+export type OneBestHitMissingScore = "rank-last" | "exclude";
+export type OneBestHitTies = "canonical-first" | "keep-all-ties";
+export type OneBestHitRequest = {
+  scoreDefinitionId: string;
+  pairIds?: Array<string>;
+  sourceId?: string;
+  direction?: OneBestHitDirection;
+  missingScore?: OneBestHitMissingScore;
+  ties?: OneBestHitTies;
+};
+export type OneBestHitCounts = {
+  inputPairs: number;
+  retainedPairs: number;
+  droppedPairs: number;
+  queryFeatures: number;
+  tiedQueries: number;
+  unscoredPairs: number;
+  excludedUnscoredPairs: number;
+};
+export type OneBestHitReduction = {
+  datasetId: string;
+  revision: string;
+  scoreDefinitionId: string;
+  sourceId: string | null;
+  direction: OneBestHitDirection;
+  missingScore: OneBestHitMissingScore;
+  ties: OneBestHitTies;
+  retainedPairIds: Array<string>;
+  droppedPairIds: Array<string>;
+  counts: OneBestHitCounts;
+};
 export type LayoutOptions = {
   width: number;
   height: number;
@@ -760,6 +792,20 @@ export const shapes = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     type: "string",
     minLength: 1,
+  },
+  OneBestHitRequest: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      scoreDefinitionId: { type: "string", minLength: 1 },
+      pairIds: { type: "array", items: { type: "string", minLength: 1 } },
+      sourceId: { type: "string", minLength: 1 },
+      direction: { type: "string", enum: ["higher-is-better", "lower-is-better"] },
+      missingScore: { type: "string", enum: ["rank-last", "exclude"] },
+      ties: { type: "string", enum: ["canonical-first", "keep-all-ties"] },
+    },
+    required: ["scoreDefinitionId"],
+    additionalProperties: false,
   },
   LayoutOptions: {
     $schema: "https://json-schema.org/draft/2020-12/schema",
