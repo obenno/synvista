@@ -33,6 +33,8 @@ const EXPECTED_CORE_SCHEMAS = [
   "diagnostic",
   "feature-ref",
   "layout-options",
+  "micro-geometry",
+  "micro-layout-options",
   "one-best-hit-reduction",
   "one-best-hit-request",
   "parallel-geometry",

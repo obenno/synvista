@@ -22,6 +22,8 @@ for (const asset of [
   "parallel-geometry",
   "circular-layout-options",
   "circular-geometry",
+  "micro-layout-options",
+  "micro-geometry",
 ]) {
   const schema = JSON.parse(
     await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
@@ -46,6 +48,7 @@ for (const name of [
 
 const core = await import("@synvista/core");
 assert.deepEqual(Object.keys(core).sort(), [
+  "DEFAULT_MICRO_SVG_COLORS",
   "circularChordWindingNumber",
   "decomposeCircularChord",
   "distanceToCircularChordBoundary",
@@ -53,6 +56,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "formatSvgNumber",
   "hitTestCircularChord",
   "layoutCircular",
+  "layoutMicro",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
@@ -64,6 +68,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "selectBlock",
   "selectRegions",
   "serializeCircularSvg",
+  "serializeMicroSvg",
   "serializeParallelSvg",
   "summarizeDataset",
   "svgDocument",
@@ -78,8 +83,10 @@ const {
   prepareDataset,
   layoutParallel,
   layoutCircular,
+  layoutMicro,
   serializeParallelSvg,
   serializeCircularSvg,
+  serializeMicroSvg,
   listBlocks,
   lookupFeature,
   reduceOneBestHit,
@@ -266,3 +273,12 @@ assert.equal(circularSvg.ok, true);
 assert.equal(circularSvg.value.svg.includes("foreignObject"), false);
 assert.equal(circularSvg.value.svg.includes("Circular &amp; &lt;Test&gt;"), true);
 assert.equal(serializeCircularSvg(circularSuspended.value).ok, false);
+
+const micro = layoutMicro(handle, { width: 500, height: 300, queryRegion: span });
+assert.equal(micro.ok, true);
+assert.equal(micro.value.status, "ready");
+assert.equal(micro.value.ribbons.length, 1);
+const microSvg = serializeMicroSvg(micro.value, { title: `Micro & <Test>` });
+assert.equal(microSvg.ok, true);
+assert.equal(microSvg.value.svg.includes("foreignObject"), false);
+assert.equal(microSvg.value.svg.includes("Micro &amp; &lt;Test&gt;"), true);

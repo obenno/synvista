@@ -6,6 +6,8 @@
  */
 export { createParallelChart } from "./chart.js";
 export { createCircularChart } from "./circular-chart.js";
+export { createMicroChart } from "./micro-chart.js";
+export { DEFAULT_MICRO_CHART_COLORS } from "./micro-types.js";
 export { downloadBlob } from "./export.js";
 export {
   DEFAULT_CHART_COLORS,
@@ -13,6 +15,26 @@ export {
   SHINYSYN_CHART_COLORS,
   SHINYSYN_CHART_STYLE,
 } from "./validation.js";
+export type {
+  MicroCenterOnFeatureOptions,
+  MicroChart,
+  MicroChartColors,
+  MicroChartEventMap,
+  MicroChartOptions,
+  MicroChartStatus,
+  MicroChartUpdateInput,
+  MicroChartUpdateOptions,
+  MicroFocusChangeEvent,
+  MicroFocusResult,
+  MicroPairSelection,
+  MicroSelectionChangeEvent,
+  MicroSelectionReason,
+  MicroSelectionReference,
+  MicroStatusChangeEvent,
+  MicroZoomChangeEvent,
+  MicroZoomReason,
+  MicroZoomState,
+} from "./micro-types.js";
 export type {
   ActiveBackend,
   BackendPreference,

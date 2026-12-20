@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { authorities } from "./dataset.ts";
 import type { resultAuthorities } from "./results.ts";
 import type { operationAuthorities } from "./operations.ts";
+import type { microAuthorities } from "./micro.ts";
 import type * as Public from "../index.js";
 import type * as Generated from "../generated.js";
 type Assert<T extends true> = T;
@@ -174,4 +175,28 @@ type CircularChordMatches = Assert<
 >;
 type CircularGeometryMatches = Assert<
   Matches<Generated.CircularGeometry, typeof operationAuthorities.CircularGeometry>
+>;
+type MicroScaleModeMatches = Assert<
+  Matches<Generated.MicroScaleMode, typeof microAuthorities.MicroScaleMode>
+>;
+type MicroGlyphKindMatches = Assert<
+  Matches<Generated.MicroGlyphKind, typeof microAuthorities.MicroGlyphKind>
+>;
+type MicroLayoutOptionsMatches = Assert<
+  Matches<Generated.MicroLayoutOptions, typeof microAuthorities.MicroLayoutOptions>
+>;
+type MicroPointMatches = Assert<Matches<Generated.MicroPoint, typeof microAuthorities.MicroPoint>>;
+type MicroTickMatches = Assert<Matches<Generated.MicroTick, typeof microAuthorities.MicroTick>>;
+type MicroTrackMatches = Assert<Matches<Generated.MicroTrack, typeof microAuthorities.MicroTrack>>;
+type MicroFeatureGlyphMatches = Assert<
+  Matches<Generated.MicroFeatureGlyph, typeof microAuthorities.MicroFeatureGlyph>
+>;
+type MicroRibbonLobeMatches = Assert<
+  Matches<Generated.MicroRibbonLobe, typeof microAuthorities.MicroRibbonLobe>
+>;
+type MicroRibbonMatches = Assert<
+  Matches<Generated.MicroRibbon, typeof microAuthorities.MicroRibbon>
+>;
+type MicroGeometryMatches = Assert<
+  Matches<Generated.MicroGeometry, typeof microAuthorities.MicroGeometry>
 >;

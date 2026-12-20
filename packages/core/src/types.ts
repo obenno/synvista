@@ -23,6 +23,13 @@ import type {
   CircularChordLobe as CircularChordLobeShape,
   CircularChord as CircularChordShape,
   CircularGeometry as CircularGeometryShape,
+  MicroPoint as MicroPointShape,
+  MicroTick as MicroTickShape,
+  MicroTrack as MicroTrackShape,
+  MicroFeatureGlyph as MicroFeatureGlyphShape,
+  MicroRibbonLobe as MicroRibbonLobeShape,
+  MicroRibbon as MicroRibbonShape,
+  MicroGeometry as MicroGeometryShape,
   DatasetReferenceData,
   DiagnosticRecord,
   ValidationResult as ValidationResultShape,
@@ -62,6 +69,13 @@ export type CircularChordEndpoint = DeepReadonly<CircularChordEndpointShape>;
 export type CircularChordLobe = DeepReadonly<CircularChordLobeShape>;
 export type CircularChord = DeepReadonly<CircularChordShape>;
 export type CircularGeometry = DeepReadonly<CircularGeometryShape>;
+export type MicroPoint = DeepReadonly<MicroPointShape>;
+export type MicroTick = DeepReadonly<MicroTickShape>;
+export type MicroTrack = DeepReadonly<MicroTrackShape>;
+export type MicroFeatureGlyph = DeepReadonly<MicroFeatureGlyphShape>;
+export type MicroRibbonLobe = DeepReadonly<MicroRibbonLobeShape>;
+export type MicroRibbon = DeepReadonly<MicroRibbonShape>;
+export type MicroGeometry = DeepReadonly<MicroGeometryShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
 export type ValidationResult = DeepReadonly<ValidationResultShape>;

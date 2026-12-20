@@ -81,6 +81,8 @@ for (const asset of [
   "parallel-geometry",
   "circular-layout-options",
   "circular-geometry",
+  "micro-layout-options",
+  "micro-geometry",
 ]) {
   const schemaPath = require.resolve(`@synvista/core/schemas/${asset}.schema.json`);
   const schema = JSON.parse(await readFile(schemaPath, "utf8"));
@@ -107,6 +109,7 @@ const core = await import("@synvista/core");
 const browser = await import("@synvista/browser");
 
 assert.deepEqual(Object.keys(core).sort(), [
+  "DEFAULT_MICRO_SVG_COLORS",
   "circularChordWindingNumber",
   "decomposeCircularChord",
   "distanceToCircularChordBoundary",
@@ -114,6 +117,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "formatSvgNumber",
   "hitTestCircularChord",
   "layoutCircular",
+  "layoutMicro",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
@@ -125,6 +129,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "selectBlock",
   "selectRegions",
   "serializeCircularSvg",
+  "serializeMicroSvg",
   "serializeParallelSvg",
   "summarizeDataset",
   "svgDocument",
@@ -135,10 +140,12 @@ assert.deepEqual(Object.keys(core).sort(), [
 ]);
 assert.deepEqual(Object.keys(browser).sort(), [
   "DEFAULT_CHART_COLORS",
+  "DEFAULT_MICRO_CHART_COLORS",
   "HEX_COLOR_PATTERN",
   "SHINYSYN_CHART_COLORS",
   "SHINYSYN_CHART_STYLE",
   "createCircularChart",
+  "createMicroChart",
   "createParallelChart",
   "downloadBlob",
 ]);
@@ -294,3 +301,23 @@ assert.equal(circularSvg.value.svg.includes("foreignObject"), false);
 const noDomDownload = browser.downloadBlob(parallelSvg.value.svg, "chart.svg");
 assert.equal(noDomDownload.ok, false);
 assert.equal(noDomDownload.diagnostics[0].code, "export-failed");
+
+const microGeom = core.layoutMicro(prepared.value, {
+  width: 600,
+  height: 300,
+  queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 295 },
+});
+assert.equal(microGeom.ok, true);
+assert.equal(microGeom.value.status, "ready");
+assert.equal(microGeom.value.ribbons[0].twisted, true);
+assert.equal(microGeom.value.ribbons[0].lobes.length, 2);
+const microSvg = core.serializeMicroSvg(microGeom.value, { selectedPairId: "p1" });
+assert.equal(microSvg.ok, true);
+assert.equal(microSvg.value.svg.includes("foreignObject"), false);
+const noDomMicro = await browser.createMicroChart(null, {
+  dataset: prepared.value,
+  label: "Headless micro check",
+  queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 295 },
+});
+assert.equal(noDomMicro.ok, false);
+assert.equal(noDomMicro.diagnostics[0].code, "invalid-container");

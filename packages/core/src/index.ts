@@ -13,6 +13,7 @@ export {
 } from "./operations.js";
 export { layoutParallel } from "./layout.js";
 export { layoutCircular } from "./circular-layout.js";
+export { layoutMicro } from "./layout-micro.js";
 export {
   circularChordWindingNumber,
   decomposeCircularChord,
@@ -43,4 +44,6 @@ export type {
   SvgFontOptions,
   SvgSerializeBaseOptions,
 } from "./svg.js";
+export { DEFAULT_MICRO_SVG_COLORS, serializeMicroSvg } from "./svg-micro.js";
+export type { MicroSvgColors, MicroSvgOptions, MicroSvgZoomTransform } from "./svg-micro.js";
 export type * from "./types.js";
