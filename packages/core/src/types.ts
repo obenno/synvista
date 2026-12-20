@@ -33,6 +33,13 @@ import type {
   MicroRibbonLobe as MicroRibbonLobeShape,
   MicroRibbon as MicroRibbonShape,
   MicroGeometry as MicroGeometryShape,
+  DotplotDomain as DotplotDomainShape,
+  DotplotScoreRange as DotplotScoreRangeShape,
+  DotplotOneBestHitOptions as DotplotOneBestHitOptionsShape,
+  DotplotAxisSequence as DotplotAxisSequenceShape,
+  DotplotGridline as DotplotGridlineShape,
+  DotplotPoint as DotplotPointShape,
+  DotplotGeometry as DotplotGeometryShape,
   DatasetReferenceData,
   DiagnosticRecord,
   ValidationResult as ValidationResultShape,
@@ -82,6 +89,13 @@ export type MicroFeatureGlyph = DeepReadonly<MicroFeatureGlyphShape>;
 export type MicroRibbonLobe = DeepReadonly<MicroRibbonLobeShape>;
 export type MicroRibbon = DeepReadonly<MicroRibbonShape>;
 export type MicroGeometry = DeepReadonly<MicroGeometryShape>;
+export type DotplotDomain = DeepReadonly<DotplotDomainShape>;
+export type DotplotScoreRange = DeepReadonly<DotplotScoreRangeShape>;
+export type DotplotOneBestHitOptions = DeepReadonly<DotplotOneBestHitOptionsShape>;
+export type DotplotAxisSequence = DeepReadonly<DotplotAxisSequenceShape>;
+export type DotplotGridline = DeepReadonly<DotplotGridlineShape>;
+export type DotplotPoint = DeepReadonly<DotplotPointShape>;
+export type DotplotGeometry = DeepReadonly<DotplotGeometryShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
 export type ValidationResult = DeepReadonly<ValidationResultShape>;

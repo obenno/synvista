@@ -14,6 +14,7 @@ export {
 export { layoutParallel } from "./layout.js";
 export { layoutCircular } from "./circular-layout.js";
 export { layoutMicro } from "./layout-micro.js";
+export { layoutDotplot } from "./layout-dotplot.js";
 export {
   densityBpToX,
   densityXToBp,
@@ -55,4 +56,11 @@ export { DEFAULT_DENSITY_SVG_COLORS, serializeDensitySvg } from "./svg-density.j
 export type { DensitySvgBrushWindow, DensitySvgColors, DensitySvgOptions } from "./svg-density.js";
 export { DEFAULT_MICRO_SVG_COLORS, serializeMicroSvg } from "./svg-micro.js";
 export type { MicroSvgColors, MicroSvgOptions, MicroSvgZoomTransform } from "./svg-micro.js";
+export { DEFAULT_DOTPLOT_MAX_VECTOR_POINTS, serializeDotplotSvg } from "./svg-dotplot.js";
+export type {
+  DotplotSvgColors,
+  DotplotSvgExportArtifact,
+  DotplotSvgOptions,
+  DotplotSvgOverflowPolicy,
+} from "./svg-dotplot.js";
 export type * from "./types.js";

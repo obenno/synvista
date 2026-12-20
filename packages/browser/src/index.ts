@@ -10,6 +10,8 @@ export { createDensityChart } from "./density-chart.js";
 export { DEFAULT_DENSITY_COLORS } from "./density-validation.js";
 export { createMicroChart } from "./micro-chart.js";
 export { DEFAULT_MICRO_CHART_COLORS } from "./micro-types.js";
+export { createDotplotChart } from "./dotplot-chart.js";
+export { DEFAULT_DOTPLOT_COLORS } from "./dotplot-types.js";
 export { linkDensityMicro, linkMacroDensityMicro } from "./linking.js";
 export { downloadBlob } from "./export.js";
 export {
@@ -57,6 +59,25 @@ export type {
   CircularChartOptions,
   CircularChartUpdateInput,
   CircularChartUpdateOptions,
+  DotplotChart,
+  DotplotChartColors,
+  DotplotChartEventMap,
+  DotplotChartOptions,
+  DotplotChartPngExportOptions,
+  DotplotChartStatus,
+  DotplotChartSvgExportOptions,
+  DotplotChartSvgExportResult,
+  DotplotChartUpdateInput,
+  DotplotChartUpdateOptions,
+  DotplotStatusChangeEvent,
+  DotplotViewport,
+  DotplotViewportChangeEvent,
+  DotplotViewportReason,
+  DotplotViewportRequest,
+  DotplotVisiblePairIds,
+  DotplotVisiblePairQuery,
+  DotplotVisiblePairQueryOptions,
+  DotplotVisiblePairRecord,
   ParallelChart,
   ParallelChartColors,
   ParallelChartOptions,

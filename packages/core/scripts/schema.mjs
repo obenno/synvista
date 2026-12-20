@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
 import { z } from "zod";
 import { authorities as canonical } from "../src/schema/dataset.ts";
+import { dotplotAuthorities } from "../src/schema/dotplot.ts";
 import { microAuthorities } from "../src/schema/micro.ts";
 import { operationAuthorities } from "../src/schema/operations.ts";
 import { resultAuthorities } from "../src/schema/results.ts";
@@ -36,6 +37,7 @@ const authorities = {
   ...resultAuthorities,
   ...operationAuthorities,
   ...microAuthorities,
+  ...dotplotAuthorities,
 };
 const runtimeNames = new Set([
   "SyntenyDataset",
@@ -47,6 +49,7 @@ const runtimeNames = new Set([
   "CircularLayoutOptions",
   "DensityLayoutOptions",
   "MicroLayoutOptions",
+  "DotplotLayoutOptions",
 ]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
 // These are the properties of the pinned Zod nodes we know how to translate.
@@ -274,6 +277,7 @@ const generated = `// Generated from src/schema. Do not edit.\n${types.join("\n"
 const agreement = `// Generated bidirectional checks against Zod inference at the JSON boundary.
 import type { z } from "zod";
 import type { authorities } from "./dataset.ts";
+import type { dotplotAuthorities } from "./dotplot.ts";
 import type { resultAuthorities } from "./results.ts";
 import type { operationAuthorities } from "./operations.ts";
 import type { microAuthorities } from "./micro.ts";
@@ -300,7 +304,9 @@ ${Object.keys(authorities)
         ? "resultAuthorities"
         : Object.hasOwn(microAuthorities, name)
           ? "microAuthorities"
-          : "operationAuthorities";
+          : Object.hasOwn(dotplotAuthorities, name)
+            ? "dotplotAuthorities"
+            : "operationAuthorities";
     const declaration = `typeof ${group}.${name}`;
     return `type ${name}Matches = Assert<Matches<${plain}, ${declaration}>>;`;
   })
@@ -327,6 +333,8 @@ const assets = {
   "density-geometry": schemas.DensityGeometry,
   "micro-layout-options": schemas.MicroLayoutOptions,
   "micro-geometry": schemas.MicroGeometry,
+  "dotplot-layout-options": schemas.DotplotLayoutOptions,
+  "dotplot-geometry": schemas.DotplotGeometry,
 };
 const schemaOutputs = Object.entries(assets).map(([name, schema]) => [
   `schemas/${name}.schema.json`,

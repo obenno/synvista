@@ -79,6 +79,19 @@ export interface QueryRegionPairsMatch {
   readonly pairSubjectFeatures: readonly ReadonlyFeature[];
 }
 
+export interface DotplotPairAccess {
+  readonly pairCount: number;
+  readonly pairQueryFeature: Uint32Array;
+  readonly pairSubjectFeature: Uint32Array;
+  readonly featureStart: Float64Array;
+  readonly featureEnd: Float64Array;
+  readonly obsOffsets: Uint32Array | Float64Array;
+  readonly obsOrdinals: Uint32Array;
+  readonly memOffsets: Uint32Array | Float64Array;
+  readonly memOrdinals: Uint32Array;
+  readonly membershipBlocks: Uint32Array;
+}
+
 export interface PreparedIndex {
   readonly summary: DatasetSummary;
   hasBlock(blockId: string): boolean;
@@ -99,6 +112,7 @@ export interface PreparedIndex {
   ): RegionMatch;
   queryBlock(blockId: BlockId): BlockMatch | undefined;
   reduceOneBestHit(params: OneBestHitIndexParams): OneBestHitIndexResult;
+  dotplotPairs(): DotplotPairAccess;
   selectSideFeatureStarts(side: Side, region: Region, mode: RegionMode): Float64Array;
   selectSidePairFeatureStarts(
     side: Side,
@@ -203,6 +217,8 @@ type RetainedIndexState = {
   readonly pairsBySubject: Adjacency;
   readonly observationsByPair: Adjacency;
   readonly membershipsByBlock: Adjacency;
+  readonly membershipsByPair: Adjacency;
+  readonly membershipBlocks: Uint32Array;
   readonly membershipPairs: Uint32Array;
   readonly citedObservations: Adjacency;
   readonly featureLookup: ReadonlyMap<string, number>;
@@ -226,6 +242,8 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
     pairsBySubject,
     observationsByPair,
     membershipsByBlock,
+    membershipsByPair,
+    membershipBlocks,
     membershipPairs,
     citedObservations,
     featureLookup,
@@ -545,6 +563,21 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
       };
     },
 
+    dotplotPairs(): DotplotPairAccess {
+      return {
+        pairCount: data.anchorPairs.length,
+        pairQueryFeature: pairFeatures.query,
+        pairSubjectFeature: pairFeatures.subject,
+        featureStart,
+        featureEnd,
+        obsOffsets: observationsByPair.offsets,
+        obsOrdinals: observationsByPair.ordinals,
+        memOffsets: membershipsByPair.offsets,
+        memOrdinals: membershipsByPair.ordinals,
+        membershipBlocks,
+      };
+    },
+
     selectSideFeatureStarts(side: Side, region: Region, mode: RegionMode): Float64Array {
       const ordinals = selectFeatureOrdinals(side, region, mode);
       const starts = new Float64Array(ordinals.length);
@@ -756,6 +789,7 @@ export function buildPreparedIndex(
   const pairsBySubject = groupOrdinals(data.features.length, pairFeatures.subject);
   const observationsByPair = groupOrdinals(data.anchorPairs.length, observationPairs);
   const membershipsByBlock = groupOrdinals(data.blocks.length, membershipBlocks);
+  const membershipsByPair = groupOrdinals(data.anchorPairs.length, membershipPairs);
   const citedObservations = indexCitations(data, references);
 
   // Only features and blocks reference maps are retained; sequences/pairs/observations are indexed above.
@@ -771,6 +805,8 @@ export function buildPreparedIndex(
     pairsBySubject,
     observationsByPair,
     membershipsByBlock,
+    membershipsByPair,
+    membershipBlocks,
     membershipPairs,
     citedObservations,
     featureLookup: references.features,
