@@ -6,6 +6,8 @@
  */
 export { createParallelChart } from "./chart.js";
 export { createCircularChart } from "./circular-chart.js";
+export { createDotplotChart } from "./dotplot-chart.js";
+export { DEFAULT_DOTPLOT_COLORS } from "./dotplot-types.js";
 export { downloadBlob } from "./export.js";
 export {
   DEFAULT_CHART_COLORS,
@@ -32,6 +34,25 @@ export type {
   CircularChartOptions,
   CircularChartUpdateInput,
   CircularChartUpdateOptions,
+  DotplotChart,
+  DotplotChartColors,
+  DotplotChartEventMap,
+  DotplotChartOptions,
+  DotplotChartPngExportOptions,
+  DotplotChartStatus,
+  DotplotChartSvgExportOptions,
+  DotplotChartSvgExportResult,
+  DotplotChartUpdateInput,
+  DotplotChartUpdateOptions,
+  DotplotStatusChangeEvent,
+  DotplotViewport,
+  DotplotViewportChangeEvent,
+  DotplotViewportReason,
+  DotplotViewportRequest,
+  DotplotVisiblePairIds,
+  DotplotVisiblePairQuery,
+  DotplotVisiblePairQueryOptions,
+  DotplotVisiblePairRecord,
   ParallelChart,
   ParallelChartColors,
   ParallelChartOptions,

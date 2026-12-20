@@ -378,3 +378,25 @@ export interface CircularChart {
   ): BrowserResult<() => void>;
   dispose(): BrowserResult<null>;
 }
+
+export type {
+  DotplotChart,
+  DotplotChartColors,
+  DotplotChartEventMap,
+  DotplotChartOptions,
+  DotplotChartPngExportOptions,
+  DotplotChartStatus,
+  DotplotChartSvgExportOptions,
+  DotplotChartSvgExportResult,
+  DotplotChartUpdateInput,
+  DotplotChartUpdateOptions,
+  DotplotStatusChangeEvent,
+  DotplotViewport,
+  DotplotViewportChangeEvent,
+  DotplotViewportReason,
+  DotplotViewportRequest,
+  DotplotVisiblePairIds,
+  DotplotVisiblePairQuery,
+  DotplotVisiblePairQueryOptions,
+  DotplotVisiblePairRecord,
+} from "./dotplot-types.js";

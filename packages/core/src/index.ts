@@ -13,6 +13,7 @@ export {
 } from "./operations.js";
 export { layoutParallel } from "./layout.js";
 export { layoutCircular } from "./circular-layout.js";
+export { layoutDotplot } from "./layout-dotplot.js";
 export {
   circularChordWindingNumber,
   decomposeCircularChord,
@@ -43,4 +44,11 @@ export type {
   SvgFontOptions,
   SvgSerializeBaseOptions,
 } from "./svg.js";
+export { DEFAULT_DOTPLOT_MAX_VECTOR_POINTS, serializeDotplotSvg } from "./svg-dotplot.js";
+export type {
+  DotplotSvgColors,
+  DotplotSvgExportArtifact,
+  DotplotSvgOptions,
+  DotplotSvgOverflowPolicy,
+} from "./svg-dotplot.js";
 export type * from "./types.js";

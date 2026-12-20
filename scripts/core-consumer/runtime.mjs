@@ -22,6 +22,8 @@ for (const asset of [
   "parallel-geometry",
   "circular-layout-options",
   "circular-geometry",
+  "dotplot-layout-options",
+  "dotplot-geometry",
 ]) {
   const schema = JSON.parse(
     await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
@@ -46,6 +48,7 @@ for (const name of [
 
 const core = await import("@synvista/core");
 assert.deepEqual(Object.keys(core).sort(), [
+  "DEFAULT_DOTPLOT_MAX_VECTOR_POINTS",
   "circularChordWindingNumber",
   "decomposeCircularChord",
   "distanceToCircularChordBoundary",
@@ -53,6 +56,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "formatSvgNumber",
   "hitTestCircularChord",
   "layoutCircular",
+  "layoutDotplot",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
@@ -64,6 +68,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "selectBlock",
   "selectRegions",
   "serializeCircularSvg",
+  "serializeDotplotSvg",
   "serializeParallelSvg",
   "summarizeDataset",
   "svgDocument",
@@ -78,8 +83,10 @@ const {
   prepareDataset,
   layoutParallel,
   layoutCircular,
+  layoutDotplot,
   serializeParallelSvg,
   serializeCircularSvg,
+  serializeDotplotSvg,
   listBlocks,
   lookupFeature,
   reduceOneBestHit,
@@ -266,3 +273,17 @@ assert.equal(circularSvg.ok, true);
 assert.equal(circularSvg.value.svg.includes("foreignObject"), false);
 assert.equal(circularSvg.value.svg.includes("Circular &amp; &lt;Test&gt;"), true);
 assert.equal(serializeCircularSvg(circularSuspended.value).ok, false);
+
+const dotplot = layoutDotplot(handle, { width: 500, height: 500 });
+assert.equal(dotplot.ok, true);
+assert.equal(dotplot.value.status, "ready");
+assert.equal(dotplot.value.points.length, 1);
+const dotplotSvg = serializeDotplotSvg(dotplot.value, { title: `Dotplot & <Test>` });
+assert.equal(dotplotSvg.ok, true);
+assert.equal(dotplotSvg.value.svg.includes("foreignObject"), false);
+assert.equal(dotplotSvg.value.svg.includes("Dotplot &amp; &lt;Test&gt;"), true);
+assert.equal(
+  serializeDotplotSvg(dotplot.value, { maxVectorPoints: 0, overflowPolicy: "error" }).diagnostics[0]
+    .code,
+  "resource-limit",
+);

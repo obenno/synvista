@@ -13,6 +13,8 @@ describe("@synvista/browser bare Node ESM import", () => {
       `const mod = await import(${JSON.stringify(entryUrl)});`,
       `if (typeof mod.createParallelChart !== "function") throw new Error("Missing createParallelChart");`,
       `if (typeof mod.createCircularChart !== "function") throw new Error("Missing createCircularChart");`,
+      `if (typeof mod.createDotplotChart !== "function") throw new Error("Missing createDotplotChart");`,
+      `if (typeof mod.DEFAULT_DOTPLOT_COLORS !== "object") throw new Error("Missing DEFAULT_DOTPLOT_COLORS");`,
       `if (typeof mod.downloadBlob !== "function") throw new Error("Missing downloadBlob");`,
       `if (typeof mod.DEFAULT_CHART_COLORS !== "object") throw new Error("Missing DEFAULT_CHART_COLORS");`,
       `if (typeof mod.SHINYSYN_CHART_COLORS !== "object") throw new Error("Missing SHINYSYN_CHART_COLORS");`,
@@ -27,10 +29,12 @@ describe("@synvista/browser bare Node ESM import", () => {
 
     expect(JSON.parse(stdout)).toEqual([
       "DEFAULT_CHART_COLORS",
+      "DEFAULT_DOTPLOT_COLORS",
       "HEX_COLOR_PATTERN",
       "SHINYSYN_CHART_COLORS",
       "SHINYSYN_CHART_STYLE",
       "createCircularChart",
+      "createDotplotChart",
       "createParallelChart",
       "downloadBlob",
     ]);

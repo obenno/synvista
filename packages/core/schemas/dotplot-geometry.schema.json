@@ -1,0 +1,787 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "datasetId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+        "queryAnnotationSetId": { "type": "string", "minLength": 1 },
+        "subjectAnnotationSetId": { "type": "string", "minLength": 1 },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "plotBounds": {
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number", "minimum": 0 },
+            "height": { "type": "number", "minimum": 0 }
+          },
+          "required": ["x", "y", "width", "height"],
+          "additionalProperties": false
+        },
+        "pointRadius": { "type": "number", "minimum": 0 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "colorBy": { "type": "string", "enum": ["uniform", "orientation", "score"] },
+        "scoreDefinitionId": {
+          "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "scoreDirection": {
+          "anyOf": [
+            { "type": "string", "enum": ["higher", "lower", "unspecified"] },
+            { "type": "null" }
+          ]
+        },
+        "scoreRange": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": { "min": { "type": "number" }, "max": { "type": "number" } },
+              "required": ["min", "max"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "fullXDomain": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        "fullYDomain": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        "xDomain": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        "yDomain": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        "isZoomed": { "type": "boolean" },
+        "totalFilteredPoints": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "visiblePointCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "oneBestHitCounts": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "inputPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "retainedPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "droppedPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "queryFeatures": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "tiedQueries": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "unscoredPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "excludedUnscoredPairs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "inputPairs",
+                "retainedPairs",
+                "droppedPairs",
+                "queryFeatures",
+                "tiedQueries",
+                "unscoredPairs",
+                "excludedUnscoredPairs"
+              ],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "querySequences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "label": { "type": ["string", "null"] },
+              "domain": {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              "extentBasis": { "type": "string", "enum": ["full-length", "data-extent"] },
+              "accumulatedStart": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "accumulatedEnd": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "visible": { "type": "boolean" },
+              "clippedStartBp": { "type": "number" },
+              "clippedEndBp": { "type": "number" },
+              "startPx": { "type": "number" },
+              "endPx": { "type": "number" },
+              "clippedStartPx": { "type": "number" },
+              "clippedEndPx": { "type": "number" },
+              "labelPositionPx": { "type": "number" },
+              "labelVisible": { "type": "boolean" }
+            },
+            "required": [
+              "side",
+              "sequence",
+              "label",
+              "domain",
+              "extentBasis",
+              "accumulatedStart",
+              "accumulatedEnd",
+              "visible",
+              "clippedStartBp",
+              "clippedEndBp",
+              "startPx",
+              "endPx",
+              "clippedStartPx",
+              "clippedEndPx",
+              "labelPositionPx",
+              "labelVisible"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "subjectSequences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "label": { "type": ["string", "null"] },
+              "domain": {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              "extentBasis": { "type": "string", "enum": ["full-length", "data-extent"] },
+              "accumulatedStart": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "accumulatedEnd": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "visible": { "type": "boolean" },
+              "clippedStartBp": { "type": "number" },
+              "clippedEndBp": { "type": "number" },
+              "startPx": { "type": "number" },
+              "endPx": { "type": "number" },
+              "clippedStartPx": { "type": "number" },
+              "clippedEndPx": { "type": "number" },
+              "labelPositionPx": { "type": "number" },
+              "labelVisible": { "type": "boolean" }
+            },
+            "required": [
+              "side",
+              "sequence",
+              "label",
+              "domain",
+              "extentBasis",
+              "accumulatedStart",
+              "accumulatedEnd",
+              "visible",
+              "clippedStartBp",
+              "clippedEndBp",
+              "startPx",
+              "endPx",
+              "clippedStartPx",
+              "clippedEndPx",
+              "labelPositionPx",
+              "labelVisible"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "gridlines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "axis": { "type": "string", "enum": ["x", "y"] },
+              "accumulatedPosition": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pixelPosition": { "type": "number" },
+              "dashed": { "type": "boolean", "const": true },
+              "beforeSequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "afterSequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "axis",
+              "accumulatedPosition",
+              "pixelPosition",
+              "dashed",
+              "beforeSequence",
+              "afterSequence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pairId": { "type": "string", "minLength": 1 },
+              "queryFeatureId": { "type": "string", "minLength": 1 },
+              "subjectFeatureId": { "type": "string", "minLength": 1 },
+              "querySequenceId": { "type": "string", "minLength": 1 },
+              "subjectSequenceId": { "type": "string", "minLength": 1 },
+              "queryMidpoint": { "type": "number" },
+              "subjectMidpoint": { "type": "number" },
+              "accumulatedX": { "type": "number" },
+              "accumulatedY": { "type": "number" },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "orientation": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "blockId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+              "score": { "type": ["number", "null"] },
+              "normalizedScore": {
+                "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }]
+              }
+            },
+            "required": [
+              "pairId",
+              "queryFeatureId",
+              "subjectFeatureId",
+              "querySequenceId",
+              "subjectSequenceId",
+              "queryMidpoint",
+              "subjectMidpoint",
+              "accumulatedX",
+              "accumulatedY",
+              "x",
+              "y",
+              "orientation",
+              "blockId",
+              "score",
+              "normalizedScore"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unavailable": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            },
+            "subject": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["query", "subject"],
+          "additionalProperties": false
+        },
+        "status": { "type": "string", "const": "ready" },
+        "reason": { "type": "null" },
+        "emptyLabel": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["No anchor pairs", "No visible pairs", "No available extents"]
+            },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "datasetId",
+        "revision",
+        "coordinateSystem",
+        "queryAnnotationSetId",
+        "subjectAnnotationSetId",
+        "width",
+        "height",
+        "plotBounds",
+        "pointRadius",
+        "opacity",
+        "colorBy",
+        "scoreDefinitionId",
+        "scoreDirection",
+        "scoreRange",
+        "fullXDomain",
+        "fullYDomain",
+        "xDomain",
+        "yDomain",
+        "isZoomed",
+        "totalFilteredPoints",
+        "visiblePointCount",
+        "oneBestHitCounts",
+        "querySequences",
+        "subjectSequences",
+        "gridlines",
+        "points",
+        "unavailable",
+        "status",
+        "reason",
+        "emptyLabel"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "datasetId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+        "queryAnnotationSetId": { "type": "string", "minLength": 1 },
+        "subjectAnnotationSetId": { "type": "string", "minLength": 1 },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "plotBounds": {
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number", "minimum": 0 },
+            "height": { "type": "number", "minimum": 0 }
+          },
+          "required": ["x", "y", "width", "height"],
+          "additionalProperties": false
+        },
+        "pointRadius": { "type": "number", "minimum": 0 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "colorBy": { "type": "string", "enum": ["uniform", "orientation", "score"] },
+        "scoreDefinitionId": {
+          "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "scoreDirection": {
+          "anyOf": [
+            { "type": "string", "enum": ["higher", "lower", "unspecified"] },
+            { "type": "null" }
+          ]
+        },
+        "scoreRange": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": { "min": { "type": "number" }, "max": { "type": "number" } },
+              "required": ["min", "max"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "fullXDomain": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        "fullYDomain": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        "xDomain": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        "yDomain": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        "isZoomed": { "type": "boolean" },
+        "totalFilteredPoints": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "visiblePointCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "oneBestHitCounts": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "inputPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "retainedPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "droppedPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "queryFeatures": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "tiedQueries": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "unscoredPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "excludedUnscoredPairs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "inputPairs",
+                "retainedPairs",
+                "droppedPairs",
+                "queryFeatures",
+                "tiedQueries",
+                "unscoredPairs",
+                "excludedUnscoredPairs"
+              ],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "querySequences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "label": { "type": ["string", "null"] },
+              "domain": {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              "extentBasis": { "type": "string", "enum": ["full-length", "data-extent"] },
+              "accumulatedStart": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "accumulatedEnd": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "visible": { "type": "boolean" },
+              "clippedStartBp": { "type": "number" },
+              "clippedEndBp": { "type": "number" },
+              "startPx": { "type": "number" },
+              "endPx": { "type": "number" },
+              "clippedStartPx": { "type": "number" },
+              "clippedEndPx": { "type": "number" },
+              "labelPositionPx": { "type": "number" },
+              "labelVisible": { "type": "boolean" }
+            },
+            "required": [
+              "side",
+              "sequence",
+              "label",
+              "domain",
+              "extentBasis",
+              "accumulatedStart",
+              "accumulatedEnd",
+              "visible",
+              "clippedStartBp",
+              "clippedEndBp",
+              "startPx",
+              "endPx",
+              "clippedStartPx",
+              "clippedEndPx",
+              "labelPositionPx",
+              "labelVisible"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "subjectSequences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "label": { "type": ["string", "null"] },
+              "domain": {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              "extentBasis": { "type": "string", "enum": ["full-length", "data-extent"] },
+              "accumulatedStart": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "accumulatedEnd": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "visible": { "type": "boolean" },
+              "clippedStartBp": { "type": "number" },
+              "clippedEndBp": { "type": "number" },
+              "startPx": { "type": "number" },
+              "endPx": { "type": "number" },
+              "clippedStartPx": { "type": "number" },
+              "clippedEndPx": { "type": "number" },
+              "labelPositionPx": { "type": "number" },
+              "labelVisible": { "type": "boolean" }
+            },
+            "required": [
+              "side",
+              "sequence",
+              "label",
+              "domain",
+              "extentBasis",
+              "accumulatedStart",
+              "accumulatedEnd",
+              "visible",
+              "clippedStartBp",
+              "clippedEndBp",
+              "startPx",
+              "endPx",
+              "clippedStartPx",
+              "clippedEndPx",
+              "labelPositionPx",
+              "labelVisible"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "gridlines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "axis": { "type": "string", "enum": ["x", "y"] },
+              "accumulatedPosition": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pixelPosition": { "type": "number" },
+              "dashed": { "type": "boolean", "const": true },
+              "beforeSequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "afterSequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "axis",
+              "accumulatedPosition",
+              "pixelPosition",
+              "dashed",
+              "beforeSequence",
+              "afterSequence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pairId": { "type": "string", "minLength": 1 },
+              "queryFeatureId": { "type": "string", "minLength": 1 },
+              "subjectFeatureId": { "type": "string", "minLength": 1 },
+              "querySequenceId": { "type": "string", "minLength": 1 },
+              "subjectSequenceId": { "type": "string", "minLength": 1 },
+              "queryMidpoint": { "type": "number" },
+              "subjectMidpoint": { "type": "number" },
+              "accumulatedX": { "type": "number" },
+              "accumulatedY": { "type": "number" },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "orientation": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "blockId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+              "score": { "type": ["number", "null"] },
+              "normalizedScore": {
+                "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }]
+              }
+            },
+            "required": [
+              "pairId",
+              "queryFeatureId",
+              "subjectFeatureId",
+              "querySequenceId",
+              "subjectSequenceId",
+              "queryMidpoint",
+              "subjectMidpoint",
+              "accumulatedX",
+              "accumulatedY",
+              "x",
+              "y",
+              "orientation",
+              "blockId",
+              "score",
+              "normalizedScore"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unavailable": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            },
+            "subject": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["query", "subject"],
+          "additionalProperties": false
+        },
+        "status": { "type": "string", "const": "suspended" },
+        "reason": { "type": "string", "const": "insufficient-size" },
+        "emptyLabel": { "type": "null" }
+      },
+      "required": [
+        "datasetId",
+        "revision",
+        "coordinateSystem",
+        "queryAnnotationSetId",
+        "subjectAnnotationSetId",
+        "width",
+        "height",
+        "plotBounds",
+        "pointRadius",
+        "opacity",
+        "colorBy",
+        "scoreDefinitionId",
+        "scoreDirection",
+        "scoreRange",
+        "fullXDomain",
+        "fullYDomain",
+        "xDomain",
+        "yDomain",
+        "isZoomed",
+        "totalFilteredPoints",
+        "visiblePointCount",
+        "oneBestHitCounts",
+        "querySequences",
+        "subjectSequences",
+        "gridlines",
+        "points",
+        "unavailable",
+        "status",
+        "reason",
+        "emptyLabel"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

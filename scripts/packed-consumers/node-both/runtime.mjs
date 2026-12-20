@@ -81,6 +81,8 @@ for (const asset of [
   "parallel-geometry",
   "circular-layout-options",
   "circular-geometry",
+  "dotplot-layout-options",
+  "dotplot-geometry",
 ]) {
   const schemaPath = require.resolve(`@synvista/core/schemas/${asset}.schema.json`);
   const schema = JSON.parse(await readFile(schemaPath, "utf8"));
@@ -107,6 +109,7 @@ const core = await import("@synvista/core");
 const browser = await import("@synvista/browser");
 
 assert.deepEqual(Object.keys(core).sort(), [
+  "DEFAULT_DOTPLOT_MAX_VECTOR_POINTS",
   "circularChordWindingNumber",
   "decomposeCircularChord",
   "distanceToCircularChordBoundary",
@@ -114,6 +117,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "formatSvgNumber",
   "hitTestCircularChord",
   "layoutCircular",
+  "layoutDotplot",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
@@ -125,6 +129,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "selectBlock",
   "selectRegions",
   "serializeCircularSvg",
+  "serializeDotplotSvg",
   "serializeParallelSvg",
   "summarizeDataset",
   "svgDocument",
@@ -135,10 +140,12 @@ assert.deepEqual(Object.keys(core).sort(), [
 ]);
 assert.deepEqual(Object.keys(browser).sort(), [
   "DEFAULT_CHART_COLORS",
+  "DEFAULT_DOTPLOT_COLORS",
   "HEX_COLOR_PATTERN",
   "SHINYSYN_CHART_COLORS",
   "SHINYSYN_CHART_STYLE",
   "createCircularChart",
+  "createDotplotChart",
   "createParallelChart",
   "downloadBlob",
 ]);
@@ -284,12 +291,27 @@ const noDomCircular = await browser.createCircularChart(null, {
 assert.equal(noDomCircular.ok, false);
 assert.equal(noDomCircular.diagnostics[0].code, "invalid-container");
 
+const dotplotGeom = core.layoutDotplot(prepared.value, { width: 500, height: 500 });
+assert.equal(dotplotGeom.ok, true);
+assert.equal(dotplotGeom.value.status, "ready");
+assert.equal(dotplotGeom.value.points.length, 1);
+
+const noDomDotplot = await browser.createDotplotChart(null, {
+  dataset: prepared.value,
+  label: "Headless dotplot check",
+});
+assert.equal(noDomDotplot.ok, false);
+assert.equal(noDomDotplot.diagnostics[0].code, "invalid-container");
+
 const parallelSvg = core.serializeParallelSvg(geom.value, { selectedBlockId: "blk-rev" });
 assert.equal(parallelSvg.ok, true);
 assert.equal(parallelSvg.value.svg.includes("foreignObject"), false);
 const circularSvg = core.serializeCircularSvg(circGeom.value, { selectedBlockId: "blk-rev" });
 assert.equal(circularSvg.ok, true);
 assert.equal(circularSvg.value.svg.includes("foreignObject"), false);
+const dotplotSvg = core.serializeDotplotSvg(dotplotGeom.value, { title: "Packed Dotplot" });
+assert.equal(dotplotSvg.ok, true);
+assert.equal(dotplotSvg.value.svg.includes("foreignObject"), false);
 
 const noDomDownload = browser.downloadBlob(parallelSvg.value.svg, "chart.svg");
 assert.equal(noDomDownload.ok, false);

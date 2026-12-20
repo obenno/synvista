@@ -23,6 +23,13 @@ import type {
   CircularChordLobe as CircularChordLobeShape,
   CircularChord as CircularChordShape,
   CircularGeometry as CircularGeometryShape,
+  DotplotDomain as DotplotDomainShape,
+  DotplotScoreRange as DotplotScoreRangeShape,
+  DotplotOneBestHitOptions as DotplotOneBestHitOptionsShape,
+  DotplotAxisSequence as DotplotAxisSequenceShape,
+  DotplotGridline as DotplotGridlineShape,
+  DotplotPoint as DotplotPointShape,
+  DotplotGeometry as DotplotGeometryShape,
   DatasetReferenceData,
   DiagnosticRecord,
   ValidationResult as ValidationResultShape,
@@ -62,6 +69,13 @@ export type CircularChordEndpoint = DeepReadonly<CircularChordEndpointShape>;
 export type CircularChordLobe = DeepReadonly<CircularChordLobeShape>;
 export type CircularChord = DeepReadonly<CircularChordShape>;
 export type CircularGeometry = DeepReadonly<CircularGeometryShape>;
+export type DotplotDomain = DeepReadonly<DotplotDomainShape>;
+export type DotplotScoreRange = DeepReadonly<DotplotScoreRangeShape>;
+export type DotplotOneBestHitOptions = DeepReadonly<DotplotOneBestHitOptionsShape>;
+export type DotplotAxisSequence = DeepReadonly<DotplotAxisSequenceShape>;
+export type DotplotGridline = DeepReadonly<DotplotGridlineShape>;
+export type DotplotPoint = DeepReadonly<DotplotPointShape>;
+export type DotplotGeometry = DeepReadonly<DotplotGeometryShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
 export type ValidationResult = DeepReadonly<ValidationResultShape>;

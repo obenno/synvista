@@ -31,6 +31,8 @@ const EXPECTED_CORE_SCHEMAS = [
   "dataset-reference",
   "dataset-summary",
   "diagnostic",
+  "dotplot-geometry",
+  "dotplot-layout-options",
   "feature-ref",
   "layout-options",
   "one-best-hit-reduction",

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "width": { "type": "number", "minimum": 0 },
+    "height": { "type": "number", "minimum": 0 },
+    "paddingTop": { "type": "number", "minimum": 0 },
+    "paddingRight": { "type": "number", "minimum": 0 },
+    "paddingBottom": { "type": "number", "minimum": 0 },
+    "paddingLeft": { "type": "number", "minimum": 0 },
+    "pointRadius": { "type": "number", "minimum": 0 },
+    "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+    "xDomain": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    },
+    "yDomain": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "start": { "type": "number", "minimum": 0 },
+            "end": { "type": "number", "minimum": 0 }
+          },
+          "required": ["start", "end"],
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    },
+    "querySequenceIds": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        { "type": "null" }
+      ]
+    },
+    "subjectSequenceIds": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        { "type": "null" }
+      ]
+    },
+    "sourceId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+    "tag": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+    "blockIds": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        { "type": "null" }
+      ]
+    },
+    "inBlockOnly": { "type": "boolean" },
+    "oneBestHit": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "scoreDefinitionId": { "type": "string", "minLength": 1 },
+            "sourceId": { "type": "string", "minLength": 1 },
+            "direction": { "type": "string", "enum": ["higher-is-better", "lower-is-better"] },
+            "missingScore": { "type": "string", "enum": ["rank-last", "exclude"] },
+            "ties": { "type": "string", "enum": ["canonical-first", "keep-all-ties"] }
+          },
+          "required": ["scoreDefinitionId"],
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    },
+    "colorBy": { "type": "string", "enum": ["uniform", "orientation", "score"] },
+    "scoreDefinitionId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+    "scoreRange": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": { "min": { "type": "number" }, "max": { "type": "number" } },
+          "required": ["min", "max"],
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    }
+  },
+  "required": ["width", "height"],
+  "additionalProperties": false
+}

@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
 import { z } from "zod";
 import { authorities as canonical } from "../src/schema/dataset.ts";
+import { dotplotAuthorities } from "../src/schema/dotplot.ts";
 import { operationAuthorities } from "../src/schema/operations.ts";
 import { resultAuthorities } from "../src/schema/results.ts";
 
@@ -30,7 +31,12 @@ function assertInferredTypes() {
   if (run.status !== 0)
     throw new Error("Generated types do not compile against the authoring contract");
 }
-const authorities = { ...canonical, ...resultAuthorities, ...operationAuthorities };
+const authorities = {
+  ...canonical,
+  ...resultAuthorities,
+  ...operationAuthorities,
+  ...dotplotAuthorities,
+};
 const runtimeNames = new Set([
   "SyntenyDataset",
   "FeatureRef",
@@ -39,6 +45,7 @@ const runtimeNames = new Set([
   "OneBestHitRequest",
   "LayoutOptions",
   "CircularLayoutOptions",
+  "DotplotLayoutOptions",
 ]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
 // These are the properties of the pinned Zod nodes we know how to translate.
@@ -266,6 +273,7 @@ const generated = `// Generated from src/schema. Do not edit.\n${types.join("\n"
 const agreement = `// Generated bidirectional checks against Zod inference at the JSON boundary.
 import type { z } from "zod";
 import type { authorities } from "./dataset.ts";
+import type { dotplotAuthorities } from "./dotplot.ts";
 import type { resultAuthorities } from "./results.ts";
 import type { operationAuthorities } from "./operations.ts";
 import type * as Public from "../index.js";
@@ -289,7 +297,9 @@ ${Object.keys(authorities)
       ? "authorities"
       : Object.hasOwn(resultAuthorities, name)
         ? "resultAuthorities"
-        : "operationAuthorities";
+        : Object.hasOwn(dotplotAuthorities, name)
+          ? "dotplotAuthorities"
+          : "operationAuthorities";
     const declaration = `typeof ${group}.${name}`;
     return `type ${name}Matches = Assert<Matches<${plain}, ${declaration}>>;`;
   })
@@ -312,6 +322,8 @@ const assets = {
   "parallel-geometry": schemas.ParallelGeometry,
   "circular-layout-options": schemas.CircularLayoutOptions,
   "circular-geometry": schemas.CircularGeometry,
+  "dotplot-layout-options": schemas.DotplotLayoutOptions,
+  "dotplot-geometry": schemas.DotplotGeometry,
 };
 const schemaOutputs = Object.entries(assets).map(([name, schema]) => [
   `schemas/${name}.schema.json`,

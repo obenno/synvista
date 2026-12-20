@@ -6,6 +6,7 @@ import type {
   BlockId,
   CircularLayoutOptions,
   Diagnostic,
+  DotplotLayoutOptions,
   FeatureRef,
   LayoutOptions,
   OneBestHitRequest,
@@ -346,6 +347,7 @@ export type OperationArguments = {
   OneBestHitRequest: OneBestHitRequest;
   LayoutOptions: LayoutOptions;
   CircularLayoutOptions: CircularLayoutOptions;
+  DotplotLayoutOptions: DotplotLayoutOptions;
 };
 
 /** Enforces detachJson -> structuralDiagnostics ordering for operation arguments. */
