@@ -1,5 +1,6 @@
 import {
   layoutParallel,
+  listBlocks,
   prepareDataset,
   selectBlock as coreSelectBlock,
   summarizeDataset,
@@ -55,7 +56,6 @@ import {
   isValidHexColor,
   makeDiagnostic,
   okResult,
-  qualifiedSequenceKey,
   sameSurfaceMetrics,
   type ResolvedChartStyle,
 } from "./validation.js";
@@ -361,31 +361,6 @@ function resolvePreparedDataset(
   return okResult(prep.value, prep.diagnostics.map(fromCoreDiagnostic));
 }
 
-function extractDatasetSequenceLabels(
-  input: SyntenyDataset | PreparedDataset | undefined,
-): Readonly<Record<string, string>> {
-  const out: Record<string, string> = Object.create(null);
-  if (
-    input &&
-    typeof input === "object" &&
-    "sequences" in input &&
-    Array.isArray(input.sequences)
-  ) {
-    for (const seq of input.sequences) {
-      if (
-        seq &&
-        typeof seq.assemblyId === "string" &&
-        typeof seq.id === "string" &&
-        typeof seq.label === "string" &&
-        seq.label.length > 0
-      ) {
-        out[qualifiedSequenceKey(seq.assemblyId, seq.id)] = seq.label;
-      }
-    }
-  }
-  return Object.freeze(out);
-}
-
 function normalizeSequenceLabels(
   override?: Readonly<Record<string, string>>,
 ): Readonly<Record<string, string>> {
@@ -397,15 +372,6 @@ function normalizeSequenceLabels(
       }
     }
   }
-  return Object.freeze(out);
-}
-
-function mergeSequenceLabels(
-  datasetLabels: Readonly<Record<string, string>>,
-  optionLabels: Readonly<Record<string, string>>,
-): Readonly<Record<string, string>> {
-  const out: Record<string, string> = Object.create(null);
-  Object.assign(out, datasetLabels, optionLabels);
   return Object.freeze(out);
 }
 
@@ -500,24 +466,22 @@ function runCoreLayout(
   return okResult(res.value, res.diagnostics.map(fromCoreDiagnostic));
 }
 
-function resolveEligibleBlocksWhenSuspended(
+function resolveEligibleBlockOrder(
   prepared: PreparedDataset,
-  layoutConfig: ResolvedLayoutConfig,
-  style: ResolvedChartStyle,
   visibleBlockIds: readonly string[] | null,
 ): string[] {
-  const top = layoutConfig.topPadding ?? layoutConfig.verticalPadding;
-  const bottom = layoutConfig.bottomPadding ?? layoutConfig.verticalPadding;
-  const probeW = Math.max(1000, 2 * layoutConfig.horizontalPadding + 200);
-  const probeH = Math.max(400, top + bottom + 2 * layoutConfig.trackHeight + 100);
-  const probe = layoutParallel(
-    prepared,
-    buildCoreLayoutOptions(probeW, probeH, layoutConfig, style, visibleBlockIds),
-  );
-  if (probe.ok && probe.value.status === "ready") {
-    return probe.value.ribbons.map((r) => r.blockId);
+  const blocks = listBlocks(prepared);
+  if (visibleBlockIds === null) {
+    return blocks.map((b) => b.id);
   }
-  return [];
+  const visibleSet = new Set(visibleBlockIds);
+  const eligible: string[] = [];
+  for (const block of blocks) {
+    if (visibleSet.has(block.id)) {
+      eligible.push(block.id);
+    }
+  }
+  return eligible;
 }
 
 function disposedFailure<T>(): BrowserResult<T> {
@@ -646,9 +610,7 @@ export function createSemanticEngine(
   const instanceId = `synvista-chart-${nextInstanceNumber++}`;
   let config: ResolvedChartConfig = initialResolved.config;
   let prepared = prepRes.value;
-  let curDatasetSequenceLabels = extractDatasetSequenceLabels(options.dataset);
-  let curOptionSequenceLabels = normalizeSequenceLabels(options.sequenceLabels);
-  let curSequenceLabels = mergeSequenceLabels(curDatasetSequenceLabels, curOptionSequenceLabels);
+  let curSequenceLabels = normalizeSequenceLabels(options.sequenceLabels);
 
   let curSurface: SurfaceMetrics = validatedHost.measureSurface(
     config.explicitWidth,
@@ -666,12 +628,7 @@ export function createSemanticEngine(
   let eligibleBlockOrder: string[] =
     geometry.status === "ready"
       ? geometry.ribbons.map((r) => r.blockId)
-      : resolveEligibleBlocksWhenSuspended(
-          prepared,
-          config.layoutConfig,
-          config.style,
-          config.visibleBlockIds,
-        );
+      : resolveEligibleBlockOrder(prepared, config.visibleBlockIds);
   let eligibleBlockIds = new Set(eligibleBlockOrder);
 
   // Per-instance revision fingerprint registry (cleared on dispose)
@@ -1121,17 +1078,9 @@ export function createSemanticEngine(
         }
       }
 
-      const nextDatasetSequenceLabels =
-        input.dataset !== undefined
-          ? extractDatasetSequenceLabels(input.dataset)
-          : curDatasetSequenceLabels;
-      const nextOptionSequenceLabels =
+      const nextSequenceLabels =
         opts?.sequenceLabels !== undefined
           ? normalizeSequenceLabels(opts.sequenceLabels)
-          : curOptionSequenceLabels;
-      const nextSequenceLabels =
-        input.dataset !== undefined || opts?.sequenceLabels !== undefined
-          ? mergeSequenceLabels(nextDatasetSequenceLabels, nextOptionSequenceLabels)
           : curSequenceLabels;
 
       const nextSurface = (viewport ?? validatedHost).measureSurface(
@@ -1158,8 +1107,6 @@ export function createSemanticEngine(
         nextConfig.autoSize === config.autoSize &&
         sameStyle(nextConfig.style, config.style) &&
         sameLayoutConfig(nextConfig.layoutConfig, config.layoutConfig) &&
-        sameRecord(nextDatasetSequenceLabels, curDatasetSequenceLabels) &&
-        sameRecord(nextOptionSequenceLabels, curOptionSequenceLabels) &&
         sameRecord(nextSequenceLabels, curSequenceLabels)
       ) {
         return okResult(makeStatus());
@@ -1251,8 +1198,6 @@ export function createSemanticEngine(
       geometry = commitLayoutRes.value;
       hitIndex = createRibbonHitIndex(geometry);
       curSurface = commitSurface;
-      curDatasetSequenceLabels = nextDatasetSequenceLabels;
-      curOptionSequenceLabels = nextOptionSequenceLabels;
       curSequenceLabels = nextSequenceLabels;
 
       const preserveOnSizeSuspend =
@@ -1265,12 +1210,7 @@ export function createSemanticEngine(
         eligibleBlockOrder =
           geometry.status === "ready"
             ? geometry.ribbons.map((r) => r.blockId)
-            : resolveEligibleBlocksWhenSuspended(
-                prepared,
-                config.layoutConfig,
-                config.style,
-                config.visibleBlockIds,
-              );
+            : resolveEligibleBlockOrder(prepared, config.visibleBlockIds);
         eligibleBlockIds = new Set(eligibleBlockOrder);
       }
 

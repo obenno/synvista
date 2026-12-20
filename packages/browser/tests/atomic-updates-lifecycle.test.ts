@@ -1016,4 +1016,121 @@ describe("T11 Slice 2: Chart-local revision registry, atomic update races, candi
 
     chart.dispose();
   });
+
+  it("reads SequenceSummary.label from PreparedDataset without options.sequenceLabels, updates on revision change, and applies bare overrides", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 400 });
+    const rev1Raw = structuredClone(compactDatasets["eligible-reverse-unequal"]!.unfiltered);
+    const qSeq = rev1Raw.sequences.find(
+      (s) => s.assemblyId === rev1Raw.comparison.query.assemblyId,
+    )!;
+    const sSeq = rev1Raw.sequences.find(
+      (s) => s.assemblyId === rev1Raw.comparison.subject.assemblyId,
+    )!;
+    qSeq.label = "Prepared Query Chr1";
+    sSeq.label = "Prepared Subject ChrA";
+
+    const prep1 = prepareDataset(rev1Raw);
+    expect(prep1.ok).toBe(true);
+    if (!prep1.ok) return;
+
+    const created = await createParallelChart(container as unknown as HTMLElement, {
+      dataset: prep1.value,
+      label: "Prepared Labels Chart",
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const summaryEl = container.querySelector('[data-role="semantic-summary"]')!;
+    const trackLabelsEl = container.querySelector('[data-role="track-labels"]')!;
+    expect(summaryEl.textContent).toContain("Prepared Query Chr1");
+    expect(summaryEl.textContent).toContain("Prepared Subject ChrA");
+    expect(trackLabelsEl.textContent).toContain("Prepared Query Chr1");
+    expect(trackLabelsEl.textContent).toContain("Prepared Subject ChrA");
+
+    // Revision update with changed PreparedDataset labels refreshes both summary and track-labels overlay
+    const rev2Raw = makeRevisionDataset(rev1Raw, "rev-2");
+    rev2Raw.sequences.find((s) => s.assemblyId === rev2Raw.comparison.query.assemblyId)!.label =
+      "Prepared Query Rev2";
+    rev2Raw.sequences.find((s) => s.assemblyId === rev2Raw.comparison.subject.assemblyId)!.label =
+      "";
+    const prep2 = prepareDataset(rev2Raw);
+    expect(prep2.ok).toBe(true);
+    if (!prep2.ok) return;
+
+    const updRev = await chart.update({ dataset: prep2.value });
+    expect(updRev.ok).toBe(true);
+    expect(summaryEl.textContent).toContain("Prepared Query Rev2");
+    expect(summaryEl.textContent).not.toContain("Prepared Query Chr1");
+    expect(summaryEl.textContent).toContain(`${sSeq.id}:`);
+    expect(trackLabelsEl.textContent).toContain("Prepared Query Rev2");
+    expect(trackLabelsEl.textContent).not.toContain("Prepared Subject ChrA");
+    expect(trackLabelsEl.textContent).toContain(sSeq.id);
+
+    // Bare sequenceId caller override takes precedence over PreparedDataset label, and {} restores it
+    const updOverride = await chart.update({
+      options: { sequenceLabels: { [qSeq.id]: "Bare Caller Override" } },
+    });
+    expect(updOverride.ok).toBe(true);
+    expect(summaryEl.textContent).toContain("Bare Caller Override");
+    expect(trackLabelsEl.textContent).toContain("Bare Caller Override");
+
+    const updClear = await chart.update({ options: { sequenceLabels: {} } });
+    expect(updClear.ok).toBe(true);
+    expect(summaryEl.textContent).toContain("Prepared Query Rev2");
+    expect(trackLabelsEl.textContent).toContain("Prepared Query Rev2");
+
+    chart.dispose();
+  });
+
+  it("resolves canonical eligible blocks and formatted select options from listBlocks while suspended at 0x0", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 0, height: 0 });
+    const raw = structuredClone(compactDatasets["scope-mapping"]!.unfiltered);
+    expect(raw.blocks.length).toBeGreaterThanOrEqual(2);
+    const prep = prepareDataset(raw);
+    expect(prep.ok).toBe(true);
+    if (!prep.ok) return;
+
+    const firstId = raw.blocks[0]!.id;
+    const secondId = raw.blocks[1]!.id;
+
+    // Pass visibleBlockIds in reverse order while suspended; canonical block order must win
+    const created = await createParallelChart(container as unknown as HTMLElement, {
+      dataset: prep.value,
+      label: "Suspended List Chart",
+      backend: "canvas",
+      height: 0,
+      visibleBlockIds: [secondId, firstId],
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    expect(chart.getStatus().state).toBe("suspended");
+    expect(chart.getStatus().eligibleBlockCount).toBe(2);
+
+    const selectEl = container.querySelector('[data-role="block-list"]')!;
+    const optionValues = selectEl.children.map((opt) => opt.value);
+    expect(optionValues).toEqual(["", firstId, secondId]);
+    expect(selectEl.children[1]!.textContent).toContain(firstId);
+    expect(selectEl.children[1]!.textContent).toContain("0-based half-open");
+    expect(selectEl.children[1]!.textContent).toContain(
+      `coverage: ${raw.blocks[0]!.membershipCoverage}`,
+    );
+
+    // Filtering while still suspended updates eligible blocks and select options accurately
+    const updFilter = await chart.update({ options: { visibleBlockIds: [secondId] } });
+    expect(updFilter.ok).toBe(true);
+    expect(chart.getStatus().state).toBe("suspended");
+    expect(chart.getStatus().eligibleBlockCount).toBe(1);
+    expect(selectEl.children.map((opt) => opt.value)).toEqual(["", secondId]);
+    expect(chart.selectBlock(firstId).ok).toBe(false);
+    expect(chart.selectBlock(secondId).ok).toBe(true);
+    expect(chart.getSelection()?.blockId).toBe(secondId);
+
+    chart.dispose();
+  });
 });

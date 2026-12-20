@@ -37,20 +37,6 @@ function formatStatusLine(status: ChartStatus): string {
   ].join(" | ");
 }
 
-function qualifiedSequenceKey(assemblyId: string, sequenceId: string): string {
-  return `${assemblyId}\0${sequenceId}`;
-}
-
-function buildSequenceLabels(dataset: SyntenyDataset): Record<string, string> {
-  const labels: Record<string, string> = {};
-  for (const seq of dataset.sequences) {
-    if (seq.label) {
-      labels[qualifiedSequenceKey(seq.assemblyId, seq.id)] = seq.label;
-    }
-  }
-  return labels;
-}
-
 export class DemoChartPanel {
   private readonly root: HTMLElement;
   private readonly label: string;
@@ -215,7 +201,6 @@ export class DemoChartPanel {
       autoSize: true,
       visibleBlockIds: this.computeVisibleBlockIds(this.currentDataset),
       backend: this.currentBackend,
-      sequenceLabels: buildSequenceLabels(this.currentDataset),
     });
 
     if (mySeq !== this.mountSeq) {
@@ -301,7 +286,6 @@ export class DemoChartPanel {
           dataset: prep.value,
           options: {
             visibleBlockIds: null,
-            sequenceLabels: buildSequenceLabels(nextScene.dataset),
           },
         })
         .then((res) => {
