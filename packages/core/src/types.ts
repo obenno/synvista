@@ -23,6 +23,9 @@ import type {
   CircularChordLobe as CircularChordLobeShape,
   CircularChord as CircularChordShape,
   CircularGeometry as CircularGeometryShape,
+  DensityBin as DensityBinShape,
+  DensityTick as DensityTickShape,
+  DensityGeometry as DensityGeometryShape,
   DatasetReferenceData,
   DiagnosticRecord,
   ValidationResult as ValidationResultShape,
@@ -62,6 +65,9 @@ export type CircularChordEndpoint = DeepReadonly<CircularChordEndpointShape>;
 export type CircularChordLobe = DeepReadonly<CircularChordLobeShape>;
 export type CircularChord = DeepReadonly<CircularChordShape>;
 export type CircularGeometry = DeepReadonly<CircularGeometryShape>;
+export type DensityBin = DeepReadonly<DensityBinShape>;
+export type DensityTick = DeepReadonly<DensityTickShape>;
+export type DensityGeometry = DeepReadonly<DensityGeometryShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
 export type ValidationResult = DeepReadonly<ValidationResultShape>;

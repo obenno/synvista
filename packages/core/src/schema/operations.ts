@@ -15,6 +15,7 @@ import {
   sequenceSchema,
 } from "./dataset.ts";
 import { datasetReferenceSchema } from "./results.ts";
+import { densityAuthorities } from "./density.ts";
 
 const extent = z.strictObject({ start: coordinateSchema, end: coordinateSchema });
 const sequenceSummary = z.strictObject({
@@ -370,4 +371,5 @@ export const operationAuthorities = {
   CircularChordLobe: circularChordLobe,
   CircularChord: circularChord,
   CircularGeometry: circularGeometry,
+  ...densityAuthorities,
 };
