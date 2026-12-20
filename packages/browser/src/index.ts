@@ -6,6 +6,8 @@
  */
 export { createParallelChart } from "./chart.js";
 export { createCircularChart } from "./circular-chart.js";
+export { createDensityChart } from "./density-chart.js";
+export { DEFAULT_DENSITY_COLORS } from "./density-validation.js";
 export { createMicroChart } from "./micro-chart.js";
 export { DEFAULT_MICRO_CHART_COLORS } from "./micro-types.js";
 export { downloadBlob } from "./export.js";
@@ -65,3 +67,20 @@ export type {
   StatusChangeEvent,
   StatusChangeReason,
 } from "./types.js";
+export type {
+  DensityBrushChangeEvent,
+  DensityBrushChangeReason,
+  DensityBrushRange,
+  DensityBrushWindow,
+  DensityChart,
+  DensityChartColors,
+  DensityChartEventMap,
+  DensityChartOptions,
+  DensityChartStatus,
+  DensityChartUpdateInput,
+  DensityChartUpdateOptions,
+  DensityPngExportOptions,
+  DensityStatusChangeEvent,
+  DensitySvgExportOptions,
+  SetBrushWindowOptions,
+} from "./density-types.js";

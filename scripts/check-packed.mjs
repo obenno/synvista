@@ -30,6 +30,8 @@ const EXPECTED_CORE_SCHEMAS = [
   "dataset",
   "dataset-reference",
   "dataset-summary",
+  "density-geometry",
+  "density-layout-options",
   "diagnostic",
   "feature-ref",
   "layout-options",

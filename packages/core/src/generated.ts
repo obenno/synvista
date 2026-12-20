@@ -463,6 +463,99 @@ export type CircularGeometry =
       reason: "insufficient-size";
       emptyLabel: null;
     };
+export type DensityMetric = "feature-count" | "anchor-count";
+export type DensityDisplayMode = "heatmap" | "bars";
+export type DensityBinningMode = "auto" | "fixed-count" | "fixed-size";
+export type DensityBinningOptions = { mode: DensityBinningMode; count?: number; size?: number };
+export type DensityLayoutOptions = {
+  width: number;
+  height: number;
+  side?: "query" | "subject";
+  sequence?: SequenceRef;
+  region?: Region;
+  regionMode?: "contained" | "overlap";
+  pairedRegion?: Region | null;
+  pairedRegionMode?: "contained" | "overlap";
+  pairIds?: Array<string> | null;
+  metric?: DensityMetric;
+  displayMode?: DensityDisplayMode;
+  binning?: DensityBinningOptions;
+  padding?: number;
+  horizontalPadding?: number;
+  topPadding?: number;
+  bottomPadding?: number;
+  axisHeight?: number;
+  tickTargetCount?: number;
+  barGap?: number;
+};
+export type DensityExtentBasis = "explicit-region" | "full-length" | "data-extent" | "unavailable";
+export type DensityBin = {
+  index: number;
+  start: number;
+  end: number;
+  count: number;
+  normalized: number;
+  x: number;
+  width: number;
+  heatmapRect: { x: number; y: number; width: number; height: number };
+  barRect: { x: number; y: number; width: number; height: number };
+};
+export type DensityTick = { position: number; x: number; label: string };
+export type DensityGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      side: "query" | "subject";
+      sequence: SequenceRef | null;
+      sequenceLabel: string | null;
+      domain: { start: number; end: number } | null;
+      extentBasis: DensityExtentBasis;
+      metric: DensityMetric;
+      displayMode: DensityDisplayMode;
+      binningMode: DensityBinningMode;
+      binSizeBp: number;
+      plotArea: { x: number; y: number; width: number; height: number };
+      axisY: number;
+      pxPerBp: number;
+      totalCount: number;
+      maxCount: number;
+      featureCountInDomain: number;
+      bins: Array<DensityBin>;
+      ticks: Array<DensityTick>;
+      status: "ready";
+      reason: null;
+      emptyLabel: "No available extents" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      side: "query" | "subject";
+      sequence: SequenceRef | null;
+      sequenceLabel: string | null;
+      domain: { start: number; end: number } | null;
+      extentBasis: DensityExtentBasis;
+      metric: DensityMetric;
+      displayMode: DensityDisplayMode;
+      binningMode: DensityBinningMode;
+      binSizeBp: number;
+      plotArea: { x: number; y: number; width: number; height: number };
+      axisY: number;
+      pxPerBp: number;
+      totalCount: number;
+      maxCount: number;
+      featureCountInDomain: number;
+      bins: Array<DensityBin>;
+      ticks: Array<DensityTick>;
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
 export type MicroScaleMode = "independent" | "shared";
 export type MicroGlyphKind = "arrow" | "rect";
 export type MicroLayoutOptions = {
@@ -1141,6 +1234,91 @@ export const shapes = {
       subjectSequenceIds: {
         anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
       },
+    },
+    required: ["width", "height"],
+    additionalProperties: false,
+  },
+  DensityLayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      side: { type: "string", enum: ["query", "subject"] },
+      sequence: {
+        type: "object",
+        properties: {
+          assemblyId: { type: "string", minLength: 1 },
+          sequenceId: { type: "string", minLength: 1 },
+        },
+        required: ["assemblyId", "sequenceId"],
+        additionalProperties: false,
+      },
+      region: {
+        type: "object",
+        properties: {
+          sequence: {
+            type: "object",
+            properties: {
+              assemblyId: { type: "string", minLength: 1 },
+              sequenceId: { type: "string", minLength: 1 },
+            },
+            required: ["assemblyId", "sequenceId"],
+            additionalProperties: false,
+          },
+          start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+          end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        },
+        required: ["sequence", "start", "end"],
+        additionalProperties: false,
+      },
+      regionMode: { type: "string", enum: ["contained", "overlap"] },
+      pairedRegion: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              sequence: {
+                type: "object",
+                properties: {
+                  assemblyId: { type: "string", minLength: 1 },
+                  sequenceId: { type: "string", minLength: 1 },
+                },
+                required: ["assemblyId", "sequenceId"],
+                additionalProperties: false,
+              },
+              start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+              end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            },
+            required: ["sequence", "start", "end"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      pairedRegionMode: { type: "string", enum: ["contained", "overlap"] },
+      pairIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      metric: { type: "string", enum: ["feature-count", "anchor-count"] },
+      displayMode: { type: "string", enum: ["heatmap", "bars"] },
+      binning: {
+        type: "object",
+        properties: {
+          mode: { type: "string", enum: ["auto", "fixed-count", "fixed-size"] },
+          count: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+          size: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+        },
+        required: ["mode"],
+        additionalProperties: false,
+      },
+      padding: { type: "number", minimum: 0 },
+      horizontalPadding: { type: "number", minimum: 0 },
+      topPadding: { type: "number", minimum: 0 },
+      bottomPadding: { type: "number", minimum: 0 },
+      axisHeight: { type: "number", minimum: 0 },
+      tickTargetCount: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+      barGap: { type: "number", minimum: 0 },
     },
     required: ["width", "height"],
     additionalProperties: false,
