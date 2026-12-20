@@ -29,6 +29,8 @@
 
 ## LOG
 
+2026-12-20T16:53Z PR58-REVIEW[RMB]: D:Fix PR #58 review (B1-B4,S1-S3,P1): fence micro updateSeq/handles/dispose & demo switchScene/revision, add micro pointercancel, destroy unused Pixi contexts & early-init canvases, align glossary/M3-T11 copy. | C:0 Pixi/candidate/canvas leaks; invalid updates keep pending work. | F:packages/browser/, demo/, README.md, docs/architecture.md | V:typecheck/schema/demo/packed, 479 Vitest, 12 PW Cr+FF @86d98d7 #58 | L:M3-T11 #57.
+
 2026-12-20T16:21Z M3-CI-WEBKIT[RBB]: D:Fix PR #58 WebKit CI failures: switch DemoWorkspace scenes in-place via update() (avoiding WebKit active WebGL context exhaustion), zero detached WebGL canvas buffers on dispose, and poll circular suspend/resume via waitForFunction. | C:4 active WebGL contexts across demo scene switches; deterministic ResizeObserver waits. | F:demo/src/main.ts, packages/browser/src/backends/*pixi-webgl.ts, tests/browser/circular-chart.spec.ts | V:typecheck/schema/demo/packed, 473 Vitest, 8 PW Cr+FF @27f5ea5 #58 | L:Verify CI WebKit green.
 
 2026-12-20T11:27Z M3-REVIEW[RMB]: D:Fix M3 review (HV-1..7,F-01..04,S-3/5): Pixi instance/context teardown, async init/C2D cleanup, micro subjectRegion->oneBestHit & clipPath, subject-link queryRegion, exact centerOnFeature, SVG/hex/safe-int guards. | C:Instance-local GPU; 0 leaks; T03/0.1.0 intact. | F:packages/{core,browser}/{src,tests} | V:gates/fixtures(5/18)/demo/packed, 47 Pixi, 473 Vitest, 46 PW @a0ffa73 #46 | L:WebKit; M3-T11.
