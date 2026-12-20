@@ -4,6 +4,7 @@ import { datasetDiagnostic, diagnostic, failure, success } from "./results.js";
 import { validateSemantics, type SemanticIndexes } from "./semantics.js";
 import type {
   BlockId,
+  CircularLayoutOptions,
   Diagnostic,
   FeatureRef,
   LayoutOptions,
@@ -344,6 +345,7 @@ export type OperationArguments = {
   RegionRequest: RegionRequest;
   OneBestHitRequest: OneBestHitRequest;
   LayoutOptions: LayoutOptions;
+  CircularLayoutOptions: CircularLayoutOptions;
 };
 
 /** Enforces detachJson -> structuralDiagnostics ordering for operation arguments. */

@@ -1,11 +1,32 @@
-import { layoutParallel, prepareDataset, selectBlock, type SyntenyDataset } from "@synvista/core";
-import { createParallelChart, type ParallelChart } from "../../packages/browser/src/index.ts";
+import {
+  circularChordWindingNumber,
+  decomposeCircularChord,
+  distanceToCircularChordBoundary,
+  layoutCircular,
+  layoutParallel,
+  prepareDataset,
+  selectBlock,
+  type CircularGeometry,
+  type SyntenyDataset,
+} from "@synvista/core";
+import {
+  SHINYSYN_CHART_STYLE,
+  createCircularChart,
+  createParallelChart,
+  type CircularChart,
+  type ParallelChart,
+} from "../../packages/browser/src/index.ts";
 import { createParallelChartInternal } from "../../packages/browser/src/chart.ts";
+import { createCircularChartInternal } from "../../packages/browser/src/circular-chart.ts";
 import type {
   InternalChartAdapters,
+  RenderFrameState,
   RendererAdapter,
 } from "../../packages/browser/src/renderer-types.ts";
-import type { ParallelChartOptions } from "../../packages/browser/src/types.ts";
+import type {
+  CircularChartOptions,
+  ParallelChartOptions,
+} from "../../packages/browser/src/types.ts";
 
 function createFailingAdapter(
   backendId: "pixi-webgl" | "canvas2d",
@@ -33,11 +54,22 @@ interface SynVistaT10Window extends Window {
       options: ParallelChartOptions,
       adapters?: InternalChartAdapters,
     ) => ReturnType<typeof createParallelChartInternal>;
+    createCircularChart: typeof createCircularChart;
+    createCircularChartInternal: (
+      container: HTMLElement,
+      options: CircularChartOptions,
+      adapters?: InternalChartAdapters<CircularGeometry, RenderFrameState>,
+    ) => ReturnType<typeof createCircularChartInternal>;
     createFailingAdapter: typeof createFailingAdapter;
     prepareDataset: typeof prepareDataset;
     layoutParallel: typeof layoutParallel;
+    layoutCircular: typeof layoutCircular;
+    circularChordWindingNumber: typeof circularChordWindingNumber;
+    distanceToCircularChordBoundary: typeof distanceToCircularChordBoundary;
+    decomposeCircularChord: typeof decomposeCircularChord;
+    SHINYSYN_CHART_STYLE: typeof SHINYSYN_CHART_STYLE;
     selectBlock: typeof selectBlock;
-    charts: Record<string, ParallelChart>;
+    charts: Record<string, ParallelChart | CircularChart>;
     ready: boolean;
   };
 }
@@ -46,9 +78,16 @@ const win = window as SynVistaT10Window;
 win.__synvistaT10 = {
   createParallelChart,
   createParallelChartInternal,
+  createCircularChart,
+  createCircularChartInternal,
   createFailingAdapter,
   prepareDataset,
   layoutParallel,
+  layoutCircular,
+  circularChordWindingNumber,
+  distanceToCircularChordBoundary,
+  decomposeCircularChord,
+  SHINYSYN_CHART_STYLE,
   selectBlock,
   charts: {},
   ready: true,

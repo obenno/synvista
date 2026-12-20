@@ -142,3 +142,36 @@ type GeometryRibbonMatches = Assert<
 type ParallelGeometryMatches = Assert<
   Matches<Generated.ParallelGeometry, typeof operationAuthorities.ParallelGeometry>
 >;
+type CircularArcAllocationMatches = Assert<
+  Matches<Generated.CircularArcAllocation, typeof operationAuthorities.CircularArcAllocation>
+>;
+type CircularLayoutOptionsMatches = Assert<
+  Matches<Generated.CircularLayoutOptions, typeof operationAuthorities.CircularLayoutOptions>
+>;
+type CircularPointMatches = Assert<
+  Matches<Generated.CircularPoint, typeof operationAuthorities.CircularPoint>
+>;
+type CircularPathCommandMatches = Assert<
+  Matches<Generated.CircularPathCommand, typeof operationAuthorities.CircularPathCommand>
+>;
+type CircularTickMatches = Assert<
+  Matches<Generated.CircularTick, typeof operationAuthorities.CircularTick>
+>;
+type CircularLabelAnchorMatches = Assert<
+  Matches<Generated.CircularLabelAnchor, typeof operationAuthorities.CircularLabelAnchor>
+>;
+type CircularArcMatches = Assert<
+  Matches<Generated.CircularArc, typeof operationAuthorities.CircularArc>
+>;
+type CircularChordEndpointMatches = Assert<
+  Matches<Generated.CircularChordEndpoint, typeof operationAuthorities.CircularChordEndpoint>
+>;
+type CircularChordLobeMatches = Assert<
+  Matches<Generated.CircularChordLobe, typeof operationAuthorities.CircularChordLobe>
+>;
+type CircularChordMatches = Assert<
+  Matches<Generated.CircularChord, typeof operationAuthorities.CircularChord>
+>;
+type CircularGeometryMatches = Assert<
+  Matches<Generated.CircularGeometry, typeof operationAuthorities.CircularGeometry>
+>;

@@ -25,6 +25,8 @@ const EXPECTED_CORE_SCHEMAS = [
   "annotation-feature",
   "block-id",
   "block-selection",
+  "circular-geometry",
+  "circular-layout-options",
   "dataset",
   "dataset-reference",
   "dataset-summary",

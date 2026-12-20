@@ -12,4 +12,14 @@ export {
   summarizeDataset,
 } from "./operations.js";
 export { layoutParallel } from "./layout.js";
+export { layoutCircular } from "./circular-layout.js";
+export {
+  circularChordWindingNumber,
+  decomposeCircularChord,
+  distanceToCircularChordBoundary,
+  hitTestCircularChord,
+  pickCircularChord,
+  pointOnCircle,
+} from "./circular-geometry.js";
+export type { CircularChordDecomposition, CircularMeshLobe } from "./circular-geometry.js";
 export type * from "./types.js";

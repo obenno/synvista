@@ -38,6 +38,7 @@ const runtimeNames = new Set([
   "BlockId",
   "OneBestHitRequest",
   "LayoutOptions",
+  "CircularLayoutOptions",
 ]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
 // These are the properties of the pinned Zod nodes we know how to translate.
@@ -309,6 +310,8 @@ const assets = {
   "one-best-hit-reduction": schemas.OneBestHitReduction,
   "layout-options": schemas.LayoutOptions,
   "parallel-geometry": schemas.ParallelGeometry,
+  "circular-layout-options": schemas.CircularLayoutOptions,
+  "circular-geometry": schemas.CircularGeometry,
 };
 const schemaOutputs = Object.entries(assets).map(([name, schema]) => [
   `schemas/${name}.schema.json`,
