@@ -6,6 +6,8 @@ import {
   layoutParallel,
   prepareDataset,
   selectBlock,
+  serializeCircularSvg,
+  serializeParallelSvg,
   type CircularGeometry,
   type SyntenyDataset,
 } from "@synvista/core";
@@ -13,6 +15,7 @@ import {
   SHINYSYN_CHART_STYLE,
   createCircularChart,
   createParallelChart,
+  downloadBlob,
   type CircularChart,
   type ParallelChart,
 } from "../../packages/browser/src/index.ts";
@@ -60,10 +63,13 @@ interface SynVistaT10Window extends Window {
       options: CircularChartOptions,
       adapters?: InternalChartAdapters<CircularGeometry, RenderFrameState>,
     ) => ReturnType<typeof createCircularChartInternal>;
+    downloadBlob: typeof downloadBlob;
     createFailingAdapter: typeof createFailingAdapter;
     prepareDataset: typeof prepareDataset;
     layoutParallel: typeof layoutParallel;
     layoutCircular: typeof layoutCircular;
+    serializeParallelSvg: typeof serializeParallelSvg;
+    serializeCircularSvg: typeof serializeCircularSvg;
     circularChordWindingNumber: typeof circularChordWindingNumber;
     distanceToCircularChordBoundary: typeof distanceToCircularChordBoundary;
     decomposeCircularChord: typeof decomposeCircularChord;
@@ -80,10 +86,13 @@ win.__synvistaT10 = {
   createParallelChartInternal,
   createCircularChart,
   createCircularChartInternal,
+  downloadBlob,
   createFailingAdapter,
   prepareDataset,
   layoutParallel,
   layoutCircular,
+  serializeParallelSvg,
+  serializeCircularSvg,
   circularChordWindingNumber,
   distanceToCircularChordBoundary,
   decomposeCircularChord,

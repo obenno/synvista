@@ -205,17 +205,24 @@ export class FakeElement {
       fillStyle: "#000000",
       strokeStyle: "#000000",
       lineWidth: 1,
+      font: "12px sans-serif",
+      textAlign: "start",
+      textBaseline: "alphabetic",
       setTransform: rec("setTransform"),
+      clearRect: rec("clearRect"),
       fillRect: rec("fillRect"),
       strokeRect: rec("strokeRect"),
       save: rec("save"),
       restore: rec("restore"),
+      translate: rec("translate"),
+      rotate: rec("rotate"),
       beginPath: rec("beginPath"),
       rect: rec("rect"),
       roundRect: rec("roundRect"),
       clip: rec("clip"),
       fill: rec("fill"),
       stroke: rec("stroke"),
+      fillText: rec("fillText"),
       setLineDash: rec("setLineDash"),
       moveTo: rec("moveTo"),
       lineTo: rec("lineTo"),
@@ -225,6 +232,11 @@ export class FakeElement {
       bezierCurveTo: rec("bezierCurveTo"),
       closePath: rec("closePath"),
     };
+  }
+
+  toBlob(callback: (blob: Blob | null) => void, type = "image/png"): void {
+    const payload = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    callback(new Blob([payload], { type }));
   }
 }
 

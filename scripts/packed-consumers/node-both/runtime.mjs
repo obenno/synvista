@@ -110,6 +110,8 @@ assert.deepEqual(Object.keys(core).sort(), [
   "circularChordWindingNumber",
   "decomposeCircularChord",
   "distanceToCircularChordBoundary",
+  "escapeXml",
+  "formatSvgNumber",
   "hitTestCircularChord",
   "layoutCircular",
   "layoutParallel",
@@ -122,7 +124,13 @@ assert.deepEqual(Object.keys(core).sort(), [
   "schemaVersion",
   "selectBlock",
   "selectRegions",
+  "serializeCircularSvg",
+  "serializeParallelSvg",
   "summarizeDataset",
+  "svgDocument",
+  "svgElement",
+  "svgLayer",
+  "svgText",
   "validateDataset",
 ]);
 assert.deepEqual(Object.keys(browser).sort(), [
@@ -132,6 +140,7 @@ assert.deepEqual(Object.keys(browser).sort(), [
   "SHINYSYN_CHART_STYLE",
   "createCircularChart",
   "createParallelChart",
+  "downloadBlob",
 ]);
 
 // Run core operations from installed tarball.
@@ -274,3 +283,14 @@ const noDomCircular = await browser.createCircularChart(null, {
 });
 assert.equal(noDomCircular.ok, false);
 assert.equal(noDomCircular.diagnostics[0].code, "invalid-container");
+
+const parallelSvg = core.serializeParallelSvg(geom.value, { selectedBlockId: "blk-rev" });
+assert.equal(parallelSvg.ok, true);
+assert.equal(parallelSvg.value.svg.includes("foreignObject"), false);
+const circularSvg = core.serializeCircularSvg(circGeom.value, { selectedBlockId: "blk-rev" });
+assert.equal(circularSvg.ok, true);
+assert.equal(circularSvg.value.svg.includes("foreignObject"), false);
+
+const noDomDownload = browser.downloadBlob(parallelSvg.value.svg, "chart.svg");
+assert.equal(noDomDownload.ok, false);
+assert.equal(noDomDownload.diagnostics[0].code, "export-failed");

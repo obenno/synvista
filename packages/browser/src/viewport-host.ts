@@ -10,6 +10,7 @@ declare const VALIDATED_HOST_BRAND: unique symbol;
 export interface ValidatedHostContainer {
   readonly [VALIDATED_HOST_BRAND]: true;
   measureSurface(explicitWidth: number | null, explicitHeight: number): SurfaceMetrics;
+  getOwnerDocument(): Document | null;
 }
 
 export type HostContainerValidation =
@@ -106,6 +107,7 @@ export function validateHostContainer(container: unknown): HostContainerValidati
     element,
     measureSurface: (explicitWidth: number | null, explicitHeight: number): SurfaceMetrics =>
       readSurfaceMetrics(element, explicitWidth, explicitHeight),
+    getOwnerDocument: (): Document | null => element.ownerDocument ?? null,
   } as InternalValidatedHost;
   return { ok: true, host };
 }

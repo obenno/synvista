@@ -22,4 +22,25 @@ export {
   pointOnCircle,
 } from "./circular-geometry.js";
 export type { CircularChordDecomposition, CircularMeshLobe } from "./circular-geometry.js";
+export {
+  escapeXml,
+  formatSvgNumber,
+  serializeCircularSvg,
+  serializeParallelSvg,
+  svgDocument,
+  svgElement,
+  svgLayer,
+  svgText,
+} from "./svg.js";
+export type {
+  CircularSvgOptions,
+  MacroSvgColors,
+  ParallelSvgOptions,
+  SvgAttributes,
+  SvgAttributeValue,
+  SvgDocumentOptions,
+  SvgExportArtifact,
+  SvgFontOptions,
+  SvgSerializeBaseOptions,
+} from "./svg.js";
 export type * from "./types.js";

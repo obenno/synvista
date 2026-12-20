@@ -17,6 +17,7 @@ import type {
   HostViewportPort,
   ValidatedHostContainer,
 } from "./dom.js";
+import { exportParallelPng, exportParallelSvg } from "./export.js";
 import { createRibbonHitIndex, type RibbonHitIndex } from "./geometry-math.js";
 import type {
   BackendStatePort,
@@ -33,7 +34,11 @@ import type {
   BrowserResult,
   ChartEventMap,
   ChartLifecycleState,
+  ChartPngExportOptions,
+  ChartPngExportResult,
   ChartStatus,
+  ChartSvgExportOptions,
+  ChartSvgExportResult,
   ParallelChart,
   ParallelChartColors,
   ParallelChartOptions,
@@ -1359,6 +1364,53 @@ export function createSemanticEngine(
 
     resize(): BrowserResult<ChartStatus> {
       return applyResizeMeasurement("resize");
+    },
+
+    exportSvg(exportOptions?: ChartSvgExportOptions): BrowserResult<ChartSvgExportResult> {
+      if (isDisposed()) return disposedFailure();
+      if (state === "suspended" || geometry.status !== "ready") {
+        return failResult([
+          makeDiagnostic(
+            "insufficient-size",
+            "error",
+            [],
+            "Cannot export SVG while chart is suspended or zero-sized.",
+          ),
+        ]);
+      }
+      return exportParallelSvg({
+        prepared,
+        geometry,
+        style: config.style,
+        sequenceLabels: curSequenceLabels,
+        selectedBlockId,
+        ...(exportOptions !== undefined ? { options: exportOptions } : {}),
+      });
+    },
+
+    async exportPng(
+      exportOptions?: ChartPngExportOptions,
+    ): Promise<BrowserResult<ChartPngExportResult>> {
+      if (isDisposed()) return disposedFailure();
+      if (state === "suspended" || geometry.status !== "ready") {
+        return failResult([
+          makeDiagnostic(
+            "insufficient-size",
+            "error",
+            [],
+            "Cannot export PNG while chart is suspended or zero-sized.",
+          ),
+        ]);
+      }
+      return exportParallelPng({
+        ownerDocument: validatedHost.getOwnerDocument(),
+        prepared,
+        geometry,
+        style: config.style,
+        sequenceLabels: curSequenceLabels,
+        selectedBlockId,
+        ...(exportOptions !== undefined ? { options: exportOptions } : {}),
+      });
     },
 
     on<K extends keyof ChartEventMap>(

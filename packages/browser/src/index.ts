@@ -6,6 +6,7 @@
  */
 export { createParallelChart } from "./chart.js";
 export { createCircularChart } from "./circular-chart.js";
+export { downloadBlob } from "./export.js";
 export {
   DEFAULT_CHART_COLORS,
   HEX_COLOR_PATTERN,
@@ -21,7 +22,11 @@ export type {
   BrowserResult,
   ChartEventMap,
   ChartLifecycleState,
+  ChartPngExportOptions,
+  ChartPngExportResult,
   ChartStatus,
+  ChartSvgExportOptions,
+  ChartSvgExportResult,
   CircularChart,
   CircularChartColors,
   CircularChartOptions,
