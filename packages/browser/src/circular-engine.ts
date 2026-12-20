@@ -14,6 +14,7 @@ import {
 } from "@synvista/core";
 import type { CircularDomProjection, CircularViewportPort } from "./circular-dom.js";
 import type { DomSyncOptions, HostContainerValidation, ValidatedHostContainer } from "./dom.js";
+import { exportCircularPng, exportCircularSvg } from "./export.js";
 import type {
   BackendStatePort,
   CandidateResourceHandle,
@@ -29,7 +30,11 @@ import type {
   BrowserResult,
   ChartEventMap,
   ChartLifecycleState,
+  ChartPngExportOptions,
+  ChartPngExportResult,
   ChartStatus,
+  ChartSvgExportOptions,
+  ChartSvgExportResult,
   CircularChart,
   CircularChartColors,
   CircularChartOptions,
@@ -1451,6 +1456,53 @@ export function createCircularEngine(
 
     resize(): BrowserResult<ChartStatus> {
       return applyResizeMeasurement("resize");
+    },
+
+    exportSvg(exportOptions?: ChartSvgExportOptions): BrowserResult<ChartSvgExportResult> {
+      if (isDisposed()) return disposedFailure();
+      if (state === "suspended" || geometry.status !== "ready") {
+        return failResult([
+          makeDiagnostic(
+            "insufficient-size",
+            "error",
+            [],
+            "Cannot export SVG while chart is suspended or zero-sized.",
+          ),
+        ]);
+      }
+      return exportCircularSvg({
+        prepared,
+        geometry,
+        style: config.style,
+        sequenceLabels: curSequenceLabels,
+        selectedBlockId,
+        ...(exportOptions !== undefined ? { options: exportOptions } : {}),
+      });
+    },
+
+    async exportPng(
+      exportOptions?: ChartPngExportOptions,
+    ): Promise<BrowserResult<ChartPngExportResult>> {
+      if (isDisposed()) return disposedFailure();
+      if (state === "suspended" || geometry.status !== "ready") {
+        return failResult([
+          makeDiagnostic(
+            "insufficient-size",
+            "error",
+            [],
+            "Cannot export PNG while chart is suspended or zero-sized.",
+          ),
+        ]);
+      }
+      return exportCircularPng({
+        ownerDocument: validatedHost.getOwnerDocument(),
+        prepared,
+        geometry,
+        style: config.style,
+        sequenceLabels: curSequenceLabels,
+        selectedBlockId,
+        ...(exportOptions !== undefined ? { options: exportOptions } : {}),
+      });
     },
 
     on<K extends keyof ChartEventMap>(

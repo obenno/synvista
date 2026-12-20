@@ -3,6 +3,7 @@ import type {
   CircularArcAllocation,
   Diagnostic as CoreDiagnostic,
   PreparedDataset,
+  SvgFontOptions,
   SyntenyDataset,
 } from "@synvista/core";
 
@@ -39,6 +40,7 @@ export type BrowserDiagnosticCode =
   | "fallback-init-failed"
   | "fallback-render-failed"
   | "render-error"
+  | "export-failed"
   | "listener-error";
 
 export interface BrowserDiagnosticRecordRef {
@@ -208,6 +210,53 @@ export interface ChartStatus {
   readonly diagnostics: readonly BrowserDiagnostic[];
 }
 
+export interface ChartSvgExportOptions {
+  readonly title?: string;
+  readonly description?: string;
+  /** Hex color (`#RGB` / `#RRGGBB`), `"transparent"`, or `null` to omit background rect. Defaults to chart backgroundColor. */
+  readonly background?: string | null;
+  readonly font?: SvgFontOptions;
+  /** Whether to include sequence text labels (default: true). */
+  readonly includeLabels?: boolean;
+  /** Whether to highlight the active block selection (default: true). */
+  readonly includeSelection?: boolean;
+  /** Whether to include radial ticks on circular charts (default: true). */
+  readonly includeTicks?: boolean;
+  /** Whether to include radial tick labels on circular charts (default: true). */
+  readonly includeTickLabels?: boolean;
+}
+
+export interface ChartSvgExportResult {
+  readonly svg: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface ChartPngExportOptions {
+  /** Positive finite pixel scale multiplier (default: 2). */
+  readonly scale?: number;
+  /** Hex color (`#RGB` / `#RRGGBB`), `"transparent"`, or `null` for transparent background. Defaults to chart backgroundColor. */
+  readonly background?: string | null;
+  readonly font?: SvgFontOptions;
+  /** Whether to draw crisp text labels (default: true). */
+  readonly includeLabels?: boolean;
+  /** Whether to highlight the active block selection (default: true). */
+  readonly includeSelection?: boolean;
+  /** Whether to draw radial ticks on circular charts (default: true). */
+  readonly includeTicks?: boolean;
+  /** Whether to draw radial tick labels on circular charts (default: true). */
+  readonly includeTickLabels?: boolean;
+}
+
+export interface ChartPngExportResult {
+  readonly blob: Blob;
+  readonly width: number;
+  readonly height: number;
+  readonly cssWidth: number;
+  readonly cssHeight: number;
+  readonly scale: number;
+}
+
 export interface ParallelChart {
   readonly instanceId: string;
   update(input: ParallelChartUpdateInput): Promise<BrowserResult<ChartStatus>>;
@@ -216,6 +265,8 @@ export interface ParallelChart {
   getSelection(): SelectionReference | null;
   getStatus(): ChartStatus;
   resize(): BrowserResult<ChartStatus>;
+  exportSvg(options?: ChartSvgExportOptions): BrowserResult<ChartSvgExportResult>;
+  exportPng(options?: ChartPngExportOptions): Promise<BrowserResult<ChartPngExportResult>>;
   on<K extends keyof ChartEventMap>(
     event: K,
     listener: (payload: ChartEventMap[K]) => void,
@@ -319,6 +370,8 @@ export interface CircularChart {
   getSelection(): SelectionReference | null;
   getStatus(): ChartStatus;
   resize(): BrowserResult<ChartStatus>;
+  exportSvg(options?: ChartSvgExportOptions): BrowserResult<ChartSvgExportResult>;
+  exportPng(options?: ChartPngExportOptions): Promise<BrowserResult<ChartPngExportResult>>;
   on<K extends keyof ChartEventMap>(
     event: K,
     listener: (payload: ChartEventMap[K]) => void,

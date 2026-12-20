@@ -212,6 +212,27 @@ function makeFakeChart(
     resize() {
       return { ok: true, value: makeStatus(currentPrep), diagnostics: [] };
     },
+    exportSvg() {
+      return {
+        ok: true,
+        value: { svg: "<svg/>", width: 640, height: 300 },
+        diagnostics: [],
+      };
+    },
+    async exportPng() {
+      return {
+        ok: true,
+        value: {
+          blob: new Blob([], { type: "image/png" }),
+          width: 1280,
+          height: 600,
+          cssWidth: 640,
+          cssHeight: 300,
+          scale: 2,
+        },
+        diagnostics: [],
+      };
+    },
     on(event, fn) {
       listeners[event]!.push(fn as (payload: unknown) => void);
       return { ok: true, value: () => {}, diagnostics: [] };

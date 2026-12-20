@@ -49,6 +49,8 @@ assert.deepEqual(Object.keys(core).sort(), [
   "circularChordWindingNumber",
   "decomposeCircularChord",
   "distanceToCircularChordBoundary",
+  "escapeXml",
+  "formatSvgNumber",
   "hitTestCircularChord",
   "layoutCircular",
   "layoutParallel",
@@ -61,7 +63,13 @@ assert.deepEqual(Object.keys(core).sort(), [
   "schemaVersion",
   "selectBlock",
   "selectRegions",
+  "serializeCircularSvg",
+  "serializeParallelSvg",
   "summarizeDataset",
+  "svgDocument",
+  "svgElement",
+  "svgLayer",
+  "svgText",
   "validateDataset",
 ]);
 const {
@@ -70,6 +78,8 @@ const {
   prepareDataset,
   layoutParallel,
   layoutCircular,
+  serializeParallelSvg,
+  serializeCircularSvg,
   listBlocks,
   lookupFeature,
   reduceOneBestHit,
@@ -238,3 +248,21 @@ const circularSuspended = layoutCircular(handle, { width: 40, height: 40 });
 assert.equal(circularSuspended.ok, true);
 assert.equal(circularSuspended.value.status, "suspended");
 assert.equal(circularSuspended.diagnostics[0].code, "insufficient-size");
+
+const parallelSvg = serializeParallelSvg(geometry.value, {
+  title: `Parallel & <Test>`,
+  selectedBlockId: "b",
+});
+assert.equal(parallelSvg.ok, true);
+assert.equal(parallelSvg.value.svg.includes("foreignObject"), false);
+assert.equal(parallelSvg.value.svg.includes("Parallel &amp; &lt;Test&gt;"), true);
+assert.equal(serializeParallelSvg(suspended.value).ok, false);
+
+const circularSvg = serializeCircularSvg(circular.value, {
+  title: `Circular & <Test>`,
+  selectedBlockId: "b",
+});
+assert.equal(circularSvg.ok, true);
+assert.equal(circularSvg.value.svg.includes("foreignObject"), false);
+assert.equal(circularSvg.value.svg.includes("Circular &amp; &lt;Test&gt;"), true);
+assert.equal(serializeCircularSvg(circularSuspended.value).ok, false);
