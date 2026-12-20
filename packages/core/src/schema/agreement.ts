@@ -176,6 +176,33 @@ type CircularChordMatches = Assert<
 type CircularGeometryMatches = Assert<
   Matches<Generated.CircularGeometry, typeof operationAuthorities.CircularGeometry>
 >;
+type DensityMetricMatches = Assert<
+  Matches<Generated.DensityMetric, typeof operationAuthorities.DensityMetric>
+>;
+type DensityDisplayModeMatches = Assert<
+  Matches<Generated.DensityDisplayMode, typeof operationAuthorities.DensityDisplayMode>
+>;
+type DensityBinningModeMatches = Assert<
+  Matches<Generated.DensityBinningMode, typeof operationAuthorities.DensityBinningMode>
+>;
+type DensityBinningOptionsMatches = Assert<
+  Matches<Generated.DensityBinningOptions, typeof operationAuthorities.DensityBinningOptions>
+>;
+type DensityLayoutOptionsMatches = Assert<
+  Matches<Generated.DensityLayoutOptions, typeof operationAuthorities.DensityLayoutOptions>
+>;
+type DensityExtentBasisMatches = Assert<
+  Matches<Generated.DensityExtentBasis, typeof operationAuthorities.DensityExtentBasis>
+>;
+type DensityBinMatches = Assert<
+  Matches<Generated.DensityBin, typeof operationAuthorities.DensityBin>
+>;
+type DensityTickMatches = Assert<
+  Matches<Generated.DensityTick, typeof operationAuthorities.DensityTick>
+>;
+type DensityGeometryMatches = Assert<
+  Matches<Generated.DensityGeometry, typeof operationAuthorities.DensityGeometry>
+>;
 type DotplotColorByMatches = Assert<
   Matches<Generated.DotplotColorBy, typeof dotplotAuthorities.DotplotColorBy>
 >;

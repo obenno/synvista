@@ -5,6 +5,7 @@ import { validateSemantics, type SemanticIndexes } from "./semantics.js";
 import type {
   BlockId,
   CircularLayoutOptions,
+  DensityLayoutOptions,
   Diagnostic,
   DotplotLayoutOptions,
   FeatureRef,
@@ -347,6 +348,7 @@ export type OperationArguments = {
   OneBestHitRequest: OneBestHitRequest;
   LayoutOptions: LayoutOptions;
   CircularLayoutOptions: CircularLayoutOptions;
+  DensityLayoutOptions: DensityLayoutOptions;
   DotplotLayoutOptions: DotplotLayoutOptions;
 };
 

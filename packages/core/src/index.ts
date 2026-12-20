@@ -15,6 +15,13 @@ export { layoutParallel } from "./layout.js";
 export { layoutCircular } from "./circular-layout.js";
 export { layoutDotplot } from "./layout-dotplot.js";
 export {
+  densityBpToX,
+  densityXToBp,
+  interpolateDensityHexColor,
+  layoutDensity,
+  pickDensityBin,
+} from "./layout-density.js";
+export {
   circularChordWindingNumber,
   decomposeCircularChord,
   distanceToCircularChordBoundary,
@@ -44,6 +51,8 @@ export type {
   SvgFontOptions,
   SvgSerializeBaseOptions,
 } from "./svg.js";
+export { DEFAULT_DENSITY_SVG_COLORS, serializeDensitySvg } from "./svg-density.js";
+export type { DensitySvgBrushWindow, DensitySvgColors, DensitySvgOptions } from "./svg-density.js";
 export { DEFAULT_DOTPLOT_MAX_VECTOR_POINTS, serializeDotplotSvg } from "./svg-dotplot.js";
 export type {
   DotplotSvgColors,

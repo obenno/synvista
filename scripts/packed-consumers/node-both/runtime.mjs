@@ -81,6 +81,8 @@ for (const asset of [
   "parallel-geometry",
   "circular-layout-options",
   "circular-geometry",
+  "density-layout-options",
+  "density-geometry",
   "dotplot-layout-options",
   "dotplot-geometry",
 ]) {
@@ -109,19 +111,25 @@ const core = await import("@synvista/core");
 const browser = await import("@synvista/browser");
 
 assert.deepEqual(Object.keys(core).sort(), [
+  "DEFAULT_DENSITY_SVG_COLORS",
   "DEFAULT_DOTPLOT_MAX_VECTOR_POINTS",
   "circularChordWindingNumber",
   "decomposeCircularChord",
+  "densityBpToX",
+  "densityXToBp",
   "distanceToCircularChordBoundary",
   "escapeXml",
   "formatSvgNumber",
   "hitTestCircularChord",
+  "interpolateDensityHexColor",
   "layoutCircular",
+  "layoutDensity",
   "layoutDotplot",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
   "pickCircularChord",
+  "pickDensityBin",
   "pointOnCircle",
   "prepareDataset",
   "reduceOneBestHit",
@@ -129,6 +137,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "selectBlock",
   "selectRegions",
   "serializeCircularSvg",
+  "serializeDensitySvg",
   "serializeDotplotSvg",
   "serializeParallelSvg",
   "summarizeDataset",
@@ -140,11 +149,13 @@ assert.deepEqual(Object.keys(core).sort(), [
 ]);
 assert.deepEqual(Object.keys(browser).sort(), [
   "DEFAULT_CHART_COLORS",
+  "DEFAULT_DENSITY_COLORS",
   "DEFAULT_DOTPLOT_COLORS",
   "HEX_COLOR_PATTERN",
   "SHINYSYN_CHART_COLORS",
   "SHINYSYN_CHART_STYLE",
   "createCircularChart",
+  "createDensityChart",
   "createDotplotChart",
   "createParallelChart",
   "downloadBlob",
@@ -316,3 +327,21 @@ assert.equal(dotplotSvg.value.svg.includes("foreignObject"), false);
 const noDomDownload = browser.downloadBlob(parallelSvg.value.svg, "chart.svg");
 assert.equal(noDomDownload.ok, false);
 assert.equal(noDomDownload.diagnostics[0].code, "export-failed");
+
+const densityGeom = core.layoutDensity(prepared.value, { width: 500, height: 120 });
+assert.equal(densityGeom.ok, true);
+assert.equal(densityGeom.value.status, "ready");
+assert.equal(densityGeom.value.totalCount, 1);
+const densitySvg = core.serializeDensitySvg(densityGeom.value, {
+  brushWindow: { start: 10, end: 120 },
+});
+assert.equal(densitySvg.ok, true);
+assert.equal(densitySvg.value.svg.includes("foreignObject"), false);
+assert.equal(densitySvg.value.svg.includes('data-layer="brush"'), true);
+
+const noDomDensity = await browser.createDensityChart(null, {
+  dataset: prepared.value,
+  label: "Headless density check",
+});
+assert.equal(noDomDensity.ok, false);
+assert.equal(noDomDensity.diagnostics[0].code, "invalid-container");

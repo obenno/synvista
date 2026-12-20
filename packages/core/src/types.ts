@@ -23,6 +23,9 @@ import type {
   CircularChordLobe as CircularChordLobeShape,
   CircularChord as CircularChordShape,
   CircularGeometry as CircularGeometryShape,
+  DensityBin as DensityBinShape,
+  DensityTick as DensityTickShape,
+  DensityGeometry as DensityGeometryShape,
   DotplotDomain as DotplotDomainShape,
   DotplotScoreRange as DotplotScoreRangeShape,
   DotplotOneBestHitOptions as DotplotOneBestHitOptionsShape,
@@ -69,6 +72,9 @@ export type CircularChordEndpoint = DeepReadonly<CircularChordEndpointShape>;
 export type CircularChordLobe = DeepReadonly<CircularChordLobeShape>;
 export type CircularChord = DeepReadonly<CircularChordShape>;
 export type CircularGeometry = DeepReadonly<CircularGeometryShape>;
+export type DensityBin = DeepReadonly<DensityBinShape>;
+export type DensityTick = DeepReadonly<DensityTickShape>;
+export type DensityGeometry = DeepReadonly<DensityGeometryShape>;
 export type DotplotDomain = DeepReadonly<DotplotDomainShape>;
 export type DotplotScoreRange = DeepReadonly<DotplotScoreRangeShape>;
 export type DotplotOneBestHitOptions = DeepReadonly<DotplotOneBestHitOptionsShape>;

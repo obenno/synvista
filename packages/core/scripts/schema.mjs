@@ -45,6 +45,7 @@ const runtimeNames = new Set([
   "OneBestHitRequest",
   "LayoutOptions",
   "CircularLayoutOptions",
+  "DensityLayoutOptions",
   "DotplotLayoutOptions",
 ]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
@@ -322,6 +323,8 @@ const assets = {
   "parallel-geometry": schemas.ParallelGeometry,
   "circular-layout-options": schemas.CircularLayoutOptions,
   "circular-geometry": schemas.CircularGeometry,
+  "density-layout-options": schemas.DensityLayoutOptions,
+  "density-geometry": schemas.DensityGeometry,
   "dotplot-layout-options": schemas.DotplotLayoutOptions,
   "dotplot-geometry": schemas.DotplotGeometry,
 };
