@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
 import { z } from "zod";
 import { authorities as canonical } from "../src/schema/dataset.ts";
+import { microAuthorities } from "../src/schema/micro.ts";
 import { operationAuthorities } from "../src/schema/operations.ts";
 import { resultAuthorities } from "../src/schema/results.ts";
 
@@ -30,7 +31,12 @@ function assertInferredTypes() {
   if (run.status !== 0)
     throw new Error("Generated types do not compile against the authoring contract");
 }
-const authorities = { ...canonical, ...resultAuthorities, ...operationAuthorities };
+const authorities = {
+  ...canonical,
+  ...resultAuthorities,
+  ...operationAuthorities,
+  ...microAuthorities,
+};
 const runtimeNames = new Set([
   "SyntenyDataset",
   "FeatureRef",
@@ -40,6 +46,7 @@ const runtimeNames = new Set([
   "LayoutOptions",
   "CircularLayoutOptions",
   "DensityLayoutOptions",
+  "MicroLayoutOptions",
 ]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
 // These are the properties of the pinned Zod nodes we know how to translate.
@@ -269,6 +276,7 @@ import type { z } from "zod";
 import type { authorities } from "./dataset.ts";
 import type { resultAuthorities } from "./results.ts";
 import type { operationAuthorities } from "./operations.ts";
+import type { microAuthorities } from "./micro.ts";
 import type * as Public from "../index.js";
 import type * as Generated from "../generated.js";
 type Assert<T extends true> = T;
@@ -290,7 +298,9 @@ ${Object.keys(authorities)
       ? "authorities"
       : Object.hasOwn(resultAuthorities, name)
         ? "resultAuthorities"
-        : "operationAuthorities";
+        : Object.hasOwn(microAuthorities, name)
+          ? "microAuthorities"
+          : "operationAuthorities";
     const declaration = `typeof ${group}.${name}`;
     return `type ${name}Matches = Assert<Matches<${plain}, ${declaration}>>;`;
   })
@@ -315,6 +325,8 @@ const assets = {
   "circular-geometry": schemas.CircularGeometry,
   "density-layout-options": schemas.DensityLayoutOptions,
   "density-geometry": schemas.DensityGeometry,
+  "micro-layout-options": schemas.MicroLayoutOptions,
+  "micro-geometry": schemas.MicroGeometry,
 };
 const schemaOutputs = Object.entries(assets).map(([name, schema]) => [
   `schemas/${name}.schema.json`,

@@ -72,6 +72,13 @@ export interface OneBestHitIndexResult {
   readonly counts: OneBestHitCounts;
 }
 
+export interface QueryRegionPairsMatch {
+  readonly queryFeatures: readonly ReadonlyFeature[];
+  readonly pairs: ReadonlyDataset["anchorPairs"];
+  readonly pairQueryFeatures: readonly ReadonlyFeature[];
+  readonly pairSubjectFeatures: readonly ReadonlyFeature[];
+}
+
 export interface PreparedIndex {
   readonly summary: DatasetSummary;
   hasBlock(blockId: string): boolean;
@@ -82,6 +89,8 @@ export interface PreparedIndex {
   ): ReadonlyDataset["scoreDefinitions"][number] | undefined;
   lookupFeature(ref: FeatureRef): ReadonlyFeature | undefined;
   roleSequence(side: Side, sequence: SequenceRef): RoleSequenceInfo;
+  querySideFeatures(side: Side, region: Region, mode: RegionMode): readonly ReadonlyFeature[];
+  queryPairsFromQueryRegion(query: Region, mode: RegionMode): QueryRegionPairsMatch;
   queryRegion(
     query: Region,
     subject: Region,
@@ -274,6 +283,38 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
       if (sequence.assemblyId !== data.comparison[side].assemblyId) return { found: false };
       const indexed = roles[side].get(sequence.sequenceId);
       return indexed ? { found: true, length: indexed.length } : { found: false };
+    },
+
+    querySideFeatures(side: Side, region: Region, mode: RegionMode): readonly ReadonlyFeature[] {
+      const ordinals = selectFeatureOrdinals(side, region, mode);
+      return rowsAt(data.features, ordinals);
+    },
+
+    queryPairsFromQueryRegion(query: Region, mode: RegionMode): QueryRegionPairsMatch {
+      const queryOrdinals = selectFeatureOrdinals("query", query, mode);
+      const hits: number[] = [];
+      if (queryOrdinals.length) {
+        const { offsets, ordinals } = pairsByQuery;
+        for (const feature of queryOrdinals) {
+          const end = offsets[feature + 1]!;
+          for (let i = offsets[feature]!; i < end; i++) {
+            hits.push(ordinals[i]!);
+          }
+        }
+      }
+      const pairs = Uint32Array.from(hits).sort();
+      const pairQueryFeatures = Object.freeze(
+        Array.from(pairs, (pairOrdinal) => data.features[pairFeatures.query[pairOrdinal]!]!),
+      );
+      const pairSubjectFeatures = Object.freeze(
+        Array.from(pairs, (pairOrdinal) => data.features[pairFeatures.subject[pairOrdinal]!]!),
+      );
+      return {
+        queryFeatures: rowsAt(data.features, queryOrdinals),
+        pairs: rowsAt(data.anchorPairs, pairs),
+        pairQueryFeatures,
+        pairSubjectFeatures,
+      };
     },
 
     queryRegion(

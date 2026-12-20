@@ -42,7 +42,7 @@ async function withExternalCopy(run: (root: string) => Promise<void>) {
 test("schema check reports agreement with the current structural source", () => {
   const result = check(process.cwd());
   expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain("19 structural Draft 2020-12 schemas");
+  expect(result.stdout).toContain("21 structural Draft 2020-12 schemas");
 });
 
 test("schema check cannot turn into a write through an extra flag", () => {
@@ -85,6 +85,8 @@ test.each([
   "packages/core/schemas/circular-geometry.schema.json",
   "packages/core/schemas/density-layout-options.schema.json",
   "packages/core/schemas/density-geometry.schema.json",
+  "packages/core/schemas/micro-layout-options.schema.json",
+  "packages/core/schemas/micro-geometry.schema.json",
   "packages/core/src/generated.ts",
   "packages/core/src/schema/agreement.ts",
 ])("schema check detects drift in %s without rewriting it", async (path) => {

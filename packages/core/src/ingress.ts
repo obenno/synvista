@@ -9,6 +9,7 @@ import type {
   Diagnostic,
   FeatureRef,
   LayoutOptions,
+  MicroLayoutOptions,
   OneBestHitRequest,
   OperationFailure,
   ReadonlyDataset,
@@ -348,6 +349,7 @@ export type OperationArguments = {
   LayoutOptions: LayoutOptions;
   CircularLayoutOptions: CircularLayoutOptions;
   DensityLayoutOptions: DensityLayoutOptions;
+  MicroLayoutOptions: MicroLayoutOptions;
 };
 
 /** Enforces detachJson -> structuralDiagnostics ordering for operation arguments. */

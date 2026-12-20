@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "width": { "type": "number", "minimum": 0 },
+    "height": { "type": "number", "minimum": 0 },
+    "queryRegion": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "type": "object",
+          "properties": {
+            "assemblyId": { "type": "string", "minLength": 1 },
+            "sequenceId": { "type": "string", "minLength": 1 }
+          },
+          "required": ["assemblyId", "sequenceId"],
+          "additionalProperties": false
+        },
+        "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      },
+      "required": ["sequence", "start", "end"],
+      "additionalProperties": false
+    },
+    "subjectRegion": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "sequence": {
+              "type": "object",
+              "properties": {
+                "assemblyId": { "type": "string", "minLength": 1 },
+                "sequenceId": { "type": "string", "minLength": 1 }
+              },
+              "required": ["assemblyId", "sequenceId"],
+              "additionalProperties": false
+            },
+            "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+          },
+          "required": ["sequence", "start", "end"],
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    },
+    "regionMode": { "type": "string", "enum": ["contained", "overlap"] },
+    "pairIds": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        { "type": "null" }
+      ]
+    },
+    "oneBestHit": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "scoreDefinitionId": { "type": "string", "minLength": 1 },
+            "pairIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "sourceId": { "type": "string", "minLength": 1 },
+            "direction": { "type": "string", "enum": ["higher-is-better", "lower-is-better"] },
+            "missingScore": { "type": "string", "enum": ["rank-last", "exclude"] },
+            "ties": { "type": "string", "enum": ["canonical-first", "keep-all-ties"] }
+          },
+          "required": ["scoreDefinitionId"],
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    },
+    "scaleMode": { "type": "string", "enum": ["independent", "shared"] },
+    "domainPaddingFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+    "glyph": { "type": "string", "enum": ["arrow", "rect"] },
+    "minArrowWidth": { "type": "number", "minimum": 0 },
+    "horizontalPadding": { "type": "number", "minimum": 0 },
+    "topPadding": { "type": "number", "minimum": 0 },
+    "bottomPadding": { "type": "number", "minimum": 0 },
+    "trackHeight": { "type": "number", "minimum": 0 },
+    "tickTargetCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+    "hitTolerance": { "type": "number", "minimum": 0 },
+    "curvature": { "type": "number", "minimum": 0, "maximum": 1 }
+  },
+  "required": ["width", "height", "queryRegion"],
+  "additionalProperties": false
+}

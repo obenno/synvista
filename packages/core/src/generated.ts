@@ -556,6 +556,150 @@ export type DensityGeometry =
       reason: "insufficient-size";
       emptyLabel: null;
     };
+export type MicroScaleMode = "independent" | "shared";
+export type MicroGlyphKind = "arrow" | "rect";
+export type MicroLayoutOptions = {
+  width: number;
+  height: number;
+  queryRegion: Region;
+  subjectRegion?: Region | null;
+  regionMode?: RegionMode;
+  pairIds?: Array<string> | null;
+  oneBestHit?: OneBestHitRequest | null;
+  scaleMode?: MicroScaleMode;
+  domainPaddingFraction?: number;
+  glyph?: MicroGlyphKind;
+  minArrowWidth?: number;
+  horizontalPadding?: number;
+  topPadding?: number;
+  bottomPadding?: number;
+  trackHeight?: number;
+  tickTargetCount?: number;
+  opacity?: number;
+  hitTolerance?: number;
+  curvature?: number;
+};
+export type MicroPoint = { x: number; y: number };
+export type MicroTick = {
+  position: number;
+  label: string;
+  x: number;
+  y1: number;
+  y2: number;
+  labelY: number;
+};
+export type MicroTrack = {
+  side: GeometrySide;
+  sequence: SequenceRef;
+  label: string | null;
+  region: Region;
+  domainStart: number;
+  domainEnd: number;
+  scale: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  axisY: number;
+  ticks: Array<MicroTick>;
+};
+export type MicroFeatureGlyph = {
+  side: GeometrySide;
+  annotationSetId: string;
+  featureId: string;
+  sequence: SequenceRef;
+  start: number;
+  end: number;
+  strand: "forward" | "reverse" | "unknown";
+  kind: string;
+  label: string | null;
+  glyphKind: MicroGlyphKind;
+  fallbackToRect: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  points: Array<MicroPoint>;
+  bounds: GeometryBounds;
+  subpixel: boolean;
+};
+export type MicroRibbonLobe = { points: Array<MicroPoint>; bounds: GeometryBounds };
+export type MicroRibbon = {
+  pairId: string;
+  order: number;
+  queryFeature: FeatureRef;
+  subjectFeature: FeatureRef;
+  queryStrand: "forward" | "reverse" | "unknown";
+  subjectStrand: "forward" | "reverse" | "unknown";
+  orientation: "forward" | "reverse" | "unknown";
+  twisted: boolean;
+  dashed: boolean;
+  crossingPoint: MicroPoint | null;
+  commands: Array<GeometryPathCommand>;
+  lobes: Array<MicroRibbonLobe>;
+  bounds: GeometryBounds;
+  fillRule: "nonzero";
+  opacity: number;
+  subpixel: boolean;
+  displayTreatment: RibbonDisplayTreatment;
+};
+export type MicroGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      scaleMode: MicroScaleMode;
+      glyph: MicroGlyphKind;
+      regionMode: RegionMode;
+      domainPaddingFraction: number;
+      curvature: number;
+      opacity: number;
+      hitTolerance: number;
+      queryRegion: Region;
+      subjectRegion: Region | null;
+      subjectRegionDerived: boolean;
+      matchedSubjectSequences: Array<SequenceRef>;
+      oneBestHitApplied: boolean;
+      oneBestHitCounts: OneBestHitCounts | null;
+      queryTrack: MicroTrack | null;
+      subjectTrack: MicroTrack | null;
+      queryFeatures: Array<MicroFeatureGlyph>;
+      subjectFeatures: Array<MicroFeatureGlyph>;
+      ribbons: Array<MicroRibbon>;
+      status: "ready";
+      reason: null;
+      emptyLabel: "No features" | "No anchor pairs" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      scaleMode: MicroScaleMode;
+      glyph: MicroGlyphKind;
+      regionMode: RegionMode;
+      domainPaddingFraction: number;
+      curvature: number;
+      opacity: number;
+      hitTolerance: number;
+      queryRegion: Region;
+      subjectRegion: Region | null;
+      subjectRegionDerived: boolean;
+      matchedSubjectSequences: Array<SequenceRef>;
+      oneBestHitApplied: boolean;
+      oneBestHitCounts: OneBestHitCounts | null;
+      queryTrack: MicroTrack | null;
+      subjectTrack: MicroTrack | null;
+      queryFeatures: Array<MicroFeatureGlyph>;
+      subjectFeatures: Array<MicroFeatureGlyph>;
+      ribbons: Array<MicroRibbon>;
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
 export const schemaVersion = "0.1.0";
 export const shapes = {
   SyntenyDataset: {
@@ -1177,6 +1321,91 @@ export const shapes = {
       barGap: { type: "number", minimum: 0 },
     },
     required: ["width", "height"],
+    additionalProperties: false,
+  },
+  MicroLayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      queryRegion: {
+        type: "object",
+        properties: {
+          sequence: {
+            type: "object",
+            properties: {
+              assemblyId: { type: "string", minLength: 1 },
+              sequenceId: { type: "string", minLength: 1 },
+            },
+            required: ["assemblyId", "sequenceId"],
+            additionalProperties: false,
+          },
+          start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+          end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        },
+        required: ["sequence", "start", "end"],
+        additionalProperties: false,
+      },
+      subjectRegion: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              sequence: {
+                type: "object",
+                properties: {
+                  assemblyId: { type: "string", minLength: 1 },
+                  sequenceId: { type: "string", minLength: 1 },
+                },
+                required: ["assemblyId", "sequenceId"],
+                additionalProperties: false,
+              },
+              start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+              end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            },
+            required: ["sequence", "start", "end"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      regionMode: { type: "string", enum: ["contained", "overlap"] },
+      pairIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      oneBestHit: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              scoreDefinitionId: { type: "string", minLength: 1 },
+              pairIds: { type: "array", items: { type: "string", minLength: 1 } },
+              sourceId: { type: "string", minLength: 1 },
+              direction: { type: "string", enum: ["higher-is-better", "lower-is-better"] },
+              missingScore: { type: "string", enum: ["rank-last", "exclude"] },
+              ties: { type: "string", enum: ["canonical-first", "keep-all-ties"] },
+            },
+            required: ["scoreDefinitionId"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      scaleMode: { type: "string", enum: ["independent", "shared"] },
+      domainPaddingFraction: { type: "number", minimum: 0, maximum: 1 },
+      glyph: { type: "string", enum: ["arrow", "rect"] },
+      minArrowWidth: { type: "number", minimum: 0 },
+      horizontalPadding: { type: "number", minimum: 0 },
+      topPadding: { type: "number", minimum: 0 },
+      bottomPadding: { type: "number", minimum: 0 },
+      trackHeight: { type: "number", minimum: 0 },
+      tickTargetCount: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+      opacity: { type: "number", minimum: 0, maximum: 1 },
+      hitTolerance: { type: "number", minimum: 0 },
+      curvature: { type: "number", minimum: 0, maximum: 1 },
+    },
+    required: ["width", "height", "queryRegion"],
     additionalProperties: false,
   },
 } as const;

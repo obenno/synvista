@@ -1,0 +1,578 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  layoutMicro,
+  prepareDataset,
+  schemaVersion,
+  type MicroGeometry,
+  type SyntenyDataset,
+} from "@synvista/core";
+import { createMicroChartInternal } from "../src/micro-chart.js";
+import type { MicroRenderFrameState } from "../src/micro-types.js";
+import { createMicroChart } from "../src/index.js";
+import {
+  createFakeContainer,
+  createFailingAdapter,
+  createMockWebGLAdapter,
+  FakeDocument,
+  FakeResizeObserver,
+} from "./helpers/fake-dom.js";
+
+function makeMicroTestDataset(revision = "r1"): SyntenyDataset {
+  return {
+    schemaVersion,
+    datasetId: "micro-browser-ds",
+    revision,
+    coordinateSystem: "zero-based-half-open",
+    comparison: {
+      query: { assemblyId: "aq", annotationSetId: "annq", sequenceIds: ["Q1"] },
+      subject: { assemblyId: "as", annotationSetId: "anns", sequenceIds: ["S1"] },
+    },
+    assemblies: [
+      { id: "aq", accession: null },
+      { id: "as", accession: null },
+    ],
+    sequences: [
+      { assemblyId: "aq", id: "Q1", label: "Query 1", length: 50000 },
+      { assemblyId: "as", id: "S1", label: "Subject 1", length: 80000 },
+    ],
+    annotationSets: [
+      { id: "annq", assemblyId: "aq", version: null },
+      { id: "anns", assemblyId: "as", version: null },
+    ],
+    features: [
+      {
+        annotationSetId: "annq",
+        id: "qf1",
+        sequence: { assemblyId: "aq", sequenceId: "Q1" },
+        start: 1000,
+        end: 3000,
+        kind: "gene",
+        strand: "forward",
+        label: "Alpha",
+      },
+      {
+        annotationSetId: "annq",
+        id: "qf2",
+        sequence: { assemblyId: "aq", sequenceId: "Q1" },
+        start: 4000,
+        end: 6000,
+        kind: "gene",
+        strand: "reverse",
+        label: "Beta",
+      },
+      {
+        annotationSetId: "annq",
+        id: "qf3",
+        sequence: { assemblyId: "aq", sequenceId: "Q1" },
+        start: 7000,
+        end: 9000,
+        kind: "gene",
+        strand: "unknown",
+        label: "Gamma",
+      },
+      {
+        annotationSetId: "annq",
+        id: "qf_far",
+        sequence: { assemblyId: "aq", sequenceId: "Q1" },
+        start: 24000,
+        end: 26000,
+        kind: "gene",
+        strand: "forward",
+        label: "DeltaFar",
+      },
+      {
+        annotationSetId: "anns",
+        id: "sf1",
+        sequence: { assemblyId: "as", sequenceId: "S1" },
+        start: 2000,
+        end: 6000,
+        kind: "gene",
+        strand: "forward",
+        label: "SAlpha",
+      },
+      {
+        annotationSetId: "anns",
+        id: "sf2",
+        sequence: { assemblyId: "as", sequenceId: "S1" },
+        start: 8000,
+        end: 12000,
+        kind: "gene",
+        strand: "forward",
+        label: "SBeta",
+      },
+      {
+        annotationSetId: "anns",
+        id: "sf3",
+        sequence: { assemblyId: "as", sequenceId: "S1" },
+        start: 14000,
+        end: 18000,
+        kind: "gene",
+        strand: "unknown",
+        label: "SGamma",
+      },
+      {
+        annotationSetId: "anns",
+        id: "sf_far",
+        sequence: { assemblyId: "as", sequenceId: "S1" },
+        start: 48000,
+        end: 52000,
+        kind: "gene",
+        strand: "forward",
+        label: "SDeltaFar",
+      },
+    ],
+    anchorPairs: [
+      {
+        id: "p_fwd",
+        query: { annotationSetId: "annq", featureId: "qf1" },
+        subject: { annotationSetId: "anns", featureId: "sf1" },
+      },
+      {
+        id: "p_rev",
+        query: { annotationSetId: "annq", featureId: "qf2" },
+        subject: { annotationSetId: "anns", featureId: "sf2" },
+      },
+      {
+        id: "p_unk",
+        query: { annotationSetId: "annq", featureId: "qf3" },
+        subject: { annotationSetId: "anns", featureId: "sf3" },
+      },
+      {
+        id: "p_far",
+        query: { annotationSetId: "annq", featureId: "qf_far" },
+        subject: { annotationSetId: "anns", featureId: "sf_far" },
+      },
+    ],
+    observations: [
+      {
+        id: "o1",
+        pairId: "p_fwd",
+        sourceId: "src1",
+        sourceGroup: null,
+        sourceRecord: "1",
+        tags: [],
+        scores: [{ raw: "900", definitionId: "score", numericValue: 900 }],
+      },
+      {
+        id: "o2",
+        pairId: "p_rev",
+        sourceId: "src1",
+        sourceGroup: null,
+        sourceRecord: "2",
+        tags: [],
+        scores: [{ raw: "800", definitionId: "score", numericValue: 800 }],
+      },
+    ],
+    blocks: [],
+    memberships: [],
+    sources: [
+      {
+        id: "src1",
+        kind: "synthetic",
+        label: "Micro Test",
+        uri: null,
+        sha256: null,
+        producer: { name: null, version: null },
+      },
+    ],
+    sourceGroups: [],
+    sourceMappings: [],
+    scoreDefinitions: [
+      { id: "score", name: "score", description: "Score", units: null, direction: "higher" },
+    ],
+    provenance: { sourceIds: ["src1"], transformations: [] },
+  };
+}
+
+const DEFAULT_QUERY_REGION = {
+  sequence: { assemblyId: "aq", sequenceId: "Q1" },
+  start: 0,
+  end: 10000,
+};
+
+describe("createMicroChart: lifecycle, zoom/pan, centerOnFeature, selection, recovery, export", () => {
+  beforeEach(() => {
+    FakeResizeObserver.instances.length = 0;
+  });
+
+  it("validates container, options, colors, and zoomExtent without touching DOM, and disposes cleanly", async () => {
+    const { container } = createFakeContainer(new FakeDocument(), { width: 800, height: 320 });
+    const raw = makeMicroTestDataset();
+
+    const badContainer = await createMicroChart(null as unknown as HTMLElement, {
+      dataset: raw,
+      label: "Micro",
+      queryRegion: DEFAULT_QUERY_REGION,
+      backend: "canvas",
+    });
+    expect(badContainer.ok).toBe(false);
+    if (!badContainer.ok) expect(badContainer.diagnostics[0]?.code).toBe("invalid-container");
+
+    const badZoom = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: raw,
+      label: "Micro",
+      queryRegion: DEFAULT_QUERY_REGION,
+      zoomExtent: [5, 2],
+      backend: "canvas",
+    });
+    expect(badZoom.ok).toBe(false);
+    if (!badZoom.ok)
+      expect(badZoom.diagnostics.some((d) => d.code === "invalid-option")).toBe(true);
+    expect(container.children).toHaveLength(0);
+
+    const badColor = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: raw,
+      label: "Micro",
+      queryRegion: DEFAULT_QUERY_REGION,
+      colors: { forwardFeatureFill: "red" },
+      backend: "canvas",
+    });
+    expect(badColor.ok).toBe(false);
+    if (!badColor.ok)
+      expect(badColor.diagnostics.some((d) => d.code === "invalid-style")).toBe(true);
+    expect(container.children).toHaveLength(0);
+
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: raw,
+      label: "Micro A",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+    expect(chart.getStatus().state).toBe("ready");
+    expect(chart.getStatus().activeBackend).toBe("canvas2d");
+    expect(chart.getStatus().queryFeatureCount).toBe(3);
+    expect(chart.getStatus().ribbonCount).toBe(3);
+
+    const d1 = chart.dispose();
+    const d2 = chart.dispose();
+    expect(d1.ok).toBe(true);
+    expect(d2.ok).toBe(true);
+    expect(chart.getStatus().state).toBe("disposed");
+    expect(container.children).toHaveLength(0);
+  });
+
+  it("supports horizontal setZoom / resetZoom within zoomExtent and keeps pointer hit-testing aligned", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const raw = makeMicroTestDataset();
+    const prepared = prepareDataset(raw);
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: prepared.value,
+      label: "Micro Zoom",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      zoomExtent: [1, 10],
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const zoomEvents: Array<{ scale: number; translateX: number; reason: string }> = [];
+    chart.on("zoomchange", (ev) =>
+      zoomEvents.push({ scale: ev.scale, translateX: ev.translateX, reason: ev.reason }),
+    );
+
+    // Compute unzoomed geometry to know exact feature qf2 center
+    const baseGeom = layoutMicro(prepared.value, {
+      width: 800,
+      height: 320,
+      queryRegion: DEFAULT_QUERY_REGION,
+    });
+    expect(baseGeom.ok).toBe(true);
+    if (!baseGeom.ok || baseGeom.value.status !== "ready") return;
+    const qf2 = baseGeom.value.queryFeatures.find((f) => f.featureId === "qf2")!;
+    const plotLeft = baseGeom.value.queryTrack!.x;
+
+    // Zoom to 4x and pan by -400px
+    const zRes = chart.setZoom({ scale: 4, translateX: -400 });
+    expect(zRes.ok).toBe(true);
+    if (!zRes.ok) return;
+    expect(zRes.value.scale).toBe(4);
+    expect(zRes.value.translateX).toBe(-400);
+    expect(zoomEvents).toHaveLength(1);
+
+    // Clamp above maxScale (10)
+    const clamped = chart.setZoom({ scale: 25, translateX: 500 });
+    expect(clamped.ok).toBe(true);
+    if (!clamped.ok) return;
+    expect(clamped.value.scale).toBe(10);
+    expect(clamped.value.translateX).toBe(0);
+
+    // Set 3x zoom and click directly on qf2's zoomed screen coordinates -> selects qf2!
+    chart.setZoom({ scale: 3, translateX: -200 });
+    const qf2MidLayoutX = qf2.x + qf2.width / 2;
+    const qf2ScreenX = plotLeft + (qf2MidLayoutX - plotLeft) * 3 - 200;
+    const qf2ScreenY = qf2.y + qf2.height / 2;
+
+    const canvasHost = container.querySelector('[data-role="canvas-host"]')!;
+    const selEvents: Array<{ kind: string | null; id: string | null }> = [];
+    chart.on("selectionchange", (ev) =>
+      selEvents.push({
+        kind: ev.selection?.kind ?? null,
+        id:
+          ev.selection?.kind === "feature"
+            ? ev.selection.feature.featureId
+            : ev.selection?.kind === "pair"
+              ? ev.selection.pairId
+              : null,
+      }),
+    );
+
+    const canvas = container.querySelector("canvas")!;
+    canvas.setRect({ left: 0, top: 0, width: 800, height: 320 });
+    canvasHost.dispatchEvent("click", { clientX: qf2ScreenX, clientY: qf2ScreenY });
+    expect(selEvents.at(-1)).toEqual({ kind: "feature", id: "qf2" });
+
+    // Hovering qf2 shows tooltip
+    canvasHost.dispatchEvent("pointermove", { clientX: qf2ScreenX, clientY: qf2ScreenY });
+    const tooltip = container.querySelector('[data-role="hover-tooltip"]');
+    expect(tooltip?.style.display).toBe("block");
+    expect(tooltip?.textContent).toContain("qf2");
+
+    // Wheel zoom + drag pan update zoom state
+    canvasHost.dispatchEvent("wheel", { deltaY: -100, clientX: qf2ScreenX, clientY: qf2ScreenY });
+    expect(chart.getZoom().scale).toBeGreaterThan(3);
+    const prevTx = chart.getZoom().translateX;
+    canvasHost.dispatchEvent("pointerdown", { button: 0, clientX: 400 });
+    canvasHost.dispatchEvent("pointermove", { clientX: 430 });
+    canvasHost.dispatchEvent("pointerup", {});
+    expect(chart.getZoom().translateX).not.toBe(prevTx);
+
+    // Reset zoom
+    const reset = chart.resetZoom();
+    expect(reset.ok).toBe(true);
+    if (!reset.ok) return;
+    expect(reset.value.scale).toBe(1);
+    expect(reset.value.translateX).toBe(0);
+
+    chart.dispose();
+  });
+
+  it("centerOnFeature centers query window, highlights feature, and emits focuschange for linkDensityMicro", async () => {
+    const { container } = createFakeContainer(new FakeDocument(), { width: 800, height: 320 });
+    const raw = makeMicroTestDataset();
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: raw,
+      label: "Micro Center",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const focusEvents: Array<{ featureId: string; start: number; end: number; seq: string }> = [];
+    chart.on("focuschange", (ev) =>
+      focusEvents.push({
+        featureId: ev.feature.featureId,
+        start: ev.queryRegion.start,
+        end: ev.queryRegion.end,
+        seq: ev.queryRegion.sequence.sequenceId,
+      }),
+    );
+
+    const res = chart.centerOnFeature({ annotationSetId: "annq", featureId: "qf_far" });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    // qf_far is [24000, 26000) midpoint 25000, span 10000 -> [20000, 30000)
+    expect(res.value.queryRegion).toEqual({
+      sequence: { assemblyId: "aq", sequenceId: "Q1" },
+      start: 20000,
+      end: 30000,
+    });
+    expect(res.value.subjectRegion).toEqual({
+      sequence: { assemblyId: "as", sequenceId: "S1" },
+      start: 48000,
+      end: 52000,
+    });
+    expect(chart.getFocusedFeature()).toEqual({ annotationSetId: "annq", featureId: "qf_far" });
+    expect(focusEvents).toEqual([{ featureId: "qf_far", start: 20000, end: 30000, seq: "Q1" }]);
+
+    // silent: true suppresses focuschange
+    const silentRes = chart.centerOnFeature(
+      { annotationSetId: "annq", featureId: "qf1" },
+      { silent: true, windowSpan: 8000 },
+    );
+    expect(silentRes.ok).toBe(true);
+    expect(focusEvents).toHaveLength(1);
+
+    // Unknown feature returns diagnostic without corrupting state
+    const bad = chart.centerOnFeature({ annotationSetId: "annq", featureId: "nonexistent" });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.diagnostics[0]?.code).toBe("unresolved-reference");
+    expect(chart.getFocusedFeature()).toEqual({ annotationSetId: "annq", featureId: "qf1" });
+
+    chart.dispose();
+  });
+
+  it("supports API, pointer, and keyboard selection for features and anchor pairs, atomic update, and revision registry", async () => {
+    const { container } = createFakeContainer(new FakeDocument(), { width: 800, height: 320 });
+    const raw = makeMicroTestDataset("r1");
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: raw,
+      label: "Micro Select",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const selPair = chart.selectPair("p_rev");
+    expect(selPair.ok).toBe(true);
+    expect(chart.getSelection()).toEqual({
+      kind: "pair",
+      datasetId: "micro-browser-ds",
+      revision: "r1",
+      pairId: "p_rev",
+    });
+
+    const selFeat = chart.selectFeature({ annotationSetId: "annq", featureId: "qf1" });
+    expect(selFeat.ok).toBe(true);
+    expect(chart.getSelection()).toEqual({
+      kind: "feature",
+      datasetId: "micro-browser-ds",
+      revision: "r1",
+      side: "query",
+      feature: { annotationSetId: "annq", featureId: "qf1" },
+    });
+
+    // Keyboard select via accessible <select>
+    const selectEl = container.querySelector('[data-role="micro-item-list"]') as unknown as {
+      value: string;
+      dispatchEvent: (type: string, ev?: Record<string, unknown>) => void;
+    };
+    expect(selectEl).not.toBeNull();
+    selectEl.value = "pair:p_fwd";
+    selectEl.dispatchEvent("change");
+    const selAfterKeyboard = chart.getSelection();
+    expect(selAfterKeyboard?.kind).toBe("pair");
+    if (selAfterKeyboard?.kind === "pair") {
+      expect(selAfterKeyboard.pairId).toBe("p_fwd");
+    }
+
+    // Atomic update: invalid option preserves state
+    const badUpdate = await chart.update({ options: { opacity: 5 } });
+    expect(badUpdate.ok).toBe(false);
+    expect(chart.getSelection()?.kind).toBe("pair");
+
+    // Revision fingerprint mismatch rejected
+    const mutatedSameRev = makeMicroTestDataset("r1");
+    mutatedSameRev.features[0]!.end = 3100;
+    const mismatch = await chart.update({ dataset: mutatedSameRev });
+    expect(mismatch.ok).toBe(false);
+    if (!mismatch.ok) {
+      expect(mismatch.diagnostics[0]?.code).toBe("revision-fingerprint-mismatch");
+    }
+
+    // Valid update to shared scale + rect glyph
+    const goodUpdate = await chart.update({
+      options: { scaleMode: "shared", glyph: "rect" },
+    });
+    expect(goodUpdate.ok).toBe(true);
+    expect(chart.getStatus().scaleMode).toBe("shared");
+    expect(chart.getStatus().glyph).toBe("rect");
+
+    chart.dispose();
+  });
+
+  it("handles fallback latch, context-loss recovery, suspend/resume, and exportSvg/exportPng diagnostics", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const raw = makeMicroTestDataset();
+
+    // 1. WebGL init failure latches to Canvas 2D
+    const fallbackRes = await createMicroChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: raw,
+        label: "Micro Fallback",
+        queryRegion: DEFAULT_QUERY_REGION,
+        width: 800,
+        height: 320,
+      },
+      {
+        createWebglAdapter: () =>
+          createFailingAdapter("pixi-webgl") as unknown as ReturnType<
+            NonNullable<Parameters<typeof createMicroChartInternal>[2]>["createWebglAdapter"] & {}
+          >,
+      },
+    );
+    expect(fallbackRes.ok).toBe(true);
+    if (!fallbackRes.ok) return;
+    expect(fallbackRes.value.getStatus().activeBackend).toBe("canvas2d");
+    fallbackRes.value.dispose();
+
+    // 2. Context-loss recovery from WebGL to Canvas 2D
+    const mockWebgl = createMockWebGLAdapter<MicroGeometry, MicroRenderFrameState>(doc);
+    const recRes = await createMicroChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: raw,
+        label: "Micro Recovery",
+        queryRegion: DEFAULT_QUERY_REGION,
+        height: 320,
+      },
+      { createWebglAdapter: () => mockWebgl.adapter },
+    );
+    expect(recRes.ok).toBe(true);
+    if (!recRes.ok) return;
+    const chart = recRes.value;
+    expect(chart.getStatus().activeBackend).toBe("pixi-webgl");
+
+    const recovered = new Promise<void>((resolve) => {
+      chart.on("statuschange", (ev) => {
+        if (ev.reason === "recovered-to-canvas") resolve();
+      });
+    });
+    mockWebgl.triggerLost("simulated-loss");
+    await recovered;
+    expect(chart.getStatus().activeBackend).toBe("canvas2d");
+    expect(chart.getStatus().state).toBe("ready");
+
+    // 3. exportSvg succeeds while ready
+    const svgRes = chart.exportSvg({ title: "Micro <Export>" });
+    expect(svgRes.ok).toBe(true);
+    if (svgRes.ok) {
+      expect(svgRes.value.svg).toContain("Micro &lt;Export&gt;");
+      expect(svgRes.value.svg).not.toContain("foreignObject");
+    }
+
+    // 4. Zero-size suspend -> exportSvg & exportPng return ok: false
+    container.setRect({ width: 0, height: 320 });
+    chart.resize();
+    expect(chart.getStatus().state).toBe("suspended");
+    expect(chart.exportSvg().ok).toBe(false);
+    expect((await chart.exportPng()).ok).toBe(false);
+
+    // 5. Resume
+    container.setRect({ width: 800, height: 320 });
+    chart.resize();
+    expect(chart.getStatus().state).toBe("ready");
+    expect(chart.exportSvg().ok).toBe(true);
+
+    // 6. Dispose -> exportSvg & exportPng return disposed-instance
+    chart.dispose();
+    const dispSvg = chart.exportSvg();
+    expect(dispSvg.ok).toBe(false);
+    if (!dispSvg.ok) expect(dispSvg.diagnostics[0]?.code).toBe("disposed-instance");
+    const dispPng = await chart.exportPng();
+    expect(dispPng.ok).toBe(false);
+    if (!dispPng.ok) expect(dispPng.diagnostics[0]?.code).toBe("disposed-instance");
+  });
+});

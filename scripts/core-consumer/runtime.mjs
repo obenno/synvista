@@ -24,6 +24,8 @@ for (const asset of [
   "circular-geometry",
   "density-layout-options",
   "density-geometry",
+  "micro-layout-options",
+  "micro-geometry",
 ]) {
   const schema = JSON.parse(
     await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
@@ -49,6 +51,7 @@ for (const name of [
 const core = await import("@synvista/core");
 assert.deepEqual(Object.keys(core).sort(), [
   "DEFAULT_DENSITY_SVG_COLORS",
+  "DEFAULT_MICRO_SVG_COLORS",
   "circularChordWindingNumber",
   "decomposeCircularChord",
   "densityBpToX",
@@ -60,6 +63,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "interpolateDensityHexColor",
   "layoutCircular",
   "layoutDensity",
+  "layoutMicro",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
@@ -73,6 +77,7 @@ assert.deepEqual(Object.keys(core).sort(), [
   "selectRegions",
   "serializeCircularSvg",
   "serializeDensitySvg",
+  "serializeMicroSvg",
   "serializeParallelSvg",
   "summarizeDataset",
   "svgDocument",
@@ -87,8 +92,10 @@ const {
   prepareDataset,
   layoutParallel,
   layoutCircular,
+  layoutMicro,
   serializeParallelSvg,
   serializeCircularSvg,
+  serializeMicroSvg,
   listBlocks,
   lookupFeature,
   reduceOneBestHit,
@@ -288,3 +295,12 @@ assert.equal(densitySvg.ok, true);
 assert.equal(densitySvg.value.svg.includes("foreignObject"), false);
 assert.equal(densitySvg.value.svg.includes("Density &amp; &lt;Test&gt;"), true);
 assert.equal(densitySvg.value.svg.includes('data-layer="brush"'), true);
+
+const micro = layoutMicro(handle, { width: 500, height: 300, queryRegion: span });
+assert.equal(micro.ok, true);
+assert.equal(micro.value.status, "ready");
+assert.equal(micro.value.ribbons.length, 1);
+const microSvg = serializeMicroSvg(micro.value, { title: `Micro & <Test>` });
+assert.equal(microSvg.ok, true);
+assert.equal(microSvg.value.svg.includes("foreignObject"), false);
+assert.equal(microSvg.value.svg.includes("Micro &amp; &lt;Test&gt;"), true);

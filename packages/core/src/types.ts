@@ -26,6 +26,13 @@ import type {
   DensityBin as DensityBinShape,
   DensityTick as DensityTickShape,
   DensityGeometry as DensityGeometryShape,
+  MicroPoint as MicroPointShape,
+  MicroTick as MicroTickShape,
+  MicroTrack as MicroTrackShape,
+  MicroFeatureGlyph as MicroFeatureGlyphShape,
+  MicroRibbonLobe as MicroRibbonLobeShape,
+  MicroRibbon as MicroRibbonShape,
+  MicroGeometry as MicroGeometryShape,
   DatasetReferenceData,
   DiagnosticRecord,
   ValidationResult as ValidationResultShape,
@@ -68,6 +75,13 @@ export type CircularGeometry = DeepReadonly<CircularGeometryShape>;
 export type DensityBin = DeepReadonly<DensityBinShape>;
 export type DensityTick = DeepReadonly<DensityTickShape>;
 export type DensityGeometry = DeepReadonly<DensityGeometryShape>;
+export type MicroPoint = DeepReadonly<MicroPointShape>;
+export type MicroTick = DeepReadonly<MicroTickShape>;
+export type MicroTrack = DeepReadonly<MicroTrackShape>;
+export type MicroFeatureGlyph = DeepReadonly<MicroFeatureGlyphShape>;
+export type MicroRibbonLobe = DeepReadonly<MicroRibbonLobeShape>;
+export type MicroRibbon = DeepReadonly<MicroRibbonShape>;
+export type MicroGeometry = DeepReadonly<MicroGeometryShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
 export type ValidationResult = DeepReadonly<ValidationResultShape>;
