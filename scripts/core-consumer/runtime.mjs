@@ -20,6 +20,8 @@ for (const asset of [
   "one-best-hit-reduction",
   "layout-options",
   "parallel-geometry",
+  "circular-layout-options",
+  "circular-geometry",
 ]) {
   const schema = JSON.parse(
     await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
@@ -44,9 +46,16 @@ for (const name of [
 
 const core = await import("@synvista/core");
 assert.deepEqual(Object.keys(core).sort(), [
+  "circularChordWindingNumber",
+  "decomposeCircularChord",
+  "distanceToCircularChordBoundary",
+  "hitTestCircularChord",
+  "layoutCircular",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
+  "pickCircularChord",
+  "pointOnCircle",
   "prepareDataset",
   "reduceOneBestHit",
   "schemaVersion",
@@ -60,6 +69,7 @@ const {
   validateDataset,
   prepareDataset,
   layoutParallel,
+  layoutCircular,
   listBlocks,
   lookupFeature,
   reduceOneBestHit,
@@ -214,3 +224,17 @@ assert.equal(
   "unresolved-reference",
 );
 assert.throws(() => reduceOneBestHit({}, { scoreDefinitionId: "score" }), TypeError);
+
+const circular = layoutCircular(handle, { width: 500, height: 500 });
+assert.equal(circular.ok, true);
+assert.equal(circular.value.status, "ready");
+assert.equal(circular.value.arcAllocation, "shared-scale");
+assert.equal(circular.value.arcs.length, 2);
+assert.equal(circular.value.chords.length, 1);
+assert.equal(circular.value.chords[0].subpixel, true);
+assert.equal(circular.value.chords[0].orientationLabel, "orientation unknown");
+assert.throws(() => circular.value.chords[0].commands.push({ type: "Z" }), TypeError);
+const circularSuspended = layoutCircular(handle, { width: 40, height: 40 });
+assert.equal(circularSuspended.ok, true);
+assert.equal(circularSuspended.value.status, "suspended");
+assert.equal(circularSuspended.diagnostics[0].code, "insufficient-size");

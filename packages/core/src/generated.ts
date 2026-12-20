@@ -318,6 +318,151 @@ export type ParallelGeometry =
       reason: "insufficient-size";
       emptyLabel: null;
     };
+export type CircularArcAllocation = "shared-scale" | "half-circle";
+export type CircularLayoutOptions = {
+  width: number;
+  height: number;
+  padding?: number;
+  ringThickness?: number;
+  gapAngle?: number;
+  roleGapAngle?: number;
+  startAngle?: number;
+  arcAllocation?: CircularArcAllocation;
+  tickTargetCount?: number;
+  opacity?: number;
+  hitTolerance?: number;
+  visibleBlockIds?: Array<string> | null;
+  querySequenceIds?: Array<string> | null;
+  subjectSequenceIds?: Array<string> | null;
+};
+export type CircularPoint = { x: number; y: number };
+export type CircularPathCommand =
+  | { type: "M"; x: number; y: number }
+  | { type: "L"; x: number; y: number }
+  | { type: "Q"; x1: number; y1: number; x: number; y: number }
+  | {
+      type: "A";
+      rx: number;
+      ry: number;
+      xAxisRotation: number;
+      largeArc: boolean;
+      sweep: boolean;
+      x: number;
+      y: number;
+    }
+  | { type: "Z" };
+export type CircularTick = {
+  position: number;
+  label: string;
+  angle: number;
+  innerPoint: CircularPoint;
+  outerPoint: CircularPoint;
+  labelPoint: CircularPoint;
+  rotationDeg: number;
+  textAnchor: "start" | "end";
+};
+export type CircularLabelAnchor = {
+  angle: number;
+  radius: number;
+  x: number;
+  y: number;
+  rotationDeg: number;
+  flipped: boolean;
+  textAnchor: "middle";
+};
+export type CircularArc = {
+  side: GeometrySide;
+  sequence: SequenceRef;
+  label: string | null;
+  domain: { start: number; end: number };
+  extentBasis: "full-length" | "data-extent";
+  startAngle: number;
+  endAngle: number;
+  padAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+  radiansPerBp: number;
+  subpixel: boolean;
+  labelAnchor: CircularLabelAnchor;
+  ticks: Array<CircularTick>;
+};
+export type CircularChordEndpoint = {
+  sequence: SequenceRef;
+  startAngle: number;
+  endAngle: number;
+  anticlockwise: boolean;
+};
+export type CircularChordLobe = { commands: Array<CircularPathCommand>; bounds: GeometryBounds };
+export type CircularChord = {
+  blockId: string;
+  order: number;
+  orientation: "forward" | "reverse" | "unknown";
+  dashed: boolean;
+  orientationLabel: "orientation unknown" | null;
+  source: CircularChordEndpoint;
+  target: CircularChordEndpoint;
+  radius: number;
+  twisted: boolean;
+  crossingPoint: CircularPoint | null;
+  commands: Array<CircularPathCommand>;
+  lobes: Array<CircularChordLobe>;
+  bounds: GeometryBounds;
+  fillRule: "nonzero";
+  opacity: number;
+  subpixel: boolean;
+  displayTreatment: RibbonDisplayTreatment;
+};
+export type CircularGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      center: CircularPoint;
+      innerRadius: number;
+      outerRadius: number;
+      chordRadius: number;
+      arcAllocation: CircularArcAllocation;
+      startAngle: number;
+      effectiveGapAngle: number;
+      effectiveRoleGapAngle: number;
+      queryRadiansPerBp: number;
+      subjectRadiansPerBp: number;
+      opacity: number;
+      hitTolerance: number;
+      arcs: Array<CircularArc>;
+      chords: Array<CircularChord>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "ready";
+      reason: null;
+      emptyLabel: "No blocks" | "No available extents" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      center: CircularPoint;
+      innerRadius: number;
+      outerRadius: number;
+      chordRadius: number;
+      arcAllocation: CircularArcAllocation;
+      startAngle: number;
+      effectiveGapAngle: number;
+      effectiveRoleGapAngle: number;
+      queryRadiansPerBp: number;
+      subjectRadiansPerBp: number;
+      opacity: number;
+      hitTolerance: number;
+      arcs: Array<CircularArc>;
+      chords: Array<CircularChord>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
 export const schemaVersion = "0.1.0";
 export const shapes = {
   SyntenyDataset: {
@@ -822,6 +967,34 @@ export const shapes = {
       opacity: { type: "number", minimum: 0, maximum: 1 },
       hitTolerance: { type: "number", minimum: 0 },
       visibleBlockIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+    },
+    required: ["width", "height"],
+    additionalProperties: false,
+  },
+  CircularLayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      padding: { type: "number", minimum: 0 },
+      ringThickness: { type: "number", minimum: 0 },
+      gapAngle: { type: "number", minimum: 0 },
+      roleGapAngle: { type: "number", minimum: 0 },
+      startAngle: { type: "number" },
+      arcAllocation: { type: "string", enum: ["shared-scale", "half-circle"] },
+      tickTargetCount: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+      opacity: { type: "number", minimum: 0, maximum: 1 },
+      hitTolerance: { type: "number", minimum: 0 },
+      visibleBlockIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      querySequenceIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      subjectSequenceIds: {
         anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
       },
     },

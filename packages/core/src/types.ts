@@ -14,6 +14,15 @@ import type {
   GeometryTrack as GeometryTrackShape,
   GeometryRibbon as GeometryRibbonShape,
   ParallelGeometry as ParallelGeometryShape,
+  CircularPoint as CircularPointShape,
+  CircularPathCommand as CircularPathCommandShape,
+  CircularTick as CircularTickShape,
+  CircularLabelAnchor as CircularLabelAnchorShape,
+  CircularArc as CircularArcShape,
+  CircularChordEndpoint as CircularChordEndpointShape,
+  CircularChordLobe as CircularChordLobeShape,
+  CircularChord as CircularChordShape,
+  CircularGeometry as CircularGeometryShape,
   DatasetReferenceData,
   DiagnosticRecord,
   ValidationResult as ValidationResultShape,
@@ -44,6 +53,15 @@ export type GeometryPathCommand = DeepReadonly<GeometryPathCommandShape>;
 export type GeometryTrack = DeepReadonly<GeometryTrackShape>;
 export type GeometryRibbon = DeepReadonly<GeometryRibbonShape>;
 export type ParallelGeometry = DeepReadonly<ParallelGeometryShape>;
+export type CircularPoint = DeepReadonly<CircularPointShape>;
+export type CircularPathCommand = DeepReadonly<CircularPathCommandShape>;
+export type CircularTick = DeepReadonly<CircularTickShape>;
+export type CircularLabelAnchor = DeepReadonly<CircularLabelAnchorShape>;
+export type CircularArc = DeepReadonly<CircularArcShape>;
+export type CircularChordEndpoint = DeepReadonly<CircularChordEndpointShape>;
+export type CircularChordLobe = DeepReadonly<CircularChordLobeShape>;
+export type CircularChord = DeepReadonly<CircularChordShape>;
+export type CircularGeometry = DeepReadonly<CircularGeometryShape>;
 export type DatasetReference = DeepReadonly<DatasetReferenceData>;
 export type Diagnostic = DeepReadonly<DiagnosticRecord>;
 export type ValidationResult = DeepReadonly<ValidationResultShape>;

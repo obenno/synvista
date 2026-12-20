@@ -104,6 +104,9 @@ export const DEFAULT_TRACK_STROKE_WIDTH = 1;
 export const DEFAULT_TRACK_OPACITY = 1;
 export const DEFAULT_HIT_TOLERANCE = 2;
 export const DEFAULT_SUBPIXEL_OUTLINE_WIDTH = 1;
+export const DEFAULT_CIRCULAR_PADDING = 64;
+export const DEFAULT_CIRCULAR_RING_THICKNESS = 12;
+export const DEFAULT_CIRCULAR_TICK_TARGET_COUNT = 40;
 
 export interface ResolvedChartStyle {
   readonly colors: ParallelChartColors;
@@ -115,8 +118,11 @@ export interface ResolvedChartStyle {
   readonly subpixelOutlineWidth: number;
 }
 
-export function getRibbonFillHex(ribbon: GeometryRibbon, style: ResolvedChartStyle): string {
-  switch (ribbon.orientation) {
+export function getOrientationFillHex(
+  orientation: "forward" | "reverse" | "unknown",
+  style: ResolvedChartStyle,
+): string {
+  switch (orientation) {
     case "forward":
       return style.colors.forwardFill;
     case "reverse":
@@ -124,6 +130,10 @@ export function getRibbonFillHex(ribbon: GeometryRibbon, style: ResolvedChartSty
     default:
       return style.colors.unknownFill;
   }
+}
+
+export function getRibbonFillHex(ribbon: GeometryRibbon, style: ResolvedChartStyle): string {
+  return getOrientationFillHex(ribbon.orientation, style);
 }
 
 export function isValidHexColor(value: unknown): value is string {

@@ -5,6 +5,7 @@
  * executes so bare ESM import stays strictly free of browser globals.
  */
 export { createParallelChart } from "./chart.js";
+export { createCircularChart } from "./circular-chart.js";
 export {
   DEFAULT_CHART_COLORS,
   HEX_COLOR_PATTERN,
@@ -21,6 +22,11 @@ export type {
   ChartEventMap,
   ChartLifecycleState,
   ChartStatus,
+  CircularChart,
+  CircularChartColors,
+  CircularChartOptions,
+  CircularChartUpdateInput,
+  CircularChartUpdateOptions,
   ParallelChart,
   ParallelChartColors,
   ParallelChartOptions,

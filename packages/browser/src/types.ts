@@ -1,5 +1,6 @@
 import type {
   BlockSelection,
+  CircularArcAllocation,
   Diagnostic as CoreDiagnostic,
   PreparedDataset,
   SyntenyDataset,
@@ -210,6 +211,109 @@ export interface ChartStatus {
 export interface ParallelChart {
   readonly instanceId: string;
   update(input: ParallelChartUpdateInput): Promise<BrowserResult<ChartStatus>>;
+  selectBlock(blockId: string): BrowserResult<BlockSelection>;
+  clearSelection(): BrowserResult<null>;
+  getSelection(): SelectionReference | null;
+  getStatus(): ChartStatus;
+  resize(): BrowserResult<ChartStatus>;
+  on<K extends keyof ChartEventMap>(
+    event: K,
+    listener: (payload: ChartEventMap[K]) => void,
+  ): BrowserResult<() => void>;
+  dispose(): BrowserResult<null>;
+}
+
+export type CircularChartColors = ParallelChartColors;
+
+export interface CircularChartOptions {
+  readonly dataset: SyntenyDataset | PreparedDataset;
+  /** Accessible name for this chart instance (must be a non-empty string). */
+  readonly label: string;
+  /** Explicit height in CSS pixels (default: 400). */
+  readonly height?: number;
+  /** Explicit width in CSS pixels. When omitted, measured from the host container. */
+  readonly width?: number;
+  /** Observe host container size and DPR changes automatically (default: true). */
+  readonly autoSize?: boolean;
+  /** Angular allocation mode (`"shared-scale"` default, or `"half-circle"` for ShinySyn parity). */
+  readonly arcAllocation?: CircularArcAllocation;
+  /** Outer margin in CSS pixels around the outer arc radius for ticks and labels (default: 64). */
+  readonly padding?: number;
+  /** Radial thickness of sequence arcs in CSS pixels (default: 12; falls back to `trackHeight` if supplied). */
+  readonly ringThickness?: number;
+  /** Inter-sequence gap angle in radians (defaults to adaptive `5 / innerRadius`). */
+  readonly gapAngle?: number;
+  /** Inter-role gap angle in radians separating query and subject arc groups. */
+  readonly roleGapAngle?: number;
+  /** Clockwise starting angle in radians from 12 o'clock (default: 0). */
+  readonly startAngle?: number;
+  /** Approximate target number of radial base-pair ticks (default: 40; 0 disables ticks). */
+  readonly tickTargetCount?: number;
+  /** Optional explicit filter of block IDs to display (`null` displays all blocks). */
+  readonly visibleBlockIds?: readonly string[] | null;
+  /** Optional explicit ordered subset of query comparison sequence IDs (`null` displays all). */
+  readonly querySequenceIds?: readonly string[] | null;
+  /** Optional explicit ordered subset of subject comparison sequence IDs (`null` displays all). */
+  readonly subjectSequenceIds?: readonly string[] | null;
+  /** Partial override of hex color tokens (`#RGB` or `#RRGGBB`). */
+  readonly colors?: Partial<CircularChartColors>;
+  /** Chord fill opacity in `[0, 1]` (default: 0.6). */
+  readonly opacity?: number;
+  /** Optional alias compatible with `SHINYSYN_CHART_STYLE` spread (used if `ringThickness` omitted). */
+  readonly trackHeight?: number;
+  /** Optional alias compatible with `SHINYSYN_CHART_STYLE` spread (used as pixel arc gap if `gapAngle` omitted). */
+  readonly gap?: number;
+  /** Optional alias compatible with `SHINYSYN_CHART_STYLE` spread. */
+  readonly trackCornerRadius?: number;
+  /** Sequence arc border stroke width in CSS pixels (default: 1). */
+  readonly trackStrokeWidth?: number;
+  /** Sequence arc fill/stroke opacity in `[0, 1]` (default: 1). */
+  readonly trackOpacity?: number;
+  /** Pointer boundary hit tolerance in CSS pixels (default: 2). */
+  readonly hitTolerance?: number;
+  /** Minimum-width display outline width in CSS pixels for subpixel chords/arcs (default: 1). */
+  readonly subpixelOutlineWidth?: number;
+  /** Backend selection policy (`"auto"` uses PixiJS WebGL + Canvas 2D fallback; `"canvas"` uses Canvas 2D). */
+  readonly backend?: BackendPreference;
+  /** Optional sequence display label overrides keyed by `${assemblyId}\0${sequenceId}` or `sequenceId`. */
+  readonly sequenceLabels?: Readonly<Record<string, string>>;
+}
+
+export interface CircularChartUpdateOptions {
+  readonly label?: string;
+  readonly height?: number;
+  readonly width?: number | null;
+  readonly autoSize?: boolean;
+  readonly arcAllocation?: CircularArcAllocation;
+  readonly padding?: number;
+  readonly ringThickness?: number;
+  readonly gapAngle?: number | null;
+  readonly roleGapAngle?: number | null;
+  readonly startAngle?: number;
+  readonly tickTargetCount?: number;
+  readonly visibleBlockIds?: readonly string[] | null;
+  readonly querySequenceIds?: readonly string[] | null;
+  readonly subjectSequenceIds?: readonly string[] | null;
+  readonly colors?: Partial<CircularChartColors>;
+  readonly opacity?: number;
+  readonly trackHeight?: number;
+  readonly gap?: number;
+  readonly trackCornerRadius?: number;
+  readonly trackStrokeWidth?: number;
+  readonly trackOpacity?: number;
+  readonly hitTolerance?: number;
+  readonly subpixelOutlineWidth?: number;
+  readonly sequenceLabels?: Readonly<Record<string, string>>;
+}
+
+export interface CircularChartUpdateInput {
+  readonly dataset?: SyntenyDataset | PreparedDataset;
+  readonly options?: CircularChartUpdateOptions;
+}
+
+export interface CircularChart {
+  readonly instanceId: string;
+  update(input: CircularChartUpdateInput): Promise<BrowserResult<ChartStatus>>;
   selectBlock(blockId: string): BrowserResult<BlockSelection>;
   clearSelection(): BrowserResult<null>;
   getSelection(): SelectionReference | null;

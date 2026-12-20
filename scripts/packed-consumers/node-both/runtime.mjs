@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { lstat, readFile } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,19 +41,27 @@ for (const rel of [
   await lstat(join(browserDir, rel));
 }
 
-// Verify @synvista/browser public declarations do not leak pixi.js types.
-const browserIndexDts = await readFile(join(browserDir, "dist/index.d.ts"), "utf8");
-const browserTypesDts = await readFile(join(browserDir, "dist/types.d.ts"), "utf8");
-assert.equal(
-  browserIndexDts.includes("pixi.js"),
-  false,
-  "dist/index.d.ts must not reference pixi.js",
-);
-assert.equal(
-  browserTypesDts.includes("pixi.js"),
-  false,
-  "dist/types.d.ts must not reference pixi.js",
-);
+// Verify @synvista/browser declarations across all dist/**/*.d.ts do not leak pixi.js types.
+async function collectDtsFiles(dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...(await collectDtsFiles(full)));
+    else if (entry.name.endsWith(".d.ts")) out.push(full);
+  }
+  return out;
+}
+const browserDtsFiles = await collectDtsFiles(join(browserDir, "dist"));
+assert.ok(browserDtsFiles.length >= 2, "expected @synvista/browser dist/**/*.d.ts files");
+for (const dtsPath of browserDtsFiles) {
+  const dtsText = await readFile(dtsPath, "utf8");
+  const withoutComments = dtsText.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  assert.equal(
+    withoutComments.includes("pixi.js"),
+    false,
+    `${dtsPath} must not import or reference pixi.js types`,
+  );
+}
 
 for (const asset of [
   "dataset",
@@ -71,6 +79,8 @@ for (const asset of [
   "one-best-hit-reduction",
   "layout-options",
   "parallel-geometry",
+  "circular-layout-options",
+  "circular-geometry",
 ]) {
   const schemaPath = require.resolve(`@synvista/core/schemas/${asset}.schema.json`);
   const schema = JSON.parse(await readFile(schemaPath, "utf8"));
@@ -97,9 +107,16 @@ const core = await import("@synvista/core");
 const browser = await import("@synvista/browser");
 
 assert.deepEqual(Object.keys(core).sort(), [
+  "circularChordWindingNumber",
+  "decomposeCircularChord",
+  "distanceToCircularChordBoundary",
+  "hitTestCircularChord",
+  "layoutCircular",
   "layoutParallel",
   "listBlocks",
   "lookupFeature",
+  "pickCircularChord",
+  "pointOnCircle",
   "prepareDataset",
   "reduceOneBestHit",
   "schemaVersion",
@@ -113,6 +130,7 @@ assert.deepEqual(Object.keys(browser).sort(), [
   "HEX_COLOR_PATTERN",
   "SHINYSYN_CHART_COLORS",
   "SHINYSYN_CHART_STYLE",
+  "createCircularChart",
   "createParallelChart",
 ]);
 
@@ -236,10 +254,23 @@ assert.equal(reduced.ok, true);
 assert.deepEqual(reduced.value.retainedPairIds, ["p1"]);
 assert.equal(reduced.value.counts.retainedPairs, 1);
 
-// Calling createParallelChart without a DOM container returns a structured diagnostic rather than throwing.
+// Calling createParallelChart and createCircularChart without a DOM container returns a structured diagnostic rather than throwing.
 const noDomResult = await browser.createParallelChart(null, {
   dataset: prepared.value,
   label: "Headless check",
 });
 assert.equal(noDomResult.ok, false);
 assert.equal(noDomResult.diagnostics[0].code, "invalid-container");
+
+const circGeom = core.layoutCircular(prepared.value, { width: 600, height: 600 });
+assert.equal(circGeom.ok, true);
+assert.equal(circGeom.value.status, "ready");
+assert.equal(circGeom.value.chords[0].twisted, true);
+assert.equal(circGeom.value.chords[0].lobes.length, 2);
+
+const noDomCircular = await browser.createCircularChart(null, {
+  dataset: prepared.value,
+  label: "Headless circular check",
+});
+assert.equal(noDomCircular.ok, false);
+assert.equal(noDomCircular.diagnostics[0].code, "invalid-container");

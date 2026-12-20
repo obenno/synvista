@@ -12,6 +12,7 @@ describe("@synvista/browser bare Node ESM import", () => {
       `}`,
       `const mod = await import(${JSON.stringify(entryUrl)});`,
       `if (typeof mod.createParallelChart !== "function") throw new Error("Missing createParallelChart");`,
+      `if (typeof mod.createCircularChart !== "function") throw new Error("Missing createCircularChart");`,
       `if (typeof mod.DEFAULT_CHART_COLORS !== "object") throw new Error("Missing DEFAULT_CHART_COLORS");`,
       `if (typeof mod.SHINYSYN_CHART_COLORS !== "object") throw new Error("Missing SHINYSYN_CHART_COLORS");`,
       `if (typeof mod.SHINYSYN_CHART_STYLE !== "object") throw new Error("Missing SHINYSYN_CHART_STYLE");`,
@@ -28,6 +29,7 @@ describe("@synvista/browser bare Node ESM import", () => {
       "HEX_COLOR_PATTERN",
       "SHINYSYN_CHART_COLORS",
       "SHINYSYN_CHART_STYLE",
+      "createCircularChart",
       "createParallelChart",
     ]);
   });
