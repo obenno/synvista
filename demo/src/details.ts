@@ -4,6 +4,7 @@ import {
   type PreparedDataset,
   type SequenceSummary,
 } from "@synvista/core";
+import type { DotplotVisiblePairQuery } from "@synvista/browser";
 
 function formatSequenceExtent(seq: SequenceSummary): string {
   const id = `${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`;
@@ -79,5 +80,26 @@ export function formatCoreDetailReport(
     lines.push("Endpoint relations: none declared");
   }
 
+  return lines.join("\n");
+}
+
+/**
+ * Formats a bounded visible-anchor readout directly from `DotplotChart.queryVisiblePairs(...)`.
+ */
+export function formatVisibleAnchorsReport(query: DotplotVisiblePairQuery): string {
+  if (query.totalVisible === 0 || query.pairs.length === 0) {
+    return "Showing 0 of 0 visible anchor pairs.";
+  }
+  const suffix = query.truncated ? " (bounded)" : "";
+  const lines: string[] = [
+    `Showing ${query.pairs.length} of ${query.totalVisible} visible anchor pairs${suffix}:`,
+  ];
+  for (const row of query.pairs) {
+    const scorePart = row.score !== null ? ` score=${row.score}` : " score=none";
+    const blockPart = row.blockId !== null ? ` block=${row.blockId}` : " block=none";
+    lines.push(
+      `  ${row.pairId}: ${row.queryFeature.sequence.sequenceId}:${row.queryFeature.id} <-> ${row.subjectFeature.sequence.sequenceId}:${row.subjectFeature.id} [${row.orientation}]${blockPart}${scorePart}`,
+    );
+  }
   return lines.join("\n");
 }

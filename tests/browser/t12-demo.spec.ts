@@ -1,13 +1,49 @@
 import { execFileSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
 import { startStaticServer } from "../../scripts/check-packed.mjs";
 
 const rootDir = process.cwd();
 const demoDistDir = resolve(rootDir, "demo/dist");
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
 let server: { url: string; close: () => Promise<void> } | null = null;
 let demoUrl = "";
+
+async function readDownloadBytes(download: Download): Promise<Buffer> {
+  const filePath = await download.path();
+  expect(filePath, `Missing download path for ${download.suggestedFilename()}`).toBeTruthy();
+  return readFile(filePath!);
+}
+
+async function verifyPanelSvgAndPngExports(
+  page: Page,
+  panel: Locator,
+  expectedPrefix: string,
+): Promise<void> {
+  const [svgDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    panel.locator('[data-control="export-svg"]').click(),
+  ]);
+  expect(svgDownload.suggestedFilename()).toContain(expectedPrefix);
+  expect(svgDownload.suggestedFilename()).toMatch(/\.svg$/);
+  const svgText = (await readDownloadBytes(svgDownload)).toString("utf8");
+  expect(svgText).toContain("<svg");
+  expect(svgText).toContain("</svg>");
+  expect(svgText).not.toContain("foreignObject");
+
+  const [pngDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    panel.locator('[data-control="export-png"]').click(),
+  ]);
+  expect(pngDownload.suggestedFilename()).toContain(expectedPrefix);
+  expect(pngDownload.suggestedFilename()).toMatch(/\.png$/);
+  const pngBytes = await readDownloadBytes(pngDownload);
+  expect(pngBytes.byteLength).toBeGreaterThan(200);
+  expect(pngBytes.subarray(0, 8).equals(PNG_SIGNATURE)).toBe(true);
+}
 
 test.beforeAll(async () => {
   execFileSync("npm", ["run", "demo:build"], { cwd: rootDir, stdio: "inherit" });
@@ -22,22 +58,30 @@ test.afterAll(async () => {
   }
 });
 
-test.describe("T12 runnable Vite demo (built demo/dist)", () => {
-  test("renders two independently labeled charts, explains coordinate/extent conventions & limitations, and resolves details through @synvista/core", async ({
+test.describe("M3-T10 multi-view linked Vite demo (built demo/dist)", () => {
+  test("mounts linked multi-view Arabidopsis showcase with live backend badges, Parallel <-> Circular switching, style toggle, and SVG/PNG exports on all five views", async ({
     page,
     browserName,
   }) => {
     const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
 
     await page.goto(demoUrl);
 
-    const panelA = page.locator('[data-demo-panel="a"]');
-    const panelB = page.locator('[data-demo-panel="b"]');
+    const macroPanel = page.locator('[data-demo-panel="macro"]');
+    const densityPanel = page.locator('[data-demo-panel="density"]');
+    const microPanel = page.locator('[data-demo-panel="micro"]');
+    const dotplotPanel = page.locator('[data-demo-panel="dotplot"]');
 
-    // Wait for both independent charts to become ready
-    await expect(panelA.locator('[data-output="status"]')).toContainText("state=ready");
-    await expect(panelB.locator('[data-output="status"]')).toContainText("state=ready");
+    for (const panel of [macroPanel, densityPanel, microPanel, dotplotPanel]) {
+      await expect(panel.locator('[data-output="status"]')).toContainText("state=ready", {
+        timeout: 15_000,
+      });
+    }
 
     const webgl2Supported = await page.evaluate(() => {
       const c = document.createElement("canvas");
@@ -46,151 +90,200 @@ test.describe("T12 runnable Vite demo (built demo/dist)", () => {
       gl.getExtension("WEBGL_lose_context")?.loseContext();
       return true;
     });
+    const expectedAutoBadge =
+      browserName === "chromium" || webgl2Supported ? "pixi-webgl" : "canvas2d";
 
-    // Backend display: Chart A requested auto (requires pixi-webgl when WebGL2 is supported), Chart B requested canvas (canvas2d)
-    await expect(panelA.locator('[data-output="status"]')).toContainText("requested=auto");
-    await expect(panelA.locator('[data-output="status"]')).toContainText(
-      browserName === "chromium" || webgl2Supported ? "active=pixi-webgl" : "active=canvas2d",
-    );
-    await expect(panelB.locator('[data-output="status"]')).toContainText("requested=canvas");
-    await expect(panelB.locator('[data-output="status"]')).toContainText("active=canvas2d");
+    for (const panel of [macroPanel, densityPanel, microPanel, dotplotPanel]) {
+      await expect(panel.locator('[data-output="backend-badge"]')).toHaveText(expectedAutoBadge);
+    }
 
-    // Coordinate/extent conventions and internal-alpha limitations text visible
-    const bodyText = await page.locator("body").innerText();
-    expect(bodyText).toContain("zero-based half-open");
-    expect(bodyText).toContain("full length");
-    expect(bodyText).toContain("data extent");
-    expect(bodyText).toContain("unavailable extent");
-    expect(bodyText).toContain("Internal-Alpha Limitations");
+    // Export Parallel macro view (View 1)
+    await verifyPanelSvgAndPngExports(page, macroPanel, "parallel");
 
-    // Core-resolved summary in Chart A (reference-reverse: 295 vs 585 data-extent)
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      "data-extent [0, 295)",
-    );
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      "data-extent [0, 585)",
-    );
-    // Core-resolved summary in Chart B (synthetic-mixed: full-length, data-extent, unavailable)
-    await expect(panelB.locator('[data-output="core-details"]')).toContainText("full-length");
-    await expect(panelB.locator('[data-output="core-details"]')).toContainText("data-extent");
-    await expect(panelB.locator('[data-output="core-details"]')).toContainText(
-      "unavailable extent",
-    );
+    // Toggle SHINYSYN_CHART_STYLE <-> Default style on Parallel
+    await macroPanel.locator('[data-control="macro-style"]').selectOption("default");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("state=ready");
+    await macroPanel.locator('[data-control="macro-style"]').selectOption("shinysyn");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("state=ready");
 
-    // Select block in Chart A via accessible block list; verify core-resolved details update without affecting Chart B
-    const selectA = panelA.locator('[data-role="block-list"]');
-    const firstBlockIdA = await selectA.locator("option").nth(1).getAttribute("value");
-    expect(firstBlockIdA).toBeTruthy();
-    await selectA.selectOption(firstBlockIdA!);
+    // Switch Parallel -> Circular macro view (View 2) + test arcAllocation + export SVG/PNG
+    await macroPanel.locator('[data-control="macro-mode"]').selectOption("circular");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("mode=circular");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("state=ready");
+    await expect(macroPanel.locator('[data-output="backend-badge"]')).toHaveText(expectedAutoBadge);
 
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      `Selected Block: ${firstBlockIdA}`,
-    );
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      "Orientation: reverse",
-    );
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      "Membership coverage: complete",
-    );
-    // Chart B remains unselected
-    await expect(panelB.locator('[data-output="core-details"]')).toContainText(
-      "Selection: No block selected",
-    );
+    await macroPanel.locator('[data-control="macro-arc-allocation"]').selectOption("half-circle");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("state=ready");
+    await macroPanel.locator('[data-control="macro-arc-allocation"]').selectOption("shared-scale");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("state=ready");
+
+    await verifyPanelSvgAndPngExports(page, macroPanel, "circular");
+
+    // Export Density (View 3), Microsynteny (View 4), and Dotplot (View 5)
+    await verifyPanelSvgAndPngExports(page, densityPanel, "density");
+    await verifyPanelSvgAndPngExports(page, microPanel, "micro");
+    await verifyPanelSvgAndPngExports(page, dotplotPanel, "dotplot");
+
+    // Toggle global backend policy to forced Canvas 2D and verify all 4 live badges update
+    await page.locator('[data-control="workspace-backend"]').selectOption("canvas");
+    for (const panel of [macroPanel, densityPanel, microPanel, dotplotPanel]) {
+      await expect(panel.locator('[data-output="backend-badge"]')).toHaveText("canvas2d", {
+        timeout: 15_000,
+      });
+    }
 
     expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
   });
 
-  test("switches scenes (reference, synthetic, empty, block-only), updates revision, filters, resizes, diagnoses invalid updates, toggles backend, and disposes independently", async ({
+  test("executes linked macro selection -> density 1D brush -> micro controls/zoom/click-to-center and dotplot colorBy + 2D brush zoom/reset with zero errors", async ({
     page,
   }) => {
     const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
 
     await page.goto(demoUrl);
 
-    const panelA = page.locator('[data-demo-panel="a"]');
-    const panelB = page.locator('[data-demo-panel="b"]');
+    const macroPanel = page.locator('[data-demo-panel="macro"]');
+    const densityPanel = page.locator('[data-demo-panel="density"]');
+    const microPanel = page.locator('[data-demo-panel="micro"]');
+    const dotplotPanel = page.locator('[data-demo-panel="dotplot"]');
 
-    await expect(panelA.locator('[data-output="status"]')).toContainText("state=ready");
-    await expect(panelB.locator('[data-output="status"]')).toContainText("state=ready");
+    for (const panel of [macroPanel, densityPanel, microPanel, dotplotPanel]) {
+      await expect(panel.locator('[data-output="status"]')).toContainText("state=ready", {
+        timeout: 15_000,
+      });
+    }
 
-    // 1. Select block in Chart A then apply revision update -> revision increments, selection preserved (revision-refresh)
-    const selectA = panelA.locator('[data-role="block-list"]');
-    const blockA = (await selectA.locator("option").nth(1).getAttribute("value"))!;
-    await selectA.selectOption(blockA);
-    await panelA.locator('[data-control="revision"]').click();
-    await expect(panelA.locator('[data-output="status"]')).toContainText("-rev2");
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      `Selected Block: ${blockA}`,
+    // 1. Macro selection -> updates Density domain/brush and Microsynteny queryRegion via linkMacroDensityMicro
+    const blockList = macroPanel.locator('[data-role="block-list"]');
+    await blockList.selectOption("at-blk-chr1-fwd");
+    await expect(macroPanel.locator('[data-output="core-details"]')).toContainText(
+      "Selected Block: at-blk-chr1-fwd",
     );
-    await expect(panelA.locator('[data-output="diagnostics"]')).toContainText("revision-refresh");
-
-    // 2. Simulate invalid update -> structured diagnostic shown, committed state & selection preserved
-    await panelA.locator('[data-control="invalid-update"]').click();
-    await expect(panelA.locator('[data-output="diagnostics"]')).toContainText("invalid-style");
-    await expect(panelA.locator('[data-output="status"]')).toContainText("-rev2");
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      `Selected Block: ${blockA}`,
+    await expect(densityPanel.locator('[data-output="status"]')).toContainText("AtChr1");
+    await expect(densityPanel.locator('[data-output="status"]')).toContainText("brush=[5000,");
+    await expect(microPanel.locator('[data-output="status"]')).toContainText(
+      "query=AtChr1[5000,58000)",
     );
 
-    // 3. Resize Chart A -> real container CSS width change (640 -> 460 -> 640) via chart.resize() while selection persists
-    await expect(panelA.locator('[data-output="status"]')).toContainText("size=640x300");
-    await panelA.locator('[data-control="resize"]').click();
-    await expect(panelA.locator('[data-output="status"]')).toContainText("size=460x300");
-    await expect(panelA.locator('[data-output="diagnostics"]')).toContainText(
-      "statuschange reason=resize",
-    );
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      `Selected Block: ${blockA}`,
-    );
-    await panelA.locator('[data-control="resize"]').click();
-    await expect(panelA.locator('[data-output="status"]')).toContainText("size=640x300");
+    // 2. Density displayMode/metric toggle + pointer 1D horizontal brush drag -> updates Microsynteny queryRegion
+    await densityPanel.locator('[data-control="density-display"]').selectOption("bars");
+    await expect(densityPanel.locator('[data-output="status"]')).toContainText("display=bars");
+    await densityPanel.locator('[data-control="density-display"]').selectOption("heatmap");
 
-    // 4. Filter Chart A to empty [] -> eligible=0, selection cleared with filtered-out
-    await panelA.locator('[data-control="filter"]').selectOption("empty");
-    await expect(panelA.locator('[data-output="status"]')).toContainText("eligible=0");
-    await expect(panelA.locator('[data-output="diagnostics"]')).toContainText("filtered-out");
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText(
-      "Selection: No block selected",
-    );
-    // Reset filter to all
-    await panelA.locator('[data-control="filter"]').selectOption("all");
-    await expect(panelA.locator('[data-output="status"]')).toContainText("eligible=1");
+    // Clear initial full-block brush so dragging creates a new sub-interval brush window
+    await densityPanel.locator('[data-control="density-clear-brush"]').click();
+    await expect(densityPanel.locator('[data-output="status"]')).toContainText("brush=none");
 
-    // 5. Switch Chart A across empty, block-only, and unknown-orientation reference scenes
-    await panelA.locator('[data-control="scene"]').selectOption("empty-no-blocks");
-    await expect(panelA.locator('[data-output="status"]')).toContainText("empty=No blocks");
-    await expect(panelA.locator('[data-output="status"]')).toContainText("eligible=0");
+    const densityCanvas = densityPanel.locator('[data-output="chart-host"] canvas').first();
+    await densityCanvas.scrollIntoViewIfNeeded();
+    const densityBox = await densityCanvas.boundingBox();
+    expect(densityBox).not.toBeNull();
+    const brushY = densityBox!.y + densityBox!.height * 0.4;
+    await page.mouse.move(densityBox!.x + densityBox!.width * 0.2, brushY);
+    await page.mouse.down();
+    await page.mouse.move(densityBox!.x + densityBox!.width * 0.65, brushY, { steps: 6 });
+    await page.mouse.up();
 
-    await panelA.locator('[data-control="scene"]').selectOption("block-only");
-    await expect(panelA.locator('[data-output="status"]')).toContainText("eligible=2");
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText("unavailable=1");
-
-    await panelA.locator('[data-control="scene"]').selectOption("reference-unknown");
-    await expect(panelA.locator('[data-output="core-details"]')).toContainText("unknown=1");
-
-    // 6. Toggle Chart A backend to forced canvas
-    await panelA.locator('[data-control="backend"]').selectOption("canvas");
-    await expect(panelA.locator('[data-output="status"]')).toContainText("requested=canvas");
-    await expect(panelA.locator('[data-output="status"]')).toContainText("active=canvas2d");
-
-    // 7. Dispose Chart A -> Chart A is disposed while Chart B remains fully operational!
-    await panelB.locator('[data-role="block-list"]').selectOption("syn-block-reverse");
-    await expect(panelB.locator('[data-output="core-details"]')).toContainText(
-      "Selected Block: syn-block-reverse",
+    // Brushed sub-interval must be narrower than the full [5000, 58000) block span
+    await expect(densityPanel.locator('[data-output="status"]')).not.toContainText("brush=none");
+    await expect(microPanel.locator('[data-output="status"]')).not.toContainText(
+      "query=AtChr1[5000,58000)",
     );
 
-    await panelA.locator('[data-control="dispose-toggle"]').click();
-    await expect(panelA.locator('[data-output="status"]')).toContainText("state=disposed");
-    await expect(panelB.locator('[data-output="status"]')).toContainText("state=ready");
-    await expect(panelB.locator('[data-output="core-details"]')).toContainText(
-      "Selected Block: syn-block-reverse",
+    // Clear brush to restore full block window so tandem multi-hits are in view
+    await densityPanel.locator('[data-control="density-clear-brush"]').click();
+    await expect(microPanel.locator('[data-output="status"]')).toContainText(
+      "query=AtChr1[5000,58000)",
     );
 
-    // 8. Recreate Chart A -> ready again
-    await panelA.locator('[data-control="dispose-toggle"]').click();
-    await expect(panelA.locator('[data-output="status"]')).toContainText("state=ready");
+    // 3. Microsynteny controls: oneBestHit reduction, scaleMode, glyph, zoom/reset, and click-to-center anchor list
+    await expect(microPanel.locator('[data-output="status"]')).toContainText("ribbons=10");
+    await microPanel.locator('[data-control="micro-one-best-hit"]').check();
+    await expect(microPanel.locator('[data-output="status"]')).toContainText("ribbons=8");
+    await microPanel.locator('[data-control="micro-one-best-hit"]').uncheck();
+    await expect(microPanel.locator('[data-output="status"]')).toContainText("ribbons=10");
+
+    await microPanel.locator('[data-control="micro-scale-mode"]').selectOption("shared");
+    await expect(microPanel.locator('[data-output="status"]')).toContainText("scale=shared");
+    await microPanel.locator('[data-control="micro-glyph"]').selectOption("rect");
+    await expect(microPanel.locator('[data-output="status"]')).toContainText("glyph=rect");
+    await microPanel.locator('[data-control="micro-glyph"]').selectOption("arrow");
+
+    await microPanel.locator('[data-control="micro-zoom-in"]').click();
+    await expect(microPanel.locator('[data-output="status"]')).toContainText("zoom=2.00x");
+    await microPanel.locator('[data-control="micro-zoom-reset"]').click();
+    await expect(microPanel.locator('[data-output="status"]')).toContainText("zoom=1.00x");
+
+    const firstAnchorBtn = microPanel.locator('[data-control="center-anchor"]').first();
+    await expect(firstAnchorBtn).toBeVisible();
+    const targetFeatureId = await firstAnchorBtn.getAttribute("data-feature-id");
+    expect(targetFeatureId).toBeTruthy();
+    await firstAnchorBtn.click();
+    await expect(microPanel.locator('[data-output="status"]')).toContainText(
+      `focus=${targetFeatureId}`,
+    );
+
+    // 4. Dotplot colorBy switcher, bounded visible-anchor readout, 2D brush zoom + reset
+    await expect(dotplotPanel.locator('[data-output="dotplot-anchors"]')).toContainText(
+      "visible anchor pairs",
+    );
+    await dotplotPanel.locator('[data-control="dotplot-color-by"]').selectOption("orientation");
+    await expect(dotplotPanel.locator('[data-output="status"]')).toContainText(
+      "colorBy=orientation",
+    );
+    await dotplotPanel.locator('[data-control="dotplot-color-by"]').selectOption("score");
+    await expect(dotplotPanel.locator('[data-output="status"]')).toContainText("colorBy=score");
+
+    const dotCanvas = dotplotPanel.locator('[data-output="chart-host"] canvas').first();
+    await dotCanvas.scrollIntoViewIfNeeded();
+    const dotBox = await dotCanvas.boundingBox();
+    expect(dotBox).not.toBeNull();
+    await page.mouse.move(dotBox!.x + dotBox!.width * 0.18, dotBox!.y + dotBox!.height * 0.25);
+    await page.mouse.down();
+    await page.mouse.move(dotBox!.x + dotBox!.width * 0.55, dotBox!.y + dotBox!.height * 0.65, {
+      steps: 8,
+    });
+    await page.mouse.up();
+
+    await expect(dotplotPanel.locator('[data-output="status"]')).toContainText("zoomed=true");
+    await dotplotPanel.locator('[data-control="dotplot-reset-zoom"]').click();
+    await expect(dotplotPanel.locator('[data-output="status"]')).toContainText("zoomed=false");
+
+    // 5. Switch across synthetic & edge-case canonical scenes, plus revision and invalid-update resilience
+    const sceneSelect = page.locator('[data-control="workspace-scene"]');
+    await sceneSelect.selectOption("synthetic-mixed");
+    await expect(macroPanel.locator('[data-output="core-details"]')).toContainText("full-length");
+    await expect(macroPanel.locator('[data-output="core-details"]')).toContainText(
+      "unavailable extent",
+    );
+
+    await sceneSelect.selectOption("empty-no-blocks");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("empty=No blocks");
+    await expect(dotplotPanel.locator('[data-output="status"]')).toContainText(
+      "empty=No anchor pairs",
+    );
+
+    await sceneSelect.selectOption("block-only");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("eligible=2");
+
+    await sceneSelect.selectOption("arabidopsis-synteny");
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("eligible=5");
+
+    await page.locator('[data-control="workspace-revision"]').click();
+    await expect(macroPanel.locator('[data-output="status"]')).toContainText("-rev2");
+
+    await page.locator('[data-control="workspace-invalid-update"]').click();
+    await expect(page.locator('[data-output="workspace-diagnostics"]')).toContainText(
+      "invalid-style",
+    );
 
     expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
   });
 });

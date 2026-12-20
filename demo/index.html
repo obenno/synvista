@@ -3,171 +3,315 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SynVista Internal Alpha — Two-Chart Parallel Synteny Demo</title>
+    <title>SynVista — Multi-View Linked Synteny Demo</title>
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
     <header class="page-header">
-      <h1>SynVista Internal Alpha — Two-Chart Parallel Synteny Demo</h1>
-      <p class="subtitle">
-        Independent browser chart instances powered by <code>@synvista/core</code> and
-        <code>@synvista/browser</code> (PixiJS WebGL2 with corrective lobe decomposition + native
-        Canvas 2D fallback).
-      </p>
+      <div class="header-top">
+        <div>
+          <h1>SynVista — Multi-View Linked Synteny Demo</h1>
+          <p class="subtitle">
+            Parallel &amp; Circular macro synteny, 1D Density + Brush, Microsynteny, 2D Dotplot,
+            cross-view linking (<code>linkMacroDensityMicro</code>), and publication SVG/PNG export
+            powered by <code>@synvista/core</code> and <code>@synvista/browser</code>.
+          </p>
+        </div>
+      </div>
+
+      <div class="workspace-toolbar" role="region" aria-label="Workspace controls">
+        <label class="control-field control-field-wide">
+          <span>Canonical fixture scene</span>
+          <select data-control="workspace-scene" aria-label="Canonical fixture scene"></select>
+        </label>
+        <label class="control-field">
+          <span>Backend policy</span>
+          <select data-control="workspace-backend" aria-label="Backend policy">
+            <option value="auto" selected>auto (PixiJS WebGL2 + Canvas 2D fallback)</option>
+            <option value="canvas">canvas (forced Canvas 2D)</option>
+          </select>
+        </label>
+        <div class="button-row toolbar-actions">
+          <button type="button" data-control="workspace-revision">Apply Next Revision</button>
+          <button type="button" data-control="workspace-invalid-update">
+            Simulate Invalid Update
+          </button>
+        </div>
+      </div>
+      <p class="scene-description" data-output="scene-summary"></p>
     </header>
 
-    <section class="conventions-grid" aria-label="Coordinate conventions and alpha limitations">
+    <section class="conventions-grid" aria-label="Coordinate conventions and milestone scope">
       <article class="info-card">
-        <h2>Coordinate &amp; Extent Conventions</h2>
+        <h2>Coordinate &amp; Visual Conventions</h2>
         <ul>
           <li>
             <strong>Zero-based half-open intervals <code>[start, end)</code>:</strong> Span length
-            is always <code>end - start</code>. Boundary-touching intervals do not overlap.
+            is <code>end - start</code>; boundary-touching intervals never overlap.
           </li>
           <li>
-            <strong>Sequence extents:</strong> Tracks explicitly distinguish
-            <strong>full length</strong> (<code>[0, length)</code> when known),
-            <strong>data extent</strong> (smallest span covering supplied features and declared
-            blocks), and <strong>unavailable extent</strong> (reported in the semantic summary with
-            no fabricated track).
+            <strong>Explicit sequence extents:</strong> Distinguishes <strong>full length</strong>,
+            <strong>data extent</strong>, and <strong>unavailable extent</strong> without
+            fabricating tracks.
           </li>
           <li>
-            <strong>Shared base-pair scale:</strong> Query sits above subject, left-aligned at one
-            shared scale so equal genomic spans have equal rendered widths.
+            <strong>Shared scale &amp; opt-in modes:</strong> Parallel and Circular default to a
+            shared base-pair scale; Circular offers opt-in <code>half-circle</code> allocation and
+            Microsynteny supports <code>independent</code> / <code>shared</code> track scaling.
           </li>
           <li>
-            <strong>Unknown orientation:</strong> Drawn as an uncrossed dashed envelope explicitly
-            labeled <code>orientation unknown</code> without claiming forward correspondence.
+            <strong>Unknown orientation &amp; strand:</strong> Rendered with distinct dashed
+            envelopes / neutral glyphs instead of guessing forward correspondence.
           </li>
         </ul>
       </article>
 
       <article class="info-card">
-        <h2>Internal-Alpha Limitations</h2>
+        <h2>Milestone 3 Capabilities &amp; Deferred Scope</h2>
         <ul>
           <li>
-            Parallel macro view only (circular, micro/density, dot views, and pan/zoom are
-            deferred).
-          </li>
-          <li>Single-block selection only; no multiselect or legacy one-best-hit reduction.</li>
-          <li>
-            No downloadable PNG/SVG export, production MCscan importer, Shiny adapter, CLI, or MCP
-            tools yet.
+            <strong>Implemented in M3:</strong> All 5 browser views (Parallel, Circular, Density,
+            Microsynteny, Dotplot) on uniform PixiJS WebGL2 + Canvas 2D fallback, opt-in
+            <code>reduceOneBestHit</code>, optional <code>linkMacroDensityMicro</code>, and vector
+            SVG + offscreen Canvas 2D PNG export.
           </li>
           <li>
-            GPU initialization failure or runtime <code>webglcontextlost</code> falls back to Canvas
-            2D for the remainder of that chart instance (no automatic GPU retry).
-          </li>
-          <li>
-            Private internal alpha (<code>0.0.0</code>); not published to the public npm registry.
+            <strong>Deferred to M4 / pre-release:</strong> <code>@synvista/shiny</code> R bridge,
+            <code>@synvista/mcscan</code> parser, headless CLI &amp; MCP adapters, canonical schema
+            <code>0.2.0</code> subfeatures, public npm publishing, and non-Linux/Safari physical
+            display sign-off.
           </li>
         </ul>
       </article>
     </section>
 
-    <main class="charts-grid">
-      <section class="chart-panel" data-demo-panel="a" aria-labelledby="panel-a-heading">
+    <main class="workspace-grid">
+      <!-- Panel 1: Macro Synteny (Parallel <-> Circular) -->
+      <section class="chart-panel" data-demo-panel="macro" aria-labelledby="panel-macro-heading">
         <div class="panel-header">
-          <h2 id="panel-a-heading">Chart A — Primary Reference &amp; S2 Fixtures</h2>
-          <p class="scene-description" data-output="scene-summary"></p>
+          <div class="panel-title-row">
+            <h2 id="panel-macro-heading">1. Macro Synteny (Parallel &harr; Circular)</h2>
+            <span class="backend-badge" data-output="backend-badge" data-backend="none">...</span>
+          </div>
+          <p class="panel-hint">
+            Select a synteny block on the canvas or accessible block list to drive Density +
+            Microsynteny via <code>linkMacroDensityMicro</code>.
+          </p>
         </div>
 
-        <div class="controls-bar" role="group" aria-label="Chart A controls">
-          <label class="control-field">
-            <span>Scene</span>
-            <select data-control="scene" aria-label="Chart A scene"></select>
-          </label>
-          <label class="control-field">
-            <span>Backend policy</span>
-            <select data-control="backend" aria-label="Chart A backend">
-              <option value="auto" selected>auto (WebGL + Canvas fallback)</option>
-              <option value="canvas">canvas (forced Canvas 2D)</option>
-            </select>
-          </label>
-          <label class="control-field">
-            <span>visibleBlockIds filter</span>
-            <select data-control="filter" aria-label="Chart A filter">
-              <option value="all" selected>All blocks (null)</option>
-              <option value="first">First block only</option>
-              <option value="empty">Empty filter ([])</option>
-            </select>
-          </label>
+        <div class="controls-bar" role="group" aria-label="Macro synteny controls">
+          <div class="controls-row">
+            <label class="control-field">
+              <span>Macro view</span>
+              <select data-control="macro-mode" aria-label="Macro view mode">
+                <option value="parallel" selected>Parallel</option>
+                <option value="circular">Circular</option>
+              </select>
+            </label>
+            <label class="control-field">
+              <span>Style preset</span>
+              <select data-control="macro-style" aria-label="Macro style preset">
+                <option value="shinysyn" selected>SHINYSYN_CHART_STYLE</option>
+                <option value="default">Default (DEFAULT_CHART_COLORS)</option>
+              </select>
+            </label>
+            <label class="control-field">
+              <span>Circular allocation</span>
+              <select
+                data-control="macro-arc-allocation"
+                aria-label="Circular arc allocation"
+                disabled
+              >
+                <option value="shared-scale" selected>shared-scale</option>
+                <option value="half-circle">half-circle</option>
+              </select>
+            </label>
+            <label class="control-field">
+              <span>visibleBlockIds</span>
+              <select data-control="macro-filter" aria-label="Macro block filter">
+                <option value="all" selected>All blocks (null)</option>
+                <option value="first">First block only</option>
+                <option value="empty">Empty ([])</option>
+              </select>
+            </label>
+          </div>
           <div class="button-row">
-            <button type="button" data-control="revision">Apply Next Revision</button>
-            <button type="button" data-control="resize">Toggle Width (640 / 460 px)</button>
-            <button type="button" data-control="invalid-update">Simulate Invalid Update</button>
-            <button type="button" data-control="dispose-toggle">Dispose Chart</button>
+            <button type="button" data-control="export-svg">Download SVG</button>
+            <button type="button" data-control="export-png">Download PNG</button>
           </div>
         </div>
 
         <div class="status-banner" data-output="status" aria-live="polite">Initializing...</div>
-        <div class="chart-host-frame" data-output="chart-frame">
+        <div class="chart-host-frame">
           <div class="chart-host" data-output="chart-host"></div>
         </div>
-
-        <div class="details-grid">
-          <div class="detail-box">
-            <h3>Core-Resolved Details (<code>@synvista/core</code>)</h3>
-            <pre data-output="core-details">Loading...</pre>
-          </div>
-          <div class="detail-box">
-            <h3>Diagnostics &amp; Event Log</h3>
-            <pre data-output="diagnostics">No events yet.</pre>
-          </div>
+        <div class="detail-box">
+          <h3>Core-Resolved Summary &amp; Selection (<code>@synvista/core</code>)</h3>
+          <pre data-output="core-details">Loading...</pre>
         </div>
       </section>
 
-      <section class="chart-panel" data-demo-panel="b" aria-labelledby="panel-b-heading">
+      <!-- Panel 2: Genome-Wide 2D Dotplot -->
+      <section
+        class="chart-panel"
+        data-demo-panel="dotplot"
+        aria-labelledby="panel-dotplot-heading"
+      >
         <div class="panel-header">
-          <h2 id="panel-b-heading">Chart B — Independent Secondary Instance</h2>
-          <p class="scene-description" data-output="scene-summary"></p>
+          <div class="panel-title-row">
+            <h2 id="panel-dotplot-heading">2. Genome-Wide 2D Dotplot</h2>
+            <span class="backend-badge" data-output="backend-badge" data-backend="none">...</span>
+          </div>
+          <p class="panel-hint">
+            Drag a 2D rectangle on the canvas to zoom; double-click or click Reset Zoom to restore
+            the full genome.
+          </p>
         </div>
 
-        <div class="controls-bar" role="group" aria-label="Chart B controls">
-          <label class="control-field">
-            <span>Scene</span>
-            <select data-control="scene" aria-label="Chart B scene"></select>
-          </label>
-          <label class="control-field">
-            <span>Backend policy</span>
-            <select data-control="backend" aria-label="Chart B backend">
-              <option value="auto">auto (WebGL + Canvas fallback)</option>
-              <option value="canvas" selected>canvas (forced Canvas 2D)</option>
-            </select>
-          </label>
-          <label class="control-field">
-            <span>visibleBlockIds filter</span>
-            <select data-control="filter" aria-label="Chart B filter">
-              <option value="all" selected>All blocks (null)</option>
-              <option value="first">First block only</option>
-              <option value="empty">Empty filter ([])</option>
-            </select>
-          </label>
+        <div class="controls-bar" role="group" aria-label="Dotplot controls">
+          <div class="controls-row">
+            <label class="control-field">
+              <span>colorBy</span>
+              <select data-control="dotplot-color-by" aria-label="Dotplot color mode">
+                <option value="uniform" selected>uniform</option>
+                <option value="orientation">orientation</option>
+                <option value="score">score (bitscore)</option>
+              </select>
+            </label>
+          </div>
           <div class="button-row">
-            <button type="button" data-control="revision">Apply Next Revision</button>
-            <button type="button" data-control="resize">Toggle Width (640 / 460 px)</button>
-            <button type="button" data-control="invalid-update">Simulate Invalid Update</button>
-            <button type="button" data-control="dispose-toggle">Dispose Chart</button>
+            <button type="button" data-control="dotplot-reset-zoom">Reset Zoom</button>
+            <button type="button" data-control="export-svg">Download SVG</button>
+            <button type="button" data-control="export-png">Download PNG</button>
           </div>
         </div>
 
         <div class="status-banner" data-output="status" aria-live="polite">Initializing...</div>
-        <div class="chart-host-frame" data-output="chart-frame">
+        <div class="chart-host-frame">
+          <div class="chart-host" data-output="chart-host"></div>
+        </div>
+        <div class="detail-box">
+          <h3>Bounded Visible-Anchor Readout (<code>queryVisiblePairs</code>)</h3>
+          <pre data-output="dotplot-anchors">Loading...</pre>
+        </div>
+      </section>
+
+      <!-- Panel 3: Linked 1D Density + Brush -->
+      <section
+        class="chart-panel panel-wide"
+        data-demo-panel="density"
+        aria-labelledby="panel-density-heading"
+      >
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <h2 id="panel-density-heading">3. Linked 1D Density &amp; Brush</h2>
+            <span class="backend-badge" data-output="backend-badge" data-backend="none">...</span>
+          </div>
+          <p class="panel-hint">
+            Drag horizontally on the density strip to brush a continuous base-pair window for
+            Microsynteny.
+          </p>
+        </div>
+
+        <div class="controls-bar" role="group" aria-label="Density controls">
+          <div class="controls-row">
+            <label class="control-field">
+              <span>Metric</span>
+              <select data-control="density-metric" aria-label="Density metric">
+                <option value="feature-count" selected>feature-count</option>
+                <option value="anchor-count">anchor-count</option>
+              </select>
+            </label>
+            <label class="control-field">
+              <span>Display mode</span>
+              <select data-control="density-display" aria-label="Density display mode">
+                <option value="heatmap" selected>heatmap</option>
+                <option value="bars">bars</option>
+              </select>
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" data-control="density-snap" />
+              <span>snapToBins</span>
+            </label>
+          </div>
+          <div class="button-row">
+            <button type="button" data-control="density-clear-brush">Clear Brush</button>
+            <button type="button" data-control="export-svg">Download SVG</button>
+            <button type="button" data-control="export-png">Download PNG</button>
+          </div>
+        </div>
+
+        <div class="status-banner" data-output="status" aria-live="polite">Initializing...</div>
+        <div class="chart-host-frame">
+          <div class="chart-host" data-output="chart-host"></div>
+        </div>
+      </section>
+
+      <!-- Panel 4: Linked Microsynteny -->
+      <section
+        class="chart-panel panel-wide"
+        data-demo-panel="micro"
+        aria-labelledby="panel-micro-heading"
+      >
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <h2 id="panel-micro-heading">4. Linked Microsynteny</h2>
+            <span class="backend-badge" data-output="backend-badge" data-backend="none">...</span>
+          </div>
+          <p class="panel-hint">
+            Inspect gene strands and feature-to-feature ribbons, toggle <code>oneBestHit</code>,
+            zoom horizontally, or click an anchor below to center and sync the density brush.
+          </p>
+        </div>
+
+        <div class="controls-bar" role="group" aria-label="Microsynteny controls">
+          <div class="controls-row">
+            <label class="checkbox-field">
+              <input type="checkbox" data-control="micro-one-best-hit" />
+              <span>oneBestHit (bitscore)</span>
+            </label>
+            <label class="control-field">
+              <span>scaleMode</span>
+              <select data-control="micro-scale-mode" aria-label="Microsynteny scale mode">
+                <option value="independent" selected>independent</option>
+                <option value="shared">shared</option>
+              </select>
+            </label>
+            <label class="control-field">
+              <span>glyph</span>
+              <select data-control="micro-glyph" aria-label="Microsynteny glyph style">
+                <option value="arrow" selected>arrow</option>
+                <option value="rect">rect</option>
+              </select>
+            </label>
+          </div>
+          <div class="button-row">
+            <button type="button" data-control="micro-zoom-in">Zoom In</button>
+            <button type="button" data-control="micro-zoom-out">Zoom Out</button>
+            <button type="button" data-control="micro-zoom-reset">Reset Zoom</button>
+            <button type="button" data-control="export-svg">Download SVG</button>
+            <button type="button" data-control="export-png">Download PNG</button>
+          </div>
+        </div>
+
+        <div class="status-banner" data-output="status" aria-live="polite">Initializing...</div>
+        <div class="chart-host-frame">
           <div class="chart-host" data-output="chart-host"></div>
         </div>
 
-        <div class="details-grid">
-          <div class="detail-box">
-            <h3>Core-Resolved Details (<code>@synvista/core</code>)</h3>
-            <pre data-output="core-details">Loading...</pre>
-          </div>
-          <div class="detail-box">
-            <h3>Diagnostics &amp; Event Log</h3>
-            <pre data-output="diagnostics">No events yet.</pre>
-          </div>
+        <div class="detail-box">
+          <h3>Click-to-Center Anchor List (<code>centerOnFeature</code>)</h3>
+          <div class="anchor-list" data-output="micro-anchor-list"></div>
         </div>
       </section>
     </main>
+
+    <section class="diagnostics-section" aria-label="Workspace diagnostics and event log">
+      <div class="detail-box">
+        <h2>Workspace Event &amp; Diagnostics Log</h2>
+        <pre data-output="workspace-diagnostics">Initializing multi-view demo...</pre>
+      </div>
+    </section>
 
     <script type="module" src="./src/main.ts"></script>
   </body>

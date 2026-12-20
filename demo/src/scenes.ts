@@ -1,4 +1,15 @@
-import { schemaVersion, type SyntenyDataset } from "@synvista/core";
+import {
+  listBlocks,
+  schemaVersion,
+  summarizeDataset,
+  type AnnotationFeature,
+  type AnchorObservation,
+  type AnchorPair,
+  type Membership,
+  type PreparedDataset,
+  type Region,
+  type SyntenyDataset,
+} from "@synvista/core";
 import type { ParallelChartUpdateInput } from "@synvista/browser";
 import compactDatasetsJson from "../../fixtures/canonical/compact/datasets.json" with { type: "json" };
 
@@ -9,7 +20,7 @@ interface CompactFixtureEntry {
 
 const compactDatasets = compactDatasetsJson as unknown as Record<string, CompactFixtureEntry>;
 
-export type DemoSceneCategory = "reference" | "synthetic" | "empty" | "block-only";
+export type DemoSceneCategory = "arabidopsis" | "reference" | "synthetic" | "empty" | "block-only";
 
 export interface DemoScene {
   readonly id: string;
@@ -25,6 +36,312 @@ function getCompactFixture(caseId: string): SyntenyDataset {
     throw new Error(`Missing committed canonical fixture case: ${caseId}`);
   }
   return entry.unfiltered;
+}
+
+function createArabidopsisSyntenyDataset(): SyntenyDataset {
+  const sourceId = "source:demo-arabidopsis-synthetic";
+  const qAsm = "athaliana-syn";
+  const sAsm = "alyrata-syn";
+  const qAnn = "at-genes";
+  const sAnn = "al-genes";
+
+  const features: AnnotationFeature[] = [];
+  const anchorPairs: AnchorPair[] = [];
+  const observations: AnchorObservation[] = [];
+  const memberships: Membership[] = [];
+
+  const addFeature = (
+    annotationSetId: string,
+    assemblyId: string,
+    sequenceId: string,
+    id: string,
+    start: number,
+    end: number,
+    strand: "forward" | "reverse" | "unknown",
+  ): void => {
+    features.push({
+      annotationSetId,
+      id,
+      sequence: { assemblyId, sequenceId },
+      start,
+      end,
+      kind: "gene",
+      strand,
+    });
+  };
+
+  let obsCounter = 0;
+  const addPair = (
+    pairId: string,
+    qId: string,
+    sId: string,
+    blockId: string | null,
+    bitscore: number | null,
+    tags: readonly string[],
+  ): void => {
+    anchorPairs.push({
+      id: pairId,
+      query: { annotationSetId: qAnn, featureId: qId },
+      subject: { annotationSetId: sAnn, featureId: sId },
+    });
+    obsCounter += 1;
+    const obsId = `obs-at-${obsCounter}`;
+    observations.push({
+      id: obsId,
+      pairId,
+      sourceId,
+      sourceGroup: null,
+      sourceRecord: String(obsCounter),
+      tags: [...tags],
+      scores:
+        bitscore === null
+          ? []
+          : [{ raw: String(bitscore), definitionId: "bitscore", numericValue: bitscore }],
+    });
+    if (blockId !== null) {
+      memberships.push({
+        blockId,
+        pairId,
+        observationIds: [obsId],
+      });
+    }
+  };
+
+  // Block 1 (AtChr1 -> AlChr1 forward, 8 collinear gene pairs + 2 tandem multi-hit duplicates)
+  for (let i = 0; i < 8; i += 1) {
+    const qId = `AT1G010${i + 1}0`;
+    const sId = `AL1G010${i + 1}0`;
+    const strand = i % 3 === 0 ? "reverse" : "forward";
+    addFeature(qAnn, qAsm, "AtChr1", qId, 6000 + i * 6400, 9200 + i * 6400, strand);
+    addFeature(sAnn, sAsm, "AlChr1", sId, 7500 + i * 6800, 10800 + i * 6800, strand);
+    addPair(`at-p-b1-${i + 1}`, qId, sId, "at-blk-chr1-fwd", 560 - i * 24, ["seed", "collinear"]);
+  }
+  // Unmatched flanking genes in AtChr1 for realistic density variation
+  addFeature(qAnn, qAsm, "AtChr1", "AT1G01910", 14500, 16200, "forward");
+  addFeature(qAnn, qAsm, "AtChr1", "AT1G01920", 29500, 31400, "unknown");
+  // Tandem multi-hits on Block 1 so oneBestHit visibly drops lower-scoring secondary hits
+  addPair("at-p-b1-tandem-1", "AT1G01020", "AL1G01030", "at-blk-chr1-fwd", 310, [
+    "lifted",
+    "tandem",
+  ]);
+  addPair("at-p-b1-tandem-2", "AT1G01050", "AL1G01060", "at-blk-chr1-fwd", 275, [
+    "lifted",
+    "tandem",
+  ]);
+
+  // Block 2 (AtChr1 -> AlChr1 reverse inversion, 6 inverted gene pairs + 1 tandem duplicate)
+  for (let i = 0; i < 6; i += 1) {
+    const qId = `AT1G020${i + 1}0`;
+    const sId = `AL1G020${i + 1}0`;
+    addFeature(qAnn, qAsm, "AtChr1", qId, 68000 + i * 7400, 71200 + i * 7400, "forward");
+    addFeature(sAnn, sAsm, "AlChr1", sId, 72000 + i * 7800, 75600 + i * 7800, "reverse");
+  }
+  for (let i = 0; i < 6; i += 1) {
+    const qId = `AT1G020${i + 1}0`;
+    const sId = `AL1G020${6 - i}0`;
+    addPair(`at-p-b2-${i + 1}`, qId, sId, "at-blk-chr1-rev", 495 - i * 28, ["seed", "inverted"]);
+  }
+  addPair("at-p-b2-tandem-1", "AT1G02020", "AL1G02040", "at-blk-chr1-rev", 220, [
+    "lifted",
+    "tandem",
+  ]);
+
+  // Block 3 (AtChr2 -> AlChr3 forward translocation, 5 pairs)
+  for (let i = 0; i < 5; i += 1) {
+    const qId = `AT2G010${i + 1}0`;
+    const sId = `AL3G010${i + 1}0`;
+    addFeature(qAnn, qAsm, "AtChr2", qId, 9000 + i * 8200, 12600 + i * 8200, "forward");
+    addFeature(sAnn, sAsm, "AlChr3", sId, 11000 + i * 8600, 14800 + i * 8600, "forward");
+    addPair(`at-p-b3-${i + 1}`, qId, sId, "at-blk-chr2-transloc", 440 - i * 32, [
+      "seed",
+      "translocation",
+    ]);
+  }
+
+  // Block 4 (AtChr2 -> AlChr2 reverse, 4 inverted pairs)
+  for (let i = 0; i < 4; i += 1) {
+    const qId = `AT2G020${i + 1}0`;
+    const sId = `AL2G010${i + 1}0`;
+    addFeature(qAnn, qAsm, "AtChr2", qId, 59000 + i * 7400, 62200 + i * 7400, "reverse");
+    addFeature(sAnn, sAsm, "AlChr2", sId, 14000 + i * 8200, 17400 + i * 8200, "forward");
+  }
+  for (let i = 0; i < 4; i += 1) {
+    addPair(
+      `at-p-b4-${i + 1}`,
+      `AT2G020${i + 1}0`,
+      `AL2G010${4 - i}0`,
+      "at-blk-chr2-rev",
+      390 - i * 25,
+      ["seed", "inverted"],
+    );
+  }
+
+  // Block 5 (AtChr3 -> AlChr2 unknown orientation, 3 pairs including unknown strand & unscored obs)
+  for (let i = 0; i < 3; i += 1) {
+    const qId = `AT3G010${i + 1}0`;
+    const sId = `AL2G020${i + 1}0`;
+    addFeature(
+      qAnn,
+      qAsm,
+      "AtChr3",
+      qId,
+      14000 + i * 18000,
+      19500 + i * 18000,
+      i === 1 ? "unknown" : "forward",
+    );
+    addFeature(
+      sAnn,
+      sAsm,
+      "AlChr2",
+      sId,
+      56000 + i * 12000,
+      61000 + i * 12000,
+      i === 1 ? "unknown" : "reverse",
+    );
+    addPair(`at-p-b5-${i + 1}`, qId, sId, "at-blk-chr3-unk", i === 2 ? null : 210 + i * 45, [
+      "ambiguous-orientation",
+    ]);
+  }
+
+  return {
+    schemaVersion,
+    datasetId: "arabidopsis-synteny",
+    revision: "r1",
+    coordinateSystem: "zero-based-half-open",
+    comparison: {
+      query: {
+        assemblyId: qAsm,
+        annotationSetId: qAnn,
+        sequenceIds: ["AtChr1", "AtChr2", "AtChr3"],
+      },
+      subject: {
+        assemblyId: sAsm,
+        annotationSetId: sAnn,
+        sequenceIds: ["AlChr1", "AlChr2", "AlChr3"],
+      },
+    },
+    assemblies: [
+      { id: qAsm, label: "A. thaliana (synthetic)", accession: null },
+      { id: sAsm, label: "A. lyrata (synthetic)", accession: null },
+    ],
+    sequences: [
+      { assemblyId: qAsm, id: "AtChr1", label: "At Chr1", length: 120000 },
+      { assemblyId: qAsm, id: "AtChr2", label: "At Chr2", length: 95000 },
+      { assemblyId: qAsm, id: "AtChr3", label: "At Chr3", length: 85000 },
+      { assemblyId: sAsm, id: "AlChr1", label: "Al Chr1", length: 130000 },
+      { assemblyId: sAsm, id: "AlChr2", label: "Al Chr2", length: 100000 },
+      { assemblyId: sAsm, id: "AlChr3", label: "Al Chr3", length: 90000 },
+    ],
+    annotationSets: [
+      { id: qAnn, assemblyId: qAsm, version: "synthetic-v1" },
+      { id: sAnn, assemblyId: sAsm, version: "synthetic-v1" },
+    ],
+    features,
+    anchorPairs,
+    observations,
+    blocks: [
+      {
+        id: "at-blk-chr1-fwd",
+        query: { sequence: { assemblyId: qAsm, sequenceId: "AtChr1" }, start: 5000, end: 58000 },
+        subject: { sequence: { assemblyId: sAsm, sequenceId: "AlChr1" }, start: 6000, end: 62000 },
+        membershipCoverage: "complete",
+        orientation: "forward",
+        sourceIds: [sourceId],
+        metrics: [],
+      },
+      {
+        id: "at-blk-chr1-rev",
+        query: {
+          sequence: { assemblyId: qAsm, sequenceId: "AtChr1" },
+          start: 66000,
+          end: 114000,
+        },
+        subject: {
+          sequence: { assemblyId: sAsm, sequenceId: "AlChr1" },
+          start: 70000,
+          end: 122000,
+        },
+        membershipCoverage: "complete",
+        orientation: "reverse",
+        sourceIds: [sourceId],
+        metrics: [],
+      },
+      {
+        id: "at-blk-chr2-transloc",
+        query: { sequence: { assemblyId: qAsm, sequenceId: "AtChr2" }, start: 8000, end: 52000 },
+        subject: {
+          sequence: { assemblyId: sAsm, sequenceId: "AlChr3" },
+          start: 10000,
+          end: 56000,
+        },
+        membershipCoverage: "complete",
+        orientation: "forward",
+        sourceIds: [sourceId],
+        metrics: [],
+      },
+      {
+        id: "at-blk-chr2-rev",
+        query: { sequence: { assemblyId: qAsm, sequenceId: "AtChr2" }, start: 58000, end: 90000 },
+        subject: {
+          sequence: { assemblyId: sAsm, sequenceId: "AlChr2" },
+          start: 12000,
+          end: 48000,
+        },
+        membershipCoverage: "complete",
+        orientation: "reverse",
+        sourceIds: [sourceId],
+        metrics: [],
+      },
+      {
+        id: "at-blk-chr3-unk",
+        query: { sequence: { assemblyId: qAsm, sequenceId: "AtChr3" }, start: 10000, end: 68000 },
+        subject: {
+          sequence: { assemblyId: sAsm, sequenceId: "AlChr2" },
+          start: 54000,
+          end: 94000,
+        },
+        membershipCoverage: "partial",
+        orientation: "unknown",
+        sourceIds: [sourceId],
+        metrics: [],
+      },
+    ],
+    memberships,
+    sources: [
+      {
+        id: sourceId,
+        kind: "synthetic",
+        label: "Self-authored Arabidopsis-style multi-chromosome canonical showcase",
+        uri: null,
+        sha256: null,
+        producer: { name: "synvista-demo", version: "3.0.0" },
+      },
+    ],
+    sourceGroups: [],
+    sourceMappings: [],
+    scoreDefinitions: [
+      {
+        id: "bitscore",
+        name: "Alignment bitscore",
+        description: "Synthetic BLAST-like alignment score (higher is better).",
+        units: "bits",
+        direction: "higher",
+      },
+    ],
+    provenance: {
+      sourceIds: [sourceId],
+      transformations: [
+        {
+          name: "demo-arabidopsis-synthetic-showcase",
+          version: "1.0.0",
+          inputSourceIds: [sourceId],
+          description:
+            "Self-authored 3x3 Arabidopsis-inspired canonical dataset with forward, inverted, translocated, unknown-orientation blocks and tandem multi-hit bitscores.",
+          options: { purpose: "m3-multi-view-linked-demo" },
+        },
+      ],
+    },
+  };
 }
 
 function createSyntheticMixedDataset(): SyntenyDataset {
@@ -320,6 +637,14 @@ function createSyntheticMixedDataset(): SyntenyDataset {
 
 export const DEMO_SCENES: readonly DemoScene[] = Object.freeze([
   {
+    id: "arabidopsis-synteny",
+    label: "Arabidopsis Showcase: Multi-Chromosome Synteny (5 blocks, bitscores & tandems)",
+    category: "arabidopsis",
+    summary:
+      "Self-authored 3x3 Arabidopsis thaliana vs A. lyrata canonical showcase with forward/inverted/translocated/unknown blocks, tandem multi-hits for oneBestHit reduction, and numeric bitscores for scored dotplot coloring.",
+    dataset: createArabidopsisSyntenyDataset(),
+  },
+  {
     id: "reference-reverse",
     label: "Reference: Reverse Unequal (S2 shared scale 295:585)",
     category: "reference",
@@ -371,6 +696,40 @@ export const DEMO_SCENES: readonly DemoScene[] = Object.freeze([
 
 export function getDemoSceneById(id: string): DemoScene | undefined {
   return DEMO_SCENES.find((scene) => scene.id === id);
+}
+
+/**
+ * Resolves a valid initial query region for Density/Microsynteny panels purely via `@synvista/core`:
+ * prefers the first declared block's query interval, falling back to the first query sequence display domain.
+ */
+export function getDefaultMicroQueryRegion(prepared: PreparedDataset): Region | null {
+  const blocks = listBlocks(prepared);
+  if (blocks.length > 0) {
+    return blocks[0]!.query;
+  }
+  const summary = summarizeDataset(prepared);
+  for (const seq of summary.query) {
+    if (seq.displayDomain !== null && seq.displayDomain.end > seq.displayDomain.start) {
+      return {
+        sequence: seq.sequence,
+        start: seq.displayDomain.start,
+        end: seq.displayDomain.end,
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns the first numeric score definition ID with a directional ranking (`higher` or `lower`),
+ * or falls back to the first score definition if present.
+ */
+export function getPrimaryScoreDefinitionId(dataset: SyntenyDataset): string | null {
+  const directed = dataset.scoreDefinitions.find(
+    (def) => def.direction === "higher" || def.direction === "lower",
+  );
+  if (directed) return directed.id;
+  return dataset.scoreDefinitions[0]?.id ?? null;
 }
 
 /**

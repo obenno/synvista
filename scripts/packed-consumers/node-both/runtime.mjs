@@ -53,11 +53,24 @@ async function collectDtsFiles(dir) {
 }
 const browserDtsFiles = await collectDtsFiles(join(browserDir, "dist"));
 assert.ok(browserDtsFiles.length >= 2, "expected @synvista/browser dist/**/*.d.ts files");
+const relBrowserDts = new Set(
+  browserDtsFiles.map((p) => p.slice(join(browserDir, "dist").length + 1).replaceAll("\\", "/")),
+);
+for (const expectedDts of [
+  "index.d.ts",
+  "types.d.ts",
+  "linking.d.ts",
+  "density-types.d.ts",
+  "micro-types.d.ts",
+  "dotplot-types.d.ts",
+]) {
+  assert.ok(relBrowserDts.has(expectedDts), `@synvista/browser missing dist/${expectedDts}`);
+}
 for (const dtsPath of browserDtsFiles) {
   const dtsText = await readFile(dtsPath, "utf8");
   const withoutComments = dtsText.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   assert.equal(
-    withoutComments.includes("pixi.js"),
+    withoutComments.includes("pixi.js") || withoutComments.includes("@pixi/"),
     false,
     `${dtsPath} must not import or reference pixi.js types`,
   );
@@ -374,3 +387,117 @@ const noDomMicro = await browser.createMicroChart(null, {
 });
 assert.equal(noDomMicro.ok, false);
 assert.equal(noDomMicro.diagnostics[0].code, "invalid-container");
+
+// Verify browser style/color constants and linking helpers remain strictly browser-global-free
+assert.equal(browser.HEX_COLOR_PATTERN.test(browser.DEFAULT_CHART_COLORS.forwardFill), true);
+assert.equal(browser.HEX_COLOR_PATTERN.test(browser.SHINYSYN_CHART_COLORS.trackQueryFill), true);
+assert.equal(browser.HEX_COLOR_PATTERN.test(browser.DEFAULT_DENSITY_COLORS.barFill), true);
+assert.equal(
+  browser.HEX_COLOR_PATTERN.test(browser.DEFAULT_MICRO_CHART_COLORS.forwardFeatureFill),
+  true,
+);
+assert.equal(browser.HEX_COLOR_PATTERN.test(browser.DEFAULT_DOTPLOT_COLORS.pointFill), true);
+assert.equal(Object.isFrozen(browser.SHINYSYN_CHART_STYLE), true);
+
+const headlessLinkDiags = [];
+const stubMacro = {
+  on: () => ({ ok: true, value: () => {}, diagnostics: [] }),
+  getSelection: () => null,
+  getStatus: () => ({
+    instanceId: "m",
+    label: "m",
+    state: "ready",
+    requestedBackend: "canvas",
+    activeBackend: "canvas2d",
+    datasetId: prepared.value.datasetId,
+    revision: prepared.value.revision,
+    generation: 1,
+    width: 400,
+    height: 300,
+    dpr: 1,
+    eligibleBlockCount: 1,
+    emptyLabel: null,
+    diagnostics: [],
+  }),
+};
+const stubDensity = {
+  on: () => ({ ok: true, value: () => {}, diagnostics: [] }),
+  update: async () => ({ ok: false, diagnostics: [] }),
+  setBrushWindow: () => ({ ok: true, value: null, diagnostics: [] }),
+  getBrushWindow: () => null,
+  clearBrush: () => ({ ok: true, value: null, diagnostics: [] }),
+  getStatus: () => ({
+    instanceId: "d",
+    label: "d",
+    state: "ready",
+    requestedBackend: "canvas",
+    activeBackend: "canvas2d",
+    datasetId: prepared.value.datasetId,
+    revision: prepared.value.revision,
+    generation: 1,
+    width: 400,
+    height: 120,
+    dpr: 1,
+    side: "query",
+    sequence: { assemblyId: "aq", sequenceId: "Q1" },
+    domain: { start: 0, end: 295 },
+    metric: "feature-count",
+    displayMode: "heatmap",
+    binCount: 5,
+    totalCount: 1,
+    maxCount: 1,
+    emptyLabel: null,
+    diagnostics: [],
+  }),
+};
+const stubMicro = {
+  on: () => ({ ok: true, value: () => {}, diagnostics: [] }),
+  update: async () => ({ ok: false, diagnostics: [] }),
+  getStatus: () => ({
+    instanceId: "u",
+    label: "u",
+    state: "ready",
+    requestedBackend: "canvas",
+    activeBackend: "canvas2d",
+    datasetId: prepared.value.datasetId,
+    revision: prepared.value.revision,
+    generation: 1,
+    width: 400,
+    height: 300,
+    dpr: 1,
+    scaleMode: "independent",
+    glyph: "arrow",
+    queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 295 },
+    subjectRegion: null,
+    subjectRegionDerived: true,
+    queryFeatureCount: 1,
+    subjectFeatureCount: 1,
+    ribbonCount: 1,
+    zoom: { scale: 1, translateX: 0, minScale: 1, maxScale: 10 },
+    emptyLabel: null,
+    diagnostics: [],
+  }),
+};
+const dmLink = browser.linkDensityMicro({
+  density: stubDensity,
+  micro: stubMicro,
+  dataset: prepared.value,
+  onDiagnostic: (d) => headlessLinkDiags.push(d),
+});
+assert.equal(dmLink.disposed, false);
+assert.equal(dmLink.setDataset(prepared.value).ok, true);
+dmLink.dispose();
+assert.equal(dmLink.disposed, true);
+
+const mdmLink = browser.linkMacroDensityMicro({
+  macro: stubMacro,
+  density: stubDensity,
+  micro: stubMicro,
+  dataset: prepared.value,
+  onDiagnostic: (d) => headlessLinkDiags.push(d),
+});
+assert.equal(mdmLink.disposed, false);
+mdmLink.dispose();
+mdmLink.dispose();
+assert.equal(mdmLink.disposed, true);
+assert.deepEqual(headlessLinkDiags, []);
