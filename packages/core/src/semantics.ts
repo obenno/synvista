@@ -15,7 +15,7 @@ function sequencePairKey(query: Readonly<SequenceRef>, subject: Readonly<Sequenc
   return tupleKey(query.assemblyId, query.sequenceId, subject.assemblyId, subject.sequenceId);
 }
 
-const sides = ["query", "subject"] as const;
+export const sides = ["query", "subject"] as const;
 
 export type SemanticIndexes = {
   readonly features: ReadonlyMap<string, number>;

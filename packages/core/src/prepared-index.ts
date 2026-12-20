@@ -1,6 +1,6 @@
 // Typed interval, adjacency, and extent indexing derived from TS-row-optimized at ce43993 (MIT).
 import { deepFreeze } from "./results.js";
-import { tupleKey, type SemanticIndexes } from "./semantics.js";
+import { sides, tupleKey, type SemanticIndexes } from "./semantics.js";
 import type {
   BlockId,
   DatasetSummary,
@@ -16,7 +16,7 @@ import type {
 } from "./types.js";
 
 export type Side = keyof ReadonlyDataset["comparison"];
-export const sides = ["query", "subject"] as const;
+export { sides };
 
 type Adjacency = {
   readonly offsets: Uint32Array | Float64Array;
@@ -145,6 +145,147 @@ type ExtentRow = {
   dataStart: number;
   dataEnd: number;
 };
+
+type RetainedIndexState = {
+  readonly data: ReadonlyDataset;
+  readonly summary: DatasetSummary;
+  readonly roles: Readonly<Record<Side, ReadonlyMap<string, IndexedSequence>>>;
+  readonly featureStart: Float64Array;
+  readonly featureEnd: Float64Array;
+  readonly featureRank: Readonly<Record<Side, Uint32Array>>;
+  readonly pairFeatures: Readonly<Record<Side, Uint32Array>>;
+  readonly pairsByQuery: Adjacency;
+  readonly observationsByPair: Adjacency;
+  readonly membershipsByBlock: Adjacency;
+  readonly membershipPairs: Uint32Array;
+  readonly citedObservations: Adjacency;
+  readonly featureLookup: ReadonlyMap<string, number>;
+  readonly blockLookup: ReadonlyMap<string, number>;
+};
+
+/** Separate scope from buildPreparedIndex so V8 never retains build-time Maps/arrays in closure context. */
+function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
+  const {
+    data,
+    summary,
+    roles,
+    featureStart,
+    featureEnd,
+    featureRank,
+    pairFeatures,
+    pairsByQuery,
+    observationsByPair,
+    membershipsByBlock,
+    membershipPairs,
+    citedObservations,
+    featureLookup,
+    blockLookup,
+  } = state;
+
+  function selectFeatureOrdinals(side: Side, region: Region, mode: RegionMode): Uint32Array {
+    const { ordinals, maxEnd } = roles[side].get(region.sequence.sequenceId)!;
+    const stop = lowerBound(ordinals.length, (at) => featureStart[ordinals[at]!]! < region.end);
+    // For overlaps, a feature starting before the region can still reach into it.
+    const start =
+      mode === "contained"
+        ? lowerBound(stop, (at) => featureStart[ordinals[at]!]! < region.start)
+        : lowerBound(stop, (at) => maxEnd[at]! <= region.start);
+    const hits: number[] = [];
+    for (let at = start; at < stop; at++) {
+      const ordinal = ordinals[at]!;
+      const end = featureEnd[ordinal]!;
+      if (mode === "contained" ? end <= region.end : end > region.start) hits.push(ordinal);
+    }
+    return Uint32Array.from(hits);
+  }
+
+  return {
+    summary,
+
+    hasBlock(blockId: string): boolean {
+      return blockLookup.has(blockId);
+    },
+
+    lookupFeature(ref: FeatureRef): ReadonlyFeature | undefined {
+      const ordinal = featureLookup.get(tupleKey(ref.annotationSetId, ref.featureId));
+      return ordinal === undefined ? undefined : data.features[ordinal]!;
+    },
+
+    roleSequence(side: Side, sequence: SequenceRef): RoleSequenceInfo {
+      if (sequence.assemblyId !== data.comparison[side].assemblyId) return { found: false };
+      const indexed = roles[side].get(sequence.sequenceId);
+      return indexed ? { found: true, length: indexed.length } : { found: false };
+    },
+
+    queryRegion(
+      query: Region,
+      subject: Region,
+      queryMode: RegionMode,
+      subjectMode: RegionMode,
+    ): RegionMatch {
+      const queryOrdinals = selectFeatureOrdinals("query", query, queryMode);
+      const subjectOrdinals = selectFeatureOrdinals("subject", subject, subjectMode);
+      const hits: number[] = [];
+      if (queryOrdinals.length && subjectOrdinals.length) {
+        const subjects = new Set(subjectOrdinals);
+        const { offsets, ordinals } = pairsByQuery;
+        for (const feature of queryOrdinals) {
+          const end = offsets[feature + 1]!;
+          for (let i = offsets[feature]!; i < end; i++) {
+            const pair = ordinals[i]!;
+            if (subjects.has(pairFeatures.subject[pair]!)) hits.push(pair);
+          }
+        }
+      }
+      const pairs = Uint32Array.from(hits).sort();
+      const observations = collectCanonicalOrdinals(observationsByPair, pairs);
+      return {
+        queryFeatures: rowsAt(data.features, queryOrdinals),
+        subjectFeatures: rowsAt(data.features, subjectOrdinals),
+        pairs: rowsAt(data.anchorPairs, pairs),
+        observations: rowsAt(data.observations, observations),
+      };
+    },
+
+    queryBlock(blockId: BlockId): BlockMatch | undefined {
+      const ordinal = blockLookup.get(blockId);
+      if (ordinal === undefined) return undefined;
+
+      const block = data.blocks[ordinal]!;
+      const members = adjacent(membershipsByBlock, ordinal);
+      const pairs = members.map((member) => membershipPairs[member]!).sort();
+      // Each member has a unique pair in this block and a unique list of citations for that pair.
+      const observations = collectCanonicalOrdinals(citedObservations, members);
+
+      const endpoints = (side: Side) => {
+        const unique = new Set<number>();
+        for (const pair of pairs) unique.add(pairFeatures[side][pair]!);
+        const rank = featureRank[side];
+        return rowsAt(
+          data.features,
+          Uint32Array.from(unique).sort((a, b) => rank[a]! - rank[b]!),
+        );
+      };
+
+      return {
+        block,
+        memberships: rowsAt(data.memberships, members),
+        pairs: rowsAt(data.anchorPairs, pairs),
+        observations: rowsAt(data.observations, observations),
+        queryFeatures: endpoints("query"),
+        subjectFeatures: endpoints("subject"),
+        relations: Array.from(members, (member) => {
+          const pair = membershipPairs[member]!;
+          return {
+            pairId: data.memberships[member]!.pairId,
+            query: blockRelation(data.features[pairFeatures.query[pair]!]!, block.query),
+            subject: blockRelation(data.features[pairFeatures.subject[pair]!]!, block.subject),
+          };
+        }),
+      };
+    },
+  };
+}
 
 export function buildPreparedIndex(
   data: ReadonlyDataset,
@@ -302,110 +443,20 @@ export function buildPreparedIndex(
   const citedObservations = indexCitations(data, references);
 
   // Only features and blocks reference maps are retained; sequences/pairs/observations are indexed above.
-  const featureLookup = references.features;
-  const blockLookup = references.blocks;
-
-  function selectFeatureOrdinals(side: Side, region: Region, mode: RegionMode): Uint32Array {
-    const { ordinals, maxEnd } = roles[side].get(region.sequence.sequenceId)!;
-    const stop = lowerBound(ordinals.length, (at) => featureStart[ordinals[at]!]! < region.end);
-    // For overlaps, a feature starting before the region can still reach into it.
-    const start =
-      mode === "contained"
-        ? lowerBound(stop, (at) => featureStart[ordinals[at]!]! < region.start)
-        : lowerBound(stop, (at) => maxEnd[at]! <= region.start);
-    const hits: number[] = [];
-    for (let at = start; at < stop; at++) {
-      const ordinal = ordinals[at]!;
-      const end = featureEnd[ordinal]!;
-      if (mode === "contained" ? end <= region.end : end > region.start) hits.push(ordinal);
-    }
-    return Uint32Array.from(hits);
-  }
-
-  return {
+  return createPreparedIndex({
+    data,
     summary,
-
-    hasBlock(blockId: string): boolean {
-      return blockLookup.has(blockId);
-    },
-
-    lookupFeature(ref: FeatureRef): ReadonlyFeature | undefined {
-      const ordinal = featureLookup.get(tupleKey(ref.annotationSetId, ref.featureId));
-      return ordinal === undefined ? undefined : data.features[ordinal]!;
-    },
-
-    roleSequence(side: Side, sequence: SequenceRef): RoleSequenceInfo {
-      if (sequence.assemblyId !== data.comparison[side].assemblyId) return { found: false };
-      const indexed = roles[side].get(sequence.sequenceId);
-      return indexed ? { found: true, length: indexed.length } : { found: false };
-    },
-
-    queryRegion(
-      query: Region,
-      subject: Region,
-      queryMode: RegionMode,
-      subjectMode: RegionMode,
-    ): RegionMatch {
-      const queryOrdinals = selectFeatureOrdinals("query", query, queryMode);
-      const subjectOrdinals = selectFeatureOrdinals("subject", subject, subjectMode);
-      const hits: number[] = [];
-      if (queryOrdinals.length && subjectOrdinals.length) {
-        const subjects = new Set(subjectOrdinals);
-        const { offsets, ordinals } = pairsByQuery;
-        for (const feature of queryOrdinals) {
-          const end = offsets[feature + 1]!;
-          for (let i = offsets[feature]!; i < end; i++) {
-            const pair = ordinals[i]!;
-            if (subjects.has(pairFeatures.subject[pair]!)) hits.push(pair);
-          }
-        }
-      }
-      const pairs = Uint32Array.from(hits).sort();
-      const observations = collectCanonicalOrdinals(observationsByPair, pairs);
-      return {
-        queryFeatures: rowsAt(data.features, queryOrdinals),
-        subjectFeatures: rowsAt(data.features, subjectOrdinals),
-        pairs: rowsAt(data.anchorPairs, pairs),
-        observations: rowsAt(data.observations, observations),
-      };
-    },
-
-    queryBlock(blockId: BlockId): BlockMatch | undefined {
-      const ordinal = blockLookup.get(blockId);
-      if (ordinal === undefined) return undefined;
-
-      const block = data.blocks[ordinal]!;
-      const members = adjacent(membershipsByBlock, ordinal);
-      const pairs = members.map((member) => membershipPairs[member]!).sort();
-      // Each member has a unique pair in this block and a unique list of citations for that pair.
-      const observations = collectCanonicalOrdinals(citedObservations, members);
-
-      const endpoints = (side: Side) => {
-        const unique = new Set<number>();
-        for (const pair of pairs) unique.add(pairFeatures[side][pair]!);
-        const rank = featureRank[side];
-        return rowsAt(
-          data.features,
-          Uint32Array.from(unique).sort((a, b) => rank[a]! - rank[b]!),
-        );
-      };
-
-      return {
-        block,
-        memberships: rowsAt(data.memberships, members),
-        pairs: rowsAt(data.anchorPairs, pairs),
-        observations: rowsAt(data.observations, observations),
-        queryFeatures: endpoints("query"),
-        subjectFeatures: endpoints("subject"),
-        relations: Array.from(members, (member) => {
-          const pair = membershipPairs[member]!;
-          return {
-            pairId: data.memberships[member]!.pairId,
-            query: blockRelation(data.features[pairFeatures.query[pair]!]!, block.query),
-            subject: blockRelation(data.features[pairFeatures.subject[pair]!]!, block.subject),
-          };
-        }),
-      };
-    },
-  };
+    roles,
+    featureStart,
+    featureEnd,
+    featureRank,
+    pairFeatures,
+    pairsByQuery,
+    observationsByPair,
+    membershipsByBlock,
+    membershipPairs,
+    citedObservations,
+    featureLookup: references.features,
+    blockLookup: references.blocks,
+  });
 }
