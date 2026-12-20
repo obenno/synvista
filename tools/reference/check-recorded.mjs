@@ -1,13 +1,9 @@
 // Read-only compact capture assertion seam. Does not execute R or regenerate.
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFile, realpath } from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inspectFixtureFile } from "../../scripts/fixtures/files.mjs";
-
-const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+import { openVerifiedManifest, sha256 } from "../../scripts/fixtures/files.mjs";
 
 function checkAssertions(semantic, expectations) {
   if (!Array.isArray(expectations.assertions) || expectations.assertions.length === 0)
@@ -46,20 +42,11 @@ try {
     { encoding: "utf8" },
   );
   if (integrity.status !== 0) throw new Error(integrity.stdout + integrity.stderr);
-  const manifestPath = join(directory, "manifest.json");
-  await inspectFixtureFile(directory, manifestPath);
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  const store = await openVerifiedManifest(directory, directory);
+  const { manifest } = store;
   if (manifest.provenance.capture?.mode !== "controlled-harness")
     throw new Error("Expected a compact controlled-harness recording.");
-  async function readArtifact(id) {
-    const artifact = manifest.artifacts.find((entry) => entry.id === id);
-    const path = join(directory, artifact.path);
-    await inspectFixtureFile(directory, path);
-    const bytes = await readFile(path);
-    if (sha256(bytes) !== artifact.sha256) throw new Error(`SHA-256 mismatch: ${id}`);
-    return JSON.parse(bytes.toString("utf8"));
-  }
-  const raw = await readArtifact(manifest.provenance.capture.rawResultsArtifactId);
+  const raw = await store.json(manifest.provenance.capture.rawResultsArtifactId);
   const compact = raw.map((record) =>
     Object.fromEntries(
       [
@@ -78,7 +65,7 @@ try {
   const semantic = { compact };
   let count = 0;
   for (const { artifactId } of manifest.expectations)
-    count += checkAssertions(semantic, await readArtifact(artifactId));
+    count += checkAssertions(semantic, await store.json(artifactId));
   console.log(
     `Recorded reference: ${count} reviewed assertions passed (read-only; no new execution claimed).`,
   );

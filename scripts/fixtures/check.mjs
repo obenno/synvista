@@ -1,9 +1,7 @@
-import { createHash } from "node:crypto";
-import { lstat, readdir, readFile, realpath } from "node:fs/promises";
+import { lstat, readdir, realpath } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { inspectFixtureFile } from "./files.mjs";
+import { parseUtf8Json, readFixtureFile } from "./files.mjs";
 import { fixtureManifest } from "./manifest.mjs";
-import { TextDecoder } from "node:util";
 
 const args = process.argv.slice(2);
 let root;
@@ -44,23 +42,18 @@ async function visit(directory) {
   }
 }
 
-async function regularFile(path) {
-  const identity = await inspectFixtureFile(root, path);
-  return { identity, bytes: await readFile(path) };
-}
-
 async function check(path, directory) {
   count++;
   let manifestFile;
   let value;
   try {
-    manifestFile = await regularFile(path);
+    manifestFile = await readFixtureFile(root, path);
   } catch (error) {
     fail("unreadable-manifest", path, `${error.code}: ${error.message}`);
     return;
   }
   try {
-    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(manifestFile.bytes));
+    value = parseUtf8Json(manifestFile.bytes);
   } catch {
     fail(
       "invalid-json",
@@ -84,10 +77,9 @@ async function check(path, directory) {
   else fixtureIds.set(parsed.data.fixtureId, path);
   const identities = new Map([[manifestFile.identity, "manifest.json"]]);
   for (const artifact of parsed.data.artifacts) {
-    let bytes;
+    let file;
     try {
-      const file = await regularFile(join(directory, artifact.path));
-      bytes = file.bytes;
+      file = await readFixtureFile(root, join(directory, artifact.path));
       if (identities.has(file.identity))
         fail(
           "aliased-artifact",
@@ -115,18 +107,17 @@ async function check(path, directory) {
       );
       continue;
     }
-    const actual = createHash("sha256").update(bytes).digest("hex");
-    if (actual !== artifact.sha256)
+    if (file.sha256 !== artifact.sha256)
       fail(
         "hash-mismatch",
         `${path}:${artifact.path}`,
-        `expected ${artifact.sha256}; actual ${actual}. Restore the artifact or regenerate explicitly and review the diff.`,
+        `expected ${artifact.sha256}; actual ${file.sha256}. Restore the artifact or regenerate explicitly and review the diff.`,
       );
     else if (artifact.retrieval)
       console.log(`[external-verified] ${path}:${artifact.path}: SHA-256 verified.`);
     if (artifact.format === "json") {
       try {
-        JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+        parseUtf8Json(file.bytes);
       } catch {
         fail(
           "invalid-json",

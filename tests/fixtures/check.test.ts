@@ -5,6 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, test } from "vitest";
+import {
+  decodeUtf8,
+  openVerifiedManifest,
+  parseUtf8Json,
+  readFixtureFile,
+  sha256,
+} from "../../scripts/fixtures/files.mjs";
 
 const cli = fileURLToPath(new URL("../../scripts/fixtures/check.mjs", import.meta.url));
 const seed = fileURLToPath(new URL("../../fixtures/synthetic/integrity", import.meta.url));
@@ -679,4 +686,53 @@ test("checks preserve expected bytes even when an input hash fails", async () =>
   expect(result.output).toContain("hash-mismatch");
   expect(await readFile(join(root, "expected.json"))).toEqual(expectedBefore);
   expect(await readFile(join(root, "manifest.json"))).toEqual(manifestBefore);
+});
+
+test("verified fixture store enforces containment, aliases, digests, and fatal UTF-8", async () => {
+  const { root } = await fixtureCopy();
+  const aliases = new Map<string, string>();
+  const inputPath = join(root, "input.txt");
+  const expectedDigest = sha256(await readFile(inputPath));
+
+  const read = await readFixtureFile(root, inputPath, {
+    aliases,
+    aliasLabel: "input.txt",
+    expectedSha256: expectedDigest,
+  });
+  expect(decodeUtf8(read.bytes)).toBe("abc\n");
+  expect(read.sha256).toBe(expectedDigest);
+
+  await expect(
+    readFixtureFile(root, inputPath, { aliases, aliasLabel: "alias.txt" }),
+  ).rejects.toThrow(/Hard-linked artifact alias: alias\.txt shares a file with input\.txt/);
+
+  await expect(
+    readFixtureFile(root, inputPath, { expectedSha256: "0".repeat(64), label: "input" }),
+  ).rejects.toThrow("SHA-256 mismatch: input");
+
+  expect(() => parseUtf8Json(Buffer.from([0x22, 0xc0, 0x22]))).toThrow(TypeError);
+});
+
+test("openVerifiedManifest verifies remaining files without polluting consumedArtifacts and supports targeted reads", async () => {
+  const { root } = await fixtureCopy();
+  const store = await openVerifiedManifest(root, root);
+  expect(await store.text("input")).toBe("abc\n");
+  expect(store.consumedArtifacts().map((entry: { id: string }) => entry.id)).toEqual(["input"]);
+  await store.verifyRemaining();
+  expect(store.consumedArtifacts().map((entry: { id: string }) => entry.id)).toEqual(["input"]);
+
+  // Targeted mode (inspectAllArtifacts: false) reads a single artifact even when siblings are absent,
+  // while still rejecting hard-link aliases with manifest.json and invalid UTF-8 bytes.
+  await rm(join(root, "input.txt"));
+  const targeted = await openVerifiedManifest(root, root, { inspectAllArtifacts: false });
+  expect(await targeted.json("expected")).toMatchObject({
+    description: expect.any(String),
+  });
+
+  await rm(join(root, "expected.json"));
+  await link(join(root, "manifest.json"), join(root, "expected.json"));
+  const aliased = await openVerifiedManifest(root, root, { inspectAllArtifacts: false });
+  await expect(aliased.json("expected")).rejects.toThrow(
+    /Hard-linked artifact alias: expected shares a file with manifest\.json/,
+  );
 });

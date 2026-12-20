@@ -1,5 +1,26 @@
-import { lstat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { TextDecoder } from "node:util";
+import { fixtureManifest } from "./manifest.mjs";
+
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
+
+export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+export const decodeUtf8 = (bytes) => utf8Decoder.decode(bytes);
+
+export const parseUtf8Json = (bytes) => JSON.parse(decodeUtf8(bytes));
+
+function aliasedError(label, existing) {
+  return Object.assign(
+    new Error(`Hard-linked artifact alias: ${label} shares a file with ${existing}.`),
+    {
+      code: "aliased-artifact",
+      existing,
+    },
+  );
+}
 
 export async function inspectFixtureFile(root, path) {
   const suffix = relative(root, path);
@@ -23,4 +44,112 @@ export async function inspectFixtureFile(root, path) {
       code: "not-file",
     });
   return `${info.dev}:${info.ino}`;
+}
+
+export async function readFixtureFile(root, path, options = {}) {
+  const { aliases, aliasLabel, expectedSha256, label } = options;
+  const identity = await inspectFixtureFile(root, path);
+  if (aliases) {
+    if (aliases.has(identity)) throw aliasedError(aliasLabel ?? path, aliases.get(identity));
+    aliases.set(identity, aliasLabel ?? path);
+  }
+  const bytes = await readFile(path);
+  const digest = sha256(bytes);
+  if (expectedSha256 !== undefined && digest !== expectedSha256)
+    throw Object.assign(new Error(`SHA-256 mismatch: ${label ?? aliasLabel ?? path}`), {
+      code: "hash-mismatch",
+      expected: expectedSha256,
+      actual: digest,
+    });
+  return { identity, bytes, sha256: digest };
+}
+
+export async function openVerifiedManifest(root, directory = root, options = {}) {
+  const {
+    expectedSha256,
+    manifestMismatchMessage,
+    inspectAllArtifacts = true,
+    missingExternalMessage = (id) => `External artifact unavailable: ${id}.`,
+  } = options;
+  const aliases = new Map();
+  const manifestPath = join(directory, "manifest.json");
+  const manifestFile = await readFixtureFile(root, manifestPath, {
+    aliases,
+    aliasLabel: "manifest.json",
+  });
+  if (expectedSha256 !== undefined && manifestFile.sha256 !== expectedSha256) {
+    const message = manifestMismatchMessage
+      ? manifestMismatchMessage(expectedSha256, manifestFile.sha256)
+      : `Manifest SHA-256 mismatch: expected ${expectedSha256}, got ${manifestFile.sha256}.`;
+    throw Object.assign(new Error(message), {
+      code: "hash-mismatch",
+      expected: expectedSha256,
+      actual: manifestFile.sha256,
+    });
+  }
+  const manifest = fixtureManifest.parse(parseUtf8Json(manifestFile.bytes));
+  const entries = new Map(manifest.artifacts.map((entry) => [entry.id, entry]));
+  const present = new Set();
+  const missingExternal = (id) =>
+    Object.assign(new Error(missingExternalMessage(id)), { code: "external-unavailable" });
+
+  if (inspectAllArtifacts) {
+    for (const entry of entries.values()) {
+      let identity;
+      try {
+        identity = await inspectFixtureFile(root, join(directory, entry.path));
+      } catch (error) {
+        if (error.code === "ENOENT" && entry.retrieval) {
+          if (!entry.retrieval.required) continue;
+          throw missingExternal(entry.id);
+        }
+        throw error;
+      }
+      if (aliases.has(identity)) throw aliasedError(entry.id, aliases.get(identity));
+      aliases.set(identity, entry.id);
+      present.add(entry.id);
+    }
+  }
+
+  const consumed = new Map();
+  async function verifyEntry(entry) {
+    const file = await readFixtureFile(root, join(directory, entry.path), {
+      ...(inspectAllArtifacts ? {} : { aliases, aliasLabel: entry.id }),
+      expectedSha256: entry.sha256,
+      label: entry.id,
+    });
+    return file.bytes;
+  }
+
+  function getEntry(id) {
+    const entry = entries.get(id);
+    if (!entry) throw new Error(`Missing declared artifact: ${id}`);
+    return entry;
+  }
+
+  async function read(id) {
+    const entry = getEntry(id);
+    if (inspectAllArtifacts && !present.has(id)) throw missingExternal(id);
+    if (!consumed.has(id)) consumed.set(id, verifyEntry(entry));
+    return { entry, bytes: await consumed.get(id) };
+  }
+
+  return {
+    manifest,
+    manifestSha256: manifestFile.sha256,
+    entry: getEntry,
+    read,
+    async text(id) {
+      return decodeUtf8((await read(id)).bytes);
+    },
+    async json(id) {
+      return parseUtf8Json((await read(id)).bytes);
+    },
+    async verifyRemaining() {
+      for (const id of present) if (!consumed.has(id)) await verifyEntry(entries.get(id));
+    },
+    consumedArtifacts() {
+      return manifest.artifacts.filter(({ id }) => consumed.has(id));
+    },
+  };
 }
