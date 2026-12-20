@@ -509,8 +509,16 @@ export function createDotplotPixiWebGLAdapter(
       } catch {
         // Ignore cleanup errors
       }
-      if (canvasEl && canvasEl.parentNode) {
-        canvasEl.parentNode.removeChild(canvasEl);
+      if (canvasEl) {
+        try {
+          canvasEl.width = 0;
+          canvasEl.height = 0;
+        } catch {
+          // Ignore canvas teardown errors
+        }
+        if (canvasEl.parentNode) {
+          canvasEl.parentNode.removeChild(canvasEl);
+        }
       }
 
       stage = null;

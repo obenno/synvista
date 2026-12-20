@@ -613,6 +613,12 @@ export function createMicroPixiWebGLAdapter(
         renderer = null;
       }
       if (canvasEl) {
+        try {
+          canvasEl.width = 0;
+          canvasEl.height = 0;
+        } catch {
+          // Ignore canvas teardown errors
+        }
         canvasEl.remove();
         canvasEl = null;
       }

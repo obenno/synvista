@@ -470,7 +470,7 @@ test.describe("M3-T04 Circular macro synteny browser acceptance & analytical ras
     await expect(page.locator('#chart-b [data-role="details"]')).toContainText(blkB0);
     await expect(page.locator('#chart-c [data-role="details"]')).toContainText(blkB1);
 
-    const rollbackAndSuspend = await page.evaluate(async () => {
+    const rollbackResult = await page.evaluate(async () => {
       const charts = (
         window as unknown as {
           __synvistaT10: { charts: Record<string, Record<string, (...a: unknown[]) => unknown>> };
@@ -483,40 +483,77 @@ test.describe("M3-T04 Circular macro synteny browser acceptance & analytical ras
       })) as { ok: boolean };
       const selAfterBad = circA["getSelection"]!();
 
-      // Zero-size suspend via ResizeObserver -> resume
+      // Trigger zero-size suspend via ResizeObserver
       const elA = document.getElementById("chart-a")!;
       elA.style.width = "0px";
-      await new Promise((r) => setTimeout(r, 80));
-      const statusSuspended = circA["getStatus"]!();
-      const selSuspended = circA["getSelection"]!();
-
-      elA.style.width = "500px";
-      await new Promise((r) => setTimeout(r, 80));
-      const statusResumed = circA["getStatus"]!();
-      const selResumed = circA["getSelection"]!();
 
       return {
         badOk: badRes.ok,
         selAfterBad,
-        statusSuspended,
-        selSuspended,
-        statusResumed,
-        selResumed,
       };
     });
 
-    expect(rollbackAndSuspend.badOk).toBe(false);
-    expect((rollbackAndSuspend.selAfterBad as Record<string, unknown>)["blockId"]).toBe(
+    await page.waitForFunction(() => {
+      const charts = (
+        window as unknown as {
+          __synvistaT10: { charts: Record<string, { getStatus: () => { state: string } }> };
+        }
+      ).__synvistaT10.charts;
+      return charts["circA"]!.getStatus().state === "suspended";
+    });
+
+    const suspendedState = await page.evaluate(() => {
+      const charts = (
+        window as unknown as {
+          __synvistaT10: { charts: Record<string, Record<string, (...a: unknown[]) => unknown>> };
+        }
+      ).__synvistaT10.charts;
+      const circA = charts["circA"]!;
+      const statusSuspended = circA["getStatus"]!();
+      const selSuspended = circA["getSelection"]!();
+
+      // Restore width -> resumes ready via ResizeObserver
+      const elA = document.getElementById("chart-a")!;
+      elA.style.width = "500px";
+
+      return { statusSuspended, selSuspended };
+    });
+
+    await page.waitForFunction(() => {
+      const charts = (
+        window as unknown as {
+          __synvistaT10: {
+            charts: Record<string, { getStatus: () => { state: string; width: number } }>;
+          };
+        }
+      ).__synvistaT10.charts;
+      const st = charts["circA"]!.getStatus();
+      return st.state === "ready" && st.width === 500;
+    });
+
+    const resumedState = await page.evaluate(() => {
+      const charts = (
+        window as unknown as {
+          __synvistaT10: { charts: Record<string, Record<string, (...a: unknown[]) => unknown>> };
+        }
+      ).__synvistaT10.charts;
+      const circA = charts["circA"]!;
+      return {
+        statusResumed: circA["getStatus"]!(),
+        selResumed: circA["getSelection"]!(),
+      };
+    });
+
+    expect(rollbackResult.badOk).toBe(false);
+    expect((rollbackResult.selAfterBad as Record<string, unknown>)["blockId"]).toBe(
       setupInfo.blockIdA,
     );
-    expect((rollbackAndSuspend.statusSuspended as Record<string, unknown>)["state"]).toBe(
-      "suspended",
-    );
-    expect((rollbackAndSuspend.selSuspended as Record<string, unknown>)["blockId"]).toBe(
+    expect((suspendedState.statusSuspended as Record<string, unknown>)["state"]).toBe("suspended");
+    expect((suspendedState.selSuspended as Record<string, unknown>)["blockId"]).toBe(
       setupInfo.blockIdA,
     );
-    expect((rollbackAndSuspend.statusResumed as Record<string, unknown>)["state"]).toBe("ready");
-    expect((rollbackAndSuspend.selResumed as Record<string, unknown>)["blockId"]).toBe(
+    expect((resumedState.statusResumed as Record<string, unknown>)["state"]).toBe("ready");
+    expect((resumedState.selResumed as Record<string, unknown>)["blockId"]).toBe(
       setupInfo.blockIdA,
     );
 

@@ -845,6 +845,130 @@ export class DemoWorkspace {
     );
   }
 
+  /**
+   * Switches canonical scenes by updating all four live charts in-place when already mounted,
+   * avoiding unnecessary WebGL context churn across rapid scene transitions (especially on WebKit).
+   */
+  private async switchScene(): Promise<void> {
+    if (
+      !this.macroChart ||
+      !this.densityChart ||
+      !this.microChart ||
+      !this.dotplotChart ||
+      this.macroChart.getStatus().state === "disposed" ||
+      this.densityChart.getStatus().state === "disposed" ||
+      this.microChart.getStatus().state === "disposed" ||
+      this.dotplotChart.getStatus().state === "disposed"
+    ) {
+      await this.mount();
+      return;
+    }
+
+    const scene = getDemoSceneById(this.currentSceneId) ?? DEMO_SCENES[0]!;
+    this.sceneSummaryEl.textContent = scene.summary;
+
+    const preparedRes = prepareDataset(this.currentDataset);
+    if (!preparedRes.ok) {
+      this.currentPrepared = null;
+      this.pushLog(
+        `prepareDataset failed: ${preparedRes.diagnostics.map((d) => `${d.code}: ${d.message}`).join("; ")}`,
+      );
+      this.refreshCoreDetails();
+      return;
+    }
+
+    const prepared = preparedRes.value;
+    const defaultQueryRegion = getDefaultMicroQueryRegion(prepared);
+    if (!defaultQueryRegion) {
+      await this.mount();
+      return;
+    }
+
+    const mySeq = ++this.workspaceMountSeq;
+    this.disposeLink();
+    this.currentPrepared = prepared;
+
+    const visibleBlockIds = this.computeVisibleBlockIds(this.currentDataset);
+    const scoreDefId = getPrimaryScoreDefinitionId(this.currentDataset);
+
+    const macroUpdate =
+      this.currentMacroMode === "circular"
+        ? (this.macroChart as CircularChart).update({
+            dataset: prepared,
+            options: {
+              ...this.getMacroStyleOptions(),
+              arcAllocation: this.currentArcAllocation,
+              visibleBlockIds,
+            },
+          })
+        : (this.macroChart as ParallelChart).update({
+            dataset: prepared,
+            options: {
+              ...this.getMacroStyleOptions(),
+              visibleBlockIds,
+            },
+          });
+
+    const densityUpdate = this.densityChart.update({
+      dataset: prepared,
+      options: {
+        side: "query",
+        sequence: null,
+        region: defaultQueryRegion,
+        pairedRegion: null,
+        pairIds: null,
+        metric: this.currentDensityMetric,
+        displayMode: this.currentDensityDisplay,
+        snapToBins: this.currentDensitySnap,
+      },
+    });
+
+    const microUpdate = this.microChart.update({
+      dataset: prepared,
+      options: {
+        queryRegion: defaultQueryRegion,
+        subjectRegion: null,
+        pairIds: null,
+        oneBestHit: this.getActiveOneBestHitOption(),
+        scaleMode: this.currentMicroScale,
+        glyph: this.currentMicroGlyph,
+      },
+    });
+
+    const dotplotUpdate = this.dotplotChart.update({
+      dataset: prepared,
+      options: {
+        xDomain: null,
+        yDomain: null,
+        colorBy: this.currentDotplotColorBy,
+        scoreDefinitionId: this.currentDotplotColorBy === "score" ? scoreDefId : null,
+      },
+    });
+
+    const [macroRes] = await Promise.all([macroUpdate, densityUpdate, microUpdate, dotplotUpdate]);
+
+    if (mySeq !== this.workspaceMountSeq) return;
+
+    this.macroChart.clearSelection();
+    this.densityChart.clearBrush({ silent: true });
+    this.microChart.resetZoom();
+    this.dotplotChart.resetZoom();
+
+    if (macroRes.ok) {
+      this.establishLink(false);
+    }
+
+    this.refreshMacroDisplay();
+    this.refreshDensityDisplay();
+    this.refreshMicroDisplay();
+    this.refreshDotplotDisplay();
+    this.refreshCoreDetails();
+
+    this.pushLog(
+      `switched scene=${this.currentSceneId} backend=${this.currentBackend} macro=${this.currentMacroMode}`,
+    );
+  }
+
   private exportChartSvg(
     chart: ParallelChart | CircularChart | DensityChart | MicroChart | DotplotChart | null,
     viewName: string,
@@ -906,7 +1030,7 @@ export class DemoWorkspace {
       this.currentFilter = "all";
       this.macroFilterSelect.value = "all";
       this.syncScoreDependentControls();
-      void this.mount();
+      void this.switchScene();
     });
 
     // Global backend policy switch
