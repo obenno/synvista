@@ -1,6 +1,6 @@
 import { prepareDataset, selectBlock, selectRegions, summarizeDataset } from "@synvista/core";
 import { endpoints, synthetic, value } from "./ledger.mjs";
-import { sha256 } from "./recording.mjs";
+import { sha256 } from "../../scripts/fixtures/files.mjs";
 
 const inputPath = "fixtures/canonical/synthetic-inputs.json";
 const attribution = "Self-authored SynVista T05 synthetic evidence (repository MIT license).";
