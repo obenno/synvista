@@ -706,9 +706,9 @@ export type DotplotScoreRange = { min: number; max: number };
 export type DotplotOneBestHitOptions = {
   scoreDefinitionId: string;
   sourceId?: string;
-  direction?: "higher-is-better" | "lower-is-better";
-  missingScore?: "rank-last" | "exclude";
-  ties?: "canonical-first" | "keep-all-ties";
+  direction?: OneBestHitDirection;
+  missingScore?: OneBestHitMissingScore;
+  ties?: OneBestHitTies;
 };
 export type DotplotLayoutOptions = {
   width: number;
@@ -733,7 +733,7 @@ export type DotplotLayoutOptions = {
   scoreRange?: DotplotScoreRange | null;
 };
 export type DotplotAxisSequence = {
-  side: "query" | "subject";
+  side: GeometrySide;
   sequence: SequenceRef;
   label: string | null;
   domain: { start: number; end: number };
@@ -784,7 +784,7 @@ export type DotplotGeometry =
       subjectAnnotationSetId: string;
       width: number;
       height: number;
-      plotBounds: { x: number; y: number; width: number; height: number };
+      plotBounds: GeometryBounds;
       pointRadius: number;
       opacity: number;
       colorBy: DotplotColorBy;
@@ -798,15 +798,7 @@ export type DotplotGeometry =
       isZoomed: boolean;
       totalFilteredPoints: number;
       visiblePointCount: number;
-      oneBestHitCounts: {
-        inputPairs: number;
-        retainedPairs: number;
-        droppedPairs: number;
-        queryFeatures: number;
-        tiedQueries: number;
-        unscoredPairs: number;
-        excludedUnscoredPairs: number;
-      } | null;
+      oneBestHitCounts: OneBestHitCounts | null;
       querySequences: Array<DotplotAxisSequence>;
       subjectSequences: Array<DotplotAxisSequence>;
       gridlines: Array<DotplotGridline>;
@@ -824,7 +816,7 @@ export type DotplotGeometry =
       subjectAnnotationSetId: string;
       width: number;
       height: number;
-      plotBounds: { x: number; y: number; width: number; height: number };
+      plotBounds: GeometryBounds;
       pointRadius: number;
       opacity: number;
       colorBy: DotplotColorBy;
@@ -838,15 +830,7 @@ export type DotplotGeometry =
       isZoomed: boolean;
       totalFilteredPoints: number;
       visiblePointCount: number;
-      oneBestHitCounts: {
-        inputPairs: number;
-        retainedPairs: number;
-        droppedPairs: number;
-        queryFeatures: number;
-        tiedQueries: number;
-        unscoredPairs: number;
-        excludedUnscoredPairs: number;
-      } | null;
+      oneBestHitCounts: OneBestHitCounts | null;
       querySequences: Array<DotplotAxisSequence>;
       subjectSequences: Array<DotplotAxisSequence>;
       gridlines: Array<DotplotGridline>;

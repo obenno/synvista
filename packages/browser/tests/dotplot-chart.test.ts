@@ -786,4 +786,83 @@ describe("createDotplotChart: lifecycle, 2D zoom, compact events, on-demand look
 
     chart.dispose();
   });
+
+  it("B2: recovers full domains after unavailable extents when xDomain/yDomain are omitted, while still rejecting explicit {0, 0}", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 500, height: 400 });
+    const base = makeDotplotTestDataset();
+    const ds: SyntenyDataset = {
+      ...base,
+      comparison: {
+        query: { ...base.comparison.query, sequenceIds: ["Q1", "Q2", "Q_EMPTY"] },
+        subject: { ...base.comparison.subject, sequenceIds: ["S1", "S2", "S_EMPTY"] },
+      },
+      sequences: [
+        ...base.sequences,
+        { assemblyId: "aq", id: "Q_EMPTY", label: "Empty Query", length: null },
+        { assemblyId: "as", id: "S_EMPTY", label: "Empty Subject", length: null },
+      ],
+    };
+
+    const res = await createDotplotChart(container as unknown as HTMLElement, {
+      dataset: ds,
+      label: "Unavailable Extents Recovery",
+      width: 500,
+      height: 400,
+      backend: "canvas",
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const chart = res.value;
+
+    const initialVp = chart.getViewport();
+    expect(initialVp.fullXDomain.end).toBeGreaterThan(0);
+    expect(initialVp.fullYDomain.end).toBeGreaterThan(0);
+
+    // Filter to sequences with unavailable extents -> { start: 0, end: 0 }
+    const emptyRes = await chart.update({
+      options: {
+        querySequenceIds: ["Q_EMPTY"],
+        subjectSequenceIds: ["S_EMPTY"],
+      },
+    });
+    expect(emptyRes.ok).toBe(true);
+    expect(chart.getStatus().emptyLabel).toBe("No available extents");
+    expect(chart.getViewport().fullXDomain).toEqual({ start: 0, end: 0 });
+    expect(chart.getViewport().xDomain).toEqual({ start: 0, end: 0 });
+    expect(chart.getViewport().fullYDomain).toEqual({ start: 0, end: 0 });
+    expect(chart.getViewport().yDomain).toEqual({ start: 0, end: 0 });
+
+    // Updating another option while extents are {0, 0} without specifying domains succeeds
+    const styleRes = await chart.update({ options: { colorBy: "orientation" } });
+    expect(styleRes.ok).toBe(true);
+
+    // Clearing the sequence filters without passing xDomain/yDomain restores full domains
+    const restoreRes = await chart.update({
+      options: {
+        querySequenceIds: null,
+        subjectSequenceIds: null,
+      },
+    });
+    expect(restoreRes.ok).toBe(true);
+    const restoredVp = chart.getViewport();
+    expect(restoredVp.xDomain).toEqual(initialVp.fullXDomain);
+    expect(restoredVp.yDomain).toEqual(initialVp.fullYDomain);
+    expect(chart.getStatus().emptyLabel).toBeNull();
+    expect(chart.getStatus().visiblePairCount).toBe(3);
+
+    // Explicitly passing invalid { start: 0, end: 0 } still fails with invalid-interval
+    const badX = await chart.update({ options: { xDomain: { start: 0, end: 0 } } });
+    expect(badX.ok).toBe(false);
+    if (!badX.ok) {
+      expect(badX.diagnostics[0]?.code).toBe("invalid-interval");
+    }
+    const badY = await chart.update({ options: { yDomain: { start: 0, end: 0 } } });
+    expect(badY.ok).toBe(false);
+    if (!badY.ok) {
+      expect(badY.diagnostics[0]?.code).toBe("invalid-interval");
+    }
+
+    chart.dispose();
+  });
 });

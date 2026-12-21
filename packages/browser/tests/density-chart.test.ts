@@ -10,6 +10,7 @@ import type {
 } from "../src/renderer-types.js";
 import {
   createFakeContainer,
+  createFailingAdapter,
   FakeDocument,
   FakeElement,
   FakeResizeObserver,
@@ -549,5 +550,116 @@ describe("createDensityChart lifecycle, brush, recovery, and export", () => {
     expect(order).toEqual(["brushchange", "statuschange", "diagnostic:insufficient-size"]);
 
     chart.dispose();
+  });
+
+  it("enters render-error on dual-backend failure while retaining accessible brush controls and clean dispose", async () => {
+    const ds = makeDensityDataset({ featureCount: 12 });
+
+    // 1. Initial boot dual-backend failure -> render-error with activeBackend: null and usable controls
+    const doc1 = new FakeDocument();
+    const { container: c1 } = createFakeContainer(doc1, { width: 600, height: 140 });
+    const initErrRes = await createDensityChartInternal(
+      c1 as unknown as HTMLElement,
+      { dataset: ds, label: "Render Error Density Init", width: 600, height: 140, backend: "auto" },
+      {
+        createWebglAdapter: () =>
+          createFailingAdapter<DensityGeometry, DensityRenderFrameState>(
+            "pixi-webgl",
+            "Mock WebGL unavailable",
+          ),
+        createCanvasAdapter: () =>
+          createFailingAdapter<DensityGeometry, DensityRenderFrameState>(
+            "canvas2d",
+            "Mock Canvas 2D unavailable",
+          ),
+      },
+    );
+    expect(initErrRes.ok).toBe(true);
+    if (!initErrRes.ok) return;
+    expect(initErrRes.diagnostics.some((d) => d.code === "backend-init-failed")).toBe(true);
+    expect(initErrRes.diagnostics.some((d) => d.code === "fallback-init-failed")).toBe(true);
+    const errChart1 = initErrRes.value;
+    expect(errChart1.getStatus().state).toBe("render-error");
+    expect(errChart1.getStatus().activeBackend).toBeNull();
+    expect(c1.querySelector('[data-role="error"]')?.style.display).not.toBe("none");
+
+    // Accessible brush controls remain functional in render-error
+    expect(errChart1.setBrushWindow({ start: 100, end: 400 }).ok).toBe(true);
+    expect(errChart1.getBrushWindow()).toMatchObject({ start: 100, end: 400 });
+    const brushControl1 = c1.querySelector('[data-role="brush-control"]');
+    expect(brushControl1).not.toBeNull();
+    brushControl1!.dispatchEvent("keydown", { key: "ArrowRight", preventDefault() {} });
+    expect(errChart1.getBrushWindow()!.start).toBeGreaterThan(100);
+    brushControl1!.dispatchEvent("keydown", { key: "Escape", preventDefault() {} });
+    expect(errChart1.getBrushWindow()).toBeNull();
+
+    errChart1.dispose();
+    expect(errChart1.getStatus().state).toBe("disposed");
+
+    // 2. Runtime WebGL context loss with Canvas 2D recovery failure -> emits statuschange + diagnostic
+    const doc2 = new FakeDocument();
+    const { container: c2 } = createFakeContainer(doc2, { width: 600, height: 140 });
+    const mockGl = createMockDensityWebGLAdapter();
+    const runtimeRes = await createDensityChartInternal(
+      c2 as unknown as HTMLElement,
+      {
+        dataset: ds,
+        label: "Render Error Density Runtime",
+        width: 600,
+        height: 140,
+        backend: "auto",
+      },
+      {
+        createWebglAdapter: () => mockGl.adapter,
+        createCanvasAdapter: () =>
+          createFailingAdapter<DensityGeometry, DensityRenderFrameState>(
+            "canvas2d",
+            "Mock Canvas 2D recovery failure",
+          ),
+      },
+    );
+    expect(runtimeRes.ok).toBe(true);
+    if (!runtimeRes.ok) return;
+    const errChart2 = runtimeRes.value;
+    expect(errChart2.getStatus().state).toBe("ready");
+    expect(errChart2.getStatus().activeBackend).toBe("pixi-webgl");
+
+    const statusEvents: Array<{ state: string; activeBackend: string | null; reason: string }> = [];
+    const diagCodes: string[] = [];
+    errChart2.on("statuschange", (e) => {
+      statusEvents.push({
+        state: e.status.state,
+        activeBackend: e.status.activeBackend,
+        reason: e.reason,
+      });
+    });
+    errChart2.on("diagnostic", (d) => diagCodes.push(d.code));
+
+    mockGl.triggerContextLost("Simulated WebGL loss");
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(errChart2.getStatus().state).toBe("render-error");
+    expect(errChart2.getStatus().activeBackend).toBeNull();
+    expect(statusEvents).toContainEqual({
+      state: "render-error",
+      activeBackend: null,
+      reason: "render-error",
+    });
+    expect(diagCodes).toContain("render-error");
+
+    // Semantic brush controls remain usable after runtime transition into render-error
+    const brushEvents: Array<{ start: number | null; reason: string }> = [];
+    errChart2.on("brushchange", (e) => {
+      brushEvents.push({ start: e.window?.start ?? null, reason: e.reason });
+    });
+    expect(errChart2.setBrushWindow({ start: 200, end: 500 }).ok).toBe(true);
+    const brushControl2 = c2.querySelector('[data-role="brush-control"]');
+    expect(brushControl2).not.toBeNull();
+    brushControl2!.dispatchEvent("keydown", { key: "ArrowRight", preventDefault() {} });
+    expect(errChart2.getBrushWindow()!.start).toBeGreaterThan(200);
+    expect(brushEvents.some((e) => e.reason === "keyboard")).toBe(true);
+
+    errChart2.dispose();
+    expect(errChart2.getStatus().state).toBe("disposed");
   });
 });

@@ -1224,16 +1224,12 @@ export function createDotplotEngine(
         full: DotplotDomain,
         pathKey: "xDomain" | "yDomain",
       ): BrowserResult<DotplotDomain> => {
-        const base = req !== undefined ? req : datasetChanged ? null : live;
-        return clampDomainToFull(
-          base && base.end <= full.end + DOMAIN_BOUND_EPSILON
-            ? base
-            : req !== undefined
-              ? req
-              : null,
-          full,
-          pathKey,
-        );
+        if (req !== undefined) {
+          return clampDomainToFull(req, full, pathKey);
+        }
+        const canCarryLive =
+          !datasetChanged && live.start < live.end && live.end <= full.end + DOMAIN_BOUND_EPSILON;
+        return clampDomainToFull(canCarryLive ? live : null, full, pathKey);
       };
 
       const nextXRes = resolveCommitDomain(reqX, xDomain, nextCache.fullXDomain, "xDomain");

@@ -1,17 +1,11 @@
 import { z } from "zod";
 import { coordinateSchema, idSchema, orientationSchema, sequenceRefSchema } from "./dataset.ts";
+import { operationAuthorities } from "./operations.ts";
 import { datasetReferenceSchema } from "./results.ts";
 
 const nonNegativeNumber = z.number().min(0);
 const unitInterval = z.number().min(0).max(1);
 const extent = z.strictObject({ start: coordinateSchema, end: coordinateSchema });
-const geometrySide = z.enum(["query", "subject"]);
-const geometryBounds = z.strictObject({
-  x: z.number(),
-  y: z.number(),
-  width: nonNegativeNumber,
-  height: nonNegativeNumber,
-});
 const unavailableSequences = z.strictObject({
   query: z.array(sequenceRefSchema),
   subject: z.array(sequenceRefSchema),
@@ -29,18 +23,9 @@ const dotplotScoreRange = z.strictObject({
 const dotplotOneBestHitOptions = z.strictObject({
   scoreDefinitionId: idSchema,
   sourceId: idSchema.optional(),
-  direction: z.enum(["higher-is-better", "lower-is-better"]).optional(),
-  missingScore: z.enum(["rank-last", "exclude"]).optional(),
-  ties: z.enum(["canonical-first", "keep-all-ties"]).optional(),
-});
-const dotplotOneBestHitCounts = z.strictObject({
-  inputPairs: coordinateSchema,
-  retainedPairs: coordinateSchema,
-  droppedPairs: coordinateSchema,
-  queryFeatures: coordinateSchema,
-  tiedQueries: coordinateSchema,
-  unscoredPairs: coordinateSchema,
-  excludedUnscoredPairs: coordinateSchema,
+  direction: operationAuthorities.OneBestHitDirection.optional(),
+  missingScore: operationAuthorities.OneBestHitMissingScore.optional(),
+  ties: operationAuthorities.OneBestHitTies.optional(),
 });
 
 const dotplotLayoutOptions = z.strictObject({
@@ -67,7 +52,7 @@ const dotplotLayoutOptions = z.strictObject({
 });
 
 const dotplotAxisSequence = z.strictObject({
-  side: geometrySide,
+  side: operationAuthorities.GeometrySide,
   sequence: sequenceRefSchema,
   label: z.string().nullable(),
   domain: extent,
@@ -118,7 +103,7 @@ const dotplotGeometryBase = datasetReferenceSchema.extend({
   subjectAnnotationSetId: idSchema,
   width: nonNegativeNumber,
   height: nonNegativeNumber,
-  plotBounds: geometryBounds,
+  plotBounds: operationAuthorities.GeometryBounds,
   pointRadius: nonNegativeNumber,
   opacity: unitInterval,
   colorBy: dotplotColorBy,
@@ -132,7 +117,7 @@ const dotplotGeometryBase = datasetReferenceSchema.extend({
   isZoomed: z.boolean(),
   totalFilteredPoints: coordinateSchema,
   visiblePointCount: coordinateSchema,
-  oneBestHitCounts: dotplotOneBestHitCounts.nullable(),
+  oneBestHitCounts: operationAuthorities.OneBestHitCounts.nullable(),
   querySequences: z.array(dotplotAxisSequence),
   subjectSequences: z.array(dotplotAxisSequence),
   gridlines: z.array(dotplotGridline),

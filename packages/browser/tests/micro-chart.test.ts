@@ -1156,4 +1156,282 @@ describe("createMicroChart: lifecycle, zoom/pan, centerOnFeature, selection, rec
 
     chart.dispose();
   });
+
+  it("B3: centerOnFeature rejects a feature from a non-comparison annotation set on a subject sequence with role-mismatch", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const base = makeMicroTestDataset("r1");
+    const ds: SyntenyDataset = {
+      ...base,
+      annotationSets: [
+        ...base.annotationSets,
+        { id: "anns_extra", assemblyId: "as", version: null },
+      ],
+      features: [
+        ...base.features,
+        {
+          annotationSetId: "anns_extra",
+          id: "sf_extra",
+          sequence: { assemblyId: "as", sequenceId: "S1" },
+          start: 2500,
+          end: 4500,
+          kind: "gene",
+          strand: "forward",
+          label: "ExtraNonComparisonSubject",
+        },
+      ],
+    };
+
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: ds,
+      label: "Micro Subject Role Check",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const rejected = chart.centerOnFeature({
+      annotationSetId: "anns_extra",
+      featureId: "sf_extra",
+    });
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) {
+      expect(rejected.diagnostics[0]?.code).toBe("role-mismatch");
+    }
+
+    const accepted = chart.centerOnFeature({ annotationSetId: "anns", featureId: "sf1" });
+    expect(accepted.ok).toBe(true);
+    if (accepted.ok) {
+      expect(accepted.value.side).toBe("subject");
+      expect(accepted.value.feature).toEqual({ annotationSetId: "anns", featureId: "sf1" });
+    }
+
+    chart.dispose();
+  });
+
+  it("B4: centerOnFeature reconciles stale selection, syncs DOM <select>, and avoids selecting excluded features", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: makeMicroTestDataset("r1"),
+      label: "Micro Center Reconcile",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const selectEl = container.querySelector('[data-role="micro-item-list"]')!;
+    const readOptionValues = (): string[] =>
+      selectEl.children.map((opt) => (opt as unknown as { value?: string }).value ?? "");
+
+    // (a) Feature selection cleared and DOM <select> updated when centering far away with select omitted
+    expect(chart.selectFeature({ annotationSetId: "annq", featureId: "qf1" }).ok).toBe(true);
+    expect(readOptionValues()).toContain("feature:annq\0qf1");
+
+    const selEvents: Array<{ selection: unknown; reason: string }> = [];
+    chart.on("selectionchange", (e) => {
+      selEvents.push({ selection: e.selection, reason: e.reason });
+    });
+
+    const farRes = chart.centerOnFeature({ annotationSetId: "annq", featureId: "qf_far" });
+    expect(farRes.ok).toBe(true);
+    expect(chart.getSelection()).toBeNull();
+    expect(selEvents[selEvents.length - 1]).toEqual({
+      selection: null,
+      reason: "feature-removed",
+    });
+    expect((selectEl as unknown as { value?: string }).value).toBe("");
+    expect(readOptionValues()).toContain("feature:annq\0qf_far");
+    expect(readOptionValues()).not.toContain("feature:annq\0qf1");
+
+    // Pair selection cleared with pair-removed when centering back with select: false
+    expect(chart.selectPair("p_far").ok).toBe(true);
+    const backRes = chart.centerOnFeature(
+      { annotationSetId: "annq", featureId: "qf1" },
+      { select: false },
+    );
+    expect(backRes.ok).toBe(true);
+    expect(chart.getSelection()).toBeNull();
+    expect(selEvents[selEvents.length - 1]).toEqual({
+      selection: null,
+      reason: "pair-removed",
+    });
+    expect((selectEl as unknown as { value?: string }).value).toBe("");
+    expect(readOptionValues()).toContain("feature:annq\0qf1");
+    expect(readOptionValues()).not.toContain("pair:p_far");
+    chart.dispose();
+
+    // (b) select: true does NOT select a feature absent from rendered geometry (excluded by pairIds)
+    const doc2 = new FakeDocument();
+    const { container: c2 } = createFakeContainer(doc2, { width: 800, height: 320 });
+    const filteredCreated = await createMicroChart(c2 as unknown as HTMLElement, {
+      dataset: makeMicroTestDataset("r1"),
+      label: "Micro Center Excluded Select",
+      queryRegion: DEFAULT_QUERY_REGION,
+      pairIds: ["p_fwd"],
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(filteredCreated.ok).toBe(true);
+    if (!filteredCreated.ok) return;
+    const filteredChart = filteredCreated.value;
+
+    expect(filteredChart.selectPair("p_fwd").ok).toBe(true);
+    const filteredSelEvents: Array<{ selection: unknown; reason: string }> = [];
+    filteredChart.on("selectionchange", (e) => {
+      filteredSelEvents.push({ selection: e.selection, reason: e.reason });
+    });
+
+    // Centering on sf_far routes through matched qf_far, but p_far is excluded by pairIds:["p_fwd"]
+    // so subjectRegion derives null and sf_far is absent from rendered geometry
+    const exclRes = filteredChart.centerOnFeature(
+      { annotationSetId: "anns", featureId: "sf_far" },
+      { select: true },
+    );
+    expect(exclRes.ok).toBe(true);
+    expect(filteredChart.getSelection()).toBeNull();
+    expect(filteredSelEvents).toEqual([{ selection: null, reason: "pair-removed" }]);
+    const selectEl2 = c2.querySelector('[data-role="micro-item-list"]')!;
+    expect((selectEl2 as unknown as { value?: string }).value).toBe("");
+
+    // When target IS present in rendered geometry (qf_far), select: true selects it cleanly
+    const presentRes = filteredChart.centerOnFeature(
+      { annotationSetId: "annq", featureId: "qf_far" },
+      { select: true },
+    );
+    expect(presentRes.ok).toBe(true);
+    expect(filteredChart.getSelection()).toMatchObject({
+      kind: "feature",
+      feature: { annotationSetId: "annq", featureId: "qf_far" },
+    });
+    expect((selectEl2 as unknown as { value?: string }).value).toBe("feature:annq\0qf_far");
+
+    filteredChart.dispose();
+  });
+
+  it("enters render-error on dual-backend failure while retaining accessible controls and clean dispose", async () => {
+    const raw = makeMicroTestDataset("r1");
+
+    // 1. Initial dual-backend failure -> render-error with activeBackend: null and usable controls
+    const doc1 = new FakeDocument();
+    const { container: c1 } = createFakeContainer(doc1, { width: 800, height: 320 });
+    const initErrRes = await createMicroChartInternal(
+      c1 as unknown as HTMLElement,
+      {
+        dataset: raw,
+        label: "Render Error Micro Init",
+        queryRegion: DEFAULT_QUERY_REGION,
+        width: 800,
+        height: 320,
+        backend: "auto",
+      },
+      {
+        createWebglAdapter: () =>
+          createFailingAdapter<MicroGeometry, MicroRenderFrameState>(
+            "pixi-webgl",
+            "Mock WebGL unavailable",
+          ),
+        createCanvasAdapter: () =>
+          createFailingAdapter<MicroGeometry, MicroRenderFrameState>(
+            "canvas2d",
+            "Mock Canvas 2D unavailable",
+          ),
+      },
+    );
+    expect(initErrRes.ok).toBe(true);
+    if (!initErrRes.ok) return;
+    expect(initErrRes.diagnostics.some((d) => d.code === "backend-init-failed")).toBe(true);
+    expect(initErrRes.diagnostics.some((d) => d.code === "fallback-init-failed")).toBe(true);
+    const errChart1 = initErrRes.value;
+    expect(errChart1.getStatus().state).toBe("render-error");
+    expect(errChart1.getStatus().activeBackend).toBeNull();
+    expect(c1.querySelector('[data-role="error"]')?.style.display).not.toBe("none");
+
+    // Accessible semantic controls remain functional in render-error
+    const selectEl1 = c1.querySelector('[data-role="micro-item-list"]')!;
+    (selectEl1 as unknown as { value: string }).value = "feature:annq\0qf1";
+    selectEl1.dispatchEvent("change", {});
+    expect(errChart1.getSelection()).toMatchObject({
+      kind: "feature",
+      feature: { annotationSetId: "annq", featureId: "qf1" },
+    });
+    expect(errChart1.selectPair("p_fwd").ok).toBe(true);
+    expect(errChart1.getSelection()).toMatchObject({ kind: "pair", pairId: "p_fwd" });
+    c1.querySelector('[data-role="clear-selection"]')!.dispatchEvent("click", {});
+    expect(errChart1.getSelection()).toBeNull();
+
+    errChart1.dispose();
+    expect(errChart1.getStatus().state).toBe("disposed");
+
+    // 2. Runtime WebGL context loss with Canvas 2D recovery failure -> emits statuschange + diagnostic
+    const doc2 = new FakeDocument();
+    const { container: c2 } = createFakeContainer(doc2, { width: 800, height: 320 });
+    const mockGl = createMockWebGLAdapter<MicroGeometry, MicroRenderFrameState>(doc2);
+    const runtimeRes = await createMicroChartInternal(
+      c2 as unknown as HTMLElement,
+      {
+        dataset: raw,
+        label: "Render Error Micro Runtime",
+        queryRegion: DEFAULT_QUERY_REGION,
+        width: 800,
+        height: 320,
+        backend: "auto",
+      },
+      {
+        createWebglAdapter: () => mockGl.adapter,
+        createCanvasAdapter: () =>
+          createFailingAdapter<MicroGeometry, MicroRenderFrameState>(
+            "canvas2d",
+            "Mock Canvas 2D recovery failure",
+          ),
+      },
+    );
+    expect(runtimeRes.ok).toBe(true);
+    if (!runtimeRes.ok) return;
+    const errChart2 = runtimeRes.value;
+    expect(errChart2.getStatus().state).toBe("ready");
+    expect(errChart2.getStatus().activeBackend).toBe("pixi-webgl");
+
+    const statusEvents: Array<{ state: string; activeBackend: string | null; reason: string }> = [];
+    const diagCodes: string[] = [];
+    errChart2.on("statuschange", (e) => {
+      statusEvents.push({
+        state: e.status.state,
+        activeBackend: e.status.activeBackend,
+        reason: e.reason,
+      });
+    });
+    errChart2.on("diagnostic", (d) => diagCodes.push(d.code));
+
+    mockGl.triggerLost("Simulated micro WebGL loss");
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(errChart2.getStatus().state).toBe("render-error");
+    expect(errChart2.getStatus().activeBackend).toBeNull();
+    expect(statusEvents).toContainEqual({
+      state: "render-error",
+      activeBackend: null,
+      reason: "render-error",
+    });
+    expect(diagCodes).toContain("render-error");
+
+    // Accessible semantic controls remain usable after runtime transition into render-error
+    const selectEl2 = c2.querySelector('[data-role="micro-item-list"]')!;
+    (selectEl2 as unknown as { value: string }).value = "pair:p_fwd";
+    selectEl2.dispatchEvent("change", {});
+    expect(errChart2.getSelection()).toMatchObject({ kind: "pair", pairId: "p_fwd" });
+    expect(c2.querySelector('[data-role="selection-details"]')?.textContent).toContain("p_fwd");
+
+    errChart2.dispose();
+    expect(errChart2.getStatus().state).toBe("disposed");
+  });
 });

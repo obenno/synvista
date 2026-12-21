@@ -1233,7 +1233,20 @@ export function createMicroEngine(
       }
     }
     if (inSubjectSeq) {
-      return "subject";
+      const sel = selectRegions(prepared, {
+        query: config.queryRegion,
+        subject: { sequence: feature.sequence, start: feature.start, end: feature.end },
+        queryMode: "contained",
+        subjectMode: "contained",
+      });
+      if (
+        sel.ok &&
+        sel.value.subjectFeatures.some(
+          (f) => f.annotationSetId === feature.annotationSetId && f.id === feature.id,
+        )
+      ) {
+        return "subject";
+      }
     }
     return null;
   }
@@ -1723,11 +1736,15 @@ export function createMicroEngine(
         hoveredFeature = null;
         hoveredPairId = null;
 
-        const highlight = centerOpts?.highlight ?? true;
-        focusedFeature = highlight
-          ? Object.freeze({ annotationSetId: feature.annotationSetId, featureId: feature.id })
-          : null;
+        const resolvedFeatureRef: FeatureRef = Object.freeze({
+          annotationSetId: feature.annotationSetId,
+          featureId: feature.id,
+        });
 
+        const highlight = centerOpts?.highlight ?? true;
+        focusedFeature = highlight ? resolvedFeatureRef : null;
+
+        let zoomChanged = false;
         const resetZoomFlag = centerOpts?.resetZoom ?? true;
         if (resetZoomFlag) {
           const frame = microPlotFrame(geometry);
@@ -1738,46 +1755,74 @@ export function createMicroEngine(
             config.zoomExtent[1],
             frame.plotWidth,
           );
-          const zoomChanged =
+          zoomChanged =
             Math.abs(nextZoom.scale - zoom.scale) > 1e-9 ||
             Math.abs(nextZoom.translateX - zoom.translateX) > 1e-9;
           zoom = nextZoom;
-          if (zoomChanged) {
-            emit(
-              "zoomchange",
-              Object.freeze({
-                datasetId: prepared.datasetId,
-                revision: prepared.revision,
-                ...zoom,
-                reason: "center",
-              }) as MicroZoomChangeEvent,
-            );
-          }
         }
 
         generation++;
+
+        const targetGlyph = findFeatureGlyph(resolvedFeatureRef);
+        const shouldSelectTarget = centerOpts?.select === true && targetGlyph !== undefined;
+
+        let selectionChangeReason: MicroSelectionReason | null = null;
+        if (shouldSelectTarget) {
+          const nextSel: MicroSelectionReference = Object.freeze({
+            kind: "feature",
+            datasetId: prepared.datasetId,
+            revision: prepared.revision,
+            side: targetGlyph.side,
+            feature: resolvedFeatureRef,
+          });
+          const prevKey =
+            selection === null
+              ? ""
+              : selection.kind === "pair"
+                ? `p:${selection.pairId}:${selection.revision}`
+                : `f:${selection.feature.annotationSetId}:${selection.feature.featureId}:${selection.revision}`;
+          const nextKey = `f:${nextSel.feature.annotationSetId}:${nextSel.feature.featureId}:${nextSel.revision}`;
+          selection = nextSel;
+          if (prevKey !== nextKey) {
+            selectionChangeReason = "api";
+          }
+        } else if (selection !== null) {
+          if (selection.kind === "pair") {
+            if (!findRibbon(selection.pairId)) {
+              selection = null;
+              selectionChangeReason = "pair-removed";
+            }
+          } else if (!findFeatureGlyph(selection.feature)) {
+            selection = null;
+            selectionChangeReason = "feature-removed";
+          }
+        }
+
         requestRender();
 
-        if (centerOpts?.select === true) {
-          applySelection(
+        if (zoomChanged) {
+          emit(
+            "zoomchange",
             Object.freeze({
-              kind: "feature",
               datasetId: prepared.datasetId,
               revision: prepared.revision,
-              side,
-              feature: Object.freeze({
-                annotationSetId: feature.annotationSetId,
-                featureId: feature.id,
-              }),
-            }),
-            "api",
+              ...zoom,
+              reason: "center",
+            }) as MicroZoomChangeEvent,
           );
         }
 
-        const resolvedFeatureRef: FeatureRef = Object.freeze({
-          annotationSetId: feature.annotationSetId,
-          featureId: feature.id,
-        });
+        if (selectionChangeReason !== null) {
+          emit(
+            "selectionchange",
+            Object.freeze({
+              datasetId: prepared.datasetId,
+              revision: prepared.revision,
+              selection,
+              reason: selectionChangeReason,
+            }) as MicroSelectionChangeEvent,
+          );
+        }
 
         if (centerOpts?.silent !== true) {
           emit(
