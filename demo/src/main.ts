@@ -654,7 +654,7 @@ export class DemoWorkspace {
             ...styleOpts,
             dataset: prepared,
             label: "Macro Synteny (Circular)",
-            height: 360,
+            height: 580,
             autoSize: true,
             arcAllocation: this.currentArcAllocation,
             visibleBlockIds,

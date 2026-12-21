@@ -76,7 +76,6 @@ import type {
   StatusChangeReason,
 } from "./types.js";
 import {
-  DEFAULT_CHART_OPACITY,
   DEFAULT_HIT_TOLERANCE,
   DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
   failResult,
@@ -95,12 +94,13 @@ import {
 
 const DEFAULT_MICRO_HEIGHT = 320;
 const DEFAULT_MICRO_HORIZONTAL_PADDING = 24;
-const DEFAULT_MICRO_TOP_PADDING = 44;
-const DEFAULT_MICRO_BOTTOM_PADDING = 44;
+const DEFAULT_MICRO_TOP_PADDING = 54;
+const DEFAULT_MICRO_BOTTOM_PADDING = 54;
 const DEFAULT_MICRO_TRACK_HEIGHT = 16;
 const DEFAULT_MICRO_DOMAIN_PADDING_FRACTION = 0.02;
 const DEFAULT_MICRO_MIN_ARROW_WIDTH = 8;
 const DEFAULT_MICRO_TICK_TARGET_COUNT = 6;
+const DEFAULT_MICRO_OPACITY = 0.35;
 const DEFAULT_ZOOM_EXTENT: readonly [number, number] = [1, 10];
 
 let nextMicroInstanceCounter = 1;
@@ -582,7 +582,7 @@ function validateInitialOptions(options: unknown): BrowserResult<NormalizedMicro
     }
   }
 
-  const opacity = validateUnitNumber(options.opacity, DEFAULT_CHART_OPACITY, "opacity", errors);
+  const opacity = validateUnitNumber(options.opacity, DEFAULT_MICRO_OPACITY, "opacity", errors);
   const hitTolerance = validateNonNegNumber(
     options.hitTolerance,
     DEFAULT_HIT_TOLERANCE,

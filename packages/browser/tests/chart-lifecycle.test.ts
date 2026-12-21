@@ -307,8 +307,8 @@ describe("createParallelChart: creation, validation, semantics, and two-chart is
     expect(SHINYSYN_CHART_COLORS.trackStroke).toBe("#000000");
     expect(SHINYSYN_CHART_COLORS.forwardFill).toBe("#808080");
     expect(SHINYSYN_CHART_COLORS.reverseFill).toBe("#808080");
-    expect(SHINYSYN_CHART_COLORS.hoverFill).toBe("#ff0000");
-    expect(SHINYSYN_CHART_COLORS.selectedFill).toBe("#ff0000");
+    expect(SHINYSYN_CHART_COLORS.hoverFill).toBe("#d47360");
+    expect(SHINYSYN_CHART_COLORS.selectedFill).toBe("#c45542");
     expect(SHINYSYN_CHART_STYLE.trackHeight).toBe(15);
     expect(SHINYSYN_CHART_STYLE.trackCornerRadius).toBe(5);
     expect(SHINYSYN_CHART_STYLE.trackStrokeWidth).toBe(2);

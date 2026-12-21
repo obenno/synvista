@@ -1,11 +1,12 @@
 import type { MicroFeatureGlyph, MicroGeometry, MicroPoint, MicroRibbon } from "@synvista/core";
 import type { Point2D, RibbonLobeDecomposition } from "../geometry-math.js";
 import {
+  createMicroFeatureLookup,
   decomposeMicroRibbonScreenSpace,
   microLayoutToScreenX,
   microPlotFrame,
   sameFeatureRef,
-  transformMicroPoints,
+  transformMicroFeaturePoints,
   triangulateConvexFeaturePolygon,
 } from "../micro-math.js";
 import {
@@ -181,6 +182,7 @@ export function createMicroPixiWebGLAdapter(
   let cachedDecompositions = new Map<string, RibbonLobeDecomposition>();
   let ribbonById = new Map<string, MicroRibbon>();
   let trackedGeometries: PixiMeshGeometryLike[] = [];
+  let trackedHighlightGeometries: PixiMeshGeometryLike[] = [];
 
   const destroyContainerChildren = (container: PixiContainerLike | null): void => {
     if (!container) return;
@@ -201,12 +203,24 @@ export function createMicroPixiWebGLAdapter(
     trackedGeometries = [];
   };
 
+  const destroyHighlightGeometries = (): void => {
+    for (const geom of trackedHighlightGeometries) {
+      try {
+        geom.destroy(true);
+      } catch {
+        // Ignore already-destroyed geometries after context loss
+      }
+    }
+    trackedHighlightGeometries = [];
+  };
+
   const clearSceneResources = (): void => {
     destroyContainerChildren(ribbonLayer);
     destroyContainerChildren(axisLayer);
     destroyContainerChildren(featureLayer);
     destroyContainerChildren(highlightLayer);
     destroyTrackedGeometries();
+    destroyHighlightGeometries();
     cachedDecompositions.clear();
     ribbonById.clear();
     lastSceneSig = null;
@@ -230,6 +244,7 @@ export function createMicroPixiWebGLAdapter(
 
     const { plotLeft } = microPlotFrame(geometry);
     const { style, zoom } = state;
+    const featureLookup = createMicroFeatureLookup(geometry);
 
     // 1. Ribbons via corrective non-self-intersecting lobe triangulation (ADR 0007 — ZERO raw Earcut!)
     const ribbonStrokeGraphics = new pixi.Graphics();
@@ -238,7 +253,14 @@ export function createMicroPixiWebGLAdapter(
 
     for (const ribbon of geometry.ribbons) {
       ribbonById.set(ribbon.pairId, ribbon);
-      const decomp = decomposeMicroRibbonScreenSpace(ribbon, plotLeft, zoom, 0.15);
+      const decomp = decomposeMicroRibbonScreenSpace(
+        geometry,
+        ribbon,
+        plotLeft,
+        zoom,
+        0.15,
+        featureLookup,
+      );
       cachedDecompositions.set(ribbon.pairId, decomp);
       const fillColor = hexToNumber(ribbonFillHex(ribbon.orientation, style));
       const fillAlpha = style.opacity;
@@ -325,7 +347,7 @@ export function createMicroPixiWebGLAdapter(
         featureId: feature.featureId,
       });
       const fillColor = hexToNumber(featureFillHex(feature, style, isFocused));
-      const pts = transformMicroPoints(feature.points, plotLeft, zoom);
+      const pts = transformMicroFeaturePoints(feature, plotLeft, zoom);
       const minX = Math.min(...pts.map((p) => p.x));
       const maxX = Math.max(...pts.map((p) => p.x));
       const screenWidth = maxX - minX;
@@ -368,7 +390,11 @@ export function createMicroPixiWebGLAdapter(
     }
 
     if (hasStdOutline) {
-      featureOutline.stroke({ color: hexToNumber(style.colors.featureStroke), width: 1, alpha: 1 });
+      featureOutline.stroke({
+        color: hexToNumber(style.colors.featureStroke),
+        width: 0.75,
+        alpha: 0.7,
+      });
       featureLayer.addChild(featureOutline);
     } else {
       featureOutline.destroy({ context: true });
@@ -397,17 +423,48 @@ export function createMicroPixiWebGLAdapter(
 
   const rebuildHighlights = (geometry: MicroGeometry, state: MicroRenderFrameState): void => {
     if (!pixi || !highlightLayer) return;
-    destroyContainerChildren(highlightLayer);
+    const activePixi = pixi;
+    const activeHighlightLayer = highlightLayer;
+    destroyContainerChildren(activeHighlightLayer);
+    destroyHighlightGeometries();
     const { plotLeft } = microPlotFrame(geometry);
     const { style, zoom } = state;
 
-    const g = new pixi.Graphics();
+    const g = new activePixi.Graphics();
     let drew = false;
 
-    const strokePair = (pairId: string | null, colorHex: string, width: number): void => {
+    const highlightPair = (
+      pairId: string | null,
+      colorHex: string,
+      width: number,
+      targetAlpha: number,
+    ): void => {
       if (!pairId) return;
       const decomp = cachedDecompositions.get(pairId);
-      if (!decomp) return;
+      const ribbon = ribbonById.get(pairId);
+      if (!decomp || !ribbon) return;
+      const baseAlpha = style.opacity;
+      if (targetAlpha > baseAlpha && baseAlpha < 1) {
+        const extraAlpha = Math.min(1, (targetAlpha - baseAlpha) / (1 - baseAlpha));
+        const fillColor = hexToNumber(ribbonFillHex(ribbon.orientation, style));
+        for (const lobe of decomp.lobes) {
+          const uvs = new Float32Array(lobe.localVertices.length);
+          const meshGeom = new activePixi.MeshGeometry({
+            positions: lobe.localVertices,
+            uvs,
+            indices: lobe.indices,
+          });
+          trackedHighlightGeometries.push(meshGeom);
+          const mesh = new activePixi.Mesh({
+            geometry: meshGeom,
+            texture: activePixi.Texture.WHITE,
+          });
+          mesh.position.set(lobe.originX, lobe.originY);
+          mesh.tint = fillColor;
+          mesh.alpha = extraAlpha;
+          activeHighlightLayer.addChild(mesh);
+        }
+      }
       for (const chain of decomp.outlineChains) {
         drawSolidPolyline(g, chain);
       }
@@ -416,9 +473,19 @@ export function createMicroPixiWebGLAdapter(
     };
 
     if (state.hoveredPairId && state.hoveredPairId !== state.selectedPairId) {
-      strokePair(state.hoveredPairId, style.colors.hoverStroke, 2);
+      highlightPair(
+        state.hoveredPairId,
+        style.colors.hoverStroke,
+        1.5,
+        Math.min(0.75, style.opacity + 0.2),
+      );
     }
-    strokePair(state.selectedPairId, style.colors.selectedStroke, 2.75);
+    highlightPair(
+      state.selectedPairId,
+      style.colors.selectedStroke,
+      2,
+      Math.min(0.85, style.opacity + 0.3),
+    );
 
     const allFeatures = [...geometry.queryFeatures, ...geometry.subjectFeatures];
     const strokeFeature = (
@@ -431,16 +498,16 @@ export function createMicroPixiWebGLAdapter(
         (f) => f.annotationSetId === ref.annotationSetId && f.featureId === ref.featureId,
       );
       if (!feat) return;
-      const pts = transformMicroPoints(feat.points, plotLeft, zoom);
+      const pts = transformMicroFeaturePoints(feat, plotLeft, zoom);
       drawClosedPolyline(g, pts);
       g.stroke({ color: hexToNumber(colorHex), width, alpha: 1 });
       drew = true;
     };
 
     if (state.hoveredFeature && !sameFeatureRef(state.hoveredFeature, state.selectedFeature)) {
-      strokeFeature(state.hoveredFeature, style.colors.hoverStroke, 2);
+      strokeFeature(state.hoveredFeature, style.colors.hoverStroke, 1.75);
     }
-    strokeFeature(state.selectedFeature, style.colors.selectedStroke, 2.75);
+    strokeFeature(state.selectedFeature, style.colors.selectedStroke, 2.5);
 
     if (drew) {
       highlightLayer.addChild(g);

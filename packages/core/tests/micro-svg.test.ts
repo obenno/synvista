@@ -190,7 +190,7 @@ describe("serializeMicroSvg", () => {
     expect(svg).toContain('data-glyph="rect"');
     expect(svg).toContain('data-feature-id="qf_fwd"');
     expect(svg).toContain('data-glyph="arrow"');
-    expect(svg).toContain("#ff5733");
+    expect(svg).toContain("#c86d58");
     assertWellFormedXml(svg);
   });
 
@@ -253,5 +253,86 @@ describe("serializeMicroSvg", () => {
     expect(svg).toContain('data-layer="highlights" clip-path="url(#micro-viewport-clip)"');
     expect(svg).not.toContain('data-layer="labels" clip-path=');
     assertWellFormedXml(svg);
+  });
+
+  it("places query and subject track titles vertically clear of axis tick labels", () => {
+    const prepared = prepareDataset(makeSvgMicroDataset());
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const geom = layoutMicro(prepared.value, {
+      width: 640,
+      height: 300,
+      queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 },
+    });
+    expect(geom.ok).toBe(true);
+    if (!geom.ok || geom.value.status !== "ready") return;
+    const { queryTrack, subjectTrack } = geom.value;
+    expect(queryTrack && queryTrack.ticks.length > 0).toBe(true);
+    expect(subjectTrack && subjectTrack.ticks.length > 0).toBe(true);
+
+    const res = serializeMicroSvg(geom.value);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    const queryLabelMatch = /<text[^>]*\by="([0-9.]+)"[^>]*data-track-label="query"/.exec(
+      res.value.svg,
+    );
+    const subjectLabelMatch = /<text[^>]*\by="([0-9.]+)"[^>]*data-track-label="subject"/.exec(
+      res.value.svg,
+    );
+    expect(queryLabelMatch).not.toBeNull();
+    expect(subjectLabelMatch).not.toBeNull();
+    const queryLabelY = Number(queryLabelMatch![1]);
+    const subjectLabelY = Number(subjectLabelMatch![1]);
+    const queryTickY = queryTrack!.ticks[0]!.labelY;
+    const subjectTickY = subjectTrack!.ticks[0]!.labelY;
+
+    // Query tick text (~10px tall, baseline at queryTickY) must sit cleanly below query track title
+    expect(queryTickY - 10).toBeGreaterThan(queryLabelY + 4);
+    // Subject tick text (~10px tall, hanging from subjectTickY) must sit cleanly above subject track title
+    expect(subjectLabelY - 12).toBeGreaterThan(subjectTickY + 10);
+  });
+
+  it("preserves constant arrowhead aspect ratio and flush ribbon attachment when zoomed in SVG export", () => {
+    const prepared = prepareDataset(makeSvgMicroDataset());
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const geom = layoutMicro(prepared.value, {
+      width: 640,
+      height: 300,
+      queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 },
+    });
+    expect(geom.ok).toBe(true);
+    if (!geom.ok || geom.value.status !== "ready") return;
+
+    const res = serializeMicroSvg(geom.value, { zoom: { scale: 6, translateX: -120 } });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    const polyMatch = /<polygon[^>]*points="([^"]+)"[^>]*data-feature-id="qf_fwd"/.exec(
+      res.value.svg,
+    );
+    expect(polyMatch).not.toBeNull();
+    const pts = polyMatch![1]!.split(" ").map((pair) => {
+      const [x, y] = pair.split(",").map(Number);
+      return { x: x!, y: y! };
+    });
+    expect(pts).toHaveLength(5);
+    const headLen = pts[2]!.x - pts[1]!.x;
+    const height = geom.value.queryFeatures[0]!.height;
+    // Constant-aspect arrowhead stays capped at height * 0.6 (~9.6px) instead of stretching 6x (~57.6px)
+    expect(headLen).toBeCloseTo(height * 0.6, 2);
+
+    // Connected ribbon p_fwd attaches flush to zoomed shaft [pts[0].x, pts[1].x]
+    const pathMatch = /<path[^>]*d="([^"]+)"[^>]*data-pair-id="p_fwd"/.exec(res.value.svg);
+    expect(pathMatch).not.toBeNull();
+    const mMatch = /^M\s*([-\d.]+)\s+([-\d.]+)/.exec(pathMatch![1]!);
+    const endMatch = /([-\d.]+)\s+([-\d.]+)\s*Z$/.exec(pathMatch![1]!);
+    expect(mMatch).not.toBeNull();
+    expect(endMatch).not.toBeNull();
+    expect(Number(mMatch![1])).toBeCloseTo(pts[0]!.x, 2);
+    expect(Number(endMatch![1])).toBeCloseTo(pts[1]!.x, 2);
   });
 });

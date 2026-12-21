@@ -26,17 +26,17 @@ import type {
 } from "./types.js";
 
 const DEFAULT_HORIZONTAL_PADDING = 24;
-const DEFAULT_TOP_PADDING = 44;
-const DEFAULT_BOTTOM_PADDING = 44;
+const DEFAULT_TOP_PADDING = 54;
+const DEFAULT_BOTTOM_PADDING = 54;
 const DEFAULT_TRACK_HEIGHT = 16;
 const DEFAULT_DOMAIN_PADDING_FRACTION = 0.02;
 const DEFAULT_MIN_ARROW_WIDTH = 8;
 const DEFAULT_TICK_TARGET_COUNT = 6;
-const DEFAULT_OPACITY = 0.6;
+const DEFAULT_OPACITY = 0.35;
 const DEFAULT_HIT_TOLERANCE = 2;
 const DEFAULT_CURVATURE = 0.45;
 const DEFAULT_TICK_LENGTH = 5;
-const DEFAULT_TICK_LABEL_GAP = 12;
+const DEFAULT_TICK_LABEL_GAP = 4;
 const MAX_TICKS_PER_TRACK = 120;
 const LOBE_TOLERANCE_PX = 0.25;
 
@@ -528,6 +528,23 @@ function buildFeatureGlyph(
   };
 }
 
+function ribbonAttachmentSpan(glyph: MicroFeatureGlyph): {
+  readonly x0: number;
+  readonly x1: number;
+} {
+  if (glyph.glyphKind === "arrow" && glyph.points.length === 5) {
+    // Attach flush to the arrow's flat horizontal shaft edge so ribbon corners
+    // never overhang into empty space below/above the sloped arrowhead.
+    if (glyph.strand === "forward") {
+      return { x0: glyph.points[0]!.x, x1: glyph.points[1]!.x };
+    }
+    if (glyph.strand === "reverse") {
+      return { x0: glyph.points[0]!.x, x1: glyph.points[1]!.x };
+    }
+  }
+  return { x0: glyph.x, x1: normalizeZero(glyph.x + glyph.width) };
+}
+
 function relativeOrientation(
   queryStrand: ReadonlyFeature["strand"],
   subjectStrand: ReadonlyFeature["strand"],
@@ -948,10 +965,12 @@ export function layoutMicro(
       const sGlyph = subjectGlyphById.get(entry.subjectFeature.id);
       if (!qGlyph || !sGlyph) continue;
 
-      const q0 = qGlyph.x;
-      const q1 = normalizeZero(qGlyph.x + qGlyph.width);
-      const s0 = sGlyph.x;
-      const s1 = normalizeZero(sGlyph.x + sGlyph.width);
+      const qAttach = ribbonAttachmentSpan(qGlyph);
+      const sAttach = ribbonAttachmentSpan(sGlyph);
+      const q0 = qAttach.x0;
+      const q1 = qAttach.x1;
+      const s0 = sAttach.x0;
+      const s1 = sAttach.x1;
 
       if (
         !Number.isFinite(q0) ||

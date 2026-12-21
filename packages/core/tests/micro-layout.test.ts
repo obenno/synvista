@@ -962,4 +962,65 @@ describe("layoutMicro", () => {
     expect(explicitPairIdsRes.value.ribbons).toHaveLength(0);
     expect(explicitPairIdsRes.value.oneBestHitCounts?.inputPairs).toBe(2);
   });
+
+  it("attaches microsynteny ribbon edges flush to arrow shaft vertices without overhanging sloped arrowheads", () => {
+    const prepared = prepareDataset(makeMicroDataset());
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+
+    const queryRegion = { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 };
+    const arrowRes = layoutMicro(prepared.value, {
+      width: 800,
+      height: 300,
+      queryRegion,
+      glyph: "arrow",
+    });
+    expect(arrowRes.ok).toBe(true);
+    if (!arrowRes.ok || arrowRes.value.status !== "ready") return;
+
+    const qById = new Map(arrowRes.value.queryFeatures.map((f) => [f.featureId, f]));
+    const sById = new Map(arrowRes.value.subjectFeatures.map((f) => [f.featureId, f]));
+    const rById = new Map(arrowRes.value.ribbons.map((r) => [r.pairId, r]));
+
+    // Forward arrow (qf1 -> sf1): top edge attaches to [points[0].x, points[1].x] (x1 - headLen), not full x1 tip
+    const qf1 = qById.get("qf1")!;
+    const sf1 = sById.get("sf1")!;
+    const fwd = rById.get("p_fwd")!;
+    expect(qf1.glyphKind).toBe("arrow");
+    expect(sf1.glyphKind).toBe("arrow");
+    const fwdM = fwd.commands[0]!;
+    const fwdC1 = fwd.commands[1]!;
+    const fwdL = fwd.commands[2]!;
+    const fwdC2 = fwd.commands[3]!;
+    expect(fwdM.type === "M" && fwdM.x).toBeCloseTo(qf1.points[0]!.x, 6);
+    expect(fwdC2.type === "C" && fwdC2.x).toBeCloseTo(qf1.points[1]!.x, 6);
+    expect(qf1.points[1]!.x).toBeLessThan(qf1.x + qf1.width);
+    expect(fwdC1.type === "C" && fwdC1.x).toBeCloseTo(sf1.points[0]!.x, 6);
+    expect(fwdL.type === "L" && fwdL.x).toBeCloseTo(sf1.points[1]!.x, 6);
+
+    // Reverse arrow (qf2 reverse -> sf2 forward, twisted): query attaches to [x0 + headLen, x1]
+    const qf2 = qById.get("qf2")!;
+    const sf2 = sById.get("sf2")!;
+    const rev = rById.get("p_rev")!;
+    expect(qf2.glyphKind).toBe("arrow");
+    expect(qf2.points[0]!.x).toBeGreaterThan(qf2.x);
+    const revM = rev.commands[0]!;
+    const revC1 = rev.commands[1]!;
+    const revL = rev.commands[2]!;
+    const revC2 = rev.commands[3]!;
+    expect(revM.type === "M" && revM.x).toBeCloseTo(qf2.points[0]!.x, 6);
+    expect(revC2.type === "C" && revC2.x).toBeCloseTo(qf2.points[1]!.x, 6);
+    // Twisted bottom swaps subject attachment endpoints [sf2.points[1].x, sf2.points[0].x]
+    expect(revC1.type === "C" && revC1.x).toBeCloseTo(sf2.points[1]!.x, 6);
+    expect(revL.type === "L" && revL.x).toBeCloseTo(sf2.points[0]!.x, 6);
+
+    // Rect glyph (unknown strand qf4 -> sf3): attaches across full [x, x + width]
+    const qf4 = qById.get("qf4")!;
+    const unk = rById.get("p_unk")!;
+    expect(qf4.glyphKind).toBe("rect");
+    const unkM = unk.commands[0]!;
+    const unkC2 = unk.commands[3]!;
+    expect(unkM.type === "M" && unkM.x).toBeCloseTo(qf4.x, 6);
+    expect(unkC2.type === "C" && unkC2.x).toBeCloseTo(qf4.x + qf4.width, 6);
+  });
 });

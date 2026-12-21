@@ -43,28 +43,29 @@ export const DEFAULT_CHART_COLORS: ParallelChartColors = Object.freeze({
   trackQueryFill: "#cbd5e1",
   trackSubjectFill: "#94a3b8",
   trackStroke: "#334155",
-  hoverStroke: "#0f172a",
-  selectedStroke: "#f59e0b",
+  hoverStroke: "#1e293b",
+  selectedStroke: "#d97706",
   backgroundColor: "#ffffff",
 });
 
 /**
  * ShinySyn-inspired macro synteny color preset matching upstream `macroQueryColor`
  * (`#69a3b2`), `macroSubjectColor` (`#b27869`), `macroRibbonColor` (`#808080`),
- * black chromosome borders (`#000000`), and red hover fill (`#ff0000`).
+ * black chromosome borders (`#000000`), and harmonized terracotta-vermilion hover
+ * (`#d47360` / `#9c3f2e`) and selection (`#c45542` / `#8c2d1f`) highlights.
  */
 export const SHINYSYN_CHART_COLORS: ParallelChartColors = Object.freeze({
   forwardFill: "#808080",
   reverseFill: "#808080",
-  unknownFill: "#8b5cf6",
-  unknownStroke: "#4c1d95",
+  unknownFill: "#7c7296",
+  unknownStroke: "#4b4363",
   trackQueryFill: "#69a3b2",
   trackSubjectFill: "#b27869",
   trackStroke: "#000000",
-  hoverFill: "#ff0000",
-  hoverStroke: "#ff0000",
-  selectedFill: "#ff0000",
-  selectedStroke: "#ff0000",
+  hoverFill: "#d47360",
+  hoverStroke: "#9c3f2e",
+  selectedFill: "#c45542",
+  selectedStroke: "#8c2d1f",
   backgroundColor: "#ffffff",
 });
 
@@ -94,6 +95,7 @@ export const SHINYSYN_CHART_STYLE: Readonly<
 });
 
 export const DEFAULT_CHART_HEIGHT = 400;
+export const DEFAULT_CIRCULAR_HEIGHT = 560;
 export const DEFAULT_CHART_OPACITY = 0.6;
 export const DEFAULT_HORIZONTAL_PADDING = 16;
 export const DEFAULT_VERTICAL_PADDING = 32;
@@ -104,7 +106,7 @@ export const DEFAULT_TRACK_STROKE_WIDTH = 1;
 export const DEFAULT_TRACK_OPACITY = 1;
 export const DEFAULT_HIT_TOLERANCE = 2;
 export const DEFAULT_SUBPIXEL_OUTLINE_WIDTH = 1;
-export const DEFAULT_CIRCULAR_PADDING = 64;
+export const DEFAULT_CIRCULAR_PADDING = 60;
 export const DEFAULT_CIRCULAR_RING_THICKNESS = 12;
 export const DEFAULT_CIRCULAR_TICK_TARGET_COUNT = 40;
 

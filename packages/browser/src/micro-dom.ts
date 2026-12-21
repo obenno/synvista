@@ -402,10 +402,11 @@ export function mountMicroViewport(
         titleEl.style.left = `${Math.round(track.x)}px`;
         titleEl.style.top =
           track.side === "query"
-            ? `${Math.max(2, Math.round(track.axisY - 38))}px`
-            : `${Math.min(geometry.height - 16, Math.round(track.axisY + 20))}px`;
+            ? `${Math.max(4, Math.round(track.axisY - 46))}px`
+            : `${Math.min(geometry.height - 18, Math.round(track.axisY + 28))}px`;
         titleEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
         titleEl.style.fontSize = "12px";
+        titleEl.style.lineHeight = "14px";
         titleEl.style.fontWeight = "600";
         titleEl.style.color = style.colors.labelColor;
         titleEl.style.whiteSpace = "nowrap";
@@ -422,11 +423,12 @@ export function mountMicroViewport(
           tickEl.style.left = `${Math.round(tx)}px`;
           tickEl.style.top =
             track.side === "query"
-              ? `${Math.round(tick.labelY - 11)}px`
+              ? `${Math.round(tick.labelY - 12)}px`
               : `${Math.round(tick.labelY)}px`;
           tickEl.style.transform = "translateX(-50%)";
           tickEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
           tickEl.style.fontSize = "10px";
+          tickEl.style.lineHeight = "12px";
           tickEl.style.color = style.colors.tickLabelColor;
           tickEl.style.whiteSpace = "nowrap";
           tickEl.textContent = tick.label;
