@@ -4,7 +4,7 @@
 
 SynVista is the standalone TypeScript extraction of ShinySyn's synteny visualization workflows. Its design centers on a shared, host-neutral canonical data model (`@synvista/core`) consumed by independent, instance-local browser charts (`@synvista/browser`) and future Shiny, MCscan, CLI, and MCP adapters.
 
-**Status: Milestone 3 (`M3-T01`–`M3-T10`) implemented, pending `M3-T11` (`#57`) verification sign-off (`0.0.0`, private pre-release).** `@synvista/core` implements canonical `0.1.0` validation, immutable preparation, indexed queries, opt-in one-best-hit reduction (`reduceOneBestHit`), pure layouts for all five views (`layoutParallel`, `layoutCircular`, `layoutDensity`, `layoutMicro`, `layoutDotplot`), and zero-DOM vector SVG serializers (`serialize*Svg`). `@synvista/browser` implements all five independent chart factories on uniform ADR 0007 rendering (PixiJS `8.23.0` WebGL2 with corrective lobe decomposition and native Canvas 2D fallback/recovery), optional cross-view linking helpers (`linkDensityMicro`, `linkMacroDensityMicro`), and standalone SVG + offscreen Canvas 2D PNG export on every view. Package names are provisional until the npm scope is registered; no public registry publication is part of M3.
+**Status: Milestone 3 (`M3-T01`–`M3-T11`, `#46`) verified and signed off on `dev` (2026-12-21, [M3 verification report](docs/verification/m3-verification.md), `0.0.0`, private pre-release).** `@synvista/core` implements canonical `0.1.0` validation, immutable preparation, indexed queries, opt-in one-best-hit reduction (`reduceOneBestHit`), pure layouts for all five views (`layoutParallel`, `layoutCircular`, `layoutDensity`, `layoutMicro`, `layoutDotplot`), and zero-DOM vector SVG serializers (`serialize*Svg`). `@synvista/browser` implements all five independent chart factories on uniform ADR 0007 rendering (PixiJS `8.23.0` WebGL2 with corrective lobe decomposition and native Canvas 2D fallback/recovery), optional cross-view linking helpers (`linkDensityMicro`, `linkMacroDensityMicro`), and standalone SVG + offscreen Canvas 2D PNG export on every view. Package names are provisional until the npm scope is registered; no public registry publication is part of M3.
 
 ## Setup & Commands
 
@@ -126,6 +126,7 @@ if (macroRes.ok && densityRes.ok && microRes.ok) {
 - [Browser API, linking, & export contract](packages/browser/README.md)
 - [Test seams and pinned browser setup](tests/README.md)
 - [Fixture provenance requirements](fixtures/README.md)
+- [M3 consolidated verification report](docs/verification/m3-verification.md)
 - [M3 extended reference evidence & correction ledger](fixtures/reference/m3/README.md)
 - [Name-check evidence](docs/name-check.md)
 - [Implementation records](DEVELOPMENT.md)

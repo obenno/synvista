@@ -14,7 +14,7 @@ npm run build
 npm run pack:check        # inventory only; not independent packed consumers
 npm run test:packed-core  # independent @synvista/core tarball consumer (NodeNext, ES2022)
 npm run test:packed       # independent @synvista/core + @synvista/browser tarball consumers
-npm run demo              # local two-chart Vite developer demo
+npm run demo              # local multi-view linked Vite developer demo
 npm run demo:build        # production build of demo/ into demo/dist/
 npm test                  # deterministic Vitest run, no watch or empty-test pass
 npm run fixtures:check    # committed manifest/hash/JSON integrity; never writes
@@ -82,9 +82,14 @@ CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
   layout, and all 14 S2 correction-ledger assertions.
 - **Browser product, lifecycle & demo coverage:** `packages/browser/tests/` covers geometry/lobe
   decomposition, analytical picking, color/option validation, revision registry, atomic update
-  races, event ordering/isolation, and recovery adapters. `tests/browser/` exercises real
-  Chromium/Firefox/WebKit rendering (`parallel-chart.spec.ts`), atomic updates & native keyboard
-  accessibility (`t11-updates-accessibility.spec.ts`), and the production-built two-chart Vite demo
+  races, event ordering/isolation, backend GPU hygiene, SVG/PNG export, cross-view linking, and
+  recovery adapters across all five views. `tests/browser/` exercises real Chromium/Firefox/WebKit
+  rendering across parallel (`parallel-chart.spec.ts`), circular + 0 px reverse-chord oracle
+  (`circular-chart.spec.ts`), density + brush (`density-chart.spec.ts`), microsynteny + 0 px
+  twisted-ribbon oracle (`micro-chart.spec.ts`), 2D dotplot + 100k workload
+  (`dotplot-chart.spec.ts`), SVG/PNG export (`export.spec.ts`), cross-view linking
+  (`m3-linking.spec.ts`), atomic updates & native keyboard accessibility
+  (`t11-updates-accessibility.spec.ts`), and the production-built multi-view linked Vite demo
   (`t12-demo.spec.ts`).
 - **Independent packed consumers:** `npm run test:packed` builds actual `.tgz` tarballs for both
   `@synvista/core` and `@synvista/browser`, installs them outside the workspace via `file:` +
