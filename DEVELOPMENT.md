@@ -29,6 +29,8 @@
 
 ## LOG
 
+2026-12-21T03:32Z PR58-REVIEW-3[RMB]: D:Fix PR #58 review3 (B2-B4,S1-S2): skip {0,0} dotplot domain carry, verify subject annotationSetId & reconcile selection in micro centerOnFeature, reuse operationAuthorities in dotplot schema, add density/micro render-error tests. | C:Role-strict center; single Zod authority. | F:packages/{core,browser}/ | V:typecheck/schema/demo/packed, 494 Vitest, 16 PW Cr+FF @0a49a73 #58 | L:M3-T11 #57.
+
 2026-12-21T02:53Z PR58-REVIEW-2[RMB]: D:Fix PR #58 review2 (B1-B4,S1-S4): post-await surface/viewport/focus sync, exportMicroPng/dotplot-export reuse, dataset focus reset, suspended dotplot clear, update event/diag order, encapsulated selectDotplotPairs, WebGL2 context-loss guards. | C:0 array leaks; ordered events; non-throwing PNG. | F:packages/{core,browser}/ | V:typecheck/schema/demo/packed, 489 Vitest, 20 PW Cr+FF @4540e99 #58 | L:M3-T11 #57.
 
 2026-12-20T16:53Z PR58-REVIEW[RMB]: D:Fix PR #58 review (B1-B4,S1-S3,P1): fence micro updateSeq/handles/dispose & demo switchScene/revision, add micro pointercancel, destroy unused Pixi contexts & early-init canvases, align glossary/M3-T11 copy. | C:0 Pixi/candidate/canvas leaks; invalid updates keep pending work. | F:packages/browser/, demo/, README.md, docs/architecture.md | V:typecheck/schema/demo/packed, 479 Vitest, 12 PW Cr+FF @86d98d7 #58 | L:M3-T11 #57.
