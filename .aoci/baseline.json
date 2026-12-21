@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-12-21T02:55:33Z",
+  "updated_at": "2026-12-21T03:34:00Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -44,9 +44,9 @@
       "normalized_sha256": "59deb139d48d4585352f90ec5dc2ae6ce7ca73e06cb98593bd28c0ea8298552d"
     },
     "DEVELOPMENT.md": {
-      "sha256": "1fe33806494371929593b816843da6735faac1eced3660b103b4296376003712",
-      "size": 37474,
-      "normalized_sha256": "1fe33806494371929593b816843da6735faac1eced3660b103b4296376003712"
+      "sha256": "1c6c8a17718879fb5334fca98e246de2cf811fa10ebdb6da6cd8161867b77199",
+      "size": 37907,
+      "normalized_sha256": "1c6c8a17718879fb5334fca98e246de2cf811fa10ebdb6da6cd8161867b77199"
     },
     "GLOSSARY.md": {
       "sha256": "83738db6919eeaa0f291e52b452b8f3ec563a637c214d9a4cc0616989d2811c0",
@@ -64,9 +64,9 @@
       "normalized_sha256": "bad55b5975c681cbb7e1ee16d2421ec3e517d4e36e52579b1cd697a423a30cbf"
     },
     "aoci.code.txt": {
-      "sha256": "7219c2ba401f937afb84cb67f69f2960d32c468b6bd92ce95a672e430cf59bd6",
-      "size": 465360,
-      "normalized_sha256": "7219c2ba401f937afb84cb67f69f2960d32c468b6bd92ce95a672e430cf59bd6"
+      "sha256": "0dd25d05d1808983e376f6ae874203f61ea03808c487d82a63dbabcfa231df76",
+      "size": 465440,
+      "normalized_sha256": "0dd25d05d1808983e376f6ae874203f61ea03808c487d82a63dbabcfa231df76"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
@@ -3270,9 +3270,9 @@
       "normalized_sha256": "071a8594c4dc71ca4d5c714de396ce17ad921d8fa4423e4a59cd4dcea09b21d8"
     },
     "packages/browser/src/dotplot-engine.ts": {
-      "sha256": "295e12c7b0a48ecba3b1886c8850f67ece69cdcbffc5644240ea1c61fd5ab85f",
-      "size": 59454,
-      "normalized_sha256": "295e12c7b0a48ecba3b1886c8850f67ece69cdcbffc5644240ea1c61fd5ab85f"
+      "sha256": "8fdbb249fd4d4f24d308270e07978aaeff2817e40b3fc74495527d22f4b7c19a",
+      "size": 59446,
+      "normalized_sha256": "8fdbb249fd4d4f24d308270e07978aaeff2817e40b3fc74495527d22f4b7c19a"
     },
     "packages/browser/src/dotplot-export.ts": {
       "sha256": "d440f6d0d28b868c6c776dd62338d9f19581bf1ce4e628155660377c0854736a",
@@ -3320,9 +3320,9 @@
       "normalized_sha256": "8f94e2495a67f5fcfd082d6c5f053facb01d3856efa30c395e72d9d37074d09c"
     },
     "packages/browser/src/micro-engine.ts": {
-      "sha256": "f1edd08e6aef5de2122e6307bd4157d80d838b1657924b4053362bbf3840af80",
-      "size": 71099,
-      "normalized_sha256": "f1edd08e6aef5de2122e6307bd4157d80d838b1657924b4053362bbf3840af80"
+      "sha256": "355a0857693a2e18dca61e368d02f5213c6609ad97e3556506a421bbea593e4f",
+      "size": 72822,
+      "normalized_sha256": "355a0857693a2e18dca61e368d02f5213c6609ad97e3556506a421bbea593e4f"
     },
     "packages/browser/src/micro-export.ts": {
       "sha256": "06d50d662279150136f7f40e2a5d787189117a3c641f2de9bf2f13238ad2596d",
@@ -3400,14 +3400,14 @@
       "normalized_sha256": "501bb1e71f0f063e02987ef1310691a5aef9817668d78b04dbad25b9aa7eb993"
     },
     "packages/browser/tests/density-chart.test.ts": {
-      "sha256": "a1b3ce1a178d97327d9d87ca28fa2b810d2314053cefaeb2adc61bd417df508a",
-      "size": 21056,
-      "normalized_sha256": "a1b3ce1a178d97327d9d87ca28fa2b810d2314053cefaeb2adc61bd417df508a"
+      "sha256": "abd7460edc566f40cf50bbcedc0510b3cb0c5a0e7e6cfad15026e0ef3f9b3750",
+      "size": 25944,
+      "normalized_sha256": "abd7460edc566f40cf50bbcedc0510b3cb0c5a0e7e6cfad15026e0ef3f9b3750"
     },
     "packages/browser/tests/dotplot-chart.test.ts": {
-      "sha256": "8bd51408bebeb8560043456991023415013232374f28758c5ab9d6736ce50322",
-      "size": 28498,
-      "normalized_sha256": "8bd51408bebeb8560043456991023415013232374f28758c5ab9d6736ce50322"
+      "sha256": "d8352d15f68a87dd1a33e643131c3d096e16e3f26fa652b43bddf5f5733a17f4",
+      "size": 31672,
+      "normalized_sha256": "d8352d15f68a87dd1a33e643131c3d096e16e3f26fa652b43bddf5f5733a17f4"
     },
     "packages/browser/tests/export.test.ts": {
       "sha256": "fce89af79e81a139fe9cd533aa91d57747da56042a124979fa3f2709e7bba65a",
@@ -3435,9 +3435,9 @@
       "normalized_sha256": "7f120a3d198e39079e01f8d26ca329962b96d7e3c0e59ef584a02a0b5fe0d517"
     },
     "packages/browser/tests/micro-chart.test.ts": {
-      "sha256": "ab607fa5f10aeb01cb0316675663c75379fcd9e047d1c0106b69a745085518c8",
-      "size": 40493,
-      "normalized_sha256": "ab607fa5f10aeb01cb0316675663c75379fcd9e047d1c0106b69a745085518c8"
+      "sha256": "d350e136465ab437318c4e5348a9afef45732299ac31309ae92f43d8c96ef6d6",
+      "size": 51643,
+      "normalized_sha256": "d350e136465ab437318c4e5348a9afef45732299ac31309ae92f43d8c96ef6d6"
     },
     "packages/browser/tests/selection-and-accessibility.test.ts": {
       "sha256": "21118e42883375ede7074af0e48fbeb94ad1f9bce4a5657e5a2e82d0d8f1016b",
@@ -3615,9 +3615,9 @@
       "normalized_sha256": "17e98e15e5d07cb7a7125c138465eb3ba93acbf58ca28526d44b56e560ae58f1"
     },
     "packages/core/src/generated.ts": {
-      "sha256": "84e343027e45375a9a733f4a4f6252af34927a3929ec1f790bca87c5d6215b79",
-      "size": 54536,
-      "normalized_sha256": "84e343027e45375a9a733f4a4f6252af34927a3929ec1f790bca87c5d6215b79"
+      "sha256": "c970ba59bebf318de1f4f457242d3b26c110648fa57feecd4e4c6cbbe830b0fb",
+      "size": 53982,
+      "normalized_sha256": "c970ba59bebf318de1f4f457242d3b26c110648fa57feecd4e4c6cbbe830b0fb"
     },
     "packages/core/src/index.ts": {
       "sha256": "57b9ab000a4fef1ae906c4e21174a98281032f4bc4dc2d4a31c269d7551742da",
@@ -3705,9 +3705,9 @@
       "normalized_sha256": "6225aae4d83fc6bda54f1fcbe8a948d3c47756b3e78a8fc52f4e045b31658fa1"
     },
     "packages/core/src/schema/dotplot.ts": {
-      "sha256": "c6b18a1f016418150991ad3e9eba9d885743fe06633a28588ad5d5a46f2ae897",
-      "size": 5615,
-      "normalized_sha256": "c6b18a1f016418150991ad3e9eba9d885743fe06633a28588ad5d5a46f2ae897"
+      "sha256": "909a489b060861b81f17249100acb33e87554967e4003d81d6bfd7e4a8b4a337",
+      "size": 5236,
+      "normalized_sha256": "909a489b060861b81f17249100acb33e87554967e4003d81d6bfd7e4a8b4a337"
     },
     "packages/core/src/schema/micro.ts": {
       "sha256": "48f5b5060dd0185494a898a11720be2224a5ef80a22d3cf9f7328221ce8718a1",
