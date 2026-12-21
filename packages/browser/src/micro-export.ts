@@ -7,6 +7,7 @@ import {
 } from "@synvista/core";
 import { drawMicroSceneToCanvas2D } from "./backends/micro-canvas2d.js";
 import {
+  renderOffscreenPng,
   resolveChartSequenceLabels,
   validatePngExportOptions,
   validateSvgExportOptions,
@@ -32,9 +33,6 @@ import {
   qualifiedSequenceKey,
 } from "./validation.js";
 
-const MAX_EXPORT_CANVAS_EDGE = 16384;
-const MAX_EXPORT_CANVAS_PIXELS = 67_108_864;
-
 function resolveTrackLabel(
   track: MicroTrack,
   sequenceLabels: Readonly<Record<string, string>>,
@@ -45,73 +43,6 @@ function resolveTrackLabel(
     return sequenceLabels[track.sequence.sequenceId]!;
   }
   return track.label ?? track.sequence.sequenceId;
-}
-
-function createOffscreenCanvas2D(
-  doc: Document | null,
-  pixelWidth: number,
-  pixelHeight: number,
-): BrowserResult<{ readonly canvas: HTMLCanvasElement; readonly ctx: CanvasRenderingContext2D }> {
-  const targetDoc = doc ?? (typeof globalThis.document === "object" ? globalThis.document : null);
-  if (!targetDoc || typeof targetDoc.createElement !== "function") {
-    return failResult([
-      makeDiagnostic("export-failed", "error", [], "Canvas 2D PNG export requires a DOM document."),
-    ]);
-  }
-  const canvas = targetDoc.createElement("canvas");
-  canvas.width = pixelWidth;
-  canvas.height = pixelHeight;
-  const ctx = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
-  if (!ctx) {
-    return failResult([
-      makeDiagnostic(
-        "export-failed",
-        "error",
-        [],
-        "Unable to acquire offscreen Canvas 2D context for PNG export.",
-      ),
-    ]);
-  }
-  return okResult({ canvas, ctx });
-}
-
-function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<BrowserResult<Blob>> {
-  if (typeof canvas.toBlob === "function") {
-    return new Promise<BrowserResult<Blob>>((resolve) => {
-      try {
-        canvas.toBlob((blob) => {
-          if (blob && blob.size > 0) {
-            resolve(okResult(blob));
-          } else {
-            resolve(
-              failResult([
-                makeDiagnostic(
-                  "export-failed",
-                  "error",
-                  [],
-                  "Offscreen canvas failed to encode PNG blob.",
-                ),
-              ]),
-            );
-          }
-        }, "image/png");
-      } catch (err) {
-        resolve(
-          failResult([
-            makeDiagnostic(
-              "export-failed",
-              "error",
-              [],
-              `PNG encoding threw: ${err instanceof Error ? err.message : String(err)}`,
-            ),
-          ]),
-        );
-      }
-    });
-  }
-  return Promise.resolve(
-    failResult([makeDiagnostic("export-failed", "error", [], "Canvas toBlob is unavailable.")]),
-  );
 }
 
 export interface MicroExportContext {
@@ -197,110 +128,76 @@ export async function exportMicroPng(
   if (!optRes.ok) return optRes;
   const norm = optRes.value;
 
-  const pixelWidth = Math.max(1, Math.round(geometry.width * norm.scale));
-  const pixelHeight = Math.max(1, Math.round(geometry.height * norm.scale));
-  if (
-    pixelWidth > MAX_EXPORT_CANVAS_EDGE ||
-    pixelHeight > MAX_EXPORT_CANVAS_EDGE ||
-    pixelWidth * pixelHeight > MAX_EXPORT_CANVAS_PIXELS
-  ) {
-    return failResult([
-      makeDiagnostic(
-        "resource-limit",
-        "error",
-        ["scale"],
-        `Requested PNG export dimensions (${pixelWidth}x${pixelHeight}) exceed safe canvas limits.`,
-      ),
-    ]);
-  }
+  const frameState: MicroRenderFrameState = {
+    hoveredFeature: null,
+    selectedFeature: norm.includeSelection ? context.selectedFeature : null,
+    focusedFeature: context.focusedFeature,
+    hoveredPairId: null,
+    selectedPairId: norm.includeSelection ? context.selectedPairId : null,
+    zoom: context.zoom,
+    style: context.style,
+    generation: 0,
+  };
+  const mergedLabels = resolveChartSequenceLabels(context.prepared, context.sequenceLabels);
+  const { plotLeft } = microPlotFrame(geometry);
+  const tracks = [geometry.queryTrack, geometry.subjectTrack].filter(
+    (t): t is MicroTrack => t !== null,
+  );
 
-  const surfaceRes = createOffscreenCanvas2D(context.ownerDocument, pixelWidth, pixelHeight);
-  if (!surfaceRes.ok) return surfaceRes;
-  const { canvas, ctx } = surfaceRes.value;
+  return renderOffscreenPng({
+    ownerDocument: context.ownerDocument,
+    cssWidth: geometry.width,
+    cssHeight: geometry.height,
+    scale: norm.scale,
+    background: norm.background,
+    draw(ctx) {
+      drawMicroSceneToCanvas2D(ctx, geometry, frameState, {
+        background: null,
+        includeTicks: norm.includeTicks,
+      });
 
-  try {
-    const frameState: MicroRenderFrameState = {
-      hoveredFeature: null,
-      selectedFeature: norm.includeSelection ? context.selectedFeature : null,
-      focusedFeature: context.focusedFeature,
-      hoveredPairId: null,
-      selectedPairId: norm.includeSelection ? context.selectedPairId : null,
-      zoom: context.zoom,
-      style: context.style,
-      generation: 0,
-    };
-
-    ctx.save();
-    ctx.setTransform(norm.scale, 0, 0, norm.scale, 0, 0);
-    drawMicroSceneToCanvas2D(ctx, geometry, frameState, {
-      background: norm.background,
-      includeTicks: norm.includeTicks,
-    });
-
-    // Draw crisp vector text labels, ticks, and empty-state label onto offscreen Canvas 2D
-    const mergedLabels = resolveChartSequenceLabels(context.prepared, context.sequenceLabels);
-    const { plotLeft } = microPlotFrame(geometry);
-    const tracks = [geometry.queryTrack, geometry.subjectTrack].filter(
-      (t): t is MicroTrack => t !== null,
-    );
-
-    for (const track of tracks) {
-      if (norm.includeTicks && norm.includeTickLabels) {
-        ctx.save();
-        ctx.font = `400 ${Math.max(9, norm.fontSize - 2)}px ${norm.fontFamily}`;
-        ctx.fillStyle = context.style.colors.tickLabelColor;
-        ctx.textAlign = "center";
-        ctx.textBaseline = track.side === "query" ? "bottom" : "top";
-        for (const tick of track.ticks) {
-          const tx = microLayoutToScreenX(tick.x, plotLeft, context.zoom);
-          if (tx < -40 || tx > geometry.width + 40) continue;
-          ctx.fillText(tick.label, tx, tick.labelY);
+      // Draw crisp vector text labels, ticks, and empty-state label onto offscreen Canvas 2D
+      for (const track of tracks) {
+        if (norm.includeTicks && norm.includeTickLabels) {
+          ctx.save();
+          ctx.font = `400 ${Math.max(9, norm.fontSize - 2)}px ${norm.fontFamily}`;
+          ctx.fillStyle = context.style.colors.tickLabelColor;
+          ctx.textAlign = "center";
+          ctx.textBaseline = track.side === "query" ? "bottom" : "top";
+          for (const tick of track.ticks) {
+            const tx = microLayoutToScreenX(tick.x, plotLeft, context.zoom);
+            if (tx < -40 || tx > geometry.width + 40) continue;
+            ctx.fillText(tick.label, tx, tick.labelY);
+          }
+          ctx.restore();
         }
-        ctx.restore();
+
+        if (norm.includeLabels) {
+          const seqLabel = resolveTrackLabel(track, mergedLabels);
+          const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
+          const labelY =
+            track.side === "query"
+              ? Math.max(12, track.axisY - 26)
+              : Math.min(geometry.height - 6, track.axisY + 28);
+          ctx.save();
+          ctx.font = `${norm.fontWeight} ${norm.fontSize}px ${norm.fontFamily}`;
+          ctx.fillStyle = norm.labelColor;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "alphabetic";
+          ctx.fillText(labelText, track.x, labelY);
+          ctx.restore();
+        }
       }
 
-      if (norm.includeLabels) {
-        const seqLabel = resolveTrackLabel(track, mergedLabels);
-        const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
-        const labelY =
-          track.side === "query"
-            ? Math.max(12, track.axisY - 26)
-            : Math.min(geometry.height - 6, track.axisY + 28);
+      if (geometry.emptyLabel !== null) {
         ctx.save();
-        ctx.font = `${norm.fontWeight} ${norm.fontSize}px ${norm.fontFamily}`;
-        ctx.fillStyle = norm.labelColor;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "alphabetic";
-        ctx.fillText(labelText, track.x, labelY);
+        ctx.font = `500 ${norm.fontSize + 1}px ${norm.fontFamily}`;
+        ctx.fillStyle = "#475569";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(geometry.emptyLabel, geometry.width / 2, geometry.height / 2);
         ctx.restore();
       }
-    }
-
-    if (geometry.emptyLabel !== null) {
-      ctx.save();
-      ctx.font = `500 ${norm.fontSize + 1}px ${norm.fontFamily}`;
-      ctx.fillStyle = "#475569";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(geometry.emptyLabel, geometry.width / 2, geometry.height / 2);
-      ctx.restore();
-    }
-
-    ctx.restore();
-
-    const blobRes = await canvasToPngBlob(canvas);
-    if (!blobRes.ok) return blobRes;
-
-    return okResult({
-      blob: blobRes.value,
-      width: pixelWidth,
-      height: pixelHeight,
-      cssWidth: geometry.width,
-      cssHeight: geometry.height,
-      scale: norm.scale,
-    });
-  } finally {
-    canvas.width = 0;
-    canvas.height = 0;
-  }
+    },
+  });
 }

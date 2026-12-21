@@ -340,4 +340,34 @@ describe("createCircularChart: lifecycle, validation, updates, recovery, interac
     circB.dispose();
     expect(circB.getStatus().state).toBe("disposed");
   });
+
+  it("S1: emits selectionchange -> statuschange -> diagnostic during update()", async () => {
+    const { container } = createFakeContainer(new FakeDocument(), { width: 600, height: 600 });
+    const ds1 = structuredClone(compactDatasets["scope-mapping"]!.unfiltered);
+    const res = await createCircularChart(container as unknown as HTMLElement, {
+      dataset: ds1,
+      label: "Circular Event Order",
+      width: 600,
+      height: 600,
+      backend: "canvas",
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const chart = res.value;
+
+    expect(chart.selectBlock(ds1.blocks[0]!.id).ok).toBe(true);
+
+    const order: string[] = [];
+    chart.on("selectionchange", () => order.push("selectionchange"));
+    chart.on("statuschange", () => order.push("statuschange"));
+    chart.on("diagnostic", (d) => order.push(`diagnostic:${d.code}`));
+
+    // Replace dataset (clears selection) + shrink to insufficient-size to trigger diagnostic
+    const ds2 = structuredClone(compactDatasets["eligible-reverse-unequal"]!.unfiltered);
+    const upd = await chart.update({ dataset: ds2, options: { width: 20, height: 20 } });
+    expect(upd.ok).toBe(true);
+    expect(order).toEqual(["selectionchange", "statuschange", "diagnostic:insufficient-size"]);
+
+    chart.dispose();
+  });
 });

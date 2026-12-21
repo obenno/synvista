@@ -95,6 +95,7 @@ export function createDensityPixiWebGLAdapter(
   let curHeight = 0;
   let curDpr = 1;
   let disposed = false;
+  let contextLost = false;
 
   let lastGeometry: DensityGeometry | null = null;
   let lastStyleSig = "";
@@ -315,6 +316,7 @@ export function createDensityPixiWebGLAdapter(
 
       renderer = r;
       canvasEl = r.canvas;
+      canvasEl.setAttribute("data-backend", "pixi-webgl");
       stage = new pixi.Container();
       baseLayer = new pixi.Container();
       overlayLayer = new pixi.Container();
@@ -329,6 +331,8 @@ export function createDensityPixiWebGLAdapter(
         if (typeof ev.preventDefault === "function") {
           ev.preventDefault();
         }
+        if (contextLost || disposed) return;
+        contextLost = true;
         callbacks.onContextLost("webglcontextlost");
       };
       canvasEl.addEventListener("webglcontextlost", onContextLostDom);
@@ -341,7 +345,11 @@ export function createDensityPixiWebGLAdapter(
       if (disposed || !renderer || !stage || !pixi) return;
       if (curWidth <= 0 || curHeight <= 0) return;
 
-      if (renderer.context?.isLost === true || renderer.gl?.isContextLost?.() === true) {
+      if (
+        contextLost ||
+        renderer.context?.isLost === true ||
+        renderer.gl?.isContextLost?.() === true
+      ) {
         throw new Error("WebGL context is lost.");
       }
 

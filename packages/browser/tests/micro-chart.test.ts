@@ -985,4 +985,175 @@ describe("createMicroChart: lifecycle, zoom/pan, centerOnFeature, selection, rec
 
     chart.dispose();
   });
+
+  it("B1: fences pending update() against concurrent centerOnFeature() and re-layouts on concurrent resize", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const mockWebgl = createMockWebGLAdapter<MicroGeometry, MicroRenderFrameState>(doc);
+
+    let releasePrepare!: () => void;
+    let prepareEntered!: () => void;
+    const prepareEnteredPromise = new Promise<void>((resolve) => {
+      prepareEntered = resolve;
+    });
+    mockWebgl.onPrepare = async () => {
+      prepareEntered();
+      await new Promise<void>((resolve) => {
+        releasePrepare = resolve;
+      });
+    };
+
+    const created = await createMicroChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: makeMicroTestDataset(),
+        label: "Micro Concurrent",
+        queryRegion: DEFAULT_QUERY_REGION,
+        height: 320,
+        backend: "auto",
+      },
+      { createWebglAdapter: () => mockWebgl.adapter },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    // 1. Concurrent centerOnFeature() during pending update() supersedes the stale update
+    const upd1Promise = chart.update({ options: { glyph: "rect" } });
+    await prepareEnteredPromise;
+
+    const focusRes = chart.centerOnFeature(
+      { annotationSetId: "annq", featureId: "qf_far" },
+      { windowSpan: 6000 },
+    );
+    expect(focusRes.ok).toBe(true);
+    const focusedQueryRegion = focusRes.ok ? focusRes.value.queryRegion : null;
+
+    releasePrepare();
+    const upd1Res = await upd1Promise;
+    expect(upd1Res.ok).toBe(false);
+    if (!upd1Res.ok) {
+      expect(upd1Res.diagnostics[0]?.code).toBe("superseded-update");
+    }
+    // Focus window & glyph must NOT have been overwritten by the superseded update
+    const svgAfterFocus = chart.exportSvg();
+    expect(svgAfterFocus.ok).toBe(true);
+    if (svgAfterFocus.ok && focusedQueryRegion) {
+      expect(svgAfterFocus.value.svg).toContain(
+        `${focusedQueryRegion.start}–${focusedQueryRegion.end}`,
+      );
+      expect(svgAfterFocus.value.svg).toContain('data-focused="true"');
+    }
+
+    // 2. Concurrent resize during pending update() re-layouts against the live surface
+    let releasePrepare2!: () => void;
+    let prepareEntered2!: () => void;
+    const prepareEnteredPromise2 = new Promise<void>((resolve) => {
+      prepareEntered2 = resolve;
+    });
+    mockWebgl.onPrepare = async () => {
+      prepareEntered2();
+      await new Promise<void>((resolve) => {
+        releasePrepare2 = resolve;
+      });
+    };
+
+    const upd2Promise = chart.update({ options: { glyph: "rect" } });
+    await prepareEnteredPromise2;
+
+    container.setRect({ width: 960, height: 320 });
+    expect(chart.resize().ok).toBe(true);
+
+    releasePrepare2();
+    const upd2Res = await upd2Promise;
+    expect(upd2Res.ok).toBe(true);
+    expect(chart.getStatus().width).toBe(960);
+    expect(mockWebgl.renderedFrames[mockWebgl.renderedFrames.length - 1]?.geometry.width).toBe(960);
+
+    chart.dispose();
+  });
+
+  it("B3: clears focusedFeature on dataset replacement even when (annotationSetId, featureId) collides", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const mockWebgl = createMockWebGLAdapter<MicroGeometry, MicroRenderFrameState>(doc);
+
+    const ds1 = makeMicroTestDataset("r1");
+    const created = await createMicroChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: ds1,
+        label: "Micro Focus Leak",
+        queryRegion: DEFAULT_QUERY_REGION,
+        width: 800,
+        height: 320,
+        backend: "auto",
+      },
+      { createWebglAdapter: () => mockWebgl.adapter },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const focusRes = chart.centerOnFeature({ annotationSetId: "annq", featureId: "qf1" });
+    expect(focusRes.ok).toBe(true);
+    expect(
+      mockWebgl.renderedFrames[mockWebgl.renderedFrames.length - 1]?.state.focusedFeature,
+    ).toEqual({
+      annotationSetId: "annq",
+      featureId: "qf1",
+    });
+
+    // Replace with a distinct datasetId that reuses identical (annq, qf1) feature reference
+    const ds2: SyntenyDataset = {
+      ...makeMicroTestDataset("r1"),
+      datasetId: "micro-browser-ds-replaced",
+    };
+    const upd = await chart.update({ dataset: ds2 });
+    expect(upd.ok).toBe(true);
+    expect(
+      mockWebgl.renderedFrames[mockWebgl.renderedFrames.length - 1]?.state.focusedFeature,
+    ).toBeNull();
+    const svgRes = chart.exportSvg();
+    expect(svgRes.ok).toBe(true);
+    if (svgRes.ok) {
+      expect(svgRes.value.svg).not.toContain('data-focused="true"');
+    }
+
+    chart.dispose();
+  });
+
+  it("S1: emits selectionchange -> statuschange -> diagnostic during update()", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: makeMicroTestDataset("r1"),
+      label: "Micro Event Order",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    expect(chart.selectFeature({ annotationSetId: "annq", featureId: "qf1" }).ok).toBe(true);
+
+    const order: string[] = [];
+    chart.on("selectionchange", () => order.push("selectionchange"));
+    chart.on("statuschange", () => order.push("statuschange"));
+    chart.on("diagnostic", (d) => order.push(`diagnostic:${d.code}`));
+
+    // Replace dataset (clears selection) and shrink width to trigger insufficient-size diagnostic
+    const ds2: SyntenyDataset = {
+      ...makeMicroTestDataset("r1"),
+      datasetId: "micro-browser-ds-other",
+    };
+    const upd = await chart.update({ dataset: ds2, options: { width: 20 } });
+    expect(upd.ok).toBe(true);
+    expect(order).toEqual(["selectionchange", "statuschange", "diagnostic:insufficient-size"]);
+
+    chart.dispose();
+  });
 });

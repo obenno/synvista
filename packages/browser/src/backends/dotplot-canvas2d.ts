@@ -93,20 +93,26 @@ export function createDotplotCanvas2DAdapter(): RendererAdapter<
       if (disposed || !canvasEl || !ctx) {
         return;
       }
-      if (scene.status === "suspended" || curWidth <= 0 || curHeight <= 0) {
+      if (curWidth <= 0 || curHeight <= 0) {
         return;
       }
 
       const { style, hoveredVisibleIndex } = state;
       const colors = style.colors;
-      const pb = scene.plotBounds;
 
       ctx.save();
       ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
 
       // Background
       ctx.fillStyle = colors.backgroundColor;
-      ctx.fillRect(0, 0, scene.width, scene.height);
+      ctx.fillRect(0, 0, curWidth, curHeight);
+
+      if (scene.status === "suspended") {
+        ctx.restore();
+        return;
+      }
+
+      const pb = scene.plotBounds;
 
       // Dashed sequence boundary gridlines
       if (scene.gridlines.length > 0) {

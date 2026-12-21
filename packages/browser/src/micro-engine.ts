@@ -1398,9 +1398,31 @@ export function createMicroEngine(
           ]);
         }
 
+        const commitSurface = viewport.measureSurface(candConfig.width, candConfig.height);
+        let commitGeomRes = candGeomRes;
+        if (
+          commitSurface.width !== candSurface.width ||
+          commitSurface.height !== candSurface.height
+        ) {
+          const reLayout = layoutMicro(
+            candPrepared,
+            buildCoreLayoutOptions(candConfig, commitSurface),
+          );
+          if (!reLayout.ok) {
+            handle?.release();
+            return failResult(reLayout.diagnostics.map(fromCoreDiagnostic));
+          }
+          commitGeomRes = reLayout;
+        }
+        const commitGeom = commitGeomRes.value;
+        if (commitGeom.status !== "ready") {
+          handle?.release();
+          handle = null;
+        }
+
         const prevDatasetId = prepared.datasetId;
         const prevRevision = prepared.revision;
-        const surfaceChanged = !sameSurfaceMetrics(surface, candSurface);
+        const surfaceChanged = !sameSurfaceMetrics(surface, commitSurface);
 
         activeCandidateHandle?.release();
         activeCandidateHandle = handle;
@@ -1408,11 +1430,11 @@ export function createMicroEngine(
         prepared = candPrepared;
         revisionRegistry.set(revKey, candPrepared.fingerprint);
         config = candConfig;
-        surface = candSurface;
-        geometry = candGeom;
+        surface = commitSurface;
+        geometry = commitGeom;
         latestDiagnostics = [
           ...nextDatasetRes.diagnostics,
-          ...candGeomRes.diagnostics.map(fromCoreDiagnostic),
+          ...commitGeomRes.diagnostics.map(fromCoreDiagnostic),
         ];
         hoveredFeature = null;
         hoveredPairId = null;
@@ -1454,7 +1476,10 @@ export function createMicroEngine(
         }
         selection = nextSel;
 
-        if (focusedFeature !== null && !lookupFeature(prepared, focusedFeature).ok) {
+        if (
+          focusedFeature !== null &&
+          (prepared.datasetId !== prevDatasetId || !lookupFeature(prepared, focusedFeature).ok)
+        ) {
           focusedFeature = null;
         }
 
@@ -1462,8 +1487,6 @@ export function createMicroEngine(
         viewport.reconcileObservers(config.autoSize, surface.dpr);
         syncDom();
 
-        const committedStatus = buildStatus();
-        emit("statuschange", Object.freeze({ status: committedStatus, reason: "update" }));
         if (selReason !== null) {
           emit(
             "selectionchange",
@@ -1475,7 +1498,14 @@ export function createMicroEngine(
             }),
           );
         }
-        for (const diag of latestDiagnostics) emit("diagnostic", diag);
+        if (!isDisposed()) {
+          const committedStatus = buildStatus();
+          emit("statuschange", Object.freeze({ status: committedStatus, reason: "update" }));
+        }
+        for (const diag of latestDiagnostics) {
+          if (isDisposed()) break;
+          emit("diagnostic", diag);
+        }
 
         if (isDisposed()) {
           return failResult([
@@ -1686,6 +1716,7 @@ export function createMicroEngine(
           return failResult(nextGeomRes.diagnostics.map(fromCoreDiagnostic));
         }
 
+        updateSeq++;
         config = candConfig;
         geometry = nextGeomRes.value;
         latestDiagnostics = nextGeomRes.diagnostics.map(fromCoreDiagnostic);

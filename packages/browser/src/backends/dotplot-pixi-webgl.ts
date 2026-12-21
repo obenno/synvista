@@ -129,6 +129,7 @@ export function createDotplotPixiWebGLAdapter(
   let curHeight = 0;
   let curDpr = 1;
   let disposed = false;
+  let contextLost = false;
 
   let lastSceneKey = -1;
   let lastStyleKey = "";
@@ -168,7 +169,7 @@ export function createDotplotPixiWebGLAdapter(
   };
 
   const isContextLost = (): boolean => {
-    if (!renderer) return true;
+    if (contextLost || !renderer) return true;
     if (renderer.context?.isLost === true) return true;
     try {
       if (renderer.gl?.isContextLost?.() === true) return true;
@@ -393,6 +394,7 @@ export function createDotplotPixiWebGLAdapter(
           autoDensity: true,
           backgroundColor: hexToNumber(DEFAULT_DOTPLOT_COLORS.backgroundColor),
           backgroundAlpha: 1,
+          preferWebGLVersion: 2,
           powerPreference: "high-performance",
         });
 
@@ -435,7 +437,11 @@ export function createDotplotPixiWebGLAdapter(
         stage.addChild(gridLayer, pointLayer, frameLayer, hoverLayer);
 
         contextLostHandler = (ev: Event) => {
-          ev.preventDefault();
+          if (typeof ev.preventDefault === "function") {
+            ev.preventDefault();
+          }
+          if (contextLost || disposed) return;
+          contextLost = true;
           callbacks.onContextLost("WebGL context lost (webglcontextlost).");
         };
         canvasEl.addEventListener("webglcontextlost", contextLostHandler);
@@ -473,7 +479,20 @@ export function createDotplotPixiWebGLAdapter(
       if (isContextLost()) {
         throw new Error("WebGL context is lost.");
       }
-      if (scene.status === "suspended" || curWidth <= 0 || curHeight <= 0) {
+      if (curWidth <= 0 || curHeight <= 0) {
+        return;
+      }
+      if (scene.status === "suspended") {
+        renderer.background.color = hexToNumber(state.style.colors.backgroundColor);
+        clearContainer(gridLayer);
+        clearContainer(pointLayer);
+        clearContainer(frameLayer);
+        clearContainer(hoverLayer);
+        releasePointGeometries();
+        lastSceneKey = -1;
+        lastStyleKey = "";
+        lastHoverKey = "";
+        renderer.render(stage);
         return;
       }
 

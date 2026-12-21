@@ -988,7 +988,7 @@ export function createDotplotEngine(
 
   const scheduleRender = (): void => {
     if (!backendPort || backendPhase !== "ready") return;
-    if (scene.status === "suspended" || isZeroSizeSurface(surface)) return;
+    if (isZeroSizeSurface(surface)) return;
     void backendPort.render(generation);
   };
 
@@ -1218,28 +1218,27 @@ export function createDotplotEngine(
       }
 
       const nextCache = buildFilteredCacheFromGeometry(coreLayoutRes.value);
-      const domainBaseX = reqX !== undefined ? reqX : datasetChanged ? null : xDomain;
-      const domainBaseY = reqY !== undefined ? reqY : datasetChanged ? null : yDomain;
+      const resolveCommitDomain = (
+        req: DotplotDomain | null | undefined,
+        live: DotplotDomain,
+        full: DotplotDomain,
+        pathKey: "xDomain" | "yDomain",
+      ): BrowserResult<DotplotDomain> => {
+        const base = req !== undefined ? req : datasetChanged ? null : live;
+        return clampDomainToFull(
+          base && base.end <= full.end + DOMAIN_BOUND_EPSILON
+            ? base
+            : req !== undefined
+              ? req
+              : null,
+          full,
+          pathKey,
+        );
+      };
 
-      const nextXRes = clampDomainToFull(
-        domainBaseX && domainBaseX.end <= nextCache.fullXDomain.end + DOMAIN_BOUND_EPSILON
-          ? domainBaseX
-          : reqX !== undefined
-            ? reqX
-            : null,
-        nextCache.fullXDomain,
-        "xDomain",
-      );
+      const nextXRes = resolveCommitDomain(reqX, xDomain, nextCache.fullXDomain, "xDomain");
       if (!nextXRes.ok) return nextXRes;
-      const nextYRes = clampDomainToFull(
-        domainBaseY && domainBaseY.end <= nextCache.fullYDomain.end + DOMAIN_BOUND_EPSILON
-          ? domainBaseY
-          : reqY !== undefined
-            ? reqY
-            : null,
-        nextCache.fullYDomain,
-        "yDomain",
-      );
+      const nextYRes = resolveCommitDomain(reqY, yDomain, nextCache.fullYDomain, "yDomain");
       if (!nextYRes.ok) return nextYRes;
 
       const updateSeq = ++updateSeqCounter;
@@ -1299,12 +1298,64 @@ export function createDotplotEngine(
         ]);
       }
 
+      const commitSurface = viewportPort
+        ? viewportPort.measureSurface(nextConfig.explicitWidth, nextConfig.explicitHeight)
+        : surface;
+      const commitXRes =
+        reqX === undefined && !datasetChanged
+          ? resolveCommitDomain(undefined, xDomain, nextCache.fullXDomain, "xDomain")
+          : nextXRes;
+      if (!commitXRes.ok) {
+        stagedHandle?.release();
+        return commitXRes;
+      }
+      const commitYRes =
+        reqY === undefined && !datasetChanged
+          ? resolveCommitDomain(undefined, yDomain, nextCache.fullYDomain, "yDomain")
+          : nextYRes;
+      if (!commitYRes.ok) {
+        stagedHandle?.release();
+        return commitYRes;
+      }
+
+      const commitX = commitXRes.value;
+      const commitY = commitYRes.value;
+      const needsReproject =
+        commitSurface.width !== nextSurface.width ||
+        commitSurface.height !== nextSurface.height ||
+        commitX.start !== nextXRes.value.start ||
+        commitX.end !== nextXRes.value.end ||
+        commitY.start !== nextYRes.value.start ||
+        commitY.end !== nextYRes.value.end;
+
+      const commitScene = needsReproject
+        ? projectDotplotScene({
+            cache: nextCache,
+            sceneKey: sceneKeyCounter + 1,
+            width: commitSurface.width,
+            height: commitSurface.height,
+            paddingTop: nextConfig.paddingTop,
+            paddingRight: nextConfig.paddingRight,
+            paddingBottom: nextConfig.paddingBottom,
+            paddingLeft: nextConfig.paddingLeft,
+            pointRadius: nextConfig.style.pointRadius,
+            opacity: nextConfig.style.opacity,
+            xDomain: commitX,
+            yDomain: commitY,
+          })
+        : nextScene;
+
+      if (commitScene.status !== "ready") {
+        stagedHandle?.release();
+        stagedHandle = null;
+      }
+
       // Commit atomically
       activeResourceHandle?.release();
       activeResourceHandle = stagedHandle;
 
       const prevDomainKey = `${xDomain.start}:${xDomain.end}:${yDomain.start}:${yDomain.end}:${scene.visibleCount}`;
-      const sizeChanged = !sameSurfaceMetrics(surface, nextSurface);
+      const sizeChanged = !sameSurfaceMetrics(surface, commitSurface);
 
       revisionRegistry.set(
         `${nextPrepared.datasetId}\0${nextPrepared.revision}`,
@@ -1313,11 +1364,11 @@ export function createDotplotEngine(
       config = nextConfig;
       prepared = nextPrepared;
       cache = nextCache;
-      xDomain = nextXRes.value;
-      yDomain = nextYRes.value;
-      surface = nextSurface;
+      xDomain = commitX;
+      yDomain = commitY;
+      surface = commitSurface;
       sceneKeyCounter++;
-      scene = { ...nextScene, sceneKey: sceneKeyCounter };
+      scene = { ...commitScene, sceneKey: sceneKeyCounter };
       spatialIndex = scene.status === "ready" ? new DotplotSpatialIndex(scene) : null;
       hoveredVisibleIndex = -1;
       viewportPort?.hideTooltip();
@@ -1345,9 +1396,6 @@ export function createDotplotEngine(
       syncDom();
       scheduleRender();
 
-      const status = buildStatus();
-      emitEvent("statuschange", Object.freeze({ status, reason: "update" }));
-
       const nextDomainKey = `${xDomain.start}:${xDomain.end}:${yDomain.start}:${yDomain.end}:${scene.visibleCount}`;
       if (nextDomainKey !== prevDomainKey || datasetChanged) {
         const vp = buildViewportSnapshot();
@@ -1364,6 +1412,12 @@ export function createDotplotEngine(
             reason: "update",
           }),
         );
+      }
+
+      const status = buildStatus();
+      emitEvent("statuschange", Object.freeze({ status, reason: "update" }));
+      for (const diag of committedDiagnostics) {
+        emitDiagnostic(diag);
       }
 
       return okResult(status, committedDiagnostics);

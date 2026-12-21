@@ -1251,6 +1251,34 @@ export function createDensityEngine(
         ]);
       }
 
+      const commitSurface = validatedHost.measureSurface(
+        nextConfig.explicitWidth,
+        nextConfig.explicitHeight,
+      );
+      let commitLayoutRes = nextLayoutRes;
+      if (
+        commitSurface.width !== nextSurface.width ||
+        commitSurface.height !== nextSurface.height
+      ) {
+        const reLayout = layoutDensity(
+          nextPrepared,
+          buildCoreLayoutOptions(
+            nextConfig.layoutConfig,
+            commitSurface.width,
+            commitSurface.height,
+          ),
+        );
+        if (!reLayout.ok) {
+          stagedHandle?.release();
+          return failResult(reLayout.diagnostics.map(fromCoreDiagnostic));
+        }
+        commitLayoutRes = reLayout;
+      }
+      if (commitLayoutRes.value.status !== "ready") {
+        stagedHandle?.release();
+        stagedHandle = null;
+      }
+
       // Commit atomically
       const prevDatasetId = prepared.datasetId;
       const prevRevision = prepared.revision;
@@ -1263,11 +1291,11 @@ export function createDensityEngine(
       config = nextConfig;
       sequenceLabelOverrides = nextSeqOverrides;
       mergedSequenceLabels = mergeSequenceLabelsFromPrepared(nextPrepared, nextSeqOverrides);
-      surface = nextSurface;
-      geometry = nextLayoutRes.value;
+      surface = commitSurface;
+      geometry = commitLayoutRes.value;
       hoveredBinIndex = null;
       generation++;
-      currentDiagnostics = [...dsDiags, ...nextLayoutRes.diagnostics.map(fromCoreDiagnostic)];
+      currentDiagnostics = [...dsDiags, ...commitLayoutRes.diagnostics.map(fromCoreDiagnostic)];
       revisionRegistry.set(
         datasetRevisionKey(prepared.datasetId, prepared.revision),
         prepared.fingerprint,
@@ -1311,6 +1339,10 @@ export function createDensityEngine(
 
       const status = buildStatusSnapshot();
       emitStatusChange("update");
+      for (const diag of currentDiagnostics) {
+        if (disposed) break;
+        emitDiagnostic(diag);
+      }
       return okResult(status, currentDiagnostics);
     },
 

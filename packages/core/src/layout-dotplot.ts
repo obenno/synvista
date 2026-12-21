@@ -13,13 +13,10 @@ import type {
   DotplotScoreRange,
   GeometrySide,
   OneBestHitCounts,
-  ReadonlyBlock,
   Result,
   SequenceRef,
   SequenceSummary,
 } from "./types.js";
-
-type Orientation = ReadonlyBlock["orientation"];
 
 const DEFAULT_PADDING_TOP = 16;
 const DEFAULT_PADDING_RIGHT = 16;
@@ -442,98 +439,26 @@ export function layoutDotplot(
 
   const tag = opts.tag ?? null;
   const inBlockOnly = opts.inBlockOnly === true;
-  const pairAccess = index.dotplotPairs();
-
-  // First pass: collect candidate pair ordinals passing sequence, source/tag, and block filters.
-  const candidateOrdinals: number[] = [];
-  const candidateOrientations: Orientation[] = [];
-  const candidateBlockIds: Array<string | null> = [];
-  const candidateScores: Array<number | null> = [];
   const higherScoreWins = !scoreDef || scoreDef.direction !== "lower";
 
-  for (let p = 0; p < pairAccess.pairCount; p++) {
-    const qfOrd = pairAccess.pairQueryFeature[p]!;
-    const sfOrd = pairAccess.pairSubjectFeature[p]!;
-    const qFeat = data.features[qfOrd]!;
-    const sFeat = data.features[sfOrd]!;
-    if (
-      !queryOffsetMap.has(qFeat.sequence.sequenceId) ||
-      !subjectOffsetMap.has(sFeat.sequence.sequenceId)
-    ) {
-      continue;
-    }
-
-    // Block filter + orientation resolution
-    const mStart = pairAccess.memOffsets[p]!;
-    const mEnd = pairAccess.memOffsets[p + 1]!;
-    let matchedBlock = false;
-    let primaryBlockId: string | null = null;
-    let resolvedOrientation: Orientation | null = null;
-    let mixedOrientation = false;
-
-    for (let mi = mStart; mi < mEnd; mi++) {
-      const memOrd = pairAccess.memOrdinals[mi]!;
-      const blkOrd = pairAccess.membershipBlocks[memOrd]!;
-      const blk = data.blocks[blkOrd]!;
-      if (blockIdSet !== null && !blockIdSet.has(blk.id)) continue;
-      matchedBlock = true;
-      if (primaryBlockId === null) primaryBlockId = blk.id;
-      if (!mixedOrientation) {
-        if (resolvedOrientation === null) {
-          resolvedOrientation = blk.orientation;
-        } else if (resolvedOrientation !== blk.orientation) {
-          mixedOrientation = true;
-          resolvedOrientation = "unknown";
-        }
-      }
-    }
-
-    if ((blockIdSet !== null || inBlockOnly) && !matchedBlock) continue;
-
-    // Source / tag filter + optional score extraction
-    const oStart = pairAccess.obsOffsets[p]!;
-    const oEnd = pairAccess.obsOffsets[p + 1]!;
-    const needObsFilter = sourceId !== null || tag !== null;
-    let matchedObs = !needObsFilter;
-    let hasScore = false;
-    let bestScore = 0;
-
-    if (needObsFilter || scoreDefinitionId !== null) {
-      for (let oi = oStart; oi < oEnd; oi++) {
-        const obs = data.observations[pairAccess.obsOrdinals[oi]!]!;
-        if (sourceId !== null && obs.sourceId !== sourceId) continue;
-        if (tag !== null && !obs.tags.includes(tag)) continue;
-        matchedObs = true;
-        if (scoreDefinitionId !== null) {
-          for (const sc of obs.scores) {
-            if (sc.definitionId !== scoreDefinitionId) continue;
-            const v = sc.numericValue;
-            if (v === null || !Number.isFinite(v)) continue;
-            if (!hasScore) {
-              hasScore = true;
-              bestScore = v;
-            } else if (higherScoreWins ? v > bestScore : v < bestScore) {
-              bestScore = v;
-            }
-          }
-        }
-      }
-    }
-
-    if (!matchedObs) continue;
-
-    candidateOrdinals.push(p);
-    candidateOrientations.push(resolvedOrientation ?? "unknown");
-    candidateBlockIds.push(primaryBlockId);
-    candidateScores.push(hasScore ? normalizeZero(bestScore) : null);
-  }
+  // First pass: collect candidate pairs passing sequence, source/tag, and block filters.
+  const candidates = index.selectDotplotPairs({
+    querySequenceIds: new Set(queryOffsetMap.keys()),
+    subjectSequenceIds: new Set(subjectOffsetMap.keys()),
+    blockIds: blockIdSet,
+    inBlockOnly,
+    sourceId,
+    tag,
+    scoreDefinitionId,
+    higherScoreWins,
+  });
 
   // Optional one-best-hit reduction delegating to reduceOneBestHit
   let oneBestHitCounts: OneBestHitCounts | null = null;
-  let retainedPosList: number[] | null = null;
+  let filteredCandidates = candidates;
   if (opts.oneBestHit !== undefined && opts.oneBestHit !== null) {
     const obh = opts.oneBestHit;
-    const candidatePairIds = candidateOrdinals.map((ord) => data.anchorPairs[ord]!.id);
+    const candidatePairIds = candidates.map((cand) => cand.pairId);
     const obhRes = reduceOneBestHit(handle, {
       scoreDefinitionId: obh.scoreDefinitionId,
       pairIds: candidatePairIds,
@@ -555,12 +480,7 @@ export function layoutDotplot(
     }
     oneBestHitCounts = obhRes.value.counts;
     const retainedSet = new Set(obhRes.value.retainedPairIds);
-    retainedPosList = [];
-    for (let i = 0; i < candidateOrdinals.length; i++) {
-      if (retainedSet.has(data.anchorPairs[candidateOrdinals[i]!]!.id)) {
-        retainedPosList.push(i);
-      }
-    }
+    filteredCandidates = candidates.filter((cand) => retainedSet.has(cand.pairId));
   }
 
   // Suspended size check
@@ -616,13 +536,12 @@ export function layoutDotplot(
 
   // Resolve effective scoreRange across filtered pairs
   let effectiveScoreRange: DotplotScoreRange | null = explicitScoreRange;
-  const totalFilteredPoints = retainedPosList ? retainedPosList.length : candidateOrdinals.length;
+  const totalFilteredPoints = filteredCandidates.length;
   if (scoreDefinitionId !== null && effectiveScoreRange === null) {
     let minScore = Infinity;
     let maxScore = -Infinity;
-    for (let idx = 0; idx < totalFilteredPoints; idx++) {
-      const pos = retainedPosList ? retainedPosList[idx]! : idx;
-      const sc = candidateScores[pos]!;
+    for (const cand of filteredCandidates) {
+      const sc = cand.score;
       if (sc !== null) {
         if (sc < minScore) minScore = sc;
         if (sc > maxScore) maxScore = sc;
@@ -666,28 +585,15 @@ export function layoutDotplot(
   const scoreSpan = effectiveScoreRange ? effectiveScoreRange.max - effectiveScoreRange.min : 0;
 
   const points: DotplotPoint[] = [];
-  for (let idx = 0; idx < totalFilteredPoints; idx++) {
-    const pos = retainedPosList ? retainedPosList[idx]! : idx;
-    const pOrd = candidateOrdinals[pos]!;
-    const pair = data.anchorPairs[pOrd]!;
-    const qfOrd = pairAccess.pairQueryFeature[pOrd]!;
-    const sfOrd = pairAccess.pairSubjectFeature[pOrd]!;
-    const qFeat = data.features[qfOrd]!;
-    const sFeat = data.features[sfOrd]!;
-    const qEntry = queryOffsetMap.get(qFeat.sequence.sequenceId)!;
-    const sEntry = subjectOffsetMap.get(sFeat.sequence.sequenceId)!;
+  for (const cand of filteredCandidates) {
+    const qEntry = queryOffsetMap.get(cand.querySequenceId)!;
+    const sEntry = subjectOffsetMap.get(cand.subjectSequenceId)!;
 
-    const qStart = pairAccess.featureStart[qfOrd]!;
-    const qEnd = pairAccess.featureEnd[qfOrd]!;
-    const sStart = pairAccess.featureStart[sfOrd]!;
-    const sEnd = pairAccess.featureEnd[sfOrd]!;
-    const queryMidpoint = normalizeZero(qStart + 0.5 * (qEnd - qStart));
-    const subjectMidpoint = normalizeZero(sStart + 0.5 * (sEnd - sStart));
     const accumulatedX = normalizeZero(
-      qEntry.accumulatedStart + (queryMidpoint - qEntry.row.displayDomain!.start),
+      qEntry.accumulatedStart + (cand.queryMidpoint - qEntry.row.displayDomain!.start),
     );
     const accumulatedY = normalizeZero(
-      sEntry.accumulatedStart + (subjectMidpoint - sEntry.row.displayDomain!.start),
+      sEntry.accumulatedStart + (cand.subjectMidpoint - sEntry.row.displayDomain!.start),
     );
 
     if (
@@ -708,7 +614,7 @@ export function layoutDotplot(
         ((accumulatedY - yDomain.start) / ySpan) * plotBounds.height,
     );
 
-    const score = candidateScores[pos]!;
+    const score = cand.score;
     let normalizedScore: number | null = null;
     if (score !== null && effectiveScoreRange !== null) {
       normalizedScore =
@@ -718,19 +624,19 @@ export function layoutDotplot(
     }
 
     points.push({
-      pairId: pair.id,
-      queryFeatureId: qFeat.id,
-      subjectFeatureId: sFeat.id,
-      querySequenceId: qFeat.sequence.sequenceId,
-      subjectSequenceId: sFeat.sequence.sequenceId,
-      queryMidpoint,
-      subjectMidpoint,
+      pairId: cand.pairId,
+      queryFeatureId: cand.queryFeatureId,
+      subjectFeatureId: cand.subjectFeatureId,
+      querySequenceId: cand.querySequenceId,
+      subjectSequenceId: cand.subjectSequenceId,
+      queryMidpoint: cand.queryMidpoint,
+      subjectMidpoint: cand.subjectMidpoint,
       accumulatedX,
       accumulatedY,
       x,
       y,
-      orientation: candidateOrientations[pos]!,
-      blockId: candidateBlockIds[pos]!,
+      orientation: cand.orientation,
+      blockId: cand.blockId,
       score,
       normalizedScore,
     });

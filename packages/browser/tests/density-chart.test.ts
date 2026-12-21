@@ -451,4 +451,103 @@ describe("createDensityChart lifecycle, brush, recovery, and export", () => {
 
     chart.dispose();
   });
+
+  it("B1: re-layouts against live surface when container resizes during await prepareCandidate()", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 600, height: 140 });
+    const mock = createMockDensityWebGLAdapter();
+    let releasePrepare!: () => void;
+    let prepareEntered!: () => void;
+    const prepareEnteredPromise = new Promise<void>((resolve) => {
+      prepareEntered = resolve;
+    });
+    mock.adapter.prepare = async () => {
+      prepareEntered();
+      await new Promise<void>((resolve) => {
+        releasePrepare = resolve;
+      });
+    };
+
+    const res = await createDensityChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: makeDensityDataset(),
+        label: "Concurrent Density",
+        height: 140,
+        backend: "auto",
+      },
+      { createWebglAdapter: () => mock.adapter },
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const chart = res.value;
+
+    const updatePromise = chart.update({ options: { displayMode: "bars" } });
+    await prepareEnteredPromise;
+
+    // Resize container to a wider size while prepareCandidate is pending
+    container.setRect({ width: 840, height: 140 });
+    expect(chart.resize().ok).toBe(true);
+
+    releasePrepare();
+    const updRes = await updatePromise;
+    expect(updRes.ok).toBe(true);
+    expect(chart.getStatus().width).toBe(840);
+    expect(mock.renderCalls[mock.renderCalls.length - 1]?.geometry.width).toBe(840);
+
+    // Also test resize to zero-size during prepareCandidate -> commits suspended geometry
+    let releasePrepare2!: () => void;
+    let prepareEntered2!: () => void;
+    const prepareEnteredPromise2 = new Promise<void>((resolve) => {
+      prepareEntered2 = resolve;
+    });
+    mock.adapter.prepare = async () => {
+      prepareEntered2();
+      await new Promise<void>((resolve) => {
+        releasePrepare2 = resolve;
+      });
+    };
+
+    const updatePromise2 = chart.update({ options: { displayMode: "heatmap" } });
+    await prepareEnteredPromise2;
+    container.setRect({ width: 0, height: 140 });
+    expect(chart.resize().ok).toBe(true);
+    releasePrepare2();
+
+    const updRes2 = await updatePromise2;
+    expect(updRes2.ok).toBe(true);
+    expect(chart.getStatus().state).toBe("suspended");
+    expect(chart.getStatus().width).toBe(0);
+
+    chart.dispose();
+  });
+
+  it("S1: emits brushchange -> statuschange -> diagnostic during update()", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 600, height: 140 });
+    const res = await createDensityChart(container as unknown as HTMLElement, {
+      dataset: makeDensityDataset(),
+      label: "Order Density",
+      width: 600,
+      height: 140,
+      backend: "canvas",
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const chart = res.value;
+
+    expect(chart.setBrushWindow({ start: 100, end: 400 }).ok).toBe(true);
+
+    const order: string[] = [];
+    chart.on("brushchange", () => order.push("brushchange"));
+    chart.on("statuschange", () => order.push("statuschange"));
+    chart.on("diagnostic", (d) => order.push(`diagnostic:${d.code}`));
+
+    // Switch side (clears brush) and shrink width to trigger insufficient-size warning
+    const upd = await chart.update({ options: { side: "subject", width: 20 } });
+    expect(upd.ok).toBe(true);
+    expect(order).toEqual(["brushchange", "statuschange", "diagnostic:insufficient-size"]);
+
+    chart.dispose();
+  });
 });

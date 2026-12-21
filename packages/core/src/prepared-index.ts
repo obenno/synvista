@@ -11,6 +11,7 @@ import type {
   OneBestHitDirection,
   OneBestHitMissingScore,
   OneBestHitTies,
+  ReadonlyBlock,
   ReadonlyDataset,
   ReadonlyFeature,
   Region,
@@ -79,17 +80,28 @@ export interface QueryRegionPairsMatch {
   readonly pairSubjectFeatures: readonly ReadonlyFeature[];
 }
 
-export interface DotplotPairAccess {
-  readonly pairCount: number;
-  readonly pairQueryFeature: Uint32Array;
-  readonly pairSubjectFeature: Uint32Array;
-  readonly featureStart: Float64Array;
-  readonly featureEnd: Float64Array;
-  readonly obsOffsets: Uint32Array | Float64Array;
-  readonly obsOrdinals: Uint32Array;
-  readonly memOffsets: Uint32Array | Float64Array;
-  readonly memOrdinals: Uint32Array;
-  readonly membershipBlocks: Uint32Array;
+export interface DotplotPairQueryParams {
+  readonly querySequenceIds: ReadonlySet<string>;
+  readonly subjectSequenceIds: ReadonlySet<string>;
+  readonly blockIds: ReadonlySet<string> | null;
+  readonly inBlockOnly: boolean;
+  readonly sourceId: string | null;
+  readonly tag: string | null;
+  readonly scoreDefinitionId: string | null;
+  readonly higherScoreWins: boolean;
+}
+
+export interface DotplotPairCandidate {
+  readonly pairId: string;
+  readonly queryFeatureId: string;
+  readonly subjectFeatureId: string;
+  readonly querySequenceId: string;
+  readonly subjectSequenceId: string;
+  readonly queryMidpoint: number;
+  readonly subjectMidpoint: number;
+  readonly orientation: ReadonlyBlock["orientation"];
+  readonly blockId: string | null;
+  readonly score: number | null;
 }
 
 export interface PreparedIndex {
@@ -112,7 +124,7 @@ export interface PreparedIndex {
   ): RegionMatch;
   queryBlock(blockId: BlockId): BlockMatch | undefined;
   reduceOneBestHit(params: OneBestHitIndexParams): OneBestHitIndexResult;
-  dotplotPairs(): DotplotPairAccess;
+  selectDotplotPairs(params: DotplotPairQueryParams): readonly DotplotPairCandidate[];
   selectSideFeatureStarts(side: Side, region: Region, mode: RegionMode): Float64Array;
   selectSidePairFeatureStarts(
     side: Side,
@@ -563,19 +575,111 @@ function createPreparedIndex(state: RetainedIndexState): PreparedIndex {
       };
     },
 
-    dotplotPairs(): DotplotPairAccess {
-      return {
-        pairCount: data.anchorPairs.length,
-        pairQueryFeature: pairFeatures.query,
-        pairSubjectFeature: pairFeatures.subject,
-        featureStart,
-        featureEnd,
-        obsOffsets: observationsByPair.offsets,
-        obsOrdinals: observationsByPair.ordinals,
-        memOffsets: membershipsByPair.offsets,
-        memOrdinals: membershipsByPair.ordinals,
-        membershipBlocks,
-      };
+    selectDotplotPairs(params: DotplotPairQueryParams): readonly DotplotPairCandidate[] {
+      const {
+        querySequenceIds,
+        subjectSequenceIds,
+        blockIds,
+        inBlockOnly,
+        sourceId,
+        tag,
+        scoreDefinitionId,
+        higherScoreWins,
+      } = params;
+      const normalizeZero = (value: number): number => (value === 0 ? 0 : value);
+      const out: DotplotPairCandidate[] = [];
+      const pairCount = data.anchorPairs.length;
+      const needObsFilter = sourceId !== null || tag !== null;
+
+      for (let p = 0; p < pairCount; p++) {
+        const qfOrd = pairFeatures.query[p]!;
+        const sfOrd = pairFeatures.subject[p]!;
+        const qFeat = data.features[qfOrd]!;
+        const sFeat = data.features[sfOrd]!;
+        if (
+          !querySequenceIds.has(qFeat.sequence.sequenceId) ||
+          !subjectSequenceIds.has(sFeat.sequence.sequenceId)
+        ) {
+          continue;
+        }
+
+        // Block filter + orientation resolution
+        const mStart = membershipsByPair.offsets[p]!;
+        const mEnd = membershipsByPair.offsets[p + 1]!;
+        let matchedBlock = false;
+        let primaryBlockId: string | null = null;
+        let resolvedOrientation: ReadonlyBlock["orientation"] | null = null;
+        let mixedOrientation = false;
+
+        for (let mi = mStart; mi < mEnd; mi++) {
+          const memOrd = membershipsByPair.ordinals[mi]!;
+          const blkOrd = membershipBlocks[memOrd]!;
+          const blk = data.blocks[blkOrd]!;
+          if (blockIds !== null && !blockIds.has(blk.id)) continue;
+          matchedBlock = true;
+          if (primaryBlockId === null) primaryBlockId = blk.id;
+          if (!mixedOrientation) {
+            if (resolvedOrientation === null) {
+              resolvedOrientation = blk.orientation;
+            } else if (resolvedOrientation !== blk.orientation) {
+              mixedOrientation = true;
+              resolvedOrientation = "unknown";
+            }
+          }
+        }
+
+        if ((blockIds !== null || inBlockOnly) && !matchedBlock) continue;
+
+        // Source / tag filter + optional score extraction
+        const oStart = observationsByPair.offsets[p]!;
+        const oEnd = observationsByPair.offsets[p + 1]!;
+        let matchedObs = !needObsFilter;
+        let hasScore = false;
+        let bestScore = 0;
+
+        if (needObsFilter || scoreDefinitionId !== null) {
+          for (let oi = oStart; oi < oEnd; oi++) {
+            const obs = data.observations[observationsByPair.ordinals[oi]!]!;
+            if (sourceId !== null && obs.sourceId !== sourceId) continue;
+            if (tag !== null && !obs.tags.includes(tag)) continue;
+            matchedObs = true;
+            if (scoreDefinitionId !== null) {
+              for (const sc of obs.scores) {
+                if (sc.definitionId !== scoreDefinitionId) continue;
+                const v = sc.numericValue;
+                if (v === null || !Number.isFinite(v)) continue;
+                if (!hasScore) {
+                  hasScore = true;
+                  bestScore = v;
+                } else if (higherScoreWins ? v > bestScore : v < bestScore) {
+                  bestScore = v;
+                }
+              }
+            }
+          }
+        }
+
+        if (!matchedObs) continue;
+
+        const qStart = featureStart[qfOrd]!;
+        const qEnd = featureEnd[qfOrd]!;
+        const sStart = featureStart[sfOrd]!;
+        const sEnd = featureEnd[sfOrd]!;
+        out.push({
+          pairId: data.anchorPairs[p]!.id,
+          queryFeatureId: qFeat.id,
+          subjectFeatureId: sFeat.id,
+          querySequenceId: qFeat.sequence.sequenceId,
+          subjectSequenceId: sFeat.sequence.sequenceId,
+          queryMidpoint: normalizeZero(qStart + 0.5 * (qEnd - qStart)),
+          subjectMidpoint: normalizeZero(sStart + 0.5 * (sEnd - sStart)),
+          orientation: resolvedOrientation ?? "unknown",
+          blockId: primaryBlockId,
+          score: hasScore ? normalizeZero(bestScore) : null,
+        });
+      }
+
+      return out;
     },
 
     selectSideFeatureStarts(side: Side, region: Region, mode: RegionMode): Float64Array {

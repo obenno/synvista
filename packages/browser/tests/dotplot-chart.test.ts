@@ -633,4 +633,157 @@ describe("createDotplotChart: lifecycle, 2D zoom, compact events, on-demand look
 
     chart.dispose();
   });
+
+  it("B1: re-reads live surface and live viewport domains across await prepareCandidate()", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 500, height: 400 });
+    const mock = createDotplotMockWebGLAdapter();
+    let releasePrepare!: () => void;
+    let prepareEntered!: () => void;
+    const prepareEnteredPromise = new Promise<void>((resolve) => {
+      prepareEntered = resolve;
+    });
+    mock.adapter.prepare = async () => {
+      prepareEntered();
+      await new Promise<void>((resolve) => {
+        releasePrepare = resolve;
+      });
+    };
+
+    const res = await createDotplotChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: makeDotplotTestDataset(),
+        label: "Concurrent Dotplot",
+        backend: "auto",
+      },
+      { createWebglAdapter: () => mock.adapter },
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const chart = res.value;
+
+    const updatePromise = chart.update({
+      options: { colorBy: "score", scoreDefinitionId: "score" },
+    });
+    await prepareEnteredPromise;
+
+    // Concurrent resize + viewport zoom while prepareCandidate() is awaiting
+    container.setRect({ width: 760, height: 480 });
+    const resizeRes = chart.resize();
+    expect(resizeRes.ok).toBe(true);
+    const vpRes = chart.setViewport({
+      xDomain: { start: 100, end: 500 },
+      yDomain: { start: 50, end: 450 },
+    });
+    expect(vpRes.ok).toBe(true);
+
+    releasePrepare();
+    const updRes = await updatePromise;
+    expect(updRes.ok).toBe(true);
+    expect(chart.getStatus().width).toBe(760);
+    expect(chart.getStatus().height).toBe(480);
+    expect(chart.getViewport().xDomain).toEqual({ start: 100, end: 500 });
+    expect(chart.getViewport().yDomain).toEqual({ start: 50, end: 450 });
+    expect(mock.getLastScene()?.width).toBe(760);
+    expect(mock.getLastScene()?.height).toBe(480);
+    expect(mock.getLastScene()?.xDomain).toEqual({ start: 100, end: 500 });
+
+    chart.dispose();
+  });
+
+  it("B4: triggers clearing render on backend when padding options suspend layout without resizing", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 500, height: 400 });
+    const mock = createDotplotMockWebGLAdapter();
+    const res = await createDotplotChartInternal(
+      container as unknown as HTMLElement,
+      {
+        dataset: makeDotplotTestDataset(),
+        label: "Suspend Padding WebGL",
+        width: 500,
+        height: 400,
+        backend: "auto",
+      },
+      { createWebglAdapter: () => mock.adapter },
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const chart = res.value;
+    const countBefore = mock.getRenderCount();
+    expect(mock.getLastScene()?.status).toBe("ready");
+
+    const suspendRes = await chart.update({
+      options: { paddingLeft: 260, paddingRight: 260 },
+    });
+    expect(suspendRes.ok).toBe(true);
+    expect(chart.getStatus().state).toBe("suspended");
+    expect(mock.getRenderCount()).toBe(countBefore + 1);
+    expect(mock.getLastScene()?.status).toBe("suspended");
+    chart.dispose();
+
+    // Also verify Canvas 2D backend executes a clearing fillRect without drawing points on suspend
+    const doc2 = new FakeDocument();
+    const { container: c2 } = createFakeContainer(doc2, { width: 500, height: 400 });
+    const res2 = await createDotplotChart(c2 as unknown as HTMLElement, {
+      dataset: makeDotplotTestDataset(),
+      label: "Suspend Padding Canvas",
+      width: 500,
+      height: 400,
+      backend: "canvas",
+    });
+    expect(res2.ok).toBe(true);
+    if (!res2.ok) return;
+    const canvas = c2.querySelector("canvas") as unknown as {
+      ctx2dCalls: Array<{ method: string; args: unknown[] }>;
+    };
+    const callsBefore = canvas.ctx2dCalls.length;
+    const suspendCanvas = await res2.value.update({
+      options: { paddingLeft: 260, paddingRight: 260 },
+    });
+    expect(suspendCanvas.ok).toBe(true);
+    const callsAfter = canvas.ctx2dCalls.slice(callsBefore);
+    expect(callsAfter.some((c) => c.method === "fillRect")).toBe(true);
+    expect(callsAfter.some((c) => c.method === "arc")).toBe(false);
+    res2.value.dispose();
+  });
+
+  it("S1 & S4: emits viewportchange -> statuschange -> diagnostic on update() and validates exportSvg font", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 500, height: 400 });
+    const res = await createDotplotChart(container as unknown as HTMLElement, {
+      dataset: makeDotplotTestDataset(),
+      label: "Order & Font Dotplot",
+      width: 500,
+      height: 400,
+      backend: "canvas",
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const chart = res.value;
+
+    // Validate exportSvg font option via shared validateSvgExportOptions
+    const badFontSize = chart.exportSvg({ font: { size: -4 } });
+    expect(badFontSize.ok).toBe(false);
+    if (!badFontSize.ok) {
+      expect(badFontSize.diagnostics[0]?.code).toBe("invalid-option");
+    }
+    const badFontColor = chart.exportSvg({ font: { color: "not-hex" } });
+    expect(badFontColor.ok).toBe(false);
+    if (!badFontColor.ok) {
+      expect(badFontColor.diagnostics[0]?.code).toBe("invalid-style");
+    }
+
+    const order: string[] = [];
+    chart.on("viewportchange", () => order.push("viewportchange"));
+    chart.on("statuschange", () => order.push("statuschange"));
+    chart.on("diagnostic", (d) => order.push(`diagnostic:${d.code}`));
+
+    // Suspend via excessive padding so visibleCount drops to 0 (viewportchange) and insufficient-size fires
+    const upd = await chart.update({ options: { paddingLeft: 260, paddingRight: 260 } });
+    expect(upd.ok).toBe(true);
+    expect(order).toEqual(["viewportchange", "statuschange", "diagnostic:insufficient-size"]);
+
+    chart.dispose();
+  });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createCircularChartInternal } from "../src/circular-chart.js";
 import { createParallelChartInternal } from "../src/chart.js";
-import { downloadBlob, SHINYSYN_CHART_STYLE } from "../src/index.js";
+import { createMicroChart, downloadBlob, SHINYSYN_CHART_STYLE } from "../src/index.js";
 import {
   createFakeContainer,
   createMockWebGLAdapter,
@@ -369,5 +369,57 @@ describe("downloadBlob utility", () => {
       URL.createObjectURL = origCreateObjectURL;
       URL.revokeObjectURL = origRevokeObjectURL;
     }
+  });
+
+  it("B2: exportMicroPng catches Canvas 2D draw errors and returns export-failed instead of rejecting", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 640, height: 280 });
+    const ds = structuredClone(datasets["eligible-reverse-unequal"]!.unfiltered);
+    const qSeq = ds.comparison.query.sequenceIds[0]!;
+    const qAsm = ds.comparison.query.assemblyId;
+
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: ds,
+      label: "Micro Export Error",
+      queryRegion: { sequence: { assemblyId: qAsm, sequenceId: qSeq }, start: 0, end: 1000 },
+      width: 640,
+      height: 280,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const chart = created.value;
+
+    const origCreate = doc.createElement.bind(doc);
+    let exportedCanvas: { width: number; height: number } | null = null;
+    doc.createElement = (tag: string) => {
+      const el = origCreate(tag);
+      if (tag.toLowerCase() === "canvas") {
+        exportedCanvas = el;
+        const origGetContext = el.getContext.bind(el);
+        el.getContext = (type: string) => {
+          const ctx = origGetContext(type) as Record<string, unknown> | null;
+          if (ctx) {
+            ctx.fillText = () => {
+              throw new Error("Simulated Canvas 2D draw failure");
+            };
+          }
+          return ctx;
+        };
+      }
+      return el;
+    };
+
+    const pngRes = await chart.exportPng({ scale: 1 });
+    expect(pngRes.ok).toBe(false);
+    if (!pngRes.ok) {
+      expect(pngRes.diagnostics[0]?.code).toBe("export-failed");
+      expect(pngRes.diagnostics[0]?.message).toContain("Simulated Canvas 2D draw failure");
+    }
+    expect(exportedCanvas).not.toBeNull();
+    expect((exportedCanvas as unknown as { width: number; height: number }).width).toBe(0);
+    expect((exportedCanvas as unknown as { width: number; height: number }).height).toBe(0);
+
+    chart.dispose();
   });
 });

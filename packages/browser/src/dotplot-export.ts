@@ -20,12 +20,12 @@ import {
   renderOffscreenPng,
   resolveChartSequenceLabels,
   validatePngExportOptions,
+  validateSvgExportOptions,
 } from "./export.js";
 import type { BrowserDiagnostic, BrowserResult, ChartPngExportResult } from "./types.js";
 import {
   failResult,
   fromCoreDiagnostic,
-  isValidHexColor,
   makeDiagnostic,
   okResult,
   qualifiedSequenceKey,
@@ -63,39 +63,13 @@ export function exportDotplotSvg(params: {
 }): BrowserResult<DotplotChartSvgExportResult> {
   const { prepared, cache, scene, style, sequenceLabels, options } = params;
 
-  if (options !== undefined && !isPlainRecord(options)) {
-    return failResult([
-      makeDiagnostic(
-        "invalid-option",
-        "error",
-        ["options"],
-        "SVG export options must be an object.",
-      ),
-    ]);
-  }
+  const parsed = validateSvgExportOptions(options, style.colors.backgroundColor, 11);
+  if (!parsed.ok) return parsed;
+  const norm = parsed.value;
 
   const errors: BrowserDiagnostic[] = [];
   const opts: DotplotChartSvgExportOptions = (options ?? {}) as DotplotChartSvgExportOptions;
 
-  if (opts.title !== undefined && typeof opts.title !== "string") {
-    errors.push(makeDiagnostic("invalid-option", "error", ["title"], "title must be a string."));
-  }
-  if (opts.description !== undefined && typeof opts.description !== "string") {
-    errors.push(
-      makeDiagnostic("invalid-option", "error", ["description"], "description must be a string."),
-    );
-  }
-  const includeLabels = typeof opts.includeLabels === "boolean" ? opts.includeLabels : true;
-  if (opts.includeLabels !== undefined && typeof opts.includeLabels !== "boolean") {
-    errors.push(
-      makeDiagnostic(
-        "invalid-option",
-        "error",
-        ["includeLabels"],
-        "includeLabels must be a boolean.",
-      ),
-    );
-  }
   const includeGridlines =
     typeof opts.includeGridlines === "boolean" ? opts.includeGridlines : true;
   if (opts.includeGridlines !== undefined && typeof opts.includeGridlines !== "boolean") {
@@ -107,24 +81,6 @@ export function exportDotplotSvg(params: {
         "includeGridlines must be a boolean.",
       ),
     );
-  }
-
-  let background: string | null = style.colors.backgroundColor;
-  if (opts.background !== undefined) {
-    if (opts.background === null || opts.background === "transparent") {
-      background = null;
-    } else if (isValidHexColor(opts.background)) {
-      background = opts.background;
-    } else {
-      errors.push(
-        makeDiagnostic(
-          "invalid-style",
-          "error",
-          ["background"],
-          'background must be a #RGB/#RRGGBB hex string, "transparent", or null.',
-        ),
-      );
-    }
   }
 
   const rawMaxVectorPoints: unknown = opts.maxVectorPoints;
@@ -178,11 +134,11 @@ export function exportDotplotSvg(params: {
   const geometry = materializeDotplotGeometry(cache, scene);
   const resolvedLabels = resolveChartSequenceLabels(prepared, sequenceLabels);
   const coreRes = serializeDotplotSvg(geometry, {
-    ...(typeof opts.title === "string" ? { title: opts.title } : {}),
-    ...(typeof opts.description === "string" ? { description: opts.description } : {}),
-    background,
-    ...(opts.font !== undefined ? { font: opts.font } : {}),
-    includeLabels,
+    ...(norm.title !== undefined ? { title: norm.title } : {}),
+    ...(norm.description !== undefined ? { description: norm.description } : {}),
+    background: norm.background,
+    ...(norm.font !== undefined ? { font: norm.font } : {}),
+    includeLabels: norm.includeLabels,
     includeGridlines,
     sequenceLabels: resolvedLabels,
     colors: {
