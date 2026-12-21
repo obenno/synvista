@@ -64,22 +64,22 @@ export interface MicroSvgOptions extends SvgSerializeBaseOptions {
 }
 
 export const DEFAULT_MICRO_SVG_COLORS: Readonly<Required<MicroSvgColors>> = Object.freeze({
-  forwardFeatureFill: "#2563eb",
-  reverseFeatureFill: "#16a34a",
-  unknownFeatureFill: "#9333ea",
-  unknownFeatureStroke: "#581c87",
-  featureStroke: "#1e293b",
-  forwardRibbonFill: "#3b82f6",
-  reverseRibbonFill: "#ef4444",
-  unknownRibbonFill: "#8b5cf6",
-  unknownRibbonStroke: "#4c1d95",
-  axisStroke: "#475569",
+  forwardFeatureFill: "#af8dc3",
+  reverseFeatureFill: "#7fbf7b",
+  unknownFeatureFill: "#cbd5e1",
+  unknownFeatureStroke: "#475569",
+  featureStroke: "#64748b",
+  forwardRibbonFill: "#10218b",
+  reverseRibbonFill: "#10218b",
+  unknownRibbonFill: "#94a3b8",
+  unknownRibbonStroke: "#475569",
+  axisStroke: "#808080",
   tickLabelColor: "#475569",
   labelColor: "#0f172a",
-  hoverStroke: "#0f172a",
-  selectedStroke: "#f59e0b",
-  focusedFeatureFill: "#ff5733",
-  focusedFeatureStroke: "#9a3412",
+  hoverStroke: "#1e293b",
+  selectedStroke: "#10218b",
+  focusedFeatureFill: "#c86d58",
+  focusedFeatureStroke: "#7f2d1d",
   backgroundColor: "#ffffff",
   emptyLabelColor: "#475569",
 });
@@ -533,13 +533,89 @@ function transformCommands(
   });
 }
 
-function transformPoints(
-  points: readonly MicroPoint[],
+function transformFeaturePoints(
+  feature: MicroFeatureGlyph,
   plotLeft: number,
   zoom: MicroSvgZoomTransform | null,
 ): readonly MicroPoint[] {
-  if (!zoom || (zoom.scale === 1 && zoom.translateX === 0)) return points;
-  return points.map((pt) => ({ x: mapX(pt.x, plotLeft, zoom), y: pt.y }));
+  if (!zoom || (zoom.scale === 1 && zoom.translateX === 0)) return feature.points;
+  const x0 = mapX(feature.x, plotLeft, zoom);
+  const x1 = mapX(feature.x + feature.width, plotLeft, zoom);
+  const width = Math.max(0, x1 - x0);
+  const y = feature.y;
+  const height = feature.height;
+  if (
+    feature.glyphKind === "arrow" &&
+    (feature.strand === "forward" || feature.strand === "reverse") &&
+    height > 0 &&
+    width > 0
+  ) {
+    const headLen = Math.min(width * 0.4, height * 0.6);
+    const midY = y + height / 2;
+    if (feature.strand === "forward") {
+      return [
+        { x: x0, y },
+        { x: x1 - headLen, y },
+        { x: x1, y: midY },
+        { x: x1 - headLen, y: y + height },
+        { x: x0, y: y + height },
+      ];
+    }
+    return [
+      { x: x0 + headLen, y },
+      { x: x1, y },
+      { x: x1, y: y + height },
+      { x: x0 + headLen, y: y + height },
+      { x: x0, y: midY },
+    ];
+  }
+  return [
+    { x: x0, y },
+    { x: x1, y },
+    { x: x1, y: y + height },
+    { x: x0, y: y + height },
+  ];
+}
+
+function transformRibbonCommands(
+  geometry: MicroGeometry,
+  ribbon: MicroGeometry["ribbons"][number],
+  queryByKey: ReadonlyMap<string, MicroFeatureGlyph>,
+  subjectByKey: ReadonlyMap<string, MicroFeatureGlyph>,
+  plotLeft: number,
+  zoom: MicroSvgZoomTransform | null,
+): readonly GeometryPathCommand[] {
+  if (!zoom || (zoom.scale === 1 && zoom.translateX === 0)) return ribbon.commands;
+  const qFeat = queryByKey.get(
+    `${ribbon.queryFeature.annotationSetId}\0${ribbon.queryFeature.featureId}`,
+  );
+  const sFeat = subjectByKey.get(
+    `${ribbon.subjectFeature.annotationSetId}\0${ribbon.subjectFeature.featureId}`,
+  );
+  if (!qFeat || !sFeat) return transformCommands(ribbon.commands, plotLeft, zoom);
+  const qPts = transformFeaturePoints(qFeat, plotLeft, zoom);
+  const sPts = transformFeaturePoints(sFeat, plotLeft, zoom);
+  const q0 = qPts[0]!.x;
+  const q1 = qPts[1]!.x;
+  const s0 = sPts[0]!.x;
+  const s1 = sPts[1]!.x;
+  const reverse = ribbon.orientation === "reverse";
+  const bottomFirst = reverse ? s1 : s0;
+  const bottomSecond = reverse ? s0 : s1;
+  const yq = ribbon.bounds.y;
+  const ys = ribbon.bounds.y + ribbon.bounds.height;
+  const curvature = geometry.curvature;
+  const downY1 = yq + curvature * (ys - yq);
+  const downY2 = yq + (1 - curvature) * (ys - yq);
+  const upY1 = ys + curvature * (yq - ys);
+  const upY2 = ys + (1 - curvature) * (yq - ys);
+  return [
+    { type: "M", x: q0, y: yq },
+    { type: "C", x1: q0, y1: downY1, x2: bottomFirst, y2: downY2, x: bottomFirst, y: ys },
+    { type: "L", x: bottomSecond, y: ys },
+    { type: "C", x1: bottomSecond, y1: upY1, x2: q1, y2: upY2, x: q1, y: yq },
+    { type: "Z" },
+  ];
 }
 
 function featureFillColor(
@@ -607,8 +683,24 @@ export function serializeMicroSvg(
   const ribbonNodes: string[] = [];
   const highlightNodes: string[] = [];
 
+  const queryByKey = new Map<string, MicroFeatureGlyph>();
+  for (const f of geometry.queryFeatures) {
+    queryByKey.set(`${f.annotationSetId}\0${f.featureId}`, f);
+  }
+  const subjectByKey = new Map<string, MicroFeatureGlyph>();
+  for (const f of geometry.subjectFeatures) {
+    subjectByKey.set(`${f.annotationSetId}\0${f.featureId}`, f);
+  }
+
   for (const ribbon of geometry.ribbons) {
-    const cmds = transformCommands(ribbon.commands, plotLeft, zoom);
+    const cmds = transformRibbonCommands(
+      geometry,
+      ribbon,
+      queryByKey,
+      subjectByKey,
+      plotLeft,
+      zoom,
+    );
     const d = formatParallelPathData(cmds);
     const fill = ribbonFillColor(ribbon.orientation, colors);
     const isUnknown = ribbon.orientation === "unknown";
@@ -619,11 +711,19 @@ export function serializeMicroSvg(
         ? style.subpixelOutlineWidth
         : undefined;
 
+    const isSelected = style.selectedPairId === ribbon.pairId;
+    const isHovered = !isSelected && style.hoveredPairId === ribbon.pairId;
+    const ribbonOpacity = isSelected
+      ? Math.min(0.85, effectiveOpacity + 0.3)
+      : isHovered
+        ? Math.min(0.75, effectiveOpacity + 0.2)
+        : effectiveOpacity;
+
     ribbonNodes.push(
       svgElement("path", {
         d,
         fill,
-        "fill-opacity": effectiveOpacity,
+        "fill-opacity": ribbonOpacity,
         "fill-rule": ribbon.fillRule,
         stroke,
         "stroke-width": strokeWidth,
@@ -634,15 +734,13 @@ export function serializeMicroSvg(
       }),
     );
 
-    const isSelected = style.selectedPairId === ribbon.pairId;
-    const isHovered = style.hoveredPairId === ribbon.pairId;
     if (isSelected || isHovered) {
       highlightNodes.push(
         svgElement("path", {
           d,
           fill: "none",
           stroke: isSelected ? colors.selectedStroke : colors.hoverStroke,
-          "stroke-width": isSelected ? 2.5 : 1.75,
+          "stroke-width": isSelected ? 2 : 1.5,
           "data-highlight": isSelected ? "selected-pair" : "hovered-pair",
           "data-pair-id": ribbon.pairId,
         }),
@@ -704,8 +802,8 @@ export function serializeMicroSvg(
       const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
       const labelY =
         track.side === "query"
-          ? Math.max(12, track.axisY - 26)
-          : Math.min(geometry.height - 6, track.axisY + 28);
+          ? Math.max(14, track.axisY - 34)
+          : Math.min(geometry.height - 8, track.axisY + 40);
       labelNodes.push(
         svgText(labelText, {
           x: track.x,
@@ -732,7 +830,7 @@ export function serializeMicroSvg(
       : feature.strand === "unknown"
         ? colors.unknownFeatureStroke
         : colors.featureStroke;
-    const pts = transformPoints(feature.points, plotLeft, zoom);
+    const pts = transformFeaturePoints(feature, plotLeft, zoom);
     const pointsAttr = formatPointsAttr(pts);
 
     featureNodes.push(
@@ -740,7 +838,8 @@ export function serializeMicroSvg(
         points: pointsAttr,
         fill,
         stroke,
-        "stroke-width": feature.subpixel ? Math.max(1, style.subpixelOutlineWidth) : 1,
+        "stroke-width": feature.subpixel ? Math.max(1, style.subpixelOutlineWidth) : 0.75,
+        "stroke-opacity": feature.strand === "unknown" || isFocused ? 1 : 0.7,
         "stroke-dasharray": feature.strand === "unknown" ? "3 2" : undefined,
         "data-side": feature.side,
         "data-feature-id": feature.featureId,

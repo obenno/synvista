@@ -6,6 +6,12 @@ import {
   type MicroGeometry,
   type SyntenyDataset,
 } from "@synvista/core";
+import {
+  buildMicroRibbonScreenCommands,
+  createMicroFeatureLookup,
+  microPlotFrame,
+  transformMicroFeaturePoints,
+} from "../src/micro-math.js";
 import { createMicroChartInternal } from "../src/micro-chart.js";
 import type { MicroRenderFrameState } from "../src/micro-types.js";
 import { createMicroChart } from "../src/index.js";
@@ -1433,5 +1439,91 @@ describe("createMicroChart: lifecycle, zoom/pan, centerOnFeature, selection, rec
 
     errChart2.dispose();
     expect(errChart2.getStatus().state).toBe("disposed");
+  });
+
+  it("renders DOM track title labels vertically clear of axis tick labels on both tracks", async () => {
+    const doc = new FakeDocument();
+    const { container } = createFakeContainer(doc, { width: 800, height: 320 });
+    const created = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: makeMicroTestDataset(),
+      label: "Micro Label Separation",
+      queryRegion: DEFAULT_QUERY_REGION,
+      width: 800,
+      height: 320,
+      backend: "canvas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const queryTitle = container.querySelector('[data-track-label="query"]');
+    const subjectTitle = container.querySelector('[data-track-label="subject"]');
+    const queryTick = container.querySelector('[data-tick-side="query"]');
+    const subjectTick = container.querySelector('[data-tick-side="subject"]');
+    expect(queryTitle).not.toBeNull();
+    expect(subjectTitle).not.toBeNull();
+    expect(queryTick).not.toBeNull();
+    expect(subjectTick).not.toBeNull();
+
+    const px = (el: { style: Record<string, string> }) => Number.parseFloat(el.style.top ?? "NaN");
+    // Query title (14px tall) clears query tick (12px tall) above it
+    expect(px(queryTitle!) + 14).toBeLessThan(px(queryTick!));
+    // Subject tick (12px tall) clears subject title (14px tall) below it
+    expect(px(subjectTick!) + 12).toBeLessThan(px(subjectTitle!));
+
+    created.value.dispose();
+  });
+
+  it("keeps arrow head shape constant in screen pixels and ribbons flush across 1x-10x zoom", () => {
+    const prep = prepareDataset(makeMicroTestDataset());
+    expect(prep.ok).toBe(true);
+    if (!prep.ok) return;
+
+    const geomRes = layoutMicro(prep.value, {
+      width: 800,
+      height: 320,
+      queryRegion: DEFAULT_QUERY_REGION,
+      glyph: "arrow",
+    });
+    expect(geomRes.ok).toBe(true);
+    if (!geomRes.ok || geomRes.value.status !== "ready") return;
+    const geom = geomRes.value;
+    const { plotLeft } = microPlotFrame(geom);
+    const lookup = createMicroFeatureLookup(geom);
+
+    const fwdFeat = geom.queryFeatures.find(
+      (f) => f.strand === "forward" && f.glyphKind === "arrow",
+    )!;
+    const revFeat = geom.queryFeatures.find(
+      (f) => f.strand === "reverse" && f.glyphKind === "arrow",
+    )!;
+    expect(fwdFeat).toBeDefined();
+    expect(revFeat).toBeDefined();
+
+    const expectedHead = fwdFeat.height * 0.6;
+    for (const scale of [1, 4, 10]) {
+      const zoom = { scale, translateX: -120 };
+      const fwdPts = transformMicroFeaturePoints(fwdFeat, plotLeft, zoom);
+      expect(fwdPts).toHaveLength(5);
+      // Forward arrow head stays constant (~9.6px), never stretches by 4x or 10x
+      expect(fwdPts[2]!.x - fwdPts[1]!.x).toBeCloseTo(expectedHead, 6);
+
+      const revPts = transformMicroFeaturePoints(revFeat, plotLeft, zoom);
+      expect(revPts).toHaveLength(5);
+      // Reverse arrow head stays constant (~9.6px)
+      expect(revPts[0]!.x - revPts[4]!.x).toBeCloseTo(expectedHead, 6);
+
+      // Connected ribbons stay flush to the zoomed arrow shaft endpoints
+      for (const ribbon of geom.ribbons) {
+        const qf = lookup.query.get(
+          `${ribbon.queryFeature.annotationSetId}\0${ribbon.queryFeature.featureId}`,
+        )!;
+        const qPts = transformMicroFeaturePoints(qf, plotLeft, zoom);
+        const { commands } = buildMicroRibbonScreenCommands(geom, ribbon, plotLeft, zoom, lookup);
+        const m = commands[0]!;
+        const c2 = commands[3]!;
+        expect(m.type === "M" && m.x).toBeCloseTo(qPts[0]!.x, 6);
+        expect(c2.type === "C" && c2.x).toBeCloseTo(qPts[1]!.x, 6);
+      }
+    }
   });
 });

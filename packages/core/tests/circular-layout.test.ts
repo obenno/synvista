@@ -638,4 +638,28 @@ describe("circular analytical reverse-chord lobe decomposition & hit-testing", (
     // Center is inside "top-forward" (drawn second) and on crossing of "diam-rev" (drawn first)
     expect(pickCircularChord(g, g.center.x, g.center.y)).toBe("top-forward");
   });
+
+  it("separates outer sequence arc labels radially beyond radial tick labels", () => {
+    const res = layoutCircular(mustPrepare(multiOrientationDataset()), {
+      width: 560,
+      height: 440,
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const g = res.value;
+    expect(g.arcs.length).toBeGreaterThan(0);
+    for (const arc of g.arcs) {
+      expect(arc.ticks.length).toBeGreaterThan(0);
+      for (const tick of arc.ticks) {
+        const tickLabelR = Math.hypot(
+          tick.labelPoint.x - g.center.x,
+          tick.labelPoint.y - g.center.y,
+        );
+        // Radial tick labels extend outward ~22-28 px; keep >=34 px radial clearance to arc label center
+        expect(arc.labelAnchor.radius - tickLabelR).toBeGreaterThanOrEqual(34);
+      }
+      // Arc label stays within canvas bounds
+      expect(arc.labelAnchor.radius).toBeLessThanOrEqual(Math.min(g.width, g.height) * 0.5 - 10);
+    }
+  });
 });

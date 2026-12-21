@@ -47,8 +47,8 @@ import type {
 import {
   COLOR_KEYS,
   DEFAULT_CHART_COLORS,
-  DEFAULT_CHART_HEIGHT,
   DEFAULT_CHART_OPACITY,
+  DEFAULT_CIRCULAR_HEIGHT,
   DEFAULT_CIRCULAR_PADDING,
   DEFAULT_CIRCULAR_RING_THICKNESS,
   DEFAULT_CIRCULAR_TICK_TARGET_COUNT,
@@ -92,7 +92,7 @@ interface ResolvedCircularChartConfig {
 const DEFAULT_CIRCULAR_CONFIG: ResolvedCircularChartConfig = Object.freeze({
   label: "",
   explicitWidth: null,
-  explicitHeight: DEFAULT_CHART_HEIGHT,
+  explicitHeight: DEFAULT_CIRCULAR_HEIGHT,
   autoSize: true,
   visibleBlockIds: null,
   style: Object.freeze({

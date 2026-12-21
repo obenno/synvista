@@ -61,7 +61,7 @@ describe("ParallelChart exportSvg & exportPng", () => {
     expect(svgRes.value.svg).not.toContain("foreignObject");
     expect(svgRes.value.svg).toContain("Chr &amp; &lt;1&gt; &quot;Q&quot; &apos;A&apos;");
     expect(svgRes.value.svg).toContain(`data-selected="true"`);
-    expect(svgRes.value.svg).toContain(`fill="#ff0000"`);
+    expect(svgRes.value.svg).toContain(`fill="#c45542"`);
     expect(svgRes.value.svg).toContain(`data-block-id="${firstBlockId}"`);
 
     const pngRes = await chart.exportPng({ scale: 2 });

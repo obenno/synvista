@@ -17,7 +17,7 @@ import type {
   SequenceSummary,
 } from "./types.js";
 
-const DEFAULT_PADDING = 64;
+const DEFAULT_PADDING = 60;
 const DEFAULT_RING_THICKNESS = 12;
 const DEFAULT_START_ANGLE = 0;
 const DEFAULT_ARC_ALLOCATION: CircularArcAllocation = "shared-scale";
@@ -25,8 +25,8 @@ const DEFAULT_TICK_TARGET_COUNT = 40;
 const DEFAULT_OPACITY = 0.6;
 const DEFAULT_HIT_TOLERANCE = 2;
 const DEFAULT_TICK_LENGTH = 4;
-const DEFAULT_TICK_LABEL_OFFSET = 10;
-const DEFAULT_ARC_LABEL_OFFSET = 30;
+const DEFAULT_TICK_LABEL_OFFSET = 3;
+const DEFAULT_ARC_LABEL_OFFSET = 42;
 const MAX_TICKS_PER_SEQUENCE = 500;
 
 const TWO_PI = 2 * Math.PI;

@@ -177,8 +177,8 @@ export async function exportMicroPng(
           const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
           const labelY =
             track.side === "query"
-              ? Math.max(12, track.axisY - 26)
-              : Math.min(geometry.height - 6, track.axisY + 28);
+              ? Math.max(14, track.axisY - 34)
+              : Math.min(geometry.height - 8, track.axisY + 40);
           ctx.save();
           ctx.font = `${norm.fontWeight} ${norm.fontSize}px ${norm.fontFamily}`;
           ctx.fillStyle = norm.labelColor;

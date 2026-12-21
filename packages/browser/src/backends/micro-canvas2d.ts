@@ -5,11 +5,12 @@ import type {
   MicroPoint,
 } from "@synvista/core";
 import {
+  buildMicroRibbonScreenCommands,
+  createMicroFeatureLookup,
   microLayoutToScreenX,
   microPlotFrame,
   sameFeatureRef,
-  transformMicroCommands,
-  transformMicroPoints,
+  transformMicroFeaturePoints,
 } from "../micro-math.js";
 import type { MicroRenderFrameState, ResolvedMicroChartStyle } from "../micro-types.js";
 import type { RendererAdapter, RendererCallbacks, RendererInitResult } from "../renderer-types.js";
@@ -85,14 +86,28 @@ export function drawMicroSceneToCanvas2D(
   if (geometry.status !== "ready") return;
 
   const { plotLeft } = microPlotFrame(geometry);
+  const featureLookup = createMicroFeatureLookup(geometry);
 
   // 1. Ribbons (nonzero fill rule for exact twisted opposite-strand rendering)
   for (const ribbon of geometry.ribbons) {
-    const cmds = transformMicroCommands(ribbon.commands, plotLeft, zoom);
+    const { commands: cmds } = buildMicroRibbonScreenCommands(
+      geometry,
+      ribbon,
+      plotLeft,
+      zoom,
+      featureLookup,
+    );
+    const isSelectedRibbon = ribbon.pairId === state.selectedPairId;
+    const isHoveredRibbon = !isSelectedRibbon && ribbon.pairId === state.hoveredPairId;
+    const ribbonOpacity = isSelectedRibbon
+      ? Math.min(0.85, style.opacity + 0.3)
+      : isHoveredRibbon
+        ? Math.min(0.75, style.opacity + 0.2)
+        : style.opacity;
     const fill = ribbonFillHex(ribbon.orientation, style);
     traceCommands(ctx, cmds);
     ctx.save();
-    ctx.globalAlpha = style.opacity;
+    ctx.globalAlpha = ribbonOpacity;
     ctx.fillStyle = fill;
     ctx.fill("nonzero");
     ctx.restore();
@@ -150,7 +165,7 @@ export function drawMicroSceneToCanvas2D(
       featureId: feature.featureId,
     });
     const fill = featureFillHex(feature, style, isFocused);
-    const pts = transformMicroPoints(feature.points, plotLeft, zoom);
+    const pts = transformMicroFeaturePoints(feature, plotLeft, zoom);
     const minX = Math.min(...pts.map((p) => p.x));
     const maxX = Math.max(...pts.map((p) => p.x));
 
@@ -176,7 +191,8 @@ export function drawMicroSceneToCanvas2D(
       ctx.stroke();
     } else {
       ctx.strokeStyle = style.colors.featureStroke;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 0.75;
+      ctx.globalAlpha = 0.7;
       tracePolygon(ctx, pts);
       ctx.stroke();
     }
@@ -188,7 +204,13 @@ export function drawMicroSceneToCanvas2D(
     if (!pairId) return;
     const ribbon = geometry.ribbons.find((r) => r.pairId === pairId);
     if (!ribbon) return;
-    const cmds = transformMicroCommands(ribbon.commands, plotLeft, zoom);
+    const { commands: cmds } = buildMicroRibbonScreenCommands(
+      geometry,
+      ribbon,
+      plotLeft,
+      zoom,
+      featureLookup,
+    );
     ctx.save();
     ctx.strokeStyle = colorHex;
     ctx.lineWidth = width;
@@ -198,9 +220,9 @@ export function drawMicroSceneToCanvas2D(
   };
 
   if (state.hoveredPairId && state.hoveredPairId !== state.selectedPairId) {
-    strokePair(state.hoveredPairId, style.colors.hoverStroke, 2);
+    strokePair(state.hoveredPairId, style.colors.hoverStroke, 1.5);
   }
-  strokePair(state.selectedPairId, style.colors.selectedStroke, 2.75);
+  strokePair(state.selectedPairId, style.colors.selectedStroke, 2);
 
   const strokeFeature = (
     ref: { annotationSetId: string; featureId: string } | null,
@@ -212,7 +234,7 @@ export function drawMicroSceneToCanvas2D(
       (f) => f.annotationSetId === ref.annotationSetId && f.featureId === ref.featureId,
     );
     if (!feat) return;
-    const pts = transformMicroPoints(feat.points, plotLeft, zoom);
+    const pts = transformMicroFeaturePoints(feat, plotLeft, zoom);
     ctx.save();
     ctx.strokeStyle = colorHex;
     ctx.lineWidth = width;
@@ -222,9 +244,9 @@ export function drawMicroSceneToCanvas2D(
   };
 
   if (state.hoveredFeature && !sameFeatureRef(state.hoveredFeature, state.selectedFeature)) {
-    strokeFeature(state.hoveredFeature, style.colors.hoverStroke, 2);
+    strokeFeature(state.hoveredFeature, style.colors.hoverStroke, 1.75);
   }
-  strokeFeature(state.selectedFeature, style.colors.selectedStroke, 2.75);
+  strokeFeature(state.selectedFeature, style.colors.selectedStroke, 2.5);
 }
 
 export function createMicroCanvas2DAdapter(): RendererAdapter<
