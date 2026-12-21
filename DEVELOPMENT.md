@@ -29,6 +29,8 @@
 
 ## LOG
 
+2026-12-21T02:53Z PR58-REVIEW-2[RMB]: D:Fix PR #58 review2 (B1-B4,S1-S4): post-await surface/viewport/focus sync, exportMicroPng/dotplot-export reuse, dataset focus reset, suspended dotplot clear, update event/diag order, encapsulated selectDotplotPairs, WebGL2 context-loss guards. | C:0 array leaks; ordered events; non-throwing PNG. | F:packages/{core,browser}/ | V:typecheck/schema/demo/packed, 489 Vitest, 20 PW Cr+FF @4540e99 #58 | L:M3-T11 #57.
+
 2026-12-20T16:53Z PR58-REVIEW[RMB]: D:Fix PR #58 review (B1-B4,S1-S3,P1): fence micro updateSeq/handles/dispose & demo switchScene/revision, add micro pointercancel, destroy unused Pixi contexts & early-init canvases, align glossary/M3-T11 copy. | C:0 Pixi/candidate/canvas leaks; invalid updates keep pending work. | F:packages/browser/, demo/, README.md, docs/architecture.md | V:typecheck/schema/demo/packed, 479 Vitest, 12 PW Cr+FF @86d98d7 #58 | L:M3-T11 #57.
 
 2026-12-20T16:21Z M3-CI-WEBKIT[RBB]: D:Fix PR #58 WebKit CI failures: switch DemoWorkspace scenes in-place via update() (avoiding WebKit active WebGL context exhaustion), zero detached WebGL canvas buffers on dispose, and poll circular suspend/resume via waitForFunction. | C:4 active WebGL contexts across demo scene switches; deterministic ResizeObserver waits. | F:demo/src/main.ts, packages/browser/src/backends/*pixi-webgl.ts, tests/browser/circular-chart.spec.ts | V:typecheck/schema/demo/packed, 473 Vitest, 8 PW Cr+FF @27f5ea5 #58 | L:Verify CI WebKit green.
