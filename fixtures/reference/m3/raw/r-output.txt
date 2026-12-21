@@ -1,0 +1,157 @@
+
+Attaching package: ‘bslib’
+
+The following object is masked from ‘package:utils’:
+
+    page
+
+
+Attaching package: ‘shinyWidgets’
+
+The following object is masked from ‘package:bslib’:
+
+    show_toast
+
+
+Attaching package: ‘shinyjs’
+
+The following object is masked from ‘package:shinyWidgets’:
+
+    alert
+
+The following object is masked from ‘package:shiny’:
+
+    runExample
+
+The following objects are masked from ‘package:methods’:
+
+    removeClass, show
+
+
+Attaching package: ‘DT’
+
+The following objects are masked from ‘package:shiny’:
+
+    dataTableOutput, renderDataTable
+
+
+Attaching package: ‘shinyalert’
+
+The following object is masked from ‘package:shinyjs’:
+
+    runExample
+
+The following object is masked from ‘package:shiny’:
+
+    runExample
+
+── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.2.0
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter()   masks stats::filter()
+✖ dplyr::lag()      masks stats::lag()
+✖ lubridate::show() masks shinyjs::show(), methods::show()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+
+Attaching package: ‘vroom’
+
+The following objects are masked from ‘package:readr’:
+
+    as.col_spec, col_character, col_date, col_datetime, col_double,
+    col_factor, col_guess, col_integer, col_logical, col_number,
+    col_skip, col_time, cols, cols_condense, cols_only, date_names,
+    date_names_lang, date_names_langs, default_locale, fwf_cols,
+    fwf_empty, fwf_positions, fwf_widths, locale, output_column,
+    problems, spec
+
+
+Attaching package: ‘colourpicker’
+
+The following object is masked from ‘package:shinyalert’:
+
+    runExample
+
+The following objects are masked from ‘package:shinyjs’:
+
+    colourInput, colourPicker, runExample, updateColourInput
+
+The following object is masked from ‘package:shiny’:
+
+    runExample
+
+Warning: Good news!
+You don't need to call `useShinyalert()` anymore. Please remove this line from your code.
+If you really want to pre-load {shinyalert} to the UI for any reason, use:
+	`useShinyalert(force = TRUE)`
+Warning message:
+In replace(z) :
+  File 'images/Aly_info.png' not found (hence cannot be embedded).
+Warning: Good news!
+You don't need to call `useShinyalert()` anymore. Please remove this line from your code.
+If you really want to pre-load {shinyalert} to the UI for any reason, use:
+	`useShinyalert(force = TRUE)`
+Warning message:
+In replace(z) :
+  File 'images/Aly_info.png' not found (hence cannot be embedded).
+
+Listening on http://127.0.0.1:55257
+Rows: 1245 Columns: 6
+── Column specification ────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (3): chr, gene, strand
+dbl (3): start, end, score
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+Rows: 1245 Columns: 6
+── Column specification ────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (3): chr, gene, strand
+dbl (3): start, end, score
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+Rows: 74 Columns: 4
+── Column specification ────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (2): queryGene, subjectGene
+dbl (2): blockID, score
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+Rows: 338 Columns: 3
+── Column specification ────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (2): q_Gene, s_Gene
+dbl (1): score
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+Rows: 74 Columns: 3
+── Column specification ────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (2): queryGene, subjectGene
+dbl (1): mcscan_score
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+Rows: 74 Columns: 4
+── Column specification ────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (2): queryGene, subjectGene
+dbl (2): blockID, score
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+Rows: 338 Columns: 3
+── Column specification ────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (2): q_Gene, s_Gene
+dbl (1): score
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.

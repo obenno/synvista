@@ -1,18 +1,61 @@
 import {
+  DEFAULT_DENSITY_SVG_COLORS,
+  DEFAULT_DOTPLOT_MAX_VECTOR_POINTS,
+  DEFAULT_MICRO_SVG_COLORS,
+  circularChordWindingNumber,
+  decomposeCircularChord,
+  densityBpToX,
+  densityXToBp,
+  distanceToCircularChordBoundary,
+  escapeXml,
+  formatSvgNumber,
+  hitTestCircularChord,
+  interpolateDensityHexColor,
+  layoutCircular,
+  layoutDensity,
+  layoutDotplot,
+  layoutMicro,
   layoutParallel,
   listBlocks,
   lookupFeature,
+  pickCircularChord,
+  pickDensityBin,
+  pointOnCircle,
   prepareDataset,
+  reduceOneBestHit,
   selectBlock,
   selectRegions,
+  serializeCircularSvg,
+  serializeDensitySvg,
+  serializeDotplotSvg,
+  serializeMicroSvg,
+  serializeParallelSvg,
   summarizeDataset,
+  svgDocument,
+  svgElement,
+  svgLayer,
+  svgText,
   validateDataset,
   type BlockSelection,
+  type CircularChordDecomposition,
+  type CircularGeometry,
+  type CircularLayoutOptions,
+  type CircularMeshLobe,
   type DatasetReference,
   type DatasetSummary,
+  type DensityGeometry,
+  type DensityLayoutOptions,
   type Diagnostic,
+  type DotplotGeometry,
+  type DotplotLayoutOptions,
+  type DotplotSvgExportArtifact,
   type FeatureRef,
   type LayoutOptions,
+  type MicroGeometry,
+  type MicroLayoutOptions,
+  type OneBestHitCounts,
+  type OneBestHitReduction,
+  type OneBestHitRequest,
   type OperationFailure,
   type ParallelGeometry,
   type PreparedDataset,
@@ -21,6 +64,7 @@ import {
   type ReadonlyFeature,
   type RegionRequest,
   type RegionSelection,
+  type SvgExportArtifact,
   type SyntenyDataset,
   type ValidationResult,
   type ValidationSuccess,
@@ -37,6 +81,11 @@ export function consumer(
   const omittedLabel: SyntenyDataset["assemblies"][number] = { id: "asm", accession: null };
   const defaultModes: RegionRequest = { query: request.query, subject: request.subject };
   const defaultLayout: LayoutOptions = { width: 400, height: 300 };
+  const defaultReduction: OneBestHitRequest = { scoreDefinitionId: "score" };
+  const defaultCircular: CircularLayoutOptions = { width: 500, height: 500 };
+  const defaultDensity: DensityLayoutOptions = { width: 500, height: 120 };
+  const defaultMicro: MicroLayoutOptions = { width: 500, height: 300, queryRegion: request.query };
+  const defaultDotplot: DotplotLayoutOptions = { width: 500, height: 500 };
   // @ts-expect-error an absent label is omitted, not present with undefined
   const undefinedLabel: SyntenyDataset["assemblies"][number] = {
     ...omittedLabel,
@@ -46,6 +95,12 @@ export function consumer(
   const undefinedMode: RegionRequest = { ...defaultModes, queryMode: undefined };
   // @ts-expect-error an absent layout option is omitted, not present with undefined
   const undefinedGap: LayoutOptions = { ...defaultLayout, gap: undefined };
+  // @ts-expect-error an absent reduction option is omitted, not present with undefined
+  const undefinedSource: OneBestHitRequest = { ...defaultReduction, sourceId: undefined };
+  // @ts-expect-error an absent circular option is omitted, not present with undefined
+  const undefinedArc: CircularLayoutOptions = { ...defaultCircular, arcAllocation: undefined };
+  // @ts-expect-error an absent dotplot option is omitted, not present with undefined
+  const undefinedColorBy: DotplotLayoutOptions = { ...defaultDotplot, colorBy: undefined };
   const checked: ValidationResult = validateDataset(input);
   const diagnostics: readonly Diagnostic[] = checked.diagnostics;
   // @ts-expect-error the public result has immutable diagnostics
@@ -87,11 +142,34 @@ export function consumer(
       const block = selectBlock(handle, blockId);
       const regions = selectRegions(handle, request);
       const layout = layoutParallel(handle, defaultLayout);
-      if (feature.ok && block.ok && regions.ok && layout.ok) {
+      const reduction = reduceOneBestHit(handle, defaultReduction);
+      const circular = layoutCircular(handle, defaultCircular);
+      const density = layoutDensity(handle, defaultDensity);
+      const micro = layoutMicro(handle, defaultMicro);
+      const dotplot = layoutDotplot(handle, defaultDotplot);
+
+      if (
+        feature.ok &&
+        block.ok &&
+        regions.ok &&
+        layout.ok &&
+        reduction.ok &&
+        circular.ok &&
+        density.ok &&
+        micro.ok &&
+        dotplot.ok
+      ) {
         const found: ReadonlyFeature = feature.value;
         const selectedBlock: BlockSelection = block.value;
         const selectedRegions: RegionSelection = regions.value;
         const geometry: ParallelGeometry = layout.value;
+        const reduced: OneBestHitReduction = reduction.value;
+        const counts: OneBestHitCounts = reduced.counts;
+        const circularGeom: CircularGeometry = circular.value;
+        const densityGeom: DensityGeometry = density.value;
+        const microGeom: MicroGeometry = micro.value;
+        const dotplotGeom: DotplotGeometry = dotplot.value;
+
         // @ts-expect-error attached evidence keeps the readonly boundary
         selectedBlock.memberships[0]!.observationIds.push("other");
         // @ts-expect-error selected features are readonly
@@ -100,6 +178,59 @@ export function consumer(
         geometry.tracks[0]!.x = 0;
         // @ts-expect-error computed ribbon path commands are readonly
         geometry.ribbons[0]!.commands.push({ type: "Z" });
+        // @ts-expect-error reduction results and counts are readonly
+        reduced.retainedPairIds.push("other");
+        // @ts-expect-error reduction counts are readonly
+        counts.inputPairs = 0;
+
+        // Exercise SVG serializers, geometry helpers, and SVG primitive exports
+        const pSvg = serializeParallelSvg(geometry);
+        const cSvg = serializeCircularSvg(circularGeom);
+        const dSvg = serializeDensitySvg(densityGeom, { colors: DEFAULT_DENSITY_SVG_COLORS });
+        const mSvg = serializeMicroSvg(microGeom, { colors: DEFAULT_MICRO_SVG_COLORS });
+        const dpSvg = serializeDotplotSvg(dotplotGeom, {
+          maxVectorPoints: DEFAULT_DOTPLOT_MAX_VECTOR_POINTS,
+          overflowPolicy: "truncate",
+        });
+
+        const svgArtifacts: readonly (SvgExportArtifact | DotplotSvgExportArtifact | null)[] = [
+          pSvg.ok ? pSvg.value : null,
+          cSvg.ok ? cSvg.value : null,
+          dSvg.ok ? dSvg.value : null,
+          mSvg.ok ? mSvg.value : null,
+          dpSvg.ok ? dpSvg.value : null,
+        ];
+
+        const helperSample = {
+          escaped: escapeXml("<tag>"),
+          num: formatSvgNumber(1.2345),
+          doc: svgDocument({
+            width: 100,
+            height: 100,
+            layers: [
+              svgLayer("root", [svgElement("rect", { width: 10, height: 10 }), svgText("x", {})]),
+            ],
+          }),
+          pt: pointOnCircle({ x: 50, y: 50 }, 20, 0),
+          hex: interpolateDensityHexColor("#ffffff", "#000000", 0.5),
+          bpX: densityGeom.status === "ready" ? densityBpToX(densityGeom, 0) : 0,
+          xBp: densityGeom.status === "ready" ? densityXToBp(densityGeom, 0) : 0,
+          bin: densityGeom.status === "ready" ? pickDensityBin(densityGeom, 0, 0) : null,
+          pickedChord:
+            circularGeom.status === "ready" ? pickCircularChord(circularGeom, 0, 0, 2) : null,
+        };
+
+        let decomp: CircularChordDecomposition | null = null;
+        let lobe: CircularMeshLobe | null = null;
+        if (circularGeom.status === "ready" && circularGeom.chords[0]) {
+          const chord = circularGeom.chords[0];
+          decomp = decomposeCircularChord(chord, circularGeom.center);
+          lobe = decomp.lobes[0] ?? null;
+          circularChordWindingNumber(0, 0, chord, circularGeom.center);
+          distanceToCircularChordBoundary(0, 0, chord, circularGeom.center);
+          hitTestCircularChord(0, 0, chord, circularGeom.center, 2);
+        }
+
         return {
           revision,
           diagnostics,
@@ -107,12 +238,26 @@ export function consumer(
           selectedBlock,
           selectedRegions,
           geometry,
+          reduced,
           summary,
           seqLabel,
           blocks,
+          svgArtifacts,
+          helperSample,
+          decomp,
+          lobe,
         };
       }
-      return { revision, diagnostics, forged, summary, undefinedGap };
+      return {
+        revision,
+        diagnostics,
+        forged,
+        summary,
+        undefinedGap,
+        undefinedSource,
+        undefinedArc,
+        undefinedColorBy,
+      };
     }
   } else {
     const failure: OperationFailure = checked;

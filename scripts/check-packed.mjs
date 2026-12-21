@@ -25,12 +25,22 @@ const EXPECTED_CORE_SCHEMAS = [
   "annotation-feature",
   "block-id",
   "block-selection",
+  "circular-geometry",
+  "circular-layout-options",
   "dataset",
   "dataset-reference",
   "dataset-summary",
+  "density-geometry",
+  "density-layout-options",
   "diagnostic",
+  "dotplot-geometry",
+  "dotplot-layout-options",
   "feature-ref",
   "layout-options",
+  "micro-geometry",
+  "micro-layout-options",
+  "one-best-hit-reduction",
+  "one-best-hit-request",
   "parallel-geometry",
   "region-request",
   "region-selection",
@@ -341,6 +351,49 @@ export function assertPackedBrowserConsumerResult(result, options = {}) {
     }
     if (result.summaryBlockCount !== 2) {
       failures.push(`${label}: summaryBlockCount=${String(result.summaryBlockCount)}`);
+    }
+    if (result.m3?.coreOk !== true) {
+      failures.push(`${label}: m3.coreOk expected true (got ${String(result.m3?.coreOk)})`);
+    }
+    for (const view of ["parallel", "circular", "density", "micro", "dotplot"]) {
+      const exportReport = result.m3?.exports?.[view];
+      if (!exportReport || exportReport.svgOk !== true || exportReport.pngOk !== true) {
+        failures.push(
+          `${label}: m3.exports.${view} failed (${JSON.stringify(exportReport ?? null)})`,
+        );
+      }
+    }
+    if (result.m3?.circularBackend !== expectedAutoBackend) {
+      failures.push(
+        `${label}: m3.circularBackend expected ${expectedAutoBackend} (got ${String(result.m3?.circularBackend)})`,
+      );
+    }
+    if (result.m3?.densityBackend !== expectedAutoBackend) {
+      failures.push(
+        `${label}: m3.densityBackend expected ${expectedAutoBackend} (got ${String(result.m3?.densityBackend)})`,
+      );
+    }
+    if (result.m3?.microBackend !== expectedAutoBackend) {
+      failures.push(
+        `${label}: m3.microBackend expected ${expectedAutoBackend} (got ${String(result.m3?.microBackend)})`,
+      );
+    }
+    if (result.m3?.dotplotBackend !== expectedAutoBackend) {
+      failures.push(
+        `${label}: m3.dotplotBackend expected ${expectedAutoBackend} (got ${String(result.m3?.dotplotBackend)})`,
+      );
+    }
+    if (result.m3?.linkDensityMicroOk !== true) {
+      failures.push(`${label}: m3.linkDensityMicroOk expected true`);
+    }
+    if (result.m3?.linkMacroDensityMicroOk !== true) {
+      failures.push(`${label}: m3.linkMacroDensityMicroOk expected true`);
+    }
+    if (result.m3?.downloadBlobOk !== true) {
+      failures.push(`${label}: m3.downloadBlobOk expected true`);
+    }
+    if (result.m3?.allDisposed !== true) {
+      failures.push(`${label}: m3.allDisposed expected true`);
     }
   }
 

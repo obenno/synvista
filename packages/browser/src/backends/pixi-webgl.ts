@@ -144,6 +144,34 @@ function drawSolidPolyline(g: PixiGraphicsLike, pts: readonly Point2D[]): void {
   }
 }
 
+function destroyPendingRenderer(r: {
+  canvas?: HTMLCanvasElement | null;
+  destroy(options?: Record<string, unknown>): void;
+}): void {
+  let canvas: HTMLCanvasElement | null = null;
+  try {
+    canvas = r.canvas ?? null;
+  } catch {
+    canvas = null;
+  }
+  try {
+    r.destroy({ removeView: true });
+  } catch {
+    // Ignore cleanup errors
+  }
+  if (canvas) {
+    try {
+      canvas.width = 0;
+      canvas.height = 0;
+    } catch {
+      // Ignore canvas teardown errors
+    }
+    if (canvas.parentNode) {
+      canvas.parentNode.removeChild(canvas);
+    }
+  }
+}
+
 async function loadPixiModule(): Promise<PixiModuleLike> {
   // Literal dynamic import allows Vite/Rollup to bundle pixi.js as a lazy chunk
   // while keeping bare Node ESM import of @synvista/browser free of PixiJS side effects.
@@ -469,11 +497,7 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
           backgroundColor: DEFAULT_CHART_COLORS.backgroundColor,
         });
       } catch (err) {
-        try {
-          glRenderer.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors on failed init
-        }
+        destroyPendingRenderer(glRenderer);
         return {
           supported: false,
           activeBackend: null,
@@ -482,21 +506,13 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
       }
 
       if (disposed) {
-        try {
-          glRenderer.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(glRenderer);
         return { supported: false, activeBackend: null, reason: "Adapter disposed during init." };
       }
 
       const glCtx = glRenderer.context;
       if (glCtx?.webGLVersion !== 2 || glCtx.supports?.uint32Indices === false) {
-        try {
-          glRenderer.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(glRenderer);
         return {
           supported: false,
           activeBackend: null,
@@ -510,11 +526,7 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
         Boolean(glRenderer.gl?.isContextLost?.());
 
       if (isGlContextLost()) {
-        try {
-          glRenderer.destroy({ removeView: true });
-        } catch {
-          // Ignore cleanup errors
-        }
+        destroyPendingRenderer(glRenderer);
         return {
           supported: false,
           activeBackend: null,
@@ -653,8 +665,16 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
         }
         renderer = null;
       }
-      if (canvasEl && canvasEl.parentNode) {
-        canvasEl.parentNode.removeChild(canvasEl);
+      if (canvasEl) {
+        try {
+          canvasEl.width = 0;
+          canvasEl.height = 0;
+        } catch {
+          // Ignore canvas teardown errors
+        }
+        if (canvasEl.parentNode) {
+          canvasEl.parentNode.removeChild(canvasEl);
+        }
       }
       canvasEl = null;
       lastGeometry = null;

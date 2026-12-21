@@ -4,9 +4,14 @@ import { datasetDiagnostic, diagnostic, failure, success } from "./results.js";
 import { validateSemantics, type SemanticIndexes } from "./semantics.js";
 import type {
   BlockId,
+  CircularLayoutOptions,
+  DensityLayoutOptions,
   Diagnostic,
+  DotplotLayoutOptions,
   FeatureRef,
   LayoutOptions,
+  MicroLayoutOptions,
+  OneBestHitRequest,
   OperationFailure,
   ReadonlyDataset,
   RegionRequest,
@@ -341,7 +346,12 @@ export type OperationArguments = {
   BlockId: BlockId;
   FeatureRef: FeatureRef;
   RegionRequest: RegionRequest;
+  OneBestHitRequest: OneBestHitRequest;
   LayoutOptions: LayoutOptions;
+  CircularLayoutOptions: CircularLayoutOptions;
+  DensityLayoutOptions: DensityLayoutOptions;
+  MicroLayoutOptions: MicroLayoutOptions;
+  DotplotLayoutOptions: DotplotLayoutOptions;
 };
 
 /** Enforces detachJson -> structuralDiagnostics ordering for operation arguments. */

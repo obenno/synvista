@@ -1,0 +1,140 @@
+Package	Version	LibPath	Built	Priority	License
+askpass	1.2.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+assertthat	0.2.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-3
+backports	1.5.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-2 | GPL-3
+base	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+base64enc	0.1-6	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-2 | GPL-3
+bit	4.6.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-2 | GPL-3
+bit64	4.8.6	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-2 | GPL-3
+blob	1.3.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+broom	1.0.13	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+bslib	0.12.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+cachem	1.1.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+callr	3.7.6	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+cellranger	1.1.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+cli	3.6.6	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+clipr	0.8.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-3
+colorspace	2.1-3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		BSD_3_clause + file LICENSE
+colourpicker	1.3.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+commonmark	2.0.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		BSD_2_clause + file LICENSE
+compiler	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+conflicted	1.2.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+cpp11	0.5.5	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+crayon	1.5.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+crosstalk	1.2.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+curl	8.0.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+data.table	1.18.6.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MPL-2.0 | file LICENSE
+datasets	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+DBI	1.3.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		LGPL (>= 2.1)
+dbplyr	2.6.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+digest	0.6.39	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL (>= 2)
+dplyr	1.2.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+DT	0.34.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+dtplyr	1.3.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+ellipsis	0.3.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+evaluate	1.0.5	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+fansi	1.0.7	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-2 | GPL-3
+farver	2.1.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+fastmap	1.2.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+fontawesome	0.5.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+forcats	1.0.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+fs	2.1.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+gargle	1.7.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+generics	0.1.4	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+ggplot2	4.0.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+glue	1.8.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+googledrive	2.1.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+googlesheets4	1.1.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+graphics	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+grDevices	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+grid	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+gtable	0.3.6	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+haven	2.5.5	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+highr	0.12	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL
+hms	1.1.4	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+htmltools	0.5.9	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL (>= 2)
+htmlwidgets	1.6.4	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+httpuv	1.6.17	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL (>= 2) | file LICENSE
+httr	1.4.9	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+ids	1.0.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+isoband	0.3.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+jquerylib	0.1.4	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+jsonlite	2.0.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+knitr	1.52	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL
+labeling	0.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE | Unlimited
+later	1.4.8	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+lazyeval	0.2.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-3
+lifecycle	1.0.5	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+litedown	0.10	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+lubridate	1.9.5	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+magrittr	2.0.5	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+markdown	2.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+memoise	2.0.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+methods	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+mime	0.13	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL
+miniUI	0.1.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-3
+modelr	0.1.11	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-3
+munsell	0.5.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+openssl	2.5.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+otel	0.2.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+parallel	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+pillar	1.11.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+pkgconfig	2.0.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+prettyunits	1.2.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+processx	3.9.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+progress	1.2.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+promises	1.5.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+ps	1.9.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+purrr	1.2.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+R6	2.6.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+ragg	1.5.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+rappdirs	0.3.4	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+RColorBrewer	1.1-3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		Apache License 2.0
+Rcpp	1.1.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL (>= 2)
+readr	2.2.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+readxl	1.6.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+rematch	2.0.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+rematch2	2.1.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+reprex	2.1.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+rlang	1.3.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+rmarkdown	2.32	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+rstudioapi	0.19.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+rvest	1.0.5	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+S7	0.2.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+sass	0.4.10	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+scales	1.4.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+selectr	0.6-0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		BSD_3_clause + file LICENCE
+shiny	1.14.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+shinyalert	3.1.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+shinyjs	2.1.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+shinyWidgets	0.9.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL-3
+sourcetools	0.1.7-2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+splines	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+stats	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+stats4	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+stringi	1.8.9	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		file LICENSE
+stringr	1.6.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+sys	3.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+systemfonts	1.3.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+tcltk	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+textshaping	1.0.5	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+tibble	3.3.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+tidyr	1.3.2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+tidyselect	1.2.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+tidyverse	2.0.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+timechange	0.4.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL (>= 3)
+tinytex	0.60	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+tools	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+tzdb	0.5.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+utf8	1.2.6	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		Apache License (== 2.0) | file LICENSE
+utils	4.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3	base	Part of R 4.4.3
+uuid	1.2-2	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+vctrs	0.7.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+viridisLite	0.4.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+vroom	1.7.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+waiter	0.2.5.1	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+withr	3.0.3	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+xfun	0.61	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+xml2	1.6.0	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		MIT + file LICENSE
+xtable	1.8-8	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		GPL (>= 2)
+yaml	2.3.12	/home/xzx/Development/synvista/.pixi/envs/default/lib/R/library	4.4.3		BSD_3_clause + file LICENSE

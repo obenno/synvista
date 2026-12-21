@@ -1,0 +1,922 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "datasetId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "center": {
+          "type": "object",
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+          "required": ["x", "y"],
+          "additionalProperties": false
+        },
+        "innerRadius": { "type": "number", "minimum": 0 },
+        "outerRadius": { "type": "number", "minimum": 0 },
+        "chordRadius": { "type": "number", "minimum": 0 },
+        "arcAllocation": { "type": "string", "enum": ["shared-scale", "half-circle"] },
+        "startAngle": { "type": "number" },
+        "effectiveGapAngle": { "type": "number", "minimum": 0 },
+        "effectiveRoleGapAngle": { "type": "number", "minimum": 0 },
+        "queryRadiansPerBp": { "type": "number", "minimum": 0 },
+        "subjectRadiansPerBp": { "type": "number", "minimum": 0 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "hitTolerance": { "type": "number", "minimum": 0 },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "label": { "type": ["string", "null"] },
+              "domain": {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              "extentBasis": { "type": "string", "enum": ["full-length", "data-extent"] },
+              "startAngle": { "type": "number" },
+              "endAngle": { "type": "number" },
+              "padAngle": { "type": "number", "minimum": 0 },
+              "innerRadius": { "type": "number", "minimum": 0 },
+              "outerRadius": { "type": "number", "minimum": 0 },
+              "radiansPerBp": { "type": "number", "minimum": 0 },
+              "subpixel": { "type": "boolean" },
+              "labelAnchor": {
+                "type": "object",
+                "properties": {
+                  "angle": { "type": "number" },
+                  "radius": { "type": "number", "minimum": 0 },
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "rotationDeg": { "type": "number" },
+                  "flipped": { "type": "boolean" },
+                  "textAnchor": { "type": "string", "const": "middle" }
+                },
+                "required": ["angle", "radius", "x", "y", "rotationDeg", "flipped", "textAnchor"],
+                "additionalProperties": false
+              },
+              "ticks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "label": { "type": "string" },
+                    "angle": { "type": "number" },
+                    "innerPoint": {
+                      "type": "object",
+                      "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                      "required": ["x", "y"],
+                      "additionalProperties": false
+                    },
+                    "outerPoint": {
+                      "type": "object",
+                      "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                      "required": ["x", "y"],
+                      "additionalProperties": false
+                    },
+                    "labelPoint": {
+                      "type": "object",
+                      "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                      "required": ["x", "y"],
+                      "additionalProperties": false
+                    },
+                    "rotationDeg": { "type": "number" },
+                    "textAnchor": { "type": "string", "enum": ["start", "end"] }
+                  },
+                  "required": [
+                    "position",
+                    "label",
+                    "angle",
+                    "innerPoint",
+                    "outerPoint",
+                    "labelPoint",
+                    "rotationDeg",
+                    "textAnchor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "side",
+              "sequence",
+              "label",
+              "domain",
+              "extentBasis",
+              "startAngle",
+              "endAngle",
+              "padAngle",
+              "innerRadius",
+              "outerRadius",
+              "radiansPerBp",
+              "subpixel",
+              "labelAnchor",
+              "ticks"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "chords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "blockId": { "type": "string", "minLength": 1 },
+              "order": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "orientation": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "dashed": { "type": "boolean" },
+              "orientationLabel": {
+                "anyOf": [{ "type": "string", "const": "orientation unknown" }, { "type": "null" }]
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "sequence": {
+                    "type": "object",
+                    "properties": {
+                      "assemblyId": { "type": "string", "minLength": 1 },
+                      "sequenceId": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["assemblyId", "sequenceId"],
+                    "additionalProperties": false
+                  },
+                  "startAngle": { "type": "number" },
+                  "endAngle": { "type": "number" },
+                  "anticlockwise": { "type": "boolean" }
+                },
+                "required": ["sequence", "startAngle", "endAngle", "anticlockwise"],
+                "additionalProperties": false
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "sequence": {
+                    "type": "object",
+                    "properties": {
+                      "assemblyId": { "type": "string", "minLength": 1 },
+                      "sequenceId": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["assemblyId", "sequenceId"],
+                    "additionalProperties": false
+                  },
+                  "startAngle": { "type": "number" },
+                  "endAngle": { "type": "number" },
+                  "anticlockwise": { "type": "boolean" }
+                },
+                "required": ["sequence", "startAngle", "endAngle", "anticlockwise"],
+                "additionalProperties": false
+              },
+              "radius": { "type": "number", "minimum": 0 },
+              "twisted": { "type": "boolean" },
+              "crossingPoint": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                    "required": ["x", "y"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "commands": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "M" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "L" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "Q" },
+                        "x1": { "type": "number" },
+                        "y1": { "type": "number" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x1", "y1", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "A" },
+                        "rx": { "type": "number", "minimum": 0 },
+                        "ry": { "type": "number", "minimum": 0 },
+                        "xAxisRotation": { "type": "number" },
+                        "largeArc": { "type": "boolean" },
+                        "sweep": { "type": "boolean" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": [
+                        "type",
+                        "rx",
+                        "ry",
+                        "xAxisRotation",
+                        "largeArc",
+                        "sweep",
+                        "x",
+                        "y"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "type": { "type": "string", "const": "Z" } },
+                      "required": ["type"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "lobes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": { "type": "string", "const": "M" },
+                              "x": { "type": "number" },
+                              "y": { "type": "number" }
+                            },
+                            "required": ["type", "x", "y"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": { "type": "string", "const": "L" },
+                              "x": { "type": "number" },
+                              "y": { "type": "number" }
+                            },
+                            "required": ["type", "x", "y"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": { "type": "string", "const": "Q" },
+                              "x1": { "type": "number" },
+                              "y1": { "type": "number" },
+                              "x": { "type": "number" },
+                              "y": { "type": "number" }
+                            },
+                            "required": ["type", "x1", "y1", "x", "y"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": { "type": "string", "const": "A" },
+                              "rx": { "type": "number", "minimum": 0 },
+                              "ry": { "type": "number", "minimum": 0 },
+                              "xAxisRotation": { "type": "number" },
+                              "largeArc": { "type": "boolean" },
+                              "sweep": { "type": "boolean" },
+                              "x": { "type": "number" },
+                              "y": { "type": "number" }
+                            },
+                            "required": [
+                              "type",
+                              "rx",
+                              "ry",
+                              "xAxisRotation",
+                              "largeArc",
+                              "sweep",
+                              "x",
+                              "y"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": { "type": { "type": "string", "const": "Z" } },
+                            "required": ["type"],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "bounds": {
+                      "type": "object",
+                      "properties": {
+                        "x": { "type": "number" },
+                        "y": { "type": "number" },
+                        "width": { "type": "number", "minimum": 0 },
+                        "height": { "type": "number", "minimum": 0 }
+                      },
+                      "required": ["x", "y", "width", "height"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["commands", "bounds"],
+                  "additionalProperties": false
+                }
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "fillRule": { "type": "string", "const": "nonzero" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+              "subpixel": { "type": "boolean" },
+              "displayTreatment": { "type": "string", "enum": ["none", "subpixel-outline"] }
+            },
+            "required": [
+              "blockId",
+              "order",
+              "orientation",
+              "dashed",
+              "orientationLabel",
+              "source",
+              "target",
+              "radius",
+              "twisted",
+              "crossingPoint",
+              "commands",
+              "lobes",
+              "bounds",
+              "fillRule",
+              "opacity",
+              "subpixel",
+              "displayTreatment"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unavailable": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            },
+            "subject": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["query", "subject"],
+          "additionalProperties": false
+        },
+        "status": { "type": "string", "const": "ready" },
+        "reason": { "type": "null" },
+        "emptyLabel": {
+          "anyOf": [
+            { "type": "string", "enum": ["No blocks", "No available extents"] },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "datasetId",
+        "revision",
+        "coordinateSystem",
+        "width",
+        "height",
+        "center",
+        "innerRadius",
+        "outerRadius",
+        "chordRadius",
+        "arcAllocation",
+        "startAngle",
+        "effectiveGapAngle",
+        "effectiveRoleGapAngle",
+        "queryRadiansPerBp",
+        "subjectRadiansPerBp",
+        "opacity",
+        "hitTolerance",
+        "arcs",
+        "chords",
+        "unavailable",
+        "status",
+        "reason",
+        "emptyLabel"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "datasetId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "center": {
+          "type": "object",
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+          "required": ["x", "y"],
+          "additionalProperties": false
+        },
+        "innerRadius": { "type": "number", "minimum": 0 },
+        "outerRadius": { "type": "number", "minimum": 0 },
+        "chordRadius": { "type": "number", "minimum": 0 },
+        "arcAllocation": { "type": "string", "enum": ["shared-scale", "half-circle"] },
+        "startAngle": { "type": "number" },
+        "effectiveGapAngle": { "type": "number", "minimum": 0 },
+        "effectiveRoleGapAngle": { "type": "number", "minimum": 0 },
+        "queryRadiansPerBp": { "type": "number", "minimum": 0 },
+        "subjectRadiansPerBp": { "type": "number", "minimum": 0 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "hitTolerance": { "type": "number", "minimum": 0 },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "label": { "type": ["string", "null"] },
+              "domain": {
+                "type": "object",
+                "properties": {
+                  "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                  "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["start", "end"],
+                "additionalProperties": false
+              },
+              "extentBasis": { "type": "string", "enum": ["full-length", "data-extent"] },
+              "startAngle": { "type": "number" },
+              "endAngle": { "type": "number" },
+              "padAngle": { "type": "number", "minimum": 0 },
+              "innerRadius": { "type": "number", "minimum": 0 },
+              "outerRadius": { "type": "number", "minimum": 0 },
+              "radiansPerBp": { "type": "number", "minimum": 0 },
+              "subpixel": { "type": "boolean" },
+              "labelAnchor": {
+                "type": "object",
+                "properties": {
+                  "angle": { "type": "number" },
+                  "radius": { "type": "number", "minimum": 0 },
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "rotationDeg": { "type": "number" },
+                  "flipped": { "type": "boolean" },
+                  "textAnchor": { "type": "string", "const": "middle" }
+                },
+                "required": ["angle", "radius", "x", "y", "rotationDeg", "flipped", "textAnchor"],
+                "additionalProperties": false
+              },
+              "ticks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "label": { "type": "string" },
+                    "angle": { "type": "number" },
+                    "innerPoint": {
+                      "type": "object",
+                      "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                      "required": ["x", "y"],
+                      "additionalProperties": false
+                    },
+                    "outerPoint": {
+                      "type": "object",
+                      "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                      "required": ["x", "y"],
+                      "additionalProperties": false
+                    },
+                    "labelPoint": {
+                      "type": "object",
+                      "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                      "required": ["x", "y"],
+                      "additionalProperties": false
+                    },
+                    "rotationDeg": { "type": "number" },
+                    "textAnchor": { "type": "string", "enum": ["start", "end"] }
+                  },
+                  "required": [
+                    "position",
+                    "label",
+                    "angle",
+                    "innerPoint",
+                    "outerPoint",
+                    "labelPoint",
+                    "rotationDeg",
+                    "textAnchor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "side",
+              "sequence",
+              "label",
+              "domain",
+              "extentBasis",
+              "startAngle",
+              "endAngle",
+              "padAngle",
+              "innerRadius",
+              "outerRadius",
+              "radiansPerBp",
+              "subpixel",
+              "labelAnchor",
+              "ticks"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "chords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "blockId": { "type": "string", "minLength": 1 },
+              "order": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "orientation": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "dashed": { "type": "boolean" },
+              "orientationLabel": {
+                "anyOf": [{ "type": "string", "const": "orientation unknown" }, { "type": "null" }]
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "sequence": {
+                    "type": "object",
+                    "properties": {
+                      "assemblyId": { "type": "string", "minLength": 1 },
+                      "sequenceId": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["assemblyId", "sequenceId"],
+                    "additionalProperties": false
+                  },
+                  "startAngle": { "type": "number" },
+                  "endAngle": { "type": "number" },
+                  "anticlockwise": { "type": "boolean" }
+                },
+                "required": ["sequence", "startAngle", "endAngle", "anticlockwise"],
+                "additionalProperties": false
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "sequence": {
+                    "type": "object",
+                    "properties": {
+                      "assemblyId": { "type": "string", "minLength": 1 },
+                      "sequenceId": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["assemblyId", "sequenceId"],
+                    "additionalProperties": false
+                  },
+                  "startAngle": { "type": "number" },
+                  "endAngle": { "type": "number" },
+                  "anticlockwise": { "type": "boolean" }
+                },
+                "required": ["sequence", "startAngle", "endAngle", "anticlockwise"],
+                "additionalProperties": false
+              },
+              "radius": { "type": "number", "minimum": 0 },
+              "twisted": { "type": "boolean" },
+              "crossingPoint": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                    "required": ["x", "y"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "commands": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "M" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "L" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "Q" },
+                        "x1": { "type": "number" },
+                        "y1": { "type": "number" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x1", "y1", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "A" },
+                        "rx": { "type": "number", "minimum": 0 },
+                        "ry": { "type": "number", "minimum": 0 },
+                        "xAxisRotation": { "type": "number" },
+                        "largeArc": { "type": "boolean" },
+                        "sweep": { "type": "boolean" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": [
+                        "type",
+                        "rx",
+                        "ry",
+                        "xAxisRotation",
+                        "largeArc",
+                        "sweep",
+                        "x",
+                        "y"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "type": { "type": "string", "const": "Z" } },
+                      "required": ["type"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "lobes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": { "type": "string", "const": "M" },
+                              "x": { "type": "number" },
+                              "y": { "type": "number" }
+                            },
+                            "required": ["type", "x", "y"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": { "type": "string", "const": "L" },
+                              "x": { "type": "number" },
+                              "y": { "type": "number" }
+                            },
+                            "required": ["type", "x", "y"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": { "type": "string", "const": "Q" },
+                              "x1": { "type": "number" },
+                              "y1": { "type": "number" },
+                              "x": { "type": "number" },
+                              "y": { "type": "number" }
+                            },
+                            "required": ["type", "x1", "y1", "x", "y"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": { "type": "string", "const": "A" },
+                              "rx": { "type": "number", "minimum": 0 },
+                              "ry": { "type": "number", "minimum": 0 },
+                              "xAxisRotation": { "type": "number" },
+                              "largeArc": { "type": "boolean" },
+                              "sweep": { "type": "boolean" },
+                              "x": { "type": "number" },
+                              "y": { "type": "number" }
+                            },
+                            "required": [
+                              "type",
+                              "rx",
+                              "ry",
+                              "xAxisRotation",
+                              "largeArc",
+                              "sweep",
+                              "x",
+                              "y"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": { "type": { "type": "string", "const": "Z" } },
+                            "required": ["type"],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "bounds": {
+                      "type": "object",
+                      "properties": {
+                        "x": { "type": "number" },
+                        "y": { "type": "number" },
+                        "width": { "type": "number", "minimum": 0 },
+                        "height": { "type": "number", "minimum": 0 }
+                      },
+                      "required": ["x", "y", "width", "height"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["commands", "bounds"],
+                  "additionalProperties": false
+                }
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "fillRule": { "type": "string", "const": "nonzero" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+              "subpixel": { "type": "boolean" },
+              "displayTreatment": { "type": "string", "enum": ["none", "subpixel-outline"] }
+            },
+            "required": [
+              "blockId",
+              "order",
+              "orientation",
+              "dashed",
+              "orientationLabel",
+              "source",
+              "target",
+              "radius",
+              "twisted",
+              "crossingPoint",
+              "commands",
+              "lobes",
+              "bounds",
+              "fillRule",
+              "opacity",
+              "subpixel",
+              "displayTreatment"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unavailable": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            },
+            "subject": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["query", "subject"],
+          "additionalProperties": false
+        },
+        "status": { "type": "string", "const": "suspended" },
+        "reason": { "type": "string", "const": "insufficient-size" },
+        "emptyLabel": { "type": "null" }
+      },
+      "required": [
+        "datasetId",
+        "revision",
+        "coordinateSystem",
+        "width",
+        "height",
+        "center",
+        "innerRadius",
+        "outerRadius",
+        "chordRadius",
+        "arcAllocation",
+        "startAngle",
+        "effectiveGapAngle",
+        "effectiveRoleGapAngle",
+        "queryRadiansPerBp",
+        "subjectRadiansPerBp",
+        "opacity",
+        "hitTolerance",
+        "arcs",
+        "chords",
+        "unavailable",
+        "status",
+        "reason",
+        "emptyLabel"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

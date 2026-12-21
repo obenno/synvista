@@ -23,6 +23,8 @@ export type SemanticIndexes = {
   readonly pairs: ReadonlyMap<string, number>;
   readonly observations: ReadonlyMap<string, number>;
   readonly sequences: ReadonlyMap<string, number>;
+  readonly sources: ReadonlyMap<string, number>;
+  readonly scoreDefinitions: ReadonlyMap<string, number>;
 };
 
 export function validateSemantics(data: ReadonlyDataset): {
@@ -369,6 +371,14 @@ export function validateSemantics(data: ReadonlyDataset): {
   });
   return {
     diagnostics: errors,
-    indexes: { features, blocks, pairs, observations, sequences },
+    indexes: {
+      features,
+      blocks,
+      pairs,
+      observations,
+      sequences,
+      sources,
+      scoreDefinitions: definitions,
+    },
   };
 }

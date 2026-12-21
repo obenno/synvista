@@ -1,3 +1,5 @@
+import { createCanvas2DAdapter } from "./backends/canvas2d.js";
+import { createPixiWebGLAdapter } from "./backends/pixi-webgl.js";
 import { createBackendSupervisor, type BackendRecoverySupervisor } from "./backend-supervisor.js";
 import { mountHostViewport, validateHostContainer } from "./dom.js";
 import type { InternalChartAdapters } from "./renderer-types.js";
@@ -35,8 +37,11 @@ export async function createParallelChartInternal(
   supervisor = createBackendSupervisor({
     requestedBackend: engine.requestedBackend,
     canvasSlot: viewport.canvasSlot,
+    createDefaultWebglAdapter: createPixiWebGLAdapter,
+    createDefaultCanvasAdapter: createCanvas2DAdapter,
     factories: adapters,
     statePort: engine.asBackendStatePort(),
+    sameFrameState: (before, after) => before.selectedBlockId === after.selectedBlockId,
   });
 
   return engine.boot(viewport, supervisor);

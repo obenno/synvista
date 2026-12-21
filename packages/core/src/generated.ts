@@ -204,6 +204,38 @@ export type BlockSelection = {
   subjectFeatures: Array<AnnotationFeature>;
   relations: Array<{ pairId: string; query: EndpointRelation; subject: EndpointRelation }>;
 };
+export type OneBestHitDirection = "higher-is-better" | "lower-is-better";
+export type OneBestHitMissingScore = "rank-last" | "exclude";
+export type OneBestHitTies = "canonical-first" | "keep-all-ties";
+export type OneBestHitRequest = {
+  scoreDefinitionId: string;
+  pairIds?: Array<string>;
+  sourceId?: string;
+  direction?: OneBestHitDirection;
+  missingScore?: OneBestHitMissingScore;
+  ties?: OneBestHitTies;
+};
+export type OneBestHitCounts = {
+  inputPairs: number;
+  retainedPairs: number;
+  droppedPairs: number;
+  queryFeatures: number;
+  tiedQueries: number;
+  unscoredPairs: number;
+  excludedUnscoredPairs: number;
+};
+export type OneBestHitReduction = {
+  datasetId: string;
+  revision: string;
+  scoreDefinitionId: string;
+  sourceId: string | null;
+  direction: OneBestHitDirection;
+  missingScore: OneBestHitMissingScore;
+  ties: OneBestHitTies;
+  retainedPairIds: Array<string>;
+  droppedPairIds: Array<string>;
+  counts: OneBestHitCounts;
+};
 export type LayoutOptions = {
   width: number;
   height: number;
@@ -281,6 +313,528 @@ export type ParallelGeometry =
       effectiveGap: number;
       tracks: Array<GeometryTrack>;
       ribbons: Array<GeometryRibbon>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
+export type CircularArcAllocation = "shared-scale" | "half-circle";
+export type CircularLayoutOptions = {
+  width: number;
+  height: number;
+  padding?: number;
+  ringThickness?: number;
+  gapAngle?: number;
+  roleGapAngle?: number;
+  startAngle?: number;
+  arcAllocation?: CircularArcAllocation;
+  tickTargetCount?: number;
+  opacity?: number;
+  hitTolerance?: number;
+  visibleBlockIds?: Array<string> | null;
+  querySequenceIds?: Array<string> | null;
+  subjectSequenceIds?: Array<string> | null;
+};
+export type CircularPoint = { x: number; y: number };
+export type CircularPathCommand =
+  | { type: "M"; x: number; y: number }
+  | { type: "L"; x: number; y: number }
+  | { type: "Q"; x1: number; y1: number; x: number; y: number }
+  | {
+      type: "A";
+      rx: number;
+      ry: number;
+      xAxisRotation: number;
+      largeArc: boolean;
+      sweep: boolean;
+      x: number;
+      y: number;
+    }
+  | { type: "Z" };
+export type CircularTick = {
+  position: number;
+  label: string;
+  angle: number;
+  innerPoint: CircularPoint;
+  outerPoint: CircularPoint;
+  labelPoint: CircularPoint;
+  rotationDeg: number;
+  textAnchor: "start" | "end";
+};
+export type CircularLabelAnchor = {
+  angle: number;
+  radius: number;
+  x: number;
+  y: number;
+  rotationDeg: number;
+  flipped: boolean;
+  textAnchor: "middle";
+};
+export type CircularArc = {
+  side: GeometrySide;
+  sequence: SequenceRef;
+  label: string | null;
+  domain: { start: number; end: number };
+  extentBasis: "full-length" | "data-extent";
+  startAngle: number;
+  endAngle: number;
+  padAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+  radiansPerBp: number;
+  subpixel: boolean;
+  labelAnchor: CircularLabelAnchor;
+  ticks: Array<CircularTick>;
+};
+export type CircularChordEndpoint = {
+  sequence: SequenceRef;
+  startAngle: number;
+  endAngle: number;
+  anticlockwise: boolean;
+};
+export type CircularChordLobe = { commands: Array<CircularPathCommand>; bounds: GeometryBounds };
+export type CircularChord = {
+  blockId: string;
+  order: number;
+  orientation: "forward" | "reverse" | "unknown";
+  dashed: boolean;
+  orientationLabel: "orientation unknown" | null;
+  source: CircularChordEndpoint;
+  target: CircularChordEndpoint;
+  radius: number;
+  twisted: boolean;
+  crossingPoint: CircularPoint | null;
+  commands: Array<CircularPathCommand>;
+  lobes: Array<CircularChordLobe>;
+  bounds: GeometryBounds;
+  fillRule: "nonzero";
+  opacity: number;
+  subpixel: boolean;
+  displayTreatment: RibbonDisplayTreatment;
+};
+export type CircularGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      center: CircularPoint;
+      innerRadius: number;
+      outerRadius: number;
+      chordRadius: number;
+      arcAllocation: CircularArcAllocation;
+      startAngle: number;
+      effectiveGapAngle: number;
+      effectiveRoleGapAngle: number;
+      queryRadiansPerBp: number;
+      subjectRadiansPerBp: number;
+      opacity: number;
+      hitTolerance: number;
+      arcs: Array<CircularArc>;
+      chords: Array<CircularChord>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "ready";
+      reason: null;
+      emptyLabel: "No blocks" | "No available extents" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      center: CircularPoint;
+      innerRadius: number;
+      outerRadius: number;
+      chordRadius: number;
+      arcAllocation: CircularArcAllocation;
+      startAngle: number;
+      effectiveGapAngle: number;
+      effectiveRoleGapAngle: number;
+      queryRadiansPerBp: number;
+      subjectRadiansPerBp: number;
+      opacity: number;
+      hitTolerance: number;
+      arcs: Array<CircularArc>;
+      chords: Array<CircularChord>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
+export type DensityMetric = "feature-count" | "anchor-count";
+export type DensityDisplayMode = "heatmap" | "bars";
+export type DensityBinningMode = "auto" | "fixed-count" | "fixed-size";
+export type DensityBinningOptions = { mode: DensityBinningMode; count?: number; size?: number };
+export type DensityLayoutOptions = {
+  width: number;
+  height: number;
+  side?: "query" | "subject";
+  sequence?: SequenceRef;
+  region?: Region;
+  regionMode?: "contained" | "overlap";
+  pairedRegion?: Region | null;
+  pairedRegionMode?: "contained" | "overlap";
+  pairIds?: Array<string> | null;
+  metric?: DensityMetric;
+  displayMode?: DensityDisplayMode;
+  binning?: DensityBinningOptions;
+  padding?: number;
+  horizontalPadding?: number;
+  topPadding?: number;
+  bottomPadding?: number;
+  axisHeight?: number;
+  tickTargetCount?: number;
+  barGap?: number;
+};
+export type DensityExtentBasis = "explicit-region" | "full-length" | "data-extent" | "unavailable";
+export type DensityBin = {
+  index: number;
+  start: number;
+  end: number;
+  count: number;
+  normalized: number;
+  x: number;
+  width: number;
+  heatmapRect: { x: number; y: number; width: number; height: number };
+  barRect: { x: number; y: number; width: number; height: number };
+};
+export type DensityTick = { position: number; x: number; label: string };
+export type DensityGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      side: "query" | "subject";
+      sequence: SequenceRef | null;
+      sequenceLabel: string | null;
+      domain: { start: number; end: number } | null;
+      extentBasis: DensityExtentBasis;
+      metric: DensityMetric;
+      displayMode: DensityDisplayMode;
+      binningMode: DensityBinningMode;
+      binSizeBp: number;
+      plotArea: { x: number; y: number; width: number; height: number };
+      axisY: number;
+      pxPerBp: number;
+      totalCount: number;
+      maxCount: number;
+      featureCountInDomain: number;
+      bins: Array<DensityBin>;
+      ticks: Array<DensityTick>;
+      status: "ready";
+      reason: null;
+      emptyLabel: "No available extents" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      side: "query" | "subject";
+      sequence: SequenceRef | null;
+      sequenceLabel: string | null;
+      domain: { start: number; end: number } | null;
+      extentBasis: DensityExtentBasis;
+      metric: DensityMetric;
+      displayMode: DensityDisplayMode;
+      binningMode: DensityBinningMode;
+      binSizeBp: number;
+      plotArea: { x: number; y: number; width: number; height: number };
+      axisY: number;
+      pxPerBp: number;
+      totalCount: number;
+      maxCount: number;
+      featureCountInDomain: number;
+      bins: Array<DensityBin>;
+      ticks: Array<DensityTick>;
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
+export type MicroScaleMode = "independent" | "shared";
+export type MicroGlyphKind = "arrow" | "rect";
+export type MicroLayoutOptions = {
+  width: number;
+  height: number;
+  queryRegion: Region;
+  subjectRegion?: Region | null;
+  regionMode?: RegionMode;
+  pairIds?: Array<string> | null;
+  oneBestHit?: OneBestHitRequest | null;
+  scaleMode?: MicroScaleMode;
+  domainPaddingFraction?: number;
+  glyph?: MicroGlyphKind;
+  minArrowWidth?: number;
+  horizontalPadding?: number;
+  topPadding?: number;
+  bottomPadding?: number;
+  trackHeight?: number;
+  tickTargetCount?: number;
+  opacity?: number;
+  hitTolerance?: number;
+  curvature?: number;
+};
+export type MicroPoint = { x: number; y: number };
+export type MicroTick = {
+  position: number;
+  label: string;
+  x: number;
+  y1: number;
+  y2: number;
+  labelY: number;
+};
+export type MicroTrack = {
+  side: GeometrySide;
+  sequence: SequenceRef;
+  label: string | null;
+  region: Region;
+  domainStart: number;
+  domainEnd: number;
+  scale: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  axisY: number;
+  ticks: Array<MicroTick>;
+};
+export type MicroFeatureGlyph = {
+  side: GeometrySide;
+  annotationSetId: string;
+  featureId: string;
+  sequence: SequenceRef;
+  start: number;
+  end: number;
+  strand: "forward" | "reverse" | "unknown";
+  kind: string;
+  label: string | null;
+  glyphKind: MicroGlyphKind;
+  fallbackToRect: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  points: Array<MicroPoint>;
+  bounds: GeometryBounds;
+  subpixel: boolean;
+};
+export type MicroRibbonLobe = { points: Array<MicroPoint>; bounds: GeometryBounds };
+export type MicroRibbon = {
+  pairId: string;
+  order: number;
+  queryFeature: FeatureRef;
+  subjectFeature: FeatureRef;
+  queryStrand: "forward" | "reverse" | "unknown";
+  subjectStrand: "forward" | "reverse" | "unknown";
+  orientation: "forward" | "reverse" | "unknown";
+  twisted: boolean;
+  dashed: boolean;
+  crossingPoint: MicroPoint | null;
+  commands: Array<GeometryPathCommand>;
+  lobes: Array<MicroRibbonLobe>;
+  bounds: GeometryBounds;
+  fillRule: "nonzero";
+  opacity: number;
+  subpixel: boolean;
+  displayTreatment: RibbonDisplayTreatment;
+};
+export type MicroGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      scaleMode: MicroScaleMode;
+      glyph: MicroGlyphKind;
+      regionMode: RegionMode;
+      domainPaddingFraction: number;
+      curvature: number;
+      opacity: number;
+      hitTolerance: number;
+      queryRegion: Region;
+      subjectRegion: Region | null;
+      subjectRegionDerived: boolean;
+      matchedSubjectSequences: Array<SequenceRef>;
+      oneBestHitApplied: boolean;
+      oneBestHitCounts: OneBestHitCounts | null;
+      queryTrack: MicroTrack | null;
+      subjectTrack: MicroTrack | null;
+      queryFeatures: Array<MicroFeatureGlyph>;
+      subjectFeatures: Array<MicroFeatureGlyph>;
+      ribbons: Array<MicroRibbon>;
+      status: "ready";
+      reason: null;
+      emptyLabel: "No features" | "No anchor pairs" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      width: number;
+      height: number;
+      scaleMode: MicroScaleMode;
+      glyph: MicroGlyphKind;
+      regionMode: RegionMode;
+      domainPaddingFraction: number;
+      curvature: number;
+      opacity: number;
+      hitTolerance: number;
+      queryRegion: Region;
+      subjectRegion: Region | null;
+      subjectRegionDerived: boolean;
+      matchedSubjectSequences: Array<SequenceRef>;
+      oneBestHitApplied: boolean;
+      oneBestHitCounts: OneBestHitCounts | null;
+      queryTrack: MicroTrack | null;
+      subjectTrack: MicroTrack | null;
+      queryFeatures: Array<MicroFeatureGlyph>;
+      subjectFeatures: Array<MicroFeatureGlyph>;
+      ribbons: Array<MicroRibbon>;
+      status: "suspended";
+      reason: "insufficient-size";
+      emptyLabel: null;
+    };
+export type DotplotColorBy = "uniform" | "orientation" | "score";
+export type DotplotDomain = { start: number; end: number };
+export type DotplotScoreRange = { min: number; max: number };
+export type DotplotOneBestHitOptions = {
+  scoreDefinitionId: string;
+  sourceId?: string;
+  direction?: OneBestHitDirection;
+  missingScore?: OneBestHitMissingScore;
+  ties?: OneBestHitTies;
+};
+export type DotplotLayoutOptions = {
+  width: number;
+  height: number;
+  paddingTop?: number;
+  paddingRight?: number;
+  paddingBottom?: number;
+  paddingLeft?: number;
+  pointRadius?: number;
+  opacity?: number;
+  xDomain?: DotplotDomain | null;
+  yDomain?: DotplotDomain | null;
+  querySequenceIds?: Array<string> | null;
+  subjectSequenceIds?: Array<string> | null;
+  sourceId?: string | null;
+  tag?: string | null;
+  blockIds?: Array<string> | null;
+  inBlockOnly?: boolean;
+  oneBestHit?: DotplotOneBestHitOptions | null;
+  colorBy?: DotplotColorBy;
+  scoreDefinitionId?: string | null;
+  scoreRange?: DotplotScoreRange | null;
+};
+export type DotplotAxisSequence = {
+  side: GeometrySide;
+  sequence: SequenceRef;
+  label: string | null;
+  domain: { start: number; end: number };
+  extentBasis: "full-length" | "data-extent";
+  accumulatedStart: number;
+  accumulatedEnd: number;
+  visible: boolean;
+  clippedStartBp: number;
+  clippedEndBp: number;
+  startPx: number;
+  endPx: number;
+  clippedStartPx: number;
+  clippedEndPx: number;
+  labelPositionPx: number;
+  labelVisible: boolean;
+};
+export type DotplotGridline = {
+  axis: "x" | "y";
+  accumulatedPosition: number;
+  pixelPosition: number;
+  dashed: true;
+  beforeSequence: SequenceRef;
+  afterSequence: SequenceRef;
+};
+export type DotplotPoint = {
+  pairId: string;
+  queryFeatureId: string;
+  subjectFeatureId: string;
+  querySequenceId: string;
+  subjectSequenceId: string;
+  queryMidpoint: number;
+  subjectMidpoint: number;
+  accumulatedX: number;
+  accumulatedY: number;
+  x: number;
+  y: number;
+  orientation: "forward" | "reverse" | "unknown";
+  blockId: string | null;
+  score: number | null;
+  normalizedScore: number | null;
+};
+export type DotplotGeometry =
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      queryAnnotationSetId: string;
+      subjectAnnotationSetId: string;
+      width: number;
+      height: number;
+      plotBounds: GeometryBounds;
+      pointRadius: number;
+      opacity: number;
+      colorBy: DotplotColorBy;
+      scoreDefinitionId: string | null;
+      scoreDirection: "higher" | "lower" | "unspecified" | null;
+      scoreRange: DotplotScoreRange | null;
+      fullXDomain: DotplotDomain;
+      fullYDomain: DotplotDomain;
+      xDomain: DotplotDomain;
+      yDomain: DotplotDomain;
+      isZoomed: boolean;
+      totalFilteredPoints: number;
+      visiblePointCount: number;
+      oneBestHitCounts: OneBestHitCounts | null;
+      querySequences: Array<DotplotAxisSequence>;
+      subjectSequences: Array<DotplotAxisSequence>;
+      gridlines: Array<DotplotGridline>;
+      points: Array<DotplotPoint>;
+      unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
+      status: "ready";
+      reason: null;
+      emptyLabel: "No anchor pairs" | "No visible pairs" | "No available extents" | null;
+    }
+  | {
+      datasetId: string;
+      revision: string;
+      coordinateSystem: "zero-based-half-open";
+      queryAnnotationSetId: string;
+      subjectAnnotationSetId: string;
+      width: number;
+      height: number;
+      plotBounds: GeometryBounds;
+      pointRadius: number;
+      opacity: number;
+      colorBy: DotplotColorBy;
+      scoreDefinitionId: string | null;
+      scoreDirection: "higher" | "lower" | "unspecified" | null;
+      scoreRange: DotplotScoreRange | null;
+      fullXDomain: DotplotDomain;
+      fullYDomain: DotplotDomain;
+      xDomain: DotplotDomain;
+      yDomain: DotplotDomain;
+      isZoomed: boolean;
+      totalFilteredPoints: number;
+      visiblePointCount: number;
+      oneBestHitCounts: OneBestHitCounts | null;
+      querySequences: Array<DotplotAxisSequence>;
+      subjectSequences: Array<DotplotAxisSequence>;
+      gridlines: Array<DotplotGridline>;
+      points: Array<DotplotPoint>;
       unavailable: { query: Array<SequenceRef>; subject: Array<SequenceRef> };
       status: "suspended";
       reason: "insufficient-size";
@@ -761,6 +1315,20 @@ export const shapes = {
     type: "string",
     minLength: 1,
   },
+  OneBestHitRequest: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      scoreDefinitionId: { type: "string", minLength: 1 },
+      pairIds: { type: "array", items: { type: "string", minLength: 1 } },
+      sourceId: { type: "string", minLength: 1 },
+      direction: { type: "string", enum: ["higher-is-better", "lower-is-better"] },
+      missingScore: { type: "string", enum: ["rank-last", "exclude"] },
+      ties: { type: "string", enum: ["canonical-first", "keep-all-ties"] },
+    },
+    required: ["scoreDefinitionId"],
+    additionalProperties: false,
+  },
   LayoutOptions: {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     type: "object",
@@ -777,6 +1345,290 @@ export const shapes = {
       hitTolerance: { type: "number", minimum: 0 },
       visibleBlockIds: {
         anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+    },
+    required: ["width", "height"],
+    additionalProperties: false,
+  },
+  CircularLayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      padding: { type: "number", minimum: 0 },
+      ringThickness: { type: "number", minimum: 0 },
+      gapAngle: { type: "number", minimum: 0 },
+      roleGapAngle: { type: "number", minimum: 0 },
+      startAngle: { type: "number" },
+      arcAllocation: { type: "string", enum: ["shared-scale", "half-circle"] },
+      tickTargetCount: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+      opacity: { type: "number", minimum: 0, maximum: 1 },
+      hitTolerance: { type: "number", minimum: 0 },
+      visibleBlockIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      querySequenceIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      subjectSequenceIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+    },
+    required: ["width", "height"],
+    additionalProperties: false,
+  },
+  DensityLayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      side: { type: "string", enum: ["query", "subject"] },
+      sequence: {
+        type: "object",
+        properties: {
+          assemblyId: { type: "string", minLength: 1 },
+          sequenceId: { type: "string", minLength: 1 },
+        },
+        required: ["assemblyId", "sequenceId"],
+        additionalProperties: false,
+      },
+      region: {
+        type: "object",
+        properties: {
+          sequence: {
+            type: "object",
+            properties: {
+              assemblyId: { type: "string", minLength: 1 },
+              sequenceId: { type: "string", minLength: 1 },
+            },
+            required: ["assemblyId", "sequenceId"],
+            additionalProperties: false,
+          },
+          start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+          end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        },
+        required: ["sequence", "start", "end"],
+        additionalProperties: false,
+      },
+      regionMode: { type: "string", enum: ["contained", "overlap"] },
+      pairedRegion: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              sequence: {
+                type: "object",
+                properties: {
+                  assemblyId: { type: "string", minLength: 1 },
+                  sequenceId: { type: "string", minLength: 1 },
+                },
+                required: ["assemblyId", "sequenceId"],
+                additionalProperties: false,
+              },
+              start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+              end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            },
+            required: ["sequence", "start", "end"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      pairedRegionMode: { type: "string", enum: ["contained", "overlap"] },
+      pairIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      metric: { type: "string", enum: ["feature-count", "anchor-count"] },
+      displayMode: { type: "string", enum: ["heatmap", "bars"] },
+      binning: {
+        type: "object",
+        properties: {
+          mode: { type: "string", enum: ["auto", "fixed-count", "fixed-size"] },
+          count: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+          size: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+        },
+        required: ["mode"],
+        additionalProperties: false,
+      },
+      padding: { type: "number", minimum: 0 },
+      horizontalPadding: { type: "number", minimum: 0 },
+      topPadding: { type: "number", minimum: 0 },
+      bottomPadding: { type: "number", minimum: 0 },
+      axisHeight: { type: "number", minimum: 0 },
+      tickTargetCount: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+      barGap: { type: "number", minimum: 0 },
+    },
+    required: ["width", "height"],
+    additionalProperties: false,
+  },
+  MicroLayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      queryRegion: {
+        type: "object",
+        properties: {
+          sequence: {
+            type: "object",
+            properties: {
+              assemblyId: { type: "string", minLength: 1 },
+              sequenceId: { type: "string", minLength: 1 },
+            },
+            required: ["assemblyId", "sequenceId"],
+            additionalProperties: false,
+          },
+          start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+          end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        },
+        required: ["sequence", "start", "end"],
+        additionalProperties: false,
+      },
+      subjectRegion: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              sequence: {
+                type: "object",
+                properties: {
+                  assemblyId: { type: "string", minLength: 1 },
+                  sequenceId: { type: "string", minLength: 1 },
+                },
+                required: ["assemblyId", "sequenceId"],
+                additionalProperties: false,
+              },
+              start: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+              end: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            },
+            required: ["sequence", "start", "end"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      regionMode: { type: "string", enum: ["contained", "overlap"] },
+      pairIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      oneBestHit: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              scoreDefinitionId: { type: "string", minLength: 1 },
+              pairIds: { type: "array", items: { type: "string", minLength: 1 } },
+              sourceId: { type: "string", minLength: 1 },
+              direction: { type: "string", enum: ["higher-is-better", "lower-is-better"] },
+              missingScore: { type: "string", enum: ["rank-last", "exclude"] },
+              ties: { type: "string", enum: ["canonical-first", "keep-all-ties"] },
+            },
+            required: ["scoreDefinitionId"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      scaleMode: { type: "string", enum: ["independent", "shared"] },
+      domainPaddingFraction: { type: "number", minimum: 0, maximum: 1 },
+      glyph: { type: "string", enum: ["arrow", "rect"] },
+      minArrowWidth: { type: "number", minimum: 0 },
+      horizontalPadding: { type: "number", minimum: 0 },
+      topPadding: { type: "number", minimum: 0 },
+      bottomPadding: { type: "number", minimum: 0 },
+      trackHeight: { type: "number", minimum: 0 },
+      tickTargetCount: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+      opacity: { type: "number", minimum: 0, maximum: 1 },
+      hitTolerance: { type: "number", minimum: 0 },
+      curvature: { type: "number", minimum: 0, maximum: 1 },
+    },
+    required: ["width", "height", "queryRegion"],
+    additionalProperties: false,
+  },
+  DotplotLayoutOptions: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    properties: {
+      width: { type: "number", minimum: 0 },
+      height: { type: "number", minimum: 0 },
+      paddingTop: { type: "number", minimum: 0 },
+      paddingRight: { type: "number", minimum: 0 },
+      paddingBottom: { type: "number", minimum: 0 },
+      paddingLeft: { type: "number", minimum: 0 },
+      pointRadius: { type: "number", minimum: 0 },
+      opacity: { type: "number", minimum: 0, maximum: 1 },
+      xDomain: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              start: { type: "number", minimum: 0 },
+              end: { type: "number", minimum: 0 },
+            },
+            required: ["start", "end"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      yDomain: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              start: { type: "number", minimum: 0 },
+              end: { type: "number", minimum: 0 },
+            },
+            required: ["start", "end"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      querySequenceIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      subjectSequenceIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      sourceId: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
+      tag: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
+      blockIds: {
+        anyOf: [{ type: "array", items: { type: "string", minLength: 1 } }, { type: "null" }],
+      },
+      inBlockOnly: { type: "boolean" },
+      oneBestHit: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              scoreDefinitionId: { type: "string", minLength: 1 },
+              sourceId: { type: "string", minLength: 1 },
+              direction: { type: "string", enum: ["higher-is-better", "lower-is-better"] },
+              missingScore: { type: "string", enum: ["rank-last", "exclude"] },
+              ties: { type: "string", enum: ["canonical-first", "keep-all-ties"] },
+            },
+            required: ["scoreDefinitionId"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+      },
+      colorBy: { type: "string", enum: ["uniform", "orientation", "score"] },
+      scoreDefinitionId: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
+      scoreRange: {
+        anyOf: [
+          {
+            type: "object",
+            properties: { min: { type: "number" }, max: { type: "number" } },
+            required: ["min", "max"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
       },
     },
     required: ["width", "height"],

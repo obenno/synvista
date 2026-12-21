@@ -205,24 +205,38 @@ export class FakeElement {
       fillStyle: "#000000",
       strokeStyle: "#000000",
       lineWidth: 1,
+      font: "12px sans-serif",
+      textAlign: "start",
+      textBaseline: "alphabetic",
       setTransform: rec("setTransform"),
+      clearRect: rec("clearRect"),
       fillRect: rec("fillRect"),
       strokeRect: rec("strokeRect"),
       save: rec("save"),
       restore: rec("restore"),
+      translate: rec("translate"),
+      rotate: rec("rotate"),
       beginPath: rec("beginPath"),
       rect: rec("rect"),
       roundRect: rec("roundRect"),
       clip: rec("clip"),
       fill: rec("fill"),
       stroke: rec("stroke"),
+      fillText: rec("fillText"),
       setLineDash: rec("setLineDash"),
       moveTo: rec("moveTo"),
       lineTo: rec("lineTo"),
+      arc: rec("arc"),
       arcTo: rec("arcTo"),
+      quadraticCurveTo: rec("quadraticCurveTo"),
       bezierCurveTo: rec("bezierCurveTo"),
       closePath: rec("closePath"),
     };
+  }
+
+  toBlob(callback: (blob: Blob | null) => void, type = "image/png"): void {
+    const payload = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    callback(new Blob([payload], { type }));
   }
 }
 
@@ -389,10 +403,10 @@ export function makeOccludedDataset(
   return base;
 }
 
-export function createFailingAdapter(
+export function createFailingAdapter<TGeometry = ParallelGeometry, TFrameState = RenderFrameState>(
   backendId: "pixi-webgl" | "canvas2d",
   reason = `Injected ${backendId} initialization failure.`,
-): RendererAdapter {
+): RendererAdapter<TGeometry, TFrameState> {
   return {
     backendId,
     async init(): Promise<RendererInitResult> {
@@ -407,26 +421,30 @@ export function createFailingAdapter(
   };
 }
 
-export interface MockWebGLController {
-  readonly adapter: RendererAdapter;
-  readonly renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }>;
-  readonly renderedStates: RenderFrameState[];
+export interface MockWebGLController<TGeometry = ParallelGeometry, TFrameState = RenderFrameState> {
+  readonly adapter: RendererAdapter<TGeometry, TFrameState>;
+  readonly renderedFrames: Array<{ geometry: TGeometry; state: TFrameState }>;
+  readonly renderedStates: TFrameState[];
   readonly resizedCalls: Array<{ width: number; height: number; dpr: number }>;
   disposed: boolean;
   failNextRender: string | null;
-  onPrepare: ((ctx: CandidatePrepareContext) => Promise<CandidateResourceHandle | void>) | null;
-  onBeforeRender: ((state: RenderFrameState) => Promise<void>) | null;
+  onPrepare:
+    ((ctx: CandidatePrepareContext<TGeometry>) => Promise<CandidateResourceHandle | void>) | null;
+  onBeforeRender: ((state: TFrameState) => Promise<void>) | null;
   triggerLost(reason?: string): void;
 }
 
-export function createMockWebGLAdapter(doc: FakeDocument): MockWebGLController {
+export function createMockWebGLAdapter<
+  TGeometry = ParallelGeometry,
+  TFrameState = RenderFrameState,
+>(doc: FakeDocument): MockWebGLController<TGeometry, TFrameState> {
   let canvas: FakeElement | null = null;
   let callbacks: RendererCallbacks | null = null;
-  const renderedFrames: Array<{ geometry: ParallelGeometry; state: RenderFrameState }> = [];
-  const renderedStates: RenderFrameState[] = [];
+  const renderedFrames: Array<{ geometry: TGeometry; state: TFrameState }> = [];
+  const renderedStates: TFrameState[] = [];
   const resizedCalls: Array<{ width: number; height: number; dpr: number }> = [];
 
-  const ctrl: MockWebGLController = {
+  const ctrl: MockWebGLController<TGeometry, TFrameState> = {
     renderedFrames,
     renderedStates,
     resizedCalls,

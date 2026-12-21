@@ -3,7 +3,11 @@ import type { DeepReadonly, Diagnostic, Result } from "./types.js";
 
 export function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
-    for (const key in value) if (Object.hasOwn(value, key)) deepFreeze(value[key as keyof T]);
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) deepFreeze(value[i]);
+    } else {
+      for (const key in value) if (Object.hasOwn(value, key)) deepFreeze(value[key as keyof T]);
+    }
     Object.freeze(value);
   }
   return value;

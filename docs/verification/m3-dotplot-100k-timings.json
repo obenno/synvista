@@ -1,0 +1,97 @@
+{
+  "schema": "synvista-m3-dotplot-100k-timings/v1",
+  "ticket": "#54 (M3-T08)",
+  "recordedAtUtc": "2026-12-20T09:53:56.274Z",
+  "environment": {
+    "node": "v24.19.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "workload": {
+    "pairCount": 100000,
+    "featureCount": 200000,
+    "querySequences": 2,
+    "subjectSequences": 2,
+    "canvasCssSize": {
+      "width": 600,
+      "height": 600
+    },
+    "hoverSamples": 20
+  },
+  "browsers": {
+    "chromium": {
+      "browser": "chromium",
+      "version": "158.0.8127.18",
+      "pageErrors": [],
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.18 Safari/537.36",
+      "prepareMs": 1715.2,
+      "backends": {
+        "auto": {
+          "requestedBackend": "auto",
+          "activeBackend": "pixi-webgl",
+          "initialVisiblePairs": 100000,
+          "zoomedVisiblePairs": 50000,
+          "isZoomedAfterBrush": true,
+          "firstDisplayMs": 348.5,
+          "brushZoomRedrawMs": 55.9,
+          "resetZoomRedrawMs": 83.8,
+          "hoverMeanMs": 0.515,
+          "hoverMaxMs": 6.8,
+          "hoverHits": 2,
+          "residualDomChildren": 0
+        },
+        "canvas": {
+          "requestedBackend": "canvas",
+          "activeBackend": "canvas2d",
+          "initialVisiblePairs": 100000,
+          "zoomedVisiblePairs": 50000,
+          "isZoomedAfterBrush": true,
+          "firstDisplayMs": 104.7,
+          "brushZoomRedrawMs": 33.2,
+          "resetZoomRedrawMs": 33.4,
+          "hoverMeanMs": 5.845,
+          "hoverMaxMs": 31.8,
+          "hoverHits": 2,
+          "residualDomChildren": 0
+        }
+      }
+    },
+    "firefox": {
+      "browser": "firefox",
+      "version": "159.0",
+      "pageErrors": [],
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:159.0) Gecko/20100101 Firefox/159.0",
+      "prepareMs": 2330,
+      "backends": {
+        "auto": {
+          "requestedBackend": "auto",
+          "activeBackend": "canvas2d",
+          "initialVisiblePairs": 100000,
+          "zoomedVisiblePairs": 50000,
+          "isZoomedAfterBrush": true,
+          "firstDisplayMs": 197,
+          "brushZoomRedrawMs": 35,
+          "resetZoomRedrawMs": 34,
+          "hoverMeanMs": 5.3,
+          "hoverMaxMs": 31,
+          "hoverHits": 2,
+          "residualDomChildren": 0
+        },
+        "canvas": {
+          "requestedBackend": "canvas",
+          "activeBackend": "canvas2d",
+          "initialVisiblePairs": 100000,
+          "zoomedVisiblePairs": 50000,
+          "isZoomedAfterBrush": true,
+          "firstDisplayMs": 77,
+          "brushZoomRedrawMs": 32,
+          "resetZoomRedrawMs": 33,
+          "hoverMeanMs": 4.9,
+          "hoverMaxMs": 26,
+          "hoverHits": 2,
+          "residualDomChildren": 0
+        }
+      }
+    }
+  }
+}

@@ -6,6 +6,8 @@ import { dirname, resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
 import { z } from "zod";
 import { authorities as canonical } from "../src/schema/dataset.ts";
+import { dotplotAuthorities } from "../src/schema/dotplot.ts";
+import { microAuthorities } from "../src/schema/micro.ts";
 import { operationAuthorities } from "../src/schema/operations.ts";
 import { resultAuthorities } from "../src/schema/results.ts";
 
@@ -30,13 +32,24 @@ function assertInferredTypes() {
   if (run.status !== 0)
     throw new Error("Generated types do not compile against the authoring contract");
 }
-const authorities = { ...canonical, ...resultAuthorities, ...operationAuthorities };
+const authorities = {
+  ...canonical,
+  ...resultAuthorities,
+  ...operationAuthorities,
+  ...microAuthorities,
+  ...dotplotAuthorities,
+};
 const runtimeNames = new Set([
   "SyntenyDataset",
   "FeatureRef",
   "RegionRequest",
   "BlockId",
+  "OneBestHitRequest",
   "LayoutOptions",
+  "CircularLayoutOptions",
+  "DensityLayoutOptions",
+  "MicroLayoutOptions",
+  "DotplotLayoutOptions",
 ]);
 const names = new Map(Object.entries(authorities).map(([name, value]) => [value, name]));
 // These are the properties of the pinned Zod nodes we know how to translate.
@@ -264,8 +277,10 @@ const generated = `// Generated from src/schema. Do not edit.\n${types.join("\n"
 const agreement = `// Generated bidirectional checks against Zod inference at the JSON boundary.
 import type { z } from "zod";
 import type { authorities } from "./dataset.ts";
+import type { dotplotAuthorities } from "./dotplot.ts";
 import type { resultAuthorities } from "./results.ts";
 import type { operationAuthorities } from "./operations.ts";
+import type { microAuthorities } from "./micro.ts";
 import type * as Public from "../index.js";
 import type * as Generated from "../generated.js";
 type Assert<T extends true> = T;
@@ -287,7 +302,11 @@ ${Object.keys(authorities)
       ? "authorities"
       : Object.hasOwn(resultAuthorities, name)
         ? "resultAuthorities"
-        : "operationAuthorities";
+        : Object.hasOwn(microAuthorities, name)
+          ? "microAuthorities"
+          : Object.hasOwn(dotplotAuthorities, name)
+            ? "dotplotAuthorities"
+            : "operationAuthorities";
     const declaration = `typeof ${group}.${name}`;
     return `type ${name}Matches = Assert<Matches<${plain}, ${declaration}>>;`;
   })
@@ -304,8 +323,18 @@ const assets = {
   "region-selection": schemas.RegionSelection,
   "block-id": schemas.BlockId,
   "block-selection": schemas.BlockSelection,
+  "one-best-hit-request": schemas.OneBestHitRequest,
+  "one-best-hit-reduction": schemas.OneBestHitReduction,
   "layout-options": schemas.LayoutOptions,
   "parallel-geometry": schemas.ParallelGeometry,
+  "circular-layout-options": schemas.CircularLayoutOptions,
+  "circular-geometry": schemas.CircularGeometry,
+  "density-layout-options": schemas.DensityLayoutOptions,
+  "density-geometry": schemas.DensityGeometry,
+  "micro-layout-options": schemas.MicroLayoutOptions,
+  "micro-geometry": schemas.MicroGeometry,
+  "dotplot-layout-options": schemas.DotplotLayoutOptions,
+  "dotplot-geometry": schemas.DotplotGeometry,
 };
 const schemaOutputs = Object.entries(assets).map(([name, schema]) => [
   `schemas/${name}.schema.json`,

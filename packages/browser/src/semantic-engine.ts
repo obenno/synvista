@@ -17,10 +17,14 @@ import type {
   HostViewportPort,
   ValidatedHostContainer,
 } from "./dom.js";
+import { exportParallelPng, exportParallelSvg } from "./export.js";
 import { createRibbonHitIndex, type RibbonHitIndex } from "./geometry-math.js";
 import type {
+  BackendStatePort,
   CandidateResourceHandle,
+  RenderBackendPort,
   RenderFrameState,
+  RenderSnapshot,
   SurfaceMetrics,
 } from "./renderer-types.js";
 import type {
@@ -30,7 +34,11 @@ import type {
   BrowserResult,
   ChartEventMap,
   ChartLifecycleState,
+  ChartPngExportOptions,
+  ChartPngExportResult,
   ChartStatus,
+  ChartSvgExportOptions,
+  ChartSvgExportResult,
   ParallelChart,
   ParallelChartColors,
   ParallelChartOptions,
@@ -578,43 +586,7 @@ function reentrantFailure<T>(methodName: string): BrowserResult<T> {
   ]);
 }
 
-export interface RenderSnapshot {
-  readonly disposed: boolean;
-  readonly generation: number;
-  readonly surface: SurfaceMetrics;
-  readonly geometry: ParallelGeometry;
-  readonly frameState: RenderFrameState;
-}
-
-export interface RenderBackendPort {
-  initialize(): Promise<void>;
-  prepareCandidate(req: {
-    readonly updateSeq: number;
-    readonly datasetId: string;
-    readonly revision: string;
-    readonly geometry: ParallelGeometry;
-  }): Promise<CandidateResourceHandle | null>;
-  resize(surface: SurfaceMetrics): void;
-  render(generation: number): Promise<void>;
-  dispose(): void;
-}
-
-export interface BackendStatePort {
-  readRenderSnapshot(): RenderSnapshot;
-  isCurrentGeneration(generation: number): boolean;
-  completeBoot(outcome: {
-    readonly activeBackend: ActiveBackend;
-    readonly diagnostics: readonly BrowserDiagnostic[];
-  }): { readonly shouldInitialRender: boolean; readonly generation: number };
-  beginRecovery(reason: string): { readonly disposed: boolean; readonly surface: SurfaceMetrics };
-  completeRecovery(activeBackend: ActiveBackend): void;
-  enterRenderError(
-    reason: string,
-    priorDiagnostics: readonly BrowserDiagnostic[],
-    opts: { readonly bumpGeneration: boolean },
-  ): void;
-  markRenderUnavailable(): void;
-}
+export type { BackendStatePort, RenderBackendPort, RenderSnapshot } from "./renderer-types.js";
 
 export interface UnbootedSemanticEngine {
   readonly instanceId: string;
@@ -1392,6 +1364,53 @@ export function createSemanticEngine(
 
     resize(): BrowserResult<ChartStatus> {
       return applyResizeMeasurement("resize");
+    },
+
+    exportSvg(exportOptions?: ChartSvgExportOptions): BrowserResult<ChartSvgExportResult> {
+      if (isDisposed()) return disposedFailure();
+      if (state === "suspended" || geometry.status !== "ready") {
+        return failResult([
+          makeDiagnostic(
+            "insufficient-size",
+            "error",
+            [],
+            "Cannot export SVG while chart is suspended or zero-sized.",
+          ),
+        ]);
+      }
+      return exportParallelSvg({
+        prepared,
+        geometry,
+        style: config.style,
+        sequenceLabels: curSequenceLabels,
+        selectedBlockId,
+        ...(exportOptions !== undefined ? { options: exportOptions } : {}),
+      });
+    },
+
+    async exportPng(
+      exportOptions?: ChartPngExportOptions,
+    ): Promise<BrowserResult<ChartPngExportResult>> {
+      if (isDisposed()) return disposedFailure();
+      if (state === "suspended" || geometry.status !== "ready") {
+        return failResult([
+          makeDiagnostic(
+            "insufficient-size",
+            "error",
+            [],
+            "Cannot export PNG while chart is suspended or zero-sized.",
+          ),
+        ]);
+      }
+      return exportParallelPng({
+        ownerDocument: validatedHost.getOwnerDocument(),
+        prepared,
+        geometry,
+        style: config.style,
+        sequenceLabels: curSequenceLabels,
+        selectedBlockId,
+        ...(exportOptions !== undefined ? { options: exportOptions } : {}),
+      });
     },
 
     on<K extends keyof ChartEventMap>(

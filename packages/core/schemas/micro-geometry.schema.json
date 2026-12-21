@@ -1,0 +1,1200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "datasetId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "scaleMode": { "type": "string", "enum": ["independent", "shared"] },
+        "glyph": { "type": "string", "enum": ["arrow", "rect"] },
+        "regionMode": { "type": "string", "enum": ["contained", "overlap"] },
+        "domainPaddingFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "curvature": { "type": "number", "minimum": 0, "maximum": 1 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "hitTolerance": { "type": "number", "minimum": 0 },
+        "queryRegion": {
+          "type": "object",
+          "properties": {
+            "sequence": {
+              "type": "object",
+              "properties": {
+                "assemblyId": { "type": "string", "minLength": 1 },
+                "sequenceId": { "type": "string", "minLength": 1 }
+              },
+              "required": ["assemblyId", "sequenceId"],
+              "additionalProperties": false
+            },
+            "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+          },
+          "required": ["sequence", "start", "end"],
+          "additionalProperties": false
+        },
+        "subjectRegion": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "sequence": {
+                  "type": "object",
+                  "properties": {
+                    "assemblyId": { "type": "string", "minLength": 1 },
+                    "sequenceId": { "type": "string", "minLength": 1 }
+                  },
+                  "required": ["assemblyId", "sequenceId"],
+                  "additionalProperties": false
+                },
+                "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              },
+              "required": ["sequence", "start", "end"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "subjectRegionDerived": { "type": "boolean" },
+        "matchedSubjectSequences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "assemblyId": { "type": "string", "minLength": 1 },
+              "sequenceId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["assemblyId", "sequenceId"],
+            "additionalProperties": false
+          }
+        },
+        "oneBestHitApplied": { "type": "boolean" },
+        "oneBestHitCounts": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "inputPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "retainedPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "droppedPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "queryFeatures": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "tiedQueries": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "unscoredPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "excludedUnscoredPairs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "inputPairs",
+                "retainedPairs",
+                "droppedPairs",
+                "queryFeatures",
+                "tiedQueries",
+                "unscoredPairs",
+                "excludedUnscoredPairs"
+              ],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "queryTrack": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "side": { "type": "string", "enum": ["query", "subject"] },
+                "sequence": {
+                  "type": "object",
+                  "properties": {
+                    "assemblyId": { "type": "string", "minLength": 1 },
+                    "sequenceId": { "type": "string", "minLength": 1 }
+                  },
+                  "required": ["assemblyId", "sequenceId"],
+                  "additionalProperties": false
+                },
+                "label": { "type": ["string", "null"] },
+                "region": {
+                  "type": "object",
+                  "properties": {
+                    "sequence": {
+                      "type": "object",
+                      "properties": {
+                        "assemblyId": { "type": "string", "minLength": 1 },
+                        "sequenceId": { "type": "string", "minLength": 1 }
+                      },
+                      "required": ["assemblyId", "sequenceId"],
+                      "additionalProperties": false
+                    },
+                    "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  "required": ["sequence", "start", "end"],
+                  "additionalProperties": false
+                },
+                "domainStart": { "type": "number" },
+                "domainEnd": { "type": "number" },
+                "scale": { "type": "number", "minimum": 0 },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number", "minimum": 0 },
+                "height": { "type": "number", "minimum": 0 },
+                "axisY": { "type": "number" },
+                "ticks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "label": { "type": "string" },
+                      "x": { "type": "number" },
+                      "y1": { "type": "number" },
+                      "y2": { "type": "number" },
+                      "labelY": { "type": "number" }
+                    },
+                    "required": ["position", "label", "x", "y1", "y2", "labelY"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "side",
+                "sequence",
+                "label",
+                "region",
+                "domainStart",
+                "domainEnd",
+                "scale",
+                "x",
+                "y",
+                "width",
+                "height",
+                "axisY",
+                "ticks"
+              ],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "subjectTrack": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "side": { "type": "string", "enum": ["query", "subject"] },
+                "sequence": {
+                  "type": "object",
+                  "properties": {
+                    "assemblyId": { "type": "string", "minLength": 1 },
+                    "sequenceId": { "type": "string", "minLength": 1 }
+                  },
+                  "required": ["assemblyId", "sequenceId"],
+                  "additionalProperties": false
+                },
+                "label": { "type": ["string", "null"] },
+                "region": {
+                  "type": "object",
+                  "properties": {
+                    "sequence": {
+                      "type": "object",
+                      "properties": {
+                        "assemblyId": { "type": "string", "minLength": 1 },
+                        "sequenceId": { "type": "string", "minLength": 1 }
+                      },
+                      "required": ["assemblyId", "sequenceId"],
+                      "additionalProperties": false
+                    },
+                    "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  "required": ["sequence", "start", "end"],
+                  "additionalProperties": false
+                },
+                "domainStart": { "type": "number" },
+                "domainEnd": { "type": "number" },
+                "scale": { "type": "number", "minimum": 0 },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number", "minimum": 0 },
+                "height": { "type": "number", "minimum": 0 },
+                "axisY": { "type": "number" },
+                "ticks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "label": { "type": "string" },
+                      "x": { "type": "number" },
+                      "y1": { "type": "number" },
+                      "y2": { "type": "number" },
+                      "labelY": { "type": "number" }
+                    },
+                    "required": ["position", "label", "x", "y1", "y2", "labelY"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "side",
+                "sequence",
+                "label",
+                "region",
+                "domainStart",
+                "domainEnd",
+                "scale",
+                "x",
+                "y",
+                "width",
+                "height",
+                "axisY",
+                "ticks"
+              ],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "queryFeatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "annotationSetId": { "type": "string", "minLength": 1 },
+              "featureId": { "type": "string", "minLength": 1 },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "strand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "kind": { "type": "string", "minLength": 1 },
+              "label": { "type": ["string", "null"] },
+              "glyphKind": { "type": "string", "enum": ["arrow", "rect"] },
+              "fallbackToRect": { "type": "boolean" },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "width": { "type": "number", "minimum": 0 },
+              "height": { "type": "number", "minimum": 0 },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "required": ["x", "y"],
+                  "additionalProperties": false
+                }
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "subpixel": { "type": "boolean" }
+            },
+            "required": [
+              "side",
+              "annotationSetId",
+              "featureId",
+              "sequence",
+              "start",
+              "end",
+              "strand",
+              "kind",
+              "label",
+              "glyphKind",
+              "fallbackToRect",
+              "x",
+              "y",
+              "width",
+              "height",
+              "points",
+              "bounds",
+              "subpixel"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "subjectFeatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "annotationSetId": { "type": "string", "minLength": 1 },
+              "featureId": { "type": "string", "minLength": 1 },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "strand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "kind": { "type": "string", "minLength": 1 },
+              "label": { "type": ["string", "null"] },
+              "glyphKind": { "type": "string", "enum": ["arrow", "rect"] },
+              "fallbackToRect": { "type": "boolean" },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "width": { "type": "number", "minimum": 0 },
+              "height": { "type": "number", "minimum": 0 },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "required": ["x", "y"],
+                  "additionalProperties": false
+                }
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "subpixel": { "type": "boolean" }
+            },
+            "required": [
+              "side",
+              "annotationSetId",
+              "featureId",
+              "sequence",
+              "start",
+              "end",
+              "strand",
+              "kind",
+              "label",
+              "glyphKind",
+              "fallbackToRect",
+              "x",
+              "y",
+              "width",
+              "height",
+              "points",
+              "bounds",
+              "subpixel"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "ribbons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pairId": { "type": "string", "minLength": 1 },
+              "order": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "queryFeature": {
+                "type": "object",
+                "properties": {
+                  "annotationSetId": { "type": "string", "minLength": 1 },
+                  "featureId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["annotationSetId", "featureId"],
+                "additionalProperties": false
+              },
+              "subjectFeature": {
+                "type": "object",
+                "properties": {
+                  "annotationSetId": { "type": "string", "minLength": 1 },
+                  "featureId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["annotationSetId", "featureId"],
+                "additionalProperties": false
+              },
+              "queryStrand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "subjectStrand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "orientation": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "twisted": { "type": "boolean" },
+              "dashed": { "type": "boolean" },
+              "crossingPoint": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                    "required": ["x", "y"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "commands": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "M" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "L" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "C" },
+                        "x1": { "type": "number" },
+                        "y1": { "type": "number" },
+                        "x2": { "type": "number" },
+                        "y2": { "type": "number" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x1", "y1", "x2", "y2", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "type": { "type": "string", "const": "Z" } },
+                      "required": ["type"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "lobes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                        "required": ["x", "y"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "bounds": {
+                      "type": "object",
+                      "properties": {
+                        "x": { "type": "number" },
+                        "y": { "type": "number" },
+                        "width": { "type": "number", "minimum": 0 },
+                        "height": { "type": "number", "minimum": 0 }
+                      },
+                      "required": ["x", "y", "width", "height"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["points", "bounds"],
+                  "additionalProperties": false
+                }
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "fillRule": { "type": "string", "const": "nonzero" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+              "subpixel": { "type": "boolean" },
+              "displayTreatment": { "type": "string", "enum": ["none", "subpixel-outline"] }
+            },
+            "required": [
+              "pairId",
+              "order",
+              "queryFeature",
+              "subjectFeature",
+              "queryStrand",
+              "subjectStrand",
+              "orientation",
+              "twisted",
+              "dashed",
+              "crossingPoint",
+              "commands",
+              "lobes",
+              "bounds",
+              "fillRule",
+              "opacity",
+              "subpixel",
+              "displayTreatment"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "status": { "type": "string", "const": "ready" },
+        "reason": { "type": "null" },
+        "emptyLabel": {
+          "anyOf": [
+            { "type": "string", "enum": ["No features", "No anchor pairs"] },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "datasetId",
+        "revision",
+        "coordinateSystem",
+        "width",
+        "height",
+        "scaleMode",
+        "glyph",
+        "regionMode",
+        "domainPaddingFraction",
+        "curvature",
+        "opacity",
+        "hitTolerance",
+        "queryRegion",
+        "subjectRegion",
+        "subjectRegionDerived",
+        "matchedSubjectSequences",
+        "oneBestHitApplied",
+        "oneBestHitCounts",
+        "queryTrack",
+        "subjectTrack",
+        "queryFeatures",
+        "subjectFeatures",
+        "ribbons",
+        "status",
+        "reason",
+        "emptyLabel"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "datasetId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "coordinateSystem": { "type": "string", "const": "zero-based-half-open" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "scaleMode": { "type": "string", "enum": ["independent", "shared"] },
+        "glyph": { "type": "string", "enum": ["arrow", "rect"] },
+        "regionMode": { "type": "string", "enum": ["contained", "overlap"] },
+        "domainPaddingFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "curvature": { "type": "number", "minimum": 0, "maximum": 1 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "hitTolerance": { "type": "number", "minimum": 0 },
+        "queryRegion": {
+          "type": "object",
+          "properties": {
+            "sequence": {
+              "type": "object",
+              "properties": {
+                "assemblyId": { "type": "string", "minLength": 1 },
+                "sequenceId": { "type": "string", "minLength": 1 }
+              },
+              "required": ["assemblyId", "sequenceId"],
+              "additionalProperties": false
+            },
+            "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+          },
+          "required": ["sequence", "start", "end"],
+          "additionalProperties": false
+        },
+        "subjectRegion": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "sequence": {
+                  "type": "object",
+                  "properties": {
+                    "assemblyId": { "type": "string", "minLength": 1 },
+                    "sequenceId": { "type": "string", "minLength": 1 }
+                  },
+                  "required": ["assemblyId", "sequenceId"],
+                  "additionalProperties": false
+                },
+                "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              },
+              "required": ["sequence", "start", "end"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "subjectRegionDerived": { "type": "boolean" },
+        "matchedSubjectSequences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "assemblyId": { "type": "string", "minLength": 1 },
+              "sequenceId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["assemblyId", "sequenceId"],
+            "additionalProperties": false
+          }
+        },
+        "oneBestHitApplied": { "type": "boolean" },
+        "oneBestHitCounts": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "inputPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "retainedPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "droppedPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "queryFeatures": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "tiedQueries": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "unscoredPairs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "excludedUnscoredPairs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "inputPairs",
+                "retainedPairs",
+                "droppedPairs",
+                "queryFeatures",
+                "tiedQueries",
+                "unscoredPairs",
+                "excludedUnscoredPairs"
+              ],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "queryTrack": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "side": { "type": "string", "enum": ["query", "subject"] },
+                "sequence": {
+                  "type": "object",
+                  "properties": {
+                    "assemblyId": { "type": "string", "minLength": 1 },
+                    "sequenceId": { "type": "string", "minLength": 1 }
+                  },
+                  "required": ["assemblyId", "sequenceId"],
+                  "additionalProperties": false
+                },
+                "label": { "type": ["string", "null"] },
+                "region": {
+                  "type": "object",
+                  "properties": {
+                    "sequence": {
+                      "type": "object",
+                      "properties": {
+                        "assemblyId": { "type": "string", "minLength": 1 },
+                        "sequenceId": { "type": "string", "minLength": 1 }
+                      },
+                      "required": ["assemblyId", "sequenceId"],
+                      "additionalProperties": false
+                    },
+                    "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  "required": ["sequence", "start", "end"],
+                  "additionalProperties": false
+                },
+                "domainStart": { "type": "number" },
+                "domainEnd": { "type": "number" },
+                "scale": { "type": "number", "minimum": 0 },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number", "minimum": 0 },
+                "height": { "type": "number", "minimum": 0 },
+                "axisY": { "type": "number" },
+                "ticks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "label": { "type": "string" },
+                      "x": { "type": "number" },
+                      "y1": { "type": "number" },
+                      "y2": { "type": "number" },
+                      "labelY": { "type": "number" }
+                    },
+                    "required": ["position", "label", "x", "y1", "y2", "labelY"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "side",
+                "sequence",
+                "label",
+                "region",
+                "domainStart",
+                "domainEnd",
+                "scale",
+                "x",
+                "y",
+                "width",
+                "height",
+                "axisY",
+                "ticks"
+              ],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "subjectTrack": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "side": { "type": "string", "enum": ["query", "subject"] },
+                "sequence": {
+                  "type": "object",
+                  "properties": {
+                    "assemblyId": { "type": "string", "minLength": 1 },
+                    "sequenceId": { "type": "string", "minLength": 1 }
+                  },
+                  "required": ["assemblyId", "sequenceId"],
+                  "additionalProperties": false
+                },
+                "label": { "type": ["string", "null"] },
+                "region": {
+                  "type": "object",
+                  "properties": {
+                    "sequence": {
+                      "type": "object",
+                      "properties": {
+                        "assemblyId": { "type": "string", "minLength": 1 },
+                        "sequenceId": { "type": "string", "minLength": 1 }
+                      },
+                      "required": ["assemblyId", "sequenceId"],
+                      "additionalProperties": false
+                    },
+                    "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  "required": ["sequence", "start", "end"],
+                  "additionalProperties": false
+                },
+                "domainStart": { "type": "number" },
+                "domainEnd": { "type": "number" },
+                "scale": { "type": "number", "minimum": 0 },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number", "minimum": 0 },
+                "height": { "type": "number", "minimum": 0 },
+                "axisY": { "type": "number" },
+                "ticks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "position": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "label": { "type": "string" },
+                      "x": { "type": "number" },
+                      "y1": { "type": "number" },
+                      "y2": { "type": "number" },
+                      "labelY": { "type": "number" }
+                    },
+                    "required": ["position", "label", "x", "y1", "y2", "labelY"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "side",
+                "sequence",
+                "label",
+                "region",
+                "domainStart",
+                "domainEnd",
+                "scale",
+                "x",
+                "y",
+                "width",
+                "height",
+                "axisY",
+                "ticks"
+              ],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "queryFeatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "annotationSetId": { "type": "string", "minLength": 1 },
+              "featureId": { "type": "string", "minLength": 1 },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "strand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "kind": { "type": "string", "minLength": 1 },
+              "label": { "type": ["string", "null"] },
+              "glyphKind": { "type": "string", "enum": ["arrow", "rect"] },
+              "fallbackToRect": { "type": "boolean" },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "width": { "type": "number", "minimum": 0 },
+              "height": { "type": "number", "minimum": 0 },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "required": ["x", "y"],
+                  "additionalProperties": false
+                }
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "subpixel": { "type": "boolean" }
+            },
+            "required": [
+              "side",
+              "annotationSetId",
+              "featureId",
+              "sequence",
+              "start",
+              "end",
+              "strand",
+              "kind",
+              "label",
+              "glyphKind",
+              "fallbackToRect",
+              "x",
+              "y",
+              "width",
+              "height",
+              "points",
+              "bounds",
+              "subpixel"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "subjectFeatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "type": "string", "enum": ["query", "subject"] },
+              "annotationSetId": { "type": "string", "minLength": 1 },
+              "featureId": { "type": "string", "minLength": 1 },
+              "sequence": {
+                "type": "object",
+                "properties": {
+                  "assemblyId": { "type": "string", "minLength": 1 },
+                  "sequenceId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["assemblyId", "sequenceId"],
+                "additionalProperties": false
+              },
+              "start": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "end": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "strand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "kind": { "type": "string", "minLength": 1 },
+              "label": { "type": ["string", "null"] },
+              "glyphKind": { "type": "string", "enum": ["arrow", "rect"] },
+              "fallbackToRect": { "type": "boolean" },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "width": { "type": "number", "minimum": 0 },
+              "height": { "type": "number", "minimum": 0 },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                  "required": ["x", "y"],
+                  "additionalProperties": false
+                }
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "subpixel": { "type": "boolean" }
+            },
+            "required": [
+              "side",
+              "annotationSetId",
+              "featureId",
+              "sequence",
+              "start",
+              "end",
+              "strand",
+              "kind",
+              "label",
+              "glyphKind",
+              "fallbackToRect",
+              "x",
+              "y",
+              "width",
+              "height",
+              "points",
+              "bounds",
+              "subpixel"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "ribbons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pairId": { "type": "string", "minLength": 1 },
+              "order": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "queryFeature": {
+                "type": "object",
+                "properties": {
+                  "annotationSetId": { "type": "string", "minLength": 1 },
+                  "featureId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["annotationSetId", "featureId"],
+                "additionalProperties": false
+              },
+              "subjectFeature": {
+                "type": "object",
+                "properties": {
+                  "annotationSetId": { "type": "string", "minLength": 1 },
+                  "featureId": { "type": "string", "minLength": 1 }
+                },
+                "required": ["annotationSetId", "featureId"],
+                "additionalProperties": false
+              },
+              "queryStrand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "subjectStrand": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "orientation": { "type": "string", "enum": ["forward", "reverse", "unknown"] },
+              "twisted": { "type": "boolean" },
+              "dashed": { "type": "boolean" },
+              "crossingPoint": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                    "required": ["x", "y"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "commands": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "M" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "L" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string", "const": "C" },
+                        "x1": { "type": "number" },
+                        "y1": { "type": "number" },
+                        "x2": { "type": "number" },
+                        "y2": { "type": "number" },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["type", "x1", "y1", "x2", "y2", "x", "y"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "type": { "type": "string", "const": "Z" } },
+                      "required": ["type"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "lobes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                        "required": ["x", "y"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "bounds": {
+                      "type": "object",
+                      "properties": {
+                        "x": { "type": "number" },
+                        "y": { "type": "number" },
+                        "width": { "type": "number", "minimum": 0 },
+                        "height": { "type": "number", "minimum": 0 }
+                      },
+                      "required": ["x", "y", "width", "height"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["points", "bounds"],
+                  "additionalProperties": false
+                }
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 }
+                },
+                "required": ["x", "y", "width", "height"],
+                "additionalProperties": false
+              },
+              "fillRule": { "type": "string", "const": "nonzero" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+              "subpixel": { "type": "boolean" },
+              "displayTreatment": { "type": "string", "enum": ["none", "subpixel-outline"] }
+            },
+            "required": [
+              "pairId",
+              "order",
+              "queryFeature",
+              "subjectFeature",
+              "queryStrand",
+              "subjectStrand",
+              "orientation",
+              "twisted",
+              "dashed",
+              "crossingPoint",
+              "commands",
+              "lobes",
+              "bounds",
+              "fillRule",
+              "opacity",
+              "subpixel",
+              "displayTreatment"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "status": { "type": "string", "const": "suspended" },
+        "reason": { "type": "string", "const": "insufficient-size" },
+        "emptyLabel": { "type": "null" }
+      },
+      "required": [
+        "datasetId",
+        "revision",
+        "coordinateSystem",
+        "width",
+        "height",
+        "scaleMode",
+        "glyph",
+        "regionMode",
+        "domainPaddingFraction",
+        "curvature",
+        "opacity",
+        "hitTolerance",
+        "queryRegion",
+        "subjectRegion",
+        "subjectRegionDerived",
+        "matchedSubjectSequences",
+        "oneBestHitApplied",
+        "oneBestHitCounts",
+        "queryTrack",
+        "subjectTrack",
+        "queryFeatures",
+        "subjectFeatures",
+        "ribbons",
+        "status",
+        "reason",
+        "emptyLabel"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

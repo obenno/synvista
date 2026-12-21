@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "width": { "type": "number", "minimum": 0 },
+    "height": { "type": "number", "minimum": 0 },
+    "padding": { "type": "number", "minimum": 0 },
+    "ringThickness": { "type": "number", "minimum": 0 },
+    "gapAngle": { "type": "number", "minimum": 0 },
+    "roleGapAngle": { "type": "number", "minimum": 0 },
+    "startAngle": { "type": "number" },
+    "arcAllocation": { "type": "string", "enum": ["shared-scale", "half-circle"] },
+    "tickTargetCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+    "hitTolerance": { "type": "number", "minimum": 0 },
+    "visibleBlockIds": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        { "type": "null" }
+      ]
+    },
+    "querySequenceIds": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        { "type": "null" }
+      ]
+    },
+    "subjectSequenceIds": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        { "type": "null" }
+      ]
+    }
+  },
+  "required": ["width", "height"],
+  "additionalProperties": false
+}

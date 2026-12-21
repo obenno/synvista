@@ -1,12 +1,17 @@
 // Row operations derived from SynVista's frozen TS-row-optimized backend at ce43993 (MIT).
+import { parseOperationInput } from "./ingress.js";
 import { checkPreparedOperation, requirePreparedState, type PreparedDataset } from "./prepare.js";
 import { sides } from "./prepared-index.js";
-import { operationError, success } from "./results.js";
+import { diagnostic, failure, operationError, success } from "./results.js";
 import type {
   BlockId,
   BlockSelection,
   DatasetSummary,
+  Diagnostic,
   FeatureRef,
+  OneBestHitDirection,
+  OneBestHitReduction,
+  OneBestHitRequest,
   ReadonlyBlock,
   ReadonlyFeature,
   RegionRequest,
@@ -85,5 +90,86 @@ export function selectBlock(handle: PreparedDataset, blockId: BlockId): Result<B
     revision: handle.revision,
     membershipCoverage: match.block.membershipCoverage,
     ...match,
+  });
+}
+
+export function reduceOneBestHit(
+  handle: PreparedDataset,
+  request: OneBestHitRequest,
+): Result<OneBestHitReduction> {
+  const { index } = requirePreparedState(handle);
+  const parsed = parseOperationInput(request, "OneBestHitRequest");
+  if (!parsed.ok) return parsed;
+  const value = parsed.value;
+
+  const errors: Diagnostic[] = [];
+  const scoreDef = index.scoreDefinition(value.scoreDefinitionId);
+  if (!scoreDef) {
+    errors.push(
+      diagnostic("unresolved-reference", ["scoreDefinitionId"], "Score definition does not exist."),
+    );
+  }
+
+  let direction: OneBestHitDirection | undefined = value.direction;
+  if (direction === undefined && scoreDef) {
+    if (scoreDef.direction === "higher") direction = "higher-is-better";
+    else if (scoreDef.direction === "lower") direction = "lower-is-better";
+    else {
+      errors.push(
+        diagnostic(
+          "invalid-score",
+          ["direction"],
+          "Score definition has unspecified direction; explicit direction is required.",
+        ),
+      );
+    }
+  }
+
+  if (value.sourceId !== undefined && !index.hasSource(value.sourceId)) {
+    errors.push(
+      diagnostic("unresolved-reference", ["sourceId"], "Source artifact does not exist."),
+    );
+  }
+
+  if (value.pairIds !== undefined) {
+    const seen = new Set<string>();
+    for (let i = 0; i < value.pairIds.length; i++) {
+      const pairId = value.pairIds[i]!;
+      if (seen.has(pairId)) {
+        errors.push(diagnostic("duplicate-id", ["pairIds", i], "Duplicate anchor pair ID."));
+      } else {
+        seen.add(pairId);
+        if (!index.hasPair(pairId)) {
+          errors.push(
+            diagnostic("unresolved-reference", ["pairIds", i], "Anchor pair does not exist."),
+          );
+        }
+      }
+    }
+  }
+
+  if (errors.length || direction === undefined) return failure(errors);
+
+  const sourceId = value.sourceId ?? null;
+  const missingScore = value.missingScore ?? "rank-last";
+  const ties = value.ties ?? "canonical-first";
+  const reduced = index.reduceOneBestHit({
+    pairIds: value.pairIds,
+    scoreDefinitionId: value.scoreDefinitionId,
+    sourceId,
+    direction,
+    missingScore,
+    ties,
+  });
+
+  return success({
+    datasetId: handle.datasetId,
+    revision: handle.revision,
+    scoreDefinitionId: value.scoreDefinitionId,
+    sourceId,
+    direction,
+    missingScore,
+    ties,
+    ...reduced,
   });
 }
