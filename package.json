@@ -14,7 +14,9 @@
     "packages/core",
     "packages/browser",
     "packages/mcscan",
-    "packages/shiny"
+    "packages/shiny",
+    "packages/cli",
+    "packages/mcp"
   ],
   "scripts": {
     "build": "npm run build --workspaces",

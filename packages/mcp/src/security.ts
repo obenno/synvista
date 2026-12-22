@@ -1,0 +1,599 @@
+import { createHash } from "node:crypto";
+import { lstat, mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { TextDecoder } from "node:util";
+import {
+  DEFAULT_MAX_INLINE_SVG_BYTES,
+  DEFAULT_MAX_READ_BYTES,
+  type SynvistaMcpServerOptions,
+  type WrittenFileReceipt,
+} from "./types.js";
+
+const fatalUtf8 = new TextDecoder("utf-8", { fatal: true });
+
+export type PolicyErrorCode =
+  | "invalid-path"
+  | "path-not-allowed"
+  | "symlink-not-allowed"
+  | "write-disabled"
+  | "file-exists"
+  | "file-not-found"
+  | "file-too-large"
+  | "invalid-utf8"
+  | "io-error";
+
+export interface PolicyError {
+  readonly ok: false;
+  readonly code: PolicyErrorCode;
+  readonly message: string;
+  readonly path?: string;
+}
+
+export interface ReadTextSuccess {
+  readonly ok: true;
+  readonly realPath: string;
+  readonly sha256: string;
+  readonly bytes: number;
+  readonly text: string;
+}
+
+export type ReadTextResult = ReadTextSuccess | PolicyError;
+
+export interface WriteTextSuccess {
+  readonly ok: true;
+  readonly receipt: WrittenFileReceipt;
+}
+
+export type WriteTextResult = WriteTextSuccess | PolicyError;
+
+export interface ResolvedFilesystemPolicy {
+  readonly allowRootsRaw: readonly string[];
+  readonly outputDirRaw: string | undefined;
+  readonly allowWrite: boolean;
+  readonly canWrite: boolean;
+  readonly maxReadBytes: number;
+  readonly maxInlineSvgBytes: number;
+}
+
+function isErrnoCode(err: unknown, code: string): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: unknown }).code === code
+  );
+}
+
+function formatError(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+function isWithinRoot(rootReal: string, candidateReal: string): boolean {
+  if (candidateReal === rootReal) return true;
+  const prefix = rootReal.endsWith(sep) ? rootReal : `${rootReal}${sep}`;
+  return candidateReal.startsWith(prefix);
+}
+
+function isWithinAnyRoot(rootsReal: readonly string[], candidateReal: string): boolean {
+  return rootsReal.some((root) => isWithinRoot(root, candidateReal));
+}
+
+class DanglingSymlinkError extends Error {
+  constructor(public readonly symlinkPath: string) {
+    super(`Path traverses a dangling symbolic link "${symlinkPath}".`);
+  }
+}
+
+async function resolveVirtualRealPath(rawPath: string): Promise<string> {
+  const absolute = resolve(rawPath);
+  const missingSegments: string[] = [];
+  let current = absolute;
+
+  while (true) {
+    try {
+      const existingReal = await realpath(current);
+      return missingSegments.length === 0
+        ? existingReal
+        : join(existingReal, ...missingSegments.reverse());
+    } catch (err) {
+      if (!isErrnoCode(err, "ENOENT")) {
+        throw err;
+      }
+      // Distinguish truly missing paths from dangling symbolic links.
+      try {
+        const info = await lstat(current);
+        if (info.isSymbolicLink()) {
+          throw new DanglingSymlinkError(current);
+        }
+      } catch (lstatErr) {
+        if (lstatErr instanceof DanglingSymlinkError) {
+          throw lstatErr;
+        }
+        if (!isErrnoCode(lstatErr, "ENOENT")) {
+          throw lstatErr;
+        }
+      }
+      const parent = dirname(current);
+      if (parent === current) {
+        return absolute;
+      }
+      const segment = current.slice(parent.endsWith(sep) ? parent.length : parent.length + 1);
+      missingSegments.push(segment);
+      current = parent;
+    }
+  }
+}
+
+async function resolveExistingRoots(rawRoots: readonly string[]): Promise<string[]> {
+  const resolved: string[] = [];
+  for (const root of rawRoots) {
+    try {
+      const r = await realpath(resolve(root));
+      if (!resolved.includes(r)) resolved.push(r);
+    } catch {
+      // Skip non-existent roots for read checks.
+    }
+  }
+  return resolved;
+}
+
+async function resolveWriteRoots(policy: ResolvedFilesystemPolicy): Promise<string[]> {
+  const roots: string[] = [];
+  if (policy.outputDirRaw !== undefined) {
+    const outReal = await resolveVirtualRealPath(policy.outputDirRaw);
+    roots.push(outReal);
+  }
+  if (policy.allowWrite) {
+    for (const root of policy.allowRootsRaw) {
+      const r = await resolveVirtualRealPath(root);
+      if (!roots.includes(r)) roots.push(r);
+    }
+  }
+  return roots;
+}
+
+export function createFilesystemPolicy(
+  options?: SynvistaMcpServerOptions,
+): ResolvedFilesystemPolicy {
+  const allowRootsRaw =
+    options?.allowRoots && options.allowRoots.length > 0
+      ? options.allowRoots.map((r) => resolve(r))
+      : [resolve(process.cwd())];
+  const outputDirRaw = options?.outputDir !== undefined ? resolve(options.outputDir) : undefined;
+  const allowWrite = options?.allowWrite === true;
+  const maxReadBytes = options?.maxReadBytes ?? DEFAULT_MAX_READ_BYTES;
+  const maxInlineSvgBytes = options?.maxInlineSvgBytes ?? DEFAULT_MAX_INLINE_SVG_BYTES;
+
+  if (!Number.isSafeInteger(maxReadBytes) || maxReadBytes <= 0) {
+    throw new RangeError("maxReadBytes must be a positive safe integer.");
+  }
+  if (!Number.isSafeInteger(maxInlineSvgBytes) || maxInlineSvgBytes <= 0) {
+    throw new RangeError("maxInlineSvgBytes must be a positive safe integer.");
+  }
+
+  return {
+    allowRootsRaw,
+    outputDirRaw,
+    allowWrite,
+    canWrite: allowWrite || outputDirRaw !== undefined,
+    maxReadBytes,
+    maxInlineSvgBytes,
+  };
+}
+
+export async function readUtf8WithinPolicy(
+  policy: ResolvedFilesystemPolicy,
+  filePath: string,
+): Promise<ReadTextResult> {
+  if (typeof filePath !== "string" || filePath.trim().length === 0 || filePath.includes("\0")) {
+    return {
+      ok: false,
+      code: "invalid-path",
+      message: "File path must be a nonempty UTF-8 string without null bytes.",
+      path: String(filePath ?? ""),
+    };
+  }
+
+  const allowedRootsReal = await resolveExistingRoots(policy.allowRootsRaw);
+  if (allowedRootsReal.length === 0) {
+    return {
+      ok: false,
+      code: "path-not-allowed",
+      message: "No permitted --allow-root directories exist on disk.",
+      path: filePath,
+    };
+  }
+
+  const resolvedPath = resolve(filePath);
+  let targetReal: string;
+  try {
+    targetReal = await realpath(resolvedPath);
+  } catch (err) {
+    if (isErrnoCode(err, "ENOENT")) {
+      // Check virtual containment before disclosing whether a file exists outside allowRoots.
+      try {
+        const virtualReal = await resolveVirtualRealPath(resolvedPath);
+        if (!isWithinAnyRoot(allowedRootsReal, virtualReal)) {
+          return {
+            ok: false,
+            code: "path-not-allowed",
+            message: `Path "${filePath}" is outside all permitted --allow-root directories.`,
+            path: filePath,
+          };
+        }
+      } catch {
+        return {
+          ok: false,
+          code: "path-not-allowed",
+          message: `Path "${filePath}" cannot be resolved within permitted --allow-root directories.`,
+          path: filePath,
+        };
+      }
+      return {
+        ok: false,
+        code: "file-not-found",
+        message: `File "${filePath}" does not exist.`,
+        path: filePath,
+      };
+    }
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Cannot access file "${filePath}": ${formatError(err)}`,
+      path: filePath,
+    };
+  }
+
+  if (!isWithinAnyRoot(allowedRootsReal, targetReal)) {
+    return {
+      ok: false,
+      code: "path-not-allowed",
+      message: `Path "${filePath}" resolves outside all permitted --allow-root directories.`,
+      path: filePath,
+    };
+  }
+
+  let fileStat;
+  try {
+    fileStat = await stat(targetReal);
+  } catch (err) {
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Cannot stat file "${filePath}": ${formatError(err)}`,
+      path: filePath,
+    };
+  }
+
+  if (!fileStat.isFile()) {
+    return {
+      ok: false,
+      code: "invalid-path",
+      message: `Path "${filePath}" is not a regular file.`,
+      path: filePath,
+    };
+  }
+
+  if (fileStat.size > policy.maxReadBytes) {
+    return {
+      ok: false,
+      code: "file-too-large",
+      message: `File "${filePath}" (${fileStat.size} bytes) exceeds maxReadBytes (${policy.maxReadBytes}).`,
+      path: filePath,
+    };
+  }
+
+  let rawBytes: Uint8Array;
+  try {
+    rawBytes = await readFile(targetReal);
+  } catch (err) {
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Cannot read file "${filePath}": ${formatError(err)}`,
+      path: filePath,
+    };
+  }
+
+  if (rawBytes.byteLength > policy.maxReadBytes) {
+    return {
+      ok: false,
+      code: "file-too-large",
+      message: `File "${filePath}" (${rawBytes.byteLength} bytes) exceeds maxReadBytes (${policy.maxReadBytes}).`,
+      path: filePath,
+    };
+  }
+
+  let text: string;
+  try {
+    text = fatalUtf8.decode(rawBytes);
+  } catch {
+    return {
+      ok: false,
+      code: "invalid-utf8",
+      message: `File "${filePath}" is not valid UTF-8.`,
+      path: filePath,
+    };
+  }
+
+  const sha256 = createHash("sha256").update(rawBytes).digest("hex");
+  return {
+    ok: true,
+    realPath: targetReal,
+    sha256,
+    bytes: rawBytes.byteLength,
+    text,
+  };
+}
+
+export async function statAndHashWithinPolicy(
+  policy: ResolvedFilesystemPolicy,
+  realPath: string,
+): Promise<{ ok: true; sha256: string } | PolicyError> {
+  const allowedRootsReal = await resolveExistingRoots(policy.allowRootsRaw);
+  if (!isWithinAnyRoot(allowedRootsReal, realPath)) {
+    return {
+      ok: false,
+      code: "path-not-allowed",
+      message: `Cached path "${realPath}" is no longer within permitted --allow-root directories.`,
+      path: realPath,
+    };
+  }
+
+  let currentReal: string;
+  try {
+    currentReal = await realpath(realPath);
+  } catch (err) {
+    return {
+      ok: false,
+      code: isErrnoCode(err, "ENOENT") ? "file-not-found" : "io-error",
+      message: `Cached file "${realPath}" is no longer accessible: ${formatError(err)}`,
+      path: realPath,
+    };
+  }
+
+  if (!isWithinAnyRoot(allowedRootsReal, currentReal)) {
+    return {
+      ok: false,
+      code: "path-not-allowed",
+      message: `Cached path "${realPath}" now resolves outside permitted --allow-root directories.`,
+      path: realPath,
+    };
+  }
+
+  try {
+    const fileStat = await stat(currentReal);
+    if (!fileStat.isFile()) {
+      return {
+        ok: false,
+        code: "invalid-path",
+        message: `Cached path "${realPath}" is no longer a regular file.`,
+        path: realPath,
+      };
+    }
+    if (fileStat.size > policy.maxReadBytes) {
+      return {
+        ok: false,
+        code: "file-too-large",
+        message: `Cached file "${realPath}" (${fileStat.size} bytes) now exceeds maxReadBytes (${policy.maxReadBytes}).`,
+        path: realPath,
+      };
+    }
+    const rawBytes = await readFile(currentReal);
+    if (rawBytes.byteLength > policy.maxReadBytes) {
+      return {
+        ok: false,
+        code: "file-too-large",
+        message: `Cached file "${realPath}" (${rawBytes.byteLength} bytes) now exceeds maxReadBytes (${policy.maxReadBytes}).`,
+        path: realPath,
+      };
+    }
+    const sha256 = createHash("sha256").update(rawBytes).digest("hex");
+    return { ok: true, sha256 };
+  } catch (err) {
+    return {
+      ok: false,
+      code: isErrnoCode(err, "ENOENT") ? "file-not-found" : "io-error",
+      message: `Cannot re-verify cached file "${realPath}": ${formatError(err)}`,
+      path: realPath,
+    };
+  }
+}
+
+export async function writeUtf8WithinPolicy(
+  policy: ResolvedFilesystemPolicy,
+  outputPath: string,
+  content: string,
+  overwrite: boolean = false,
+): Promise<WriteTextResult> {
+  if (!policy.canWrite) {
+    return {
+      ok: false,
+      code: "write-disabled",
+      message:
+        "Disk writes are disabled. Start synvista-mcp with --output-dir <dir> or --allow-write to write files.",
+      path: outputPath,
+    };
+  }
+
+  if (
+    typeof outputPath !== "string" ||
+    outputPath.trim().length === 0 ||
+    outputPath.includes("\0")
+  ) {
+    return {
+      ok: false,
+      code: "invalid-path",
+      message: "outputPath must be a nonempty UTF-8 string without null bytes.",
+      path: String(outputPath ?? ""),
+    };
+  }
+
+  const permittedWriteRootsReal = await resolveWriteRoots(policy);
+  if (permittedWriteRootsReal.length === 0) {
+    return {
+      ok: false,
+      code: "write-disabled",
+      message: "No permitted write directories are configured.",
+      path: outputPath,
+    };
+  }
+
+  // Relative outputPath resolves against explicit --output-dir when configured, otherwise cwd.
+  const targetResolved = isAbsolute(outputPath)
+    ? resolve(outputPath)
+    : policy.outputDirRaw !== undefined
+      ? resolve(policy.outputDirRaw, outputPath)
+      : resolve(outputPath);
+
+  // Immediately reject existing symlinks (including dangling symlinks) at targetPath.
+  let targetExists = false;
+  try {
+    const info = await lstat(targetResolved);
+    targetExists = true;
+    if (info.isSymbolicLink()) {
+      return {
+        ok: false,
+        code: "symlink-not-allowed",
+        message: `Refusing to write to symbolic link "${outputPath}".`,
+        path: outputPath,
+      };
+    }
+    if (!info.isFile()) {
+      return {
+        ok: false,
+        code: "invalid-path",
+        message: `Target path "${outputPath}" exists and is not a regular file.`,
+        path: outputPath,
+      };
+    }
+  } catch (err) {
+    if (!isErrnoCode(err, "ENOENT")) {
+      return {
+        ok: false,
+        code: "io-error",
+        message: `Cannot inspect output path "${outputPath}": ${formatError(err)}`,
+        path: outputPath,
+      };
+    }
+  }
+
+  // Resolve virtual realpath via nearest existing ancestor to catch symlinked parent escapes.
+  let targetRealCandidate: string;
+  try {
+    targetRealCandidate = await resolveVirtualRealPath(targetResolved);
+  } catch (err) {
+    if (err instanceof DanglingSymlinkError) {
+      return {
+        ok: false,
+        code: "symlink-not-allowed",
+        message: `Refusing to write through dangling symbolic link in "${outputPath}".`,
+        path: outputPath,
+      };
+    }
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Cannot resolve output path "${outputPath}": ${formatError(err)}`,
+      path: outputPath,
+    };
+  }
+
+  if (!isWithinAnyRoot(permittedWriteRootsReal, targetRealCandidate)) {
+    return {
+      ok: false,
+      code: "path-not-allowed",
+      message: `Output path "${outputPath}" escapes all permitted write directories.`,
+      path: outputPath,
+    };
+  }
+
+  // Ensure target is not the write root directory itself.
+  if (permittedWriteRootsReal.includes(targetRealCandidate)) {
+    return {
+      ok: false,
+      code: "invalid-path",
+      message: `Output path "${outputPath}" resolves to a directory root, not a file.`,
+      path: outputPath,
+    };
+  }
+
+  if (targetExists && !overwrite) {
+    return {
+      ok: false,
+      code: "file-exists",
+      message: `Output file "${outputPath}" already exists. Pass overwrite: true to replace it.`,
+      path: outputPath,
+    };
+  }
+
+  const parentDir = dirname(targetRealCandidate);
+  try {
+    await mkdir(parentDir, { recursive: true });
+    const verifiedParentReal = await realpath(parentDir);
+    if (!isWithinAnyRoot(permittedWriteRootsReal, verifiedParentReal)) {
+      return {
+        ok: false,
+        code: "path-not-allowed",
+        message: `Output parent directory for "${outputPath}" escapes permitted write directories.`,
+        path: outputPath,
+      };
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Cannot prepare output directory for "${outputPath}": ${formatError(err)}`,
+      path: outputPath,
+    };
+  }
+
+  const encoded = Buffer.from(content, "utf8");
+  try {
+    if (!overwrite) {
+      await writeFile(targetRealCandidate, encoded, { flag: "wx" });
+    } else {
+      // Re-check symlink before overwriting.
+      try {
+        const info = await lstat(targetRealCandidate);
+        if (info.isSymbolicLink()) {
+          return {
+            ok: false,
+            code: "symlink-not-allowed",
+            message: `Refusing to overwrite symbolic link "${outputPath}".`,
+            path: outputPath,
+          };
+        }
+      } catch (err) {
+        if (!isErrnoCode(err, "ENOENT")) throw err;
+      }
+      await writeFile(targetRealCandidate, encoded, { flag: "w" });
+    }
+  } catch (err) {
+    if (isErrnoCode(err, "EEXIST")) {
+      return {
+        ok: false,
+        code: "file-exists",
+        message: `Output file "${outputPath}" already exists. Pass overwrite: true to replace it.`,
+        path: outputPath,
+      };
+    }
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Failed to write file "${outputPath}": ${formatError(err)}`,
+      path: outputPath,
+    };
+  }
+
+  const finalRealPath = await realpath(targetRealCandidate);
+  const sha256 = createHash("sha256").update(encoded).digest("hex");
+  return {
+    ok: true,
+    receipt: {
+      path: finalRealPath,
+      bytes: encoded.byteLength,
+      sha256,
+    },
+  };
+}
