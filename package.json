@@ -13,7 +13,8 @@
   "workspaces": [
     "packages/core",
     "packages/browser",
-    "packages/mcscan"
+    "packages/mcscan",
+    "packages/shiny"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
