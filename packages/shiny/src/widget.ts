@@ -208,6 +208,7 @@ export function createSynvistaWidget(
   let unsubscribers: Array<() => void> = [];
   let boxHeight: number | undefined = isPositiveFinite(options.height) ? options.height : undefined;
   let explicitOptionWidth = false;
+  let microQueryRegionAutoDerived = false;
 
   const emitShiny = (
     suffix: "select" | "brush" | "viewport" | "focus" | "status",
@@ -268,6 +269,7 @@ export function createSynvistaWidget(
       currentChart = null;
     }
     currentView = null;
+    microQueryRegionAutoDerived = false;
   };
 
   const subscribeChart = (view: SynvistaViewType, chart: AnySynvistaChart): void => {
@@ -466,7 +468,10 @@ export function createSynvistaWidget(
     view: SynvistaViewType,
     prepared: PreparedDataset,
     rawOptions: Readonly<Record<string, unknown>> | undefined,
-  ): Promise<BrowserResult<AnySynvistaChart>> => {
+  ): Promise<{
+    readonly result: BrowserResult<AnySynvistaChart>;
+    readonly microAutoDerived: boolean;
+  }> => {
     const clean = stripUndefinedEntries(rawOptions);
     explicitOptionWidth = isPositiveFinite(clean.width);
 
@@ -484,28 +489,54 @@ export function createSynvistaWidget(
 
     switch (view) {
       case "parallel":
-        return factories.createParallelChart(
-          container,
-          baseOpts as unknown as ParallelChartOptions,
-        );
+        return {
+          result: await factories.createParallelChart(
+            container,
+            baseOpts as unknown as ParallelChartOptions,
+          ),
+          microAutoDerived: false,
+        };
       case "circular":
-        return factories.createCircularChart(
-          container,
-          baseOpts as unknown as CircularChartOptions,
-        );
+        return {
+          result: await factories.createCircularChart(
+            container,
+            baseOpts as unknown as CircularChartOptions,
+          ),
+          microAutoDerived: false,
+        };
       case "density":
-        return factories.createDensityChart(container, baseOpts as unknown as DensityChartOptions);
+        return {
+          result: await factories.createDensityChart(
+            container,
+            baseOpts as unknown as DensityChartOptions,
+          ),
+          microAutoDerived: false,
+        };
       case "micro": {
+        let microAutoDerived = false;
         if (baseOpts.queryRegion === undefined) {
           const fallback = deriveDefaultMicroQueryRegion(prepared);
           if (fallback !== null) {
             baseOpts.queryRegion = fallback;
+            microAutoDerived = true;
           }
         }
-        return factories.createMicroChart(container, baseOpts as unknown as MicroChartOptions);
+        return {
+          result: await factories.createMicroChart(
+            container,
+            baseOpts as unknown as MicroChartOptions,
+          ),
+          microAutoDerived,
+        };
       }
       case "dotplot":
-        return factories.createDotplotChart(container, baseOpts as unknown as DotplotChartOptions);
+        return {
+          result: await factories.createDotplotChart(
+            container,
+            baseOpts as unknown as DotplotChartOptions,
+          ),
+          microAutoDerived: false,
+        };
     }
   };
 
@@ -514,7 +545,10 @@ export function createSynvistaWidget(
     chart: AnySynvistaChart,
     prepared: PreparedDataset | undefined,
     rawOptions: Readonly<Record<string, unknown>> | undefined,
-  ): Promise<BrowserResult<AnySynvistaChartStatus>> => {
+  ): Promise<{
+    readonly result: BrowserResult<AnySynvistaChartStatus>;
+    readonly nextMicroAutoDerived?: boolean;
+  }> => {
     const clean = rawOptions !== undefined ? stripUndefinedEntries(rawOptions) : undefined;
     if (clean) {
       // Strip creation-only options when reusing an existing chart via renderValue/update.
@@ -526,36 +560,59 @@ export function createSynvistaWidget(
         explicitOptionWidth = isPositiveFinite(clean.width);
       }
     }
+    const effectiveOptions: Record<string, unknown> = clean ? { ...clean } : {};
+    let nextMicroAutoDerived: boolean | undefined;
+    if (view === "micro") {
+      if (clean?.queryRegion !== undefined) {
+        nextMicroAutoDerived = false;
+      } else if (prepared !== undefined && microQueryRegionAutoDerived) {
+        const fallback = deriveDefaultMicroQueryRegion(prepared);
+        if (fallback !== null) {
+          effectiveOptions.queryRegion = fallback;
+          if (effectiveOptions.subjectRegion === undefined) {
+            effectiveOptions.subjectRegion = null;
+          }
+        }
+        nextMicroAutoDerived = true;
+      }
+    }
     const input: { dataset?: PreparedDataset; options?: Record<string, unknown> } = {};
     if (prepared !== undefined) input.dataset = prepared;
-    if (clean !== undefined && Object.keys(clean).length > 0) input.options = clean;
+    if (Object.keys(effectiveOptions).length > 0) input.options = effectiveOptions;
 
     if (prepared !== undefined) {
       pendingDataset = prepared;
     }
     try {
+      let result: BrowserResult<AnySynvistaChartStatus>;
       switch (view) {
         case "parallel":
-          return await (chart as ParallelChart).update(
+          result = await (chart as ParallelChart).update(
             input as { dataset?: PreparedDataset; options?: ParallelChartUpdateOptions },
           );
+          break;
         case "circular":
-          return await (chart as CircularChart).update(
+          result = await (chart as CircularChart).update(
             input as { dataset?: PreparedDataset; options?: CircularChartUpdateOptions },
           );
+          break;
         case "density":
-          return await (chart as DensityChart).update(
+          result = await (chart as DensityChart).update(
             input as { dataset?: PreparedDataset; options?: DensityChartUpdateOptions },
           );
+          break;
         case "micro":
-          return await (chart as MicroChart).update(
+          result = await (chart as MicroChart).update(
             input as { dataset?: PreparedDataset; options?: MicroChartUpdateOptions },
           );
+          break;
         case "dotplot":
-          return await (chart as DotplotChart).update(
+          result = await (chart as DotplotChart).update(
             input as { dataset?: PreparedDataset; options?: DotplotChartUpdateOptions },
           );
+          break;
       }
+      return nextMicroAutoDerived !== undefined ? { result, nextMicroAutoDerived } : { result };
     } finally {
       if (prepared !== undefined && pendingDataset === prepared) {
         pendingDataset = null;
@@ -574,7 +631,12 @@ export function createSynvistaWidget(
 
     // Atomic same-view update when already mounted
     if (currentChart !== null && currentView === view) {
-      const updated = await updateExistingChart(view, currentChart, prepared, rawOptions);
+      const { result: updated, nextMicroAutoDerived } = await updateExistingChart(
+        view,
+        currentChart,
+        prepared,
+        rawOptions,
+      );
       if (disposed || myGen !== mountGeneration) {
         return shinyFail([
           makeShinyDiagnostic(
@@ -593,6 +655,9 @@ export function createSynvistaWidget(
         return shinyFail(diags);
       }
       currentDataset = prepared;
+      if (nextMicroAutoDerived !== undefined) {
+        microQueryRegionAutoDerived = nextMicroAutoDerived;
+      }
       options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
       if (options.linkRegistry && (!preserveOwnedLinks || links !== undefined)) {
         const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, links ?? []);
@@ -610,7 +675,7 @@ export function createSynvistaWidget(
       teardownChart();
     }
 
-    const mounted = await mountNewChart(view, prepared, rawOptions);
+    const { result: mounted, microAutoDerived } = await mountNewChart(view, prepared, rawOptions);
     if (disposed || myGen !== mountGeneration) {
       if (mounted.ok) {
         try {
@@ -640,6 +705,7 @@ export function createSynvistaWidget(
     currentChart = mounted.value;
     currentView = view;
     currentDataset = prepared;
+    microQueryRegionAutoDerived = view === "micro" ? microAutoDerived : false;
     subscribeChart(view, mounted.value);
 
     options.linkRegistry?.registerWidget({
@@ -777,7 +843,12 @@ export function createSynvistaWidget(
 
       if (Object.keys(updateOpts).length > 0) {
         const chartRef = currentChart;
-        const updated = await updateExistingChart(currentView, chartRef, undefined, updateOpts);
+        const { result: updated } = await updateExistingChart(
+          currentView,
+          chartRef,
+          undefined,
+          updateOpts,
+        );
         if (disposed || currentChart !== chartRef) {
           return shinyFail([
             makeShinyDiagnostic(
@@ -868,7 +939,7 @@ export function createSynvistaWidget(
 
         // Same-view atomic update (dataset and/or options)
         const myGen = ++mountGeneration;
-        const updated = await updateExistingChart(
+        const { result: updated, nextMicroAutoDerived } = await updateExistingChart(
           nextView,
           currentChart,
           prepared,
@@ -890,6 +961,9 @@ export function createSynvistaWidget(
           const diags = updated.diagnostics.map(fromCoreOrBrowserDiagnostic);
           emitErrorStatus(nextView, "update-failed", diags);
           return shinyFail(diags);
+        }
+        if (nextMicroAutoDerived !== undefined) {
+          microQueryRegionAutoDerived = nextMicroAutoDerived;
         }
         if (prepared) {
           currentDataset = prepared;

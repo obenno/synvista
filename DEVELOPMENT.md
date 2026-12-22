@@ -31,6 +31,8 @@
 
 ## LOG
 
+2026-12-22T07:06Z PR68-REVIEW-3[RMB]: D:Fix PR #68 review3 (B1-B2): add O_NONBLOCK, post-fstat truncate(0), & ENXIO->invalid-path in MCP overwrite; re-derive auto-derived micro queryRegion on same-view dataset updates while preserving explicit regions atomically, resync R bundle. | C:0 sealed diffs; 0 pixi .d.ts leaks. | F:packages/{mcp,shiny}/, r/, DEVELOPMENT.md | V:600 Vitest, 196 R, packed 6/6, 3 Shiny E2E #68 | L:M4-T07 #67.
+
 2026-12-22T06:31Z PR68-REVIEW-2[RMB]: D:Fix PR #68 review2 (B1-B4,S1-S2): preserve owned links on cross-view proxy update, close outside-root ENOTDIR/ELOOP/EACCES oracle, guard concurrent pendingDataset, add O_NONBLOCK fd reads, fix R TOJSON_ARGS test, sync STATE branch. | C:0 sealed diffs; 0 pixi .d.ts leaks. | F:packages/{shiny,mcp,mcscan}/, r/, DEVELOPMENT.md | V:598 Vitest, 196 R/0E0W0N, packed 6/6, Shiny E2E Cr+FF #68 | L:M4-T07 #67.
 
 2026-12-22T06:06Z PR68-REVIEW[RMB]: D:Fix PR #68 review (B1-B6,S1-S2,S4,P1): jQuery shiny:unbound, live link getter r2->r3, O_NOFOLLOW bounded fd reads, clear NULL links, sourceId explicitMappings, widget$x TOJSON_ARGS, CI R contract gate, single-pass MCP prepare, R launcher check, compact parity. | C:0 sealed diffs. | F:.github/workflows/ci.yml, packages/{mcp,mcscan,shiny}/, r/, tests/ | V:593 Vitest, 194 R/0E0W0N, packed 6/6, Shiny E2E Cr+FF #68 | L:M4-T07 #67.

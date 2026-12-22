@@ -3,8 +3,10 @@ import type {
   BrowserResult,
   ChartPngExportResult,
   ChartStatus,
+  MicroChartStatus,
   ParallelChart,
 } from "@synvista/browser";
+import type { SyntenyDataset } from "@synvista/core";
 import {
   SYNVISTA_PROXY_MESSAGE_TYPE,
   createLinkRegistry,
@@ -831,5 +833,236 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
 
     widget.dispose();
     innerRegistry.dispose();
+  });
+
+  it("re-derives micro queryRegion on same-view dataset updates only when auto-derived, and preserves explicit queryRegion", async () => {
+    const datasetA = makeTestDataset({ datasetId: "micro-a", revision: "r1" });
+    const datasetACompat = makeTestDataset({ datasetId: "micro-a", revision: "r2" });
+    const datasetB: SyntenyDataset = {
+      schemaVersion: "0.1.0",
+      datasetId: "micro-b",
+      revision: "r1",
+      coordinateSystem: "zero-based-half-open",
+      comparison: {
+        query: { assemblyId: "bq", annotationSetId: "bannq", sequenceIds: ["BQ1"] },
+        subject: { assemblyId: "bs", annotationSetId: "banns", sequenceIds: ["BS1"] },
+      },
+      assemblies: [
+        { id: "bq", accession: null },
+        { id: "bs", accession: null },
+      ],
+      sequences: [
+        { assemblyId: "bq", id: "BQ1", label: "B Query 1", length: 5000 },
+        { assemblyId: "bs", id: "BS1", label: "B Subject 1", length: 6000 },
+      ],
+      annotationSets: [
+        { id: "bannq", assemblyId: "bq", version: null },
+        { id: "banns", assemblyId: "bs", version: null },
+      ],
+      features: [
+        {
+          annotationSetId: "bannq",
+          id: "bqf1",
+          sequence: { assemblyId: "bq", sequenceId: "BQ1" },
+          start: 500,
+          end: 1500,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "bannq",
+          id: "bqf2",
+          sequence: { assemblyId: "bq", sequenceId: "BQ1" },
+          start: 2000,
+          end: 3000,
+          kind: "gene",
+          strand: "reverse",
+        },
+        {
+          annotationSetId: "banns",
+          id: "bsf1",
+          sequence: { assemblyId: "bs", sequenceId: "BS1" },
+          start: 600,
+          end: 1600,
+          kind: "gene",
+          strand: "forward",
+        },
+        {
+          annotationSetId: "banns",
+          id: "bsf2",
+          sequence: { assemblyId: "bs", sequenceId: "BS1" },
+          start: 2200,
+          end: 3200,
+          kind: "gene",
+          strand: "reverse",
+        },
+      ],
+      anchorPairs: [
+        {
+          id: "bp1",
+          query: { annotationSetId: "bannq", featureId: "bqf1" },
+          subject: { annotationSetId: "banns", featureId: "bsf1" },
+        },
+        {
+          id: "bp2",
+          query: { annotationSetId: "bannq", featureId: "bqf2" },
+          subject: { annotationSetId: "banns", featureId: "bsf2" },
+        },
+      ],
+      observations: [
+        {
+          id: "bo1",
+          pairId: "bp1",
+          sourceId: "bsrc",
+          sourceGroup: null,
+          sourceRecord: "1",
+          tags: [],
+          scores: [{ raw: "88", definitionId: "score", numericValue: 88 }],
+        },
+        {
+          id: "bo2",
+          pairId: "bp2",
+          sourceId: "bsrc",
+          sourceGroup: null,
+          sourceRecord: "2",
+          tags: [],
+          scores: [{ raw: "92", definitionId: "score", numericValue: 92 }],
+        },
+      ],
+      blocks: [
+        {
+          id: "bblk-1",
+          query: { sequence: { assemblyId: "bq", sequenceId: "BQ1" }, start: 0, end: 4000 },
+          subject: { sequence: { assemblyId: "bs", sequenceId: "BS1" }, start: 0, end: 4500 },
+          membershipCoverage: "complete",
+          orientation: "forward",
+          sourceIds: ["bsrc"],
+          metrics: [],
+        },
+      ],
+      memberships: [
+        { blockId: "bblk-1", pairId: "bp1", observationIds: ["bo1"] },
+        { blockId: "bblk-1", pairId: "bp2", observationIds: ["bo2"] },
+      ],
+      sources: [
+        {
+          id: "bsrc",
+          kind: "synthetic",
+          label: "B Fixture",
+          uri: null,
+          sha256: null,
+          producer: { name: null, version: null },
+        },
+      ],
+      sourceGroups: [],
+      sourceMappings: [],
+      scoreDefinitions: [
+        { id: "score", name: "score", description: "Score", units: null, direction: "higher" },
+      ],
+      provenance: { sourceIds: ["bsrc"], transformations: [] },
+    };
+
+    const bridge = createSynvistaBridge({ shiny: null });
+
+    // 1. Auto-derived micro mount -> renderValue with different assemblies/shorter coordinates
+    const hRender = createHostElement("w-micro-auto-render");
+    const wRender = bridge.createWidget(hRender.el);
+    const mountRender = await wRender.renderValue({
+      view: "micro",
+      dataset: datasetA,
+      options: { backend: "canvas" },
+    });
+    expect(mountRender.ok).toBe(true);
+    if (mountRender.ok) {
+      expect((mountRender.value as MicroChartStatus).queryRegion).toEqual({
+        sequence: { assemblyId: "aq", sequenceId: "Q1" },
+        start: 0,
+        end: 20000,
+      });
+    }
+
+    // Invalid explicit queryRegion update must NOT clear auto-derived tracking
+    const badExplicit = await wRender.handleProxy({
+      id: "w-micro-auto-render",
+      action: "update",
+      options: {
+        queryRegion: { sequence: { assemblyId: "missing", sequenceId: "X" }, start: 0, end: 100 },
+      },
+    });
+    expect(badExplicit.ok).toBe(false);
+
+    const chartBeforeRender = wRender.getChart();
+    const updRender = await wRender.renderValue({
+      view: "micro",
+      dataset: datasetB,
+      options: { backend: "canvas" },
+    });
+    expect(updRender.ok, JSON.stringify(updRender)).toBe(true);
+    expect(wRender.getChart()).toBe(chartBeforeRender);
+    if (updRender.ok) {
+      const st = updRender.value as MicroChartStatus;
+      expect(st.datasetId).toBe("micro-b");
+      expect(st.queryRegion).toEqual({
+        sequence: { assemblyId: "bq", sequenceId: "BQ1" },
+        start: 0,
+        end: 5000,
+      });
+      expect(st.subjectRegionDerived).toBe(true);
+    }
+
+    // 2. Auto-derived micro mount -> handleProxy update with datasetB
+    const hProxy = createHostElement("w-micro-auto-proxy");
+    const wProxy = bridge.createWidget(hProxy.el);
+    const mountProxy = await wProxy.renderValue({
+      view: "micro",
+      dataset: datasetA,
+      options: { backend: "canvas" },
+    });
+    expect(mountProxy.ok).toBe(true);
+
+    const updProxy = await wProxy.handleProxy({
+      id: "w-micro-auto-proxy",
+      action: "update",
+      dataset: datasetB,
+    });
+    expect(updProxy.ok, JSON.stringify(updProxy)).toBe(true);
+    if (updProxy.ok) {
+      const st = updProxy.value as MicroChartStatus;
+      expect(st.datasetId).toBe("micro-b");
+      expect(st.queryRegion).toEqual({
+        sequence: { assemblyId: "bq", sequenceId: "BQ1" },
+        start: 0,
+        end: 5000,
+      });
+    }
+
+    // 3. Explicit queryRegion mount -> compatible dataset update without queryRegion preserves explicit region
+    const explicitRegion = {
+      sequence: { assemblyId: "aq", sequenceId: "Q1" },
+      start: 500,
+      end: 6000,
+    };
+    const hExplicit = createHostElement("w-micro-explicit");
+    const wExplicit = bridge.createWidget(hExplicit.el);
+    const mountExplicit = await wExplicit.renderValue({
+      view: "micro",
+      dataset: datasetA,
+      options: { backend: "canvas", queryRegion: explicitRegion },
+    });
+    expect(mountExplicit.ok).toBe(true);
+
+    const updExplicit = await wExplicit.handleProxy({
+      id: "w-micro-explicit",
+      action: "update",
+      dataset: datasetACompat,
+    });
+    expect(updExplicit.ok, JSON.stringify(updExplicit)).toBe(true);
+    if (updExplicit.ok) {
+      const st = updExplicit.value as MicroChartStatus;
+      expect(st.revision).toBe("r2");
+      expect(st.queryRegion).toEqual(explicitRegion);
+    }
+
+    bridge.dispose();
   });
 });

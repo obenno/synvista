@@ -712,8 +712,8 @@ export async function writeUtf8WithinPolicy(
       const openFlags =
         fsConstants.O_WRONLY |
         fsConstants.O_CREAT |
-        fsConstants.O_TRUNC |
-        (fsConstants.O_NOFOLLOW ?? 0);
+        (fsConstants.O_NOFOLLOW ?? 0) |
+        (fsConstants.O_NONBLOCK ?? 0);
       let fh: Awaited<ReturnType<typeof open>> | undefined;
       try {
         fh = await open(targetRealCandidate, openFlags);
@@ -726,6 +726,7 @@ export async function writeUtf8WithinPolicy(
             path: outputPath,
           };
         }
+        await fh.truncate(0);
         await fh.writeFile(encoded);
       } finally {
         if (fh !== undefined) {
@@ -742,7 +743,7 @@ export async function writeUtf8WithinPolicy(
         path: outputPath,
       };
     }
-    if (isErrnoCode(err, "EISDIR")) {
+    if (isErrnoCode(err, "EISDIR") || isErrnoCode(err, "ENXIO")) {
       return {
         ok: false,
         code: "invalid-path",

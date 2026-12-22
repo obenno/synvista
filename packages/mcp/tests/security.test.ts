@@ -507,12 +507,43 @@ describe("@synvista/mcp Slice 6: filesystem security boundaries", () => {
     const mk = spawnSync("mkfifo", [fifoPath], { stdio: "ignore" });
     if (mk.error || mk.status !== 0) return;
 
-    const policy = createFilesystemPolicy({ allowRoots: [allowed.dir] });
+    const policy = createFilesystemPolicy({
+      allowRoots: [allowed.dir],
+      outputDir: allowed.dir,
+    });
     const res = await readUtf8WithinPolicy(policy, fifoPath);
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.code).toBe("invalid-path");
       expect(res.message).toMatch(/not a regular file/i);
     }
+
+    const writeRes = await writeUtf8WithinPolicy(policy, fifoPath, "payload", true);
+    expect(writeRes.ok).toBe(false);
+    if (!writeRes.ok) {
+      expect(writeRes.code).toBe("invalid-path");
+      expect(writeRes.message).toMatch(/not a regular file/i);
+    }
+  });
+
+  test("truncates existing longer regular file cleanly when overwrite: true writes shorter content", async () => {
+    const outRoot = await createTempWorkspace();
+    cleanups.push(outRoot.cleanup);
+
+    const targetPath = await outRoot.writeText(
+      "shrink.txt",
+      "LONG_ORIGINAL_CONTENT_WITH_TRAILING_BYTES_0123456789",
+    );
+    const policy = createFilesystemPolicy({
+      allowRoots: [outRoot.dir],
+      outputDir: outRoot.dir,
+    });
+
+    const res = await writeUtf8WithinPolicy(policy, "shrink.txt", "short", true);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.receipt.bytes).toBe(5);
+    }
+    expect(await readFile(targetPath, "utf8")).toBe("short");
   });
 });
