@@ -7,8 +7,12 @@ import type {
 } from "@synvista/browser";
 import {
   SYNVISTA_PROXY_MESSAGE_TYPE,
+  createLinkRegistry,
   createSynvistaBridge,
+  createSynvistaWidget,
   packSynvistaColumnar,
+  type RegisteredWidgetEntry,
+  type SynvistaLinkRegistry,
 } from "../src/index.js";
 import { createFakeShiny, createHostElement, makeTestDataset } from "./helpers/test-env.js";
 
@@ -700,5 +704,132 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
     expect(countC()).toBe(1);
     replaceBridge.dispose();
     expect(countC()).toBe(0);
+  });
+
+  it("does not clobber pendingDataset during overlapping resize() or superseded dataset updates", async () => {
+    const r1 = makeTestDataset({ revision: "r1" });
+    const r2 = makeTestDataset({ revision: "r2" });
+    const r3 = makeTestDataset({ revision: "r3" });
+
+    let currentRevision = r1.revision;
+    let currentHeight = 400;
+    const resolvers: Array<() => void> = [];
+
+    const makeStatus = (): ChartStatus =>
+      ({
+        state: "ready",
+        activeBackend: "canvas2d",
+        requestedBackend: "canvas",
+        datasetId: r1.datasetId,
+        revision: currentRevision,
+        generation: 1,
+        width: 800,
+        height: currentHeight,
+        dpr: 1,
+        emptyLabel: null,
+        diagnostics: [],
+      }) as unknown as ChartStatus;
+
+    const chart: ParallelChart = {
+      instanceId: "overlap-chart",
+      async update(input) {
+        if (input?.dataset) {
+          currentRevision = input.dataset.revision;
+        }
+        if (input?.options?.height !== undefined) {
+          currentHeight = input.options.height;
+        }
+        return new Promise<BrowserResult<ChartStatus>>((resolve) => {
+          resolvers.push(() => resolve({ ok: true, value: makeStatus(), diagnostics: [] }));
+        });
+      },
+      selectBlock() {
+        return { ok: false, diagnostics: [] };
+      },
+      clearSelection() {
+        return { ok: true, value: null, diagnostics: [] };
+      },
+      getSelection() {
+        return null;
+      },
+      getStatus() {
+        return makeStatus();
+      },
+      resize() {
+        return { ok: true, value: makeStatus(), diagnostics: [] };
+      },
+      exportSvg() {
+        return { ok: false, diagnostics: [] };
+      },
+      async exportPng() {
+        return { ok: false, diagnostics: [] };
+      },
+      on() {
+        return { ok: true, value: () => {}, diagnostics: [] };
+      },
+      dispose() {
+        return { ok: true, value: null, diagnostics: [] };
+      },
+    };
+
+    const innerRegistry = createLinkRegistry();
+    const captured: { entry: RegisteredWidgetEntry | null } = { entry: null };
+    const spyRegistry: SynvistaLinkRegistry = {
+      ...innerRegistry,
+      registerWidget(entry) {
+        captured.entry = entry;
+        innerRegistry.registerWidget(entry);
+      },
+    };
+
+    const host = createHostElement("w-overlap");
+    const widget = createSynvistaWidget(host.el, {
+      id: "w-overlap",
+      linkRegistry: spyRegistry,
+      factories: {
+        async createParallelChart() {
+          return { ok: true, value: chart, diagnostics: [] };
+        },
+      },
+    });
+
+    const mountRes = await widget.renderValue({ view: "parallel", dataset: r1 });
+    expect(mountRes.ok).toBe(true);
+    expect(captured.entry?.getDataset?.().revision).toBe("r1");
+
+    // 1. Overlapping resize() during in-flight r1 -> r2 update must NOT clobber pendingDataset (r2)
+    const r2Promise = widget.renderValue({ view: "parallel", dataset: r2 });
+    const resolveR2 = resolvers.shift()!;
+    expect(captured.entry?.getDataset?.().revision).toBe("r2");
+
+    const resizePromise = widget.resize(800, 600);
+    const resolveResize = resolvers.shift()!;
+    expect(captured.entry?.getDataset?.().revision).toBe("r2");
+
+    resolveResize();
+    const resizeRes = await resizePromise;
+    expect(resizeRes.ok).toBe(true);
+    // After resize finishes, pendingDataset MUST still be r2 while r2 update is in-flight
+    expect(captured.entry?.getDataset?.().revision).toBe("r2");
+
+    // 2. Overlapping r3 update starts before r2 settles; r2's finally MUST NOT clobber pendingDataset (r3)
+    const r3Promise = widget.renderValue({ view: "parallel", dataset: r3 });
+    const resolveR3 = resolvers.shift()!;
+    expect(captured.entry?.getDataset?.().revision).toBe("r3");
+
+    resolveR2();
+    const r2Res = await r2Promise;
+    expect(r2Res.ok).toBe(false);
+    // After superseded r2 settles, pendingDataset MUST still be r3
+    expect(captured.entry?.getDataset?.().revision).toBe("r3");
+
+    resolveR3();
+    const r3Res = await r3Promise;
+    expect(r3Res.ok).toBe(true);
+    expect(widget.getDataset()?.revision).toBe("r3");
+    expect(captured.entry?.getDataset?.().revision).toBe("r3");
+
+    widget.dispose();
+    innerRegistry.dispose();
   });
 });

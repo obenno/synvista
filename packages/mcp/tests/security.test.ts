@@ -1,4 +1,5 @@
-import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { chmod, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import {
@@ -425,6 +426,93 @@ describe("@synvista/mcp Slice 6: filesystem security boundaries", () => {
     expect(symHash.ok).toBe(false);
     if (!symHash.ok) {
       expect(symHash.code).toBe("path-not-allowed");
+    }
+  });
+
+  test("returns uniform path-not-allowed without OS errno leaks for ENOTDIR, ELOOP, and EACCES outside permitted roots", async () => {
+    const allowed = await createTempWorkspace();
+    const outside = await createTempWorkspace();
+    cleanups.push(allowed.cleanup, outside.cleanup);
+
+    const outsideRegular = await outside.writeText("regular.txt", "OUTSIDE_FILE");
+    const outsideEnotdir = join(outsideRegular, "child.json");
+
+    // Symlink loop outside permitted roots (ELOOP)
+    const loopA = join(outside.dir, "loop-a");
+    const loopB = join(outside.dir, "loop-b");
+    await symlink(loopB, loopA);
+    await symlink(loopA, loopB);
+
+    // Symlink inside allowed pointing to outside regular file, probed with child suffix (ENOTDIR)
+    const symToOutsideFile = join(allowed.dir, "sym-to-outside-file");
+    await symlink(outsideRegular, symToOutsideFile);
+
+    const probes = [
+      outsideEnotdir,
+      loopA,
+      join(loopA, "child.json"),
+      join(symToOutsideFile, "child.json"),
+    ];
+
+    // Unreadable directory outside permitted roots (EACCES when non-root on POSIX)
+    if (
+      process.platform !== "win32" &&
+      typeof process.getuid === "function" &&
+      process.getuid() !== 0
+    ) {
+      const lockedDir = join(outside.dir, "locked");
+      await mkdir(lockedDir);
+      await chmod(lockedDir, 0o000);
+      cleanups.push(async () => {
+        await chmod(lockedDir, 0o700).catch(() => {});
+      });
+      probes.push(join(lockedDir, "secret.json"));
+    }
+
+    const policy = createFilesystemPolicy({
+      allowRoots: [allowed.dir],
+      outputDir: allowed.dir,
+    });
+
+    for (const probe of probes) {
+      const readRes = await readUtf8WithinPolicy(policy, probe);
+      expect(readRes.ok, `read probe ${probe}`).toBe(false);
+      if (!readRes.ok) {
+        expect(readRes.code, `read code for ${probe}`).toBe("path-not-allowed");
+        expect(readRes.message).not.toMatch(/ENOTDIR|EACCES|ELOOP/i);
+      }
+
+      const writeRes = await writeUtf8WithinPolicy(policy, probe, "payload", true);
+      expect(writeRes.ok, `write probe ${probe}`).toBe(false);
+      if (!writeRes.ok) {
+        expect(writeRes.code, `write code for ${probe}`).toBe("path-not-allowed");
+        expect(writeRes.message).not.toMatch(/ENOTDIR|EACCES|ELOOP/i);
+      }
+    }
+
+    // Missing file strictly inside allowed root still reports file-not-found
+    const missingInside = await readUtf8WithinPolicy(policy, join(allowed.dir, "missing.json"));
+    expect(missingInside.ok).toBe(false);
+    if (!missingInside.ok) {
+      expect(missingInside.code).toBe("file-not-found");
+    }
+  });
+
+  test("rejects FIFOs immediately with O_NONBLOCK without hanging", async () => {
+    if (process.platform === "win32") return;
+
+    const allowed = await createTempWorkspace();
+    cleanups.push(allowed.cleanup);
+    const fifoPath = join(allowed.dir, "hang.fifo");
+    const mk = spawnSync("mkfifo", [fifoPath], { stdio: "ignore" });
+    if (mk.error || mk.status !== 0) return;
+
+    const policy = createFilesystemPolicy({ allowRoots: [allowed.dir] });
+    const res = await readUtf8WithinPolicy(policy, fifoPath);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.code).toBe("invalid-path");
+      expect(res.message).toMatch(/not a regular file/i);
     }
   });
 });

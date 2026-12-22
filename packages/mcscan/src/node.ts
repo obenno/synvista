@@ -245,7 +245,8 @@ export async function readUtf8File(
     }
   }
 
-  const openFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
+  const openFlags =
+    fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0);
   let fh: Awaited<ReturnType<typeof open>> | undefined;
   let bytes: Uint8Array;
   try {

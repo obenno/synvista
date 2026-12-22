@@ -530,7 +530,9 @@ export function createSynvistaWidget(
     if (prepared !== undefined) input.dataset = prepared;
     if (clean !== undefined && Object.keys(clean).length > 0) input.options = clean;
 
-    pendingDataset = prepared ?? null;
+    if (prepared !== undefined) {
+      pendingDataset = prepared;
+    }
     try {
       switch (view) {
         case "parallel":
@@ -555,7 +557,9 @@ export function createSynvistaWidget(
           );
       }
     } finally {
-      pendingDataset = null;
+      if (prepared !== undefined && pendingDataset === prepared) {
+        pendingDataset = null;
+      }
     }
   };
 
@@ -564,6 +568,7 @@ export function createSynvistaWidget(
     prepared: PreparedDataset,
     rawOptions: Readonly<Record<string, unknown>> | undefined,
     links: readonly SynvistaLinkDeclaration[] | undefined,
+    preserveOwnedLinks: boolean = false,
   ): Promise<ShinyResult<AnySynvistaChartStatus>> => {
     const myGen = ++mountGeneration;
 
@@ -589,7 +594,7 @@ export function createSynvistaWidget(
       }
       currentDataset = prepared;
       options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
-      if (options.linkRegistry) {
+      if (options.linkRegistry && (!preserveOwnedLinks || links !== undefined)) {
         const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, links ?? []);
         if (!linkRes.ok) {
           emitErrorStatus(view, "link-failed", linkRes.diagnostics);
@@ -601,7 +606,7 @@ export function createSynvistaWidget(
 
     // Fresh mount or cross-view switch
     if (currentChart !== null) {
-      options.linkRegistry?.unregisterWidget(options.id);
+      options.linkRegistry?.unregisterWidget(options.id, { preserveOwnedLinks });
       teardownChart();
     }
 
@@ -852,7 +857,13 @@ export function createSynvistaWidget(
               ),
             ]);
           }
-          return applyRender(nextView, targetDataset, message.options, message.links);
+          return applyRender(
+            nextView,
+            targetDataset,
+            message.options,
+            message.links,
+            message.links === undefined,
+          );
         }
 
         // Same-view atomic update (dataset and/or options)

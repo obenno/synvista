@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -135,6 +136,39 @@ describe("@synvista/mcscan/node — readUtf8File", () => {
       rejectSymlinks: true,
     });
     expect(inBlocked.ok).toBe(false);
+  });
+
+  test("rejects FIFOs immediately with O_NONBLOCK without hanging", async () => {
+    if (process.platform === "win32") return;
+
+    const dir = await makeTempDir("synvista-mcscan-fifo-");
+    const fifoPath = join(dir, "input.fifo");
+    const mk = spawnSync("mkfifo", [fifoPath], { stdio: "ignore" });
+    if (mk.error || mk.status !== 0) return;
+
+    const directRes = await readUtf8File(fifoPath, { allowRoots: [dir] });
+    expect(directRes.ok).toBe(false);
+    if (!directRes.ok) {
+      expect(directRes.diagnostics[0]?.code).toBe("io-error");
+      expect(directRes.diagnostics[0]?.message).toMatch(/not a regular file/i);
+    }
+
+    const qBed = join(dir, "q.bed");
+    const sBed = join(dir, "s.bed");
+    await writeFile(qBed, "chr1\t0\t10\tq1\n", "utf8");
+    await writeFile(sBed, "chr1\t0\t10\ts1\n", "utf8");
+    const loadRes = await loadMcscanFiles({
+      datasetId: "fifo-test",
+      query: { bedPath: qBed, assemblyId: "Q" },
+      subject: { bedPath: sBed, assemblyId: "S" },
+      seedPath: fifoPath,
+      allowRoots: [dir],
+    });
+    expect(loadRes.ok).toBe(false);
+    if (!loadRes.ok) {
+      expect(loadRes.diagnostics[0]?.code).toBe("io-error");
+      expect(loadRes.diagnostics[0]?.message).toMatch(/not a regular file/i);
+    }
   });
 });
 

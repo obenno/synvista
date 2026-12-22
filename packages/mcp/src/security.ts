@@ -86,6 +86,45 @@ class DanglingSymlinkError extends Error {
   }
 }
 
+async function resolveContainmentCandidate(
+  rawPath: string,
+): Promise<{ readonly candidateReal: string; readonly deepestFailedPath: string | null }> {
+  const absolute = resolve(rawPath);
+  const remainingSegments: string[] = [];
+  let current = absolute;
+  let deepestFailedPath: string | null = null;
+
+  while (true) {
+    try {
+      const existingReal = await realpath(current);
+      const candidateReal =
+        remainingSegments.length === 0
+          ? existingReal
+          : join(existingReal, ...remainingSegments.reverse());
+      return { candidateReal, deepestFailedPath };
+    } catch {
+      deepestFailedPath = current;
+      const parent = dirname(current);
+      if (parent === current) {
+        return { candidateReal: absolute, deepestFailedPath };
+      }
+      const segment = current.slice(parent.endsWith(sep) ? parent.length : parent.length + 1);
+      remainingSegments.push(segment);
+      current = parent;
+    }
+  }
+}
+
+async function isSymbolicLinkPath(targetPath: string | null): Promise<boolean> {
+  if (targetPath === null) return false;
+  try {
+    const info = await lstat(targetPath);
+    return info.isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
 async function resolveVirtualRealPath(rawPath: string): Promise<string> {
   const absolute = resolve(rawPath);
   const missingSegments: string[] = [];
@@ -189,7 +228,8 @@ async function readRegularFileBounded(
   maxReadBytes: number,
   isCached: boolean,
 ): Promise<{ readonly ok: true; readonly bytes: Uint8Array } | PolicyError> {
-  const openFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
+  const openFlags =
+    fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0);
   let fh: Awaited<ReturnType<typeof open>> | undefined;
   try {
     fh = await open(targetReal, openFlags);
@@ -313,8 +353,18 @@ export async function readUtf8WithinPolicy(
   try {
     targetReal = await realpath(resolvedPath);
   } catch (err) {
+    // Always verify containment before disclosing any OS error (ENOENT, ENOTDIR, EACCES, ELOOP, etc.).
+    const { candidateReal, deepestFailedPath } = await resolveContainmentCandidate(resolvedPath);
+    if (!isWithinAnyRoot(allowedRootsReal, candidateReal)) {
+      return {
+        ok: false,
+        code: "path-not-allowed",
+        message: `Path "${filePath}" is outside all permitted --allow-root directories.`,
+        path: filePath,
+      };
+    }
     if (isErrnoCode(err, "ENOENT")) {
-      // Check virtual containment before disclosing whether a file exists outside allowRoots.
+      // Distinguish genuinely missing files inside allowRoots from dangling symlinks.
       try {
         const virtualReal = await resolveVirtualRealPath(resolvedPath);
         if (!isWithinAnyRoot(allowedRootsReal, virtualReal)) {
@@ -337,6 +387,14 @@ export async function readUtf8WithinPolicy(
         ok: false,
         code: "file-not-found",
         message: `File "${filePath}" does not exist.`,
+        path: filePath,
+      };
+    }
+    if (await isSymbolicLinkPath(deepestFailedPath)) {
+      return {
+        ok: false,
+        code: "path-not-allowed",
+        message: `Path "${filePath}" cannot be resolved within permitted --allow-root directories.`,
         path: filePath,
       };
     }
@@ -518,6 +576,24 @@ export async function writeUtf8WithinPolicy(
         ok: false,
         code: "symlink-not-allowed",
         message: `Refusing to write through dangling symbolic link in "${outputPath}".`,
+        path: outputPath,
+      };
+    }
+    // Verify containment before disclosing any OS error (ENOTDIR, EACCES, ELOOP, etc.).
+    const { candidateReal, deepestFailedPath } = await resolveContainmentCandidate(targetResolved);
+    if (!isWithinAnyRoot(permittedWriteRootsReal, candidateReal)) {
+      return {
+        ok: false,
+        code: "path-not-allowed",
+        message: `Output path "${outputPath}" escapes all permitted write directories.`,
+        path: outputPath,
+      };
+    }
+    if (await isSymbolicLinkPath(deepestFailedPath)) {
+      return {
+        ok: false,
+        code: "symlink-not-allowed",
+        message: `Refusing to write through symbolic link in "${outputPath}".`,
         path: outputPath,
       };
     }

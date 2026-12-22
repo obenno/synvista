@@ -557,4 +557,123 @@ describe("@synvista/shiny declarative cross-view linking registry & htmlwidgets 
 
     bridge.dispose();
   });
+
+  it("preserves widget-owned links on cross-view proxy update without links, and clears them on proxy links: [] or cross-view renderValue omitting links", async () => {
+    const bridge = createSynvistaBridge({ shiny: null });
+    const dataset = makeTestDataset({ revision: "r1" });
+
+    const macroHost = createHostElement("cv-macro");
+    const densHost = createHostElement("cv-dens");
+    const microHost = createHostElement("cv-micro");
+    const macroWidget = bridge.createWidget(macroHost.el);
+    const densWidget = bridge.createWidget(densHost.el);
+    const microWidget = bridge.createWidget(microHost.el);
+
+    await densWidget.renderValue({
+      view: "density",
+      dataset,
+      options: {
+        backend: "canvas",
+        side: "query",
+        sequence: { assemblyId: "aq", sequenceId: "Q1" },
+      },
+    });
+    await microWidget.renderValue({
+      view: "micro",
+      dataset,
+      options: {
+        backend: "canvas",
+        queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 },
+      },
+    });
+    await macroWidget.renderValue({
+      view: "parallel",
+      dataset,
+      options: { backend: "canvas" },
+      links: [
+        {
+          kind: "macro-density-micro",
+          id: "macro-owned-link",
+          macroId: "cv-macro",
+          densityId: "cv-dens",
+          microId: "cv-micro",
+          options: { initialBrush: "full" },
+        },
+      ],
+    });
+    expect(bridge.getLinkStatus("macro-owned-link")).toBe("active");
+
+    // 1. Cross-view proxy update omitting links MUST preserve owned links and re-bind to circular chart
+    const switchToCircular = await bridge.handleProxyMessage({
+      id: "cv-macro",
+      action: "update",
+      view: "circular",
+      options: { backend: "canvas" },
+    });
+    expect(switchToCircular.ok).toBe(true);
+    expect(macroWidget.getView()).toBe("circular");
+    expect(bridge.getLinkStatus("macro-owned-link")).toBe("active");
+
+    // Verify re-bound circular chart actively propagates block selection to density & micro
+    const selRes = await bridge.handleProxyMessage({
+      id: "cv-macro",
+      action: "selectBlock",
+      blockId: "blk-2",
+    });
+    expect(selRes.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 15));
+    expect((densWidget.getChart() as DensityChart).getBrushWindow()).toEqual({
+      side: "query",
+      sequence: { assemblyId: "aq", sequenceId: "Q2" },
+      start: 0,
+      end: 8000,
+    });
+    expect((microWidget.getChart() as MicroChart).getStatus().queryRegion).toEqual({
+      sequence: { assemblyId: "aq", sequenceId: "Q2" },
+      start: 0,
+      end: 8000,
+    });
+
+    // 2. Cross-view proxy update with explicit links: [] MUST clear owned links
+    const clearViaProxy = await bridge.handleProxyMessage({
+      id: "cv-macro",
+      action: "update",
+      view: "parallel",
+      options: { backend: "canvas" },
+      links: [],
+    });
+    expect(clearViaProxy.ok).toBe(true);
+    expect(macroWidget.getView()).toBe("parallel");
+    expect(bridge.getLinkStatus("macro-owned-link")).toBeNull();
+    expect(bridge.listLinks()).toHaveLength(0);
+
+    // 3. Re-register owned link, then cross-view renderValue omitting links MUST clear owned links
+    await macroWidget.renderValue({
+      view: "parallel",
+      dataset,
+      options: { backend: "canvas" },
+      links: [
+        {
+          kind: "macro-density-micro",
+          id: "macro-owned-link-2",
+          macroId: "cv-macro",
+          densityId: "cv-dens",
+          microId: "cv-micro",
+        },
+      ],
+    });
+    expect(bridge.getLinkStatus("macro-owned-link-2")).toBe("active");
+
+    const clearViaRenderValue = await macroWidget.renderValue({
+      view: "circular",
+      dataset,
+      options: { backend: "canvas" },
+    });
+    expect(clearViaRenderValue.ok).toBe(true);
+    expect(macroWidget.getView()).toBe("circular");
+    expect(bridge.getLinkStatus("macro-owned-link-2")).toBeNull();
+    expect(bridge.listLinks()).toHaveLength(0);
+
+    bridge.dispose();
+  });
 });

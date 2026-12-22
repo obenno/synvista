@@ -50,7 +50,7 @@ export interface LinkRegistryOptions {
 export interface SynvistaLinkRegistry {
   registerWidget(entry: RegisteredWidgetEntry): void;
   notifyWidgetDatasetUpdated(widgetId: string, dataset: PreparedDataset): void;
-  unregisterWidget(widgetId: string): void;
+  unregisterWidget(widgetId: string, options?: { readonly preserveOwnedLinks?: boolean }): void;
   registerLink(spec: SynvistaLinkDeclaration, ownerWidgetId?: string | null): ShinyResult<string>;
   replaceOwnedLinks(
     ownerWidgetId: string,
@@ -436,8 +436,10 @@ export function createLinkRegistry(options: LinkRegistryOptions = {}): SynvistaL
       }
     },
 
-    unregisterWidget(widgetId: string): void {
-      unregisterOwnedLinks(widgetId);
+    unregisterWidget(widgetId: string, options?: { readonly preserveOwnedLinks?: boolean }): void {
+      if (options?.preserveOwnedLinks !== true) {
+        unregisterOwnedLinks(widgetId);
+      }
       if (!widgets.delete(widgetId)) return;
       reconcileForWidget(widgetId);
     },
