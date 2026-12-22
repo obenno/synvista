@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-12-22T06:34:10Z",
+  "updated_at": "2026-12-22T07:08:35Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -44,9 +44,9 @@
       "normalized_sha256": "59deb139d48d4585352f90ec5dc2ae6ce7ca73e06cb98593bd28c0ea8298552d"
     },
     "DEVELOPMENT.md": {
-      "sha256": "6aa1e52ee63cfe4660ca98fc5e4ceccc63b0c98857e6a7b43a9d708109eee4b9",
-      "size": 33651,
-      "normalized_sha256": "6aa1e52ee63cfe4660ca98fc5e4ceccc63b0c98857e6a7b43a9d708109eee4b9"
+      "sha256": "10d1fee7f0d33bceb6b2cd5573814fa6e57bc4c1db19a815a86d7c26b712b1e7",
+      "size": 34086,
+      "normalized_sha256": "10d1fee7f0d33bceb6b2cd5573814fa6e57bc4c1db19a815a86d7c26b712b1e7"
     },
     "GLOSSARY.md": {
       "sha256": "83738db6919eeaa0f291e52b452b8f3ec563a637c214d9a4cc0616989d2811c0",
@@ -64,9 +64,9 @@
       "normalized_sha256": "26ad0805741754532f4fdf52a9a4bb9148c5eefd7a0d4baf98a896956bfc9a7f"
     },
     "aoci.code.txt": {
-      "sha256": "03b9b61e854dceb53bbc06a583453020f45ea65351846064e1789177f4b27382",
-      "size": 512472,
-      "normalized_sha256": "03b9b61e854dceb53bbc06a583453020f45ea65351846064e1789177f4b27382"
+      "sha256": "6b3ba7f70529f83cf4c4b8aa232524a76eb21126054e21c729598694717f87d7",
+      "size": 512589,
+      "normalized_sha256": "6b3ba7f70529f83cf4c4b8aa232524a76eb21126054e21c729598694717f87d7"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
@@ -4005,9 +4005,9 @@
       "normalized_sha256": "6e9abb808fa133c4f150d0ffa894d056278a5ed73c11f88095ab6c8bc81a91f0"
     },
     "packages/mcp/src/security.ts": {
-      "sha256": "e259045cd4e7758ad59387aa70fda5bffbed5abde7ae730fc7438a1a19080177",
-      "size": 24004,
-      "normalized_sha256": "e259045cd4e7758ad59387aa70fda5bffbed5abde7ae730fc7438a1a19080177"
+      "sha256": "3d82153b2fa00315388b4c8e7d2f8d9b30d19ee8eec047d50f02cc8b98d87d05",
+      "size": 24073,
+      "normalized_sha256": "3d82153b2fa00315388b4c8e7d2f8d9b30d19ee8eec047d50f02cc8b98d87d05"
     },
     "packages/mcp/src/server.ts": {
       "sha256": "bedb84cd10cc21c62fce676e03b1e61a0a15527446bde3274bafa8094d266782",
@@ -4025,9 +4025,9 @@
       "normalized_sha256": "386b3d7c07fe9f53ed879c1cfd3c0e3095027b2728f72ba4b0d4c72831c564e5"
     },
     "packages/mcp/tests/security.test.ts": {
-      "sha256": "87b5aa05b15ee46ac445bdd0f685186e227b4b75c9812c06e3a6c756aa44c8b7",
-      "size": 21115,
-      "normalized_sha256": "87b5aa05b15ee46ac445bdd0f685186e227b4b75c9812c06e3a6c756aa44c8b7"
+      "sha256": "bc17b75386e9ac3282159997de1e064b9dc89de204775de528558c56960e5e62",
+      "size": 22123,
+      "normalized_sha256": "bc17b75386e9ac3282159997de1e064b9dc89de204775de528558c56960e5e62"
     },
     "packages/mcp/tests/server.test.ts": {
       "sha256": "2abbeefb083cdf03c08c83ee13e78b19c312b670bfd8c7d9b0429d3b43d62bb9",
@@ -4160,9 +4160,9 @@
       "normalized_sha256": "310ffd5dcc6a919d0c4ab32c9072ad7a8a1d89d3c0dd3b3fb0ffd0bb50436563"
     },
     "packages/shiny/src/widget.ts": {
-      "sha256": "0b35204f8a94f9bbd87712091118af750c15a4d553c2c26d5e139328d846c153",
-      "size": 38007,
-      "normalized_sha256": "0b35204f8a94f9bbd87712091118af750c15a4d553c2c26d5e139328d846c153"
+      "sha256": "f987c806949ede29ecd8a31cb9d1d676e4cee799fa88e5a5a7d368d48abfef4b",
+      "size": 40204,
+      "normalized_sha256": "f987c806949ede29ecd8a31cb9d1d676e4cee799fa88e5a5a7d368d48abfef4b"
     },
     "packages/shiny/tests/columnar.test.ts": {
       "sha256": "1786976ab9783e27a80100ba228191d0ccf9440884e1f50d74ef576013b80efd",
@@ -4185,9 +4185,9 @@
       "normalized_sha256": "b88d54ae411f25a1e8c307ddf81ac5a798e15a1762ce0a775aa055a43207b097"
     },
     "packages/shiny/tests/widget-and-shiny.test.ts": {
-      "sha256": "7da3bd501b73cdaa96296c1a500b2a277a2d4f02b7b54b619c5411ff7bead8dc",
-      "size": 28722,
-      "normalized_sha256": "7da3bd501b73cdaa96296c1a500b2a277a2d4f02b7b54b619c5411ff7bead8dc"
+      "sha256": "1ae35b660261d5dd3cdea8b3014c73088e5423584490a751b5b22ce81f43abf5",
+      "size": 36328,
+      "normalized_sha256": "1ae35b660261d5dd3cdea8b3014c73088e5423584490a751b5b22ce81f43abf5"
     },
     "packages/shiny/tsconfig.bundle.json": {
       "sha256": "af3328a39fa621c68995338abbe079f54d60441986b1515d736133aa9683a7a9",
