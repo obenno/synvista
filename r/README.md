@@ -24,6 +24,18 @@ bundle ([ADR 0008](../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)).
 - **Client-side cross-view linking:** `synvista_link_density_micro()` and
   `synvista_link_macro_density_micro()`.
 
+## Dataset revisions
+
+For reactive data, keep `dataset_id` stable and rebuild with `synvista_dataset()`
+when the inputs change. Omitting `revision` or passing `NULL` generates an
+`r:` revision from the SHA-256 digest of the normalized R columns, metadata and
+provenance. Rebuilding identical data reuses its revision. Row order matters.
+Rebuild after edits so the revision stays in sync with the data.
+
+If you supply `revision = "release-1"`, use a new value for each changed
+snapshot. The browser rejects conflicting revisions and keeps the previous
+chart. Canonical JSON retains its supplied revision.
+
 ## Quick Shiny Example
 
 ```r

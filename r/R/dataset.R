@@ -476,7 +476,10 @@ normalize_provenance <- function(provenance, source_ids) {
 #'   (`assembly_id`, `annotation_set_id`, `sequence_ids`). When `NULL` and
 #'   `assemblies` has 1 or 2 rows, inferred automatically.
 #' @param dataset_id Non-empty character identifier for the dataset.
-#' @param revision Non-empty character revision string.
+#' @param revision Leave `NULL` to derive a revision from the normalized
+#'   columnar dataset, including row order and provenance. Rebuilding the same
+#'   data gives the same revision. An explicit non-empty string is preserved;
+#'   change it when updating the content of an existing `dataset_id`.
 #' @param provenance Optional provenance list (`sourceIds`, `transformations`).
 #'   Defaults to all `sources$id` with an empty transformation list.
 #'
@@ -508,11 +511,13 @@ synvista_dataset <- function(
   score_definitions = NULL,
   comparison = NULL,
   dataset_id = "synvista-r-dataset",
-  revision = "1",
+  revision = NULL,
   provenance = NULL
 ) {
   check_non_empty_string(dataset_id, "dataset_id")
-  check_non_empty_string(revision, "revision")
+  if (!is.null(revision)) {
+    check_non_empty_string(revision, "revision")
+  }
 
   # 1. assemblies (required)
   asm_raw <- normalize_table_columns(
@@ -690,7 +695,6 @@ synvista_dataset <- function(
     format = "synvista-columnar/1",
     schemaVersion = "0.1.0",
     datasetId = dataset_id,
-    revision = revision,
     coordinateSystem = "zero-based-half-open",
     comparison = comparison_norm,
     assemblies = asm_tbl,
@@ -1100,6 +1104,12 @@ synvista_dataset <- function(
     }
   }
 
+  # Hash the complete envelope before adding its revision. Format 2 serializes
+  # vector values consistently across lazy and materialized representations.
+  if (is.null(revision)) {
+    revision <- paste0("r:", digest::digest(envelope, algo = "sha256", serializeVersion = 2L))
+  }
+  envelope$revision <- revision
   structure(envelope, class = c("synvista_dataset", "synvista_columnar", "list"))
 }
 

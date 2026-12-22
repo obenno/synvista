@@ -19,7 +19,7 @@ synvista_dataset(
   score_definitions = NULL,
   comparison = NULL,
   dataset_id = "synvista-r-dataset",
-  revision = "1",
+  revision = NULL,
   provenance = NULL
 )
 }
@@ -80,7 +80,10 @@ mappings (\code{id}, \code{source_id}, \code{group_id}, \code{block_ids}, \code{
 
 \item{dataset_id}{Non-empty character identifier for the dataset.}
 
-\item{revision}{Non-empty character revision string.}
+\item{revision}{Leave \code{NULL} to derive a revision from the normalized
+columnar dataset, including row order and provenance. Rebuilding the same
+data gives the same revision. An explicit non-empty string is preserved;
+change it when updating the content of an existing \code{dataset_id}.}
 
 \item{provenance}{Optional provenance list (\code{sourceIds}, \code{transformations}).
 Defaults to all \code{sources$id} with an empty transformation list.}

@@ -6,6 +6,7 @@ platforms = ["linux-64"]
 
 [dependencies]
 r-base = "==4.4.3"
+r-digest = ">=0.6.25,<1"
 r-htmlwidgets = ">=1.6.4,<2"
 r-htmltools = ">=0.5.8,<1"
 r-shiny = ">=1.9.0,<2"

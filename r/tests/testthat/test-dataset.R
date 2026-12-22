@@ -152,6 +152,59 @@ test_that("synvista_dataset() supports minimal self-comparison and inferred defa
   expect_identical(unclass(ds$sources$kind), "manual")
 })
 
+test_that("automatic revisions follow normalized content across reactive rebuilds", {
+  assemblies <- data.frame(id = "a")
+  sequences <- data.frame(assembly_id = "a", id = "chr1", length = 1000L)
+  original <- synvista_dataset(assemblies, sequences)
+  changed <- synvista_dataset(assemblies, transform(sequences, length = 999L))
+  restored <- synvista_dataset(
+    assemblies,
+    data.frame(length = 1000, id = factor("chr1"), assemblyId = "a"),
+    revision = NULL
+  )
+
+  expect_identical(original$datasetId, "synvista-r-dataset")
+  expect_identical(changed$datasetId, original$datasetId)
+  expect_match(original$revision, "^r:[0-9a-f]{64}$")
+  expect_false(identical(changed$revision, original$revision))
+  expect_identical(restored$revision, original$revision)
+})
+
+test_that("automatic revisions cover optional tables, row order and provenance", {
+  assemblies <- data.frame(id = "a")
+  sequences <- data.frame(assembly_id = "a", id = "chr1", length = 1000L)
+  features <- data.frame(
+    annotation_set_id = "ann-a", assembly_id = "a", sequence_id = "chr1",
+    id = c("f1", "f2"), start = c(0L, 20L), end = c(10L, 30L),
+    kind = "gene", strand = "unknown"
+  )
+  revision <- function(rows, ...) {
+    synvista_dataset(assemblies, sequences, features = rows, ...)$revision
+  }
+  provenance <- list(transformations = list(list(
+    name = "filter", version = "1", inputSourceIds = "r-source",
+    options = list(minimum = 5), description = "Minimum feature length"
+  )))
+  revisions <- c(
+    revision(features),
+    revision(features[2:1, ]),
+    revision(transform(features, end = c(11L, 30L))),
+    revision(features, provenance = provenance)
+  )
+  expect_length(unique(revisions), 4L)
+})
+
+test_that("explicit revisions retain the caller's identity and validation rules", {
+  assemblies <- data.frame(id = "a")
+  sequences <- data.frame(assembly_id = "a", id = "chr1")
+  pinned <- synvista_dataset(assemblies, sequences, dataset_id = "demo", revision = "v1")
+  expect_identical(pinned$datasetId, "demo")
+  expect_identical(pinned$revision, "v1")
+  expect_error(synvista_dataset(assemblies, sequences, revision = ""), "`revision`")
+  expect_error(synvista_dataset(assemblies, sequences, revision = NA_character_), "`revision`")
+  expect_error(synvista_dataset(assemblies, sequences, revision = 1L), "`revision`")
+})
+
 test_that("synvista_dataset() validates coordinates, enums, required columns, and mutually exclusive columns", {
   asm <- data.frame(id = c("q", "s"))
   seq_df <- data.frame(assembly_id = c("q", "s"), id = c("c1", "c2"))

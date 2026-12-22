@@ -255,6 +255,50 @@ test.afterAll(async () => {
 });
 
 test.describe("Live Shiny Playwright E2E (r/ synvista package)", () => {
+  test("reactive rebuilds propagate automatic revisions to linked views", async ({ page }) => {
+    if (!shinyServer) throw new Error("Shiny server was not initialized");
+    await page.goto(shinyServer.url, { waitUntil: "domcontentloaded" });
+    const original = await waitForJsonOutput(
+      page,
+      "out_parallel_status",
+      (s) => s.state === "ready",
+    );
+    expect(original.revision).toMatch(/^r:[0-9a-f]{64}$/);
+    for (const view of ["density", "micro"]) {
+      await waitForJsonOutput(page, `out_${view}_status`, (s) => s.revision === original.revision);
+    }
+
+    await page.click("#btn_refresh");
+    const updated = await waitForJsonOutput(
+      page,
+      "out_parallel_status",
+      (s) => s.state === "ready" && s.revision !== original.revision,
+    );
+    expect(updated.datasetId).toBe(original.datasetId);
+    expect(updated.revision).toMatch(/^r:[0-9a-f]{64}$/);
+    await page.click("#btn_select_blk1");
+    const selection = await waitForJsonOutput(
+      page,
+      "out_parallel_select",
+      (s) => s.blockId === "blk-1",
+    );
+    expect(selection.revision).toBe(updated.revision);
+    for (const view of ["density", "micro"]) {
+      await waitForJsonOutput(
+        page,
+        `out_${view}_status`,
+        (s) => s.state === "ready" && s.revision === updated.revision,
+      );
+    }
+
+    await page.click("#btn_refresh");
+    await waitForJsonOutput(
+      page,
+      "out_parallel_status",
+      (s) => s.state === "ready" && s.revision === original.revision,
+    );
+  });
+
   test("renders all 5 views, exercises columnar + canonical JSON transport, proxy commands, Shiny input round-trips, linking, and SVG/PNG export", async ({
     page,
   }) => {

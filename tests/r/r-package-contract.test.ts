@@ -439,6 +439,22 @@ writeLines(json_text, ${JSON.stringify(outPath)}, useBytes = TRUE)
           ).toBe(true);
         }
         expect(macro.getStatus()?.datasetId).toBe("r-contract-full");
+
+        // A caller-supplied revision still identifies one immutable snapshot.
+        const pinned = macro.getDataset();
+        const conflict = await macro.handleProxy({
+          id: "macro",
+          action: "update",
+          dataset: {
+            ...unpackedFull.value,
+            assemblies: unpackedFull.value.assemblies.map((a) => ({ ...a, label: "Changed" })),
+          },
+        });
+        expect(conflict).toMatchObject({
+          ok: false,
+          diagnostics: [{ code: "revision-fingerprint-mismatch" }],
+        });
+        expect(macro.getDataset()).toBe(pinned);
       } finally {
         bridge.dispose();
       }

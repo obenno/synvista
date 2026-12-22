@@ -2,7 +2,7 @@ library(shiny)
 library(synvista)
 library(jsonlite)
 
-build_columnar_dataset <- function(revision = "r1") {
+build_columnar_dataset <- function(revision = NULL, query_length = 1000L) {
   assemblies <- data.frame(
     id = c("aq", "as"),
     label = c("Query Genome", "Subject Genome")
@@ -11,7 +11,7 @@ build_columnar_dataset <- function(revision = "r1") {
     assembly_id = c("aq", "aq", "as", "as"),
     id = c("Q1", "Q2", "S1", "S2"),
     label = c("ChrQ1", "ChrQ2", "ChrS1", "ChrS2"),
-    length = c(1000L, 800L, 1200L, 900L)
+    length = c(query_length, 800L, 1200L, 900L)
   )
   annotation_sets <- data.frame(
     id = c("ann-q", "ann-s"),
@@ -54,7 +54,7 @@ build_columnar_dataset <- function(revision = "r1") {
         "SGene1", "SGene2", "SGene3", "SGene4", "SGene5", "SGene6"
       ),
       "-",
-      revision
+      if (is.null(revision)) "auto" else revision
     )
   )
   anchor_pairs <- data.frame(
@@ -117,7 +117,7 @@ build_columnar_dataset <- function(revision = "r1") {
   )
 }
 
-ds_columnar_r1 <- build_columnar_dataset("r1")
+ds_columnar <- build_columnar_dataset()
 ds_columnar_r2 <- build_columnar_dataset("r2")
 ds_canonical_json <- read_synvista_json("canonical-fixture.json")
 
@@ -134,6 +134,7 @@ ui <- fluidPage(
     id = "proxy-controls",
     actionButton("btn_select_blk1", "Select blk-1"),
     actionButton("btn_clear_blk", "Clear block"),
+    actionButton("btn_refresh", "Change query length"),
     actionButton("btn_update_circular", "Update circular to r2"),
     actionButton("btn_set_brush", "Set brush 150..480"),
     actionButton("btn_clear_brush", "Clear brush"),
@@ -172,8 +173,13 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   output$parallel_plot <- renderSynvista({
+    dataset <- if (isTRUE(input$btn_refresh %% 2L == 1L)) {
+      build_columnar_dataset(query_length = 999L)
+    } else {
+      ds_columnar
+    }
     synvista_parallel(
-      ds_columnar_r1,
+      dataset,
       links = synvista_link_macro_density_micro(
         macro_id = "parallel_plot",
         density_id = "density_plot",
@@ -190,16 +196,16 @@ server <- function(input, output, session) {
   })
 
   output$density_plot <- renderSynvista({
-    synvista_density(ds_columnar_r1)
+    synvista_density(ds_columnar)
   })
 
   output$micro_plot <- renderSynvista({
-    synvista_micro(ds_columnar_r1)
+    synvista_micro(ds_columnar)
   })
 
   output$dotplot_plot <- renderSynvista({
     synvista_dotplot(
-      ds_columnar_r1,
+      ds_columnar,
       colorBy = "score",
       scoreDefinitionId = "bitscore"
     )
