@@ -12,7 +12,8 @@
   },
   "workspaces": [
     "packages/core",
-    "packages/browser"
+    "packages/browser",
+    "packages/mcscan"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
