@@ -34,3 +34,8 @@ experiments/core-ownership/scripts/frozen-original/**
 experiments/core-ownership/reports/gap-closure-2026-11-15/**
 # Preserve exact sealed bytes of T08/T13 renderer benchmark raw evidence.
 experiments/renderer-benchmark/evidence/**
+# Synced browser IIFE bundle and isolated R dev/check artifacts.
+r/inst/htmlwidgets/lib/synvista/**
+r/.pixi/**
+r/pixi.lock
+*.Rcheck/**

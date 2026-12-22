@@ -1,0 +1,258 @@
+test_that("synvista_dataset() builds a synvista-columnar/1 envelope covering all collections", {
+  assemblies <- data.frame(
+    id = c("asm-q", "asm-s"),
+    label = c("Query Genome", NA_character_),
+    accession = c("GCA_0001", NA_character_)
+  )
+  sequences <- data.frame(
+    assembly_id = c("asm-q", "asm-s"),
+    id = c("chrQ1", "chrS1"),
+    label = c("Q1", NA_character_),
+    length = c(10000L, NA_integer_)
+  )
+  annotation_sets <- data.frame(
+    id = c("ann-q", "ann-s"),
+    assembly_id = c("asm-q", "asm-s"),
+    label = c("Query Genes", NA_character_),
+    version = c("v1", NA_character_)
+  )
+  features <- data.frame(
+    annotation_set_id = c("ann-q", "ann-q", "ann-s", "ann-s"),
+    id = c("qf1", "qf2", "sf1", "sf2"),
+    assembly_id = c("asm-q", "asm-q", "asm-s", "asm-s"),
+    sequence_id = c("chrQ1", "chrQ1", "chrS1", "chrS1"),
+    start = c(100L, 500L, 200L, 700L),
+    end = c(300L, 800L, 400L, 950L),
+    kind = c("gene", "gene", "gene", "gene"),
+    strand = c("forward", "reverse", "forward", "unknown"),
+    label = c("GeneA", NA_character_, "GeneB", NA_character_)
+  )
+  anchor_pairs <- data.frame(
+    id = c("p1", "p2"),
+    query_feature_id = c("qf1", "qf2"),
+    subject_feature_id = c("sf1", "sf2")
+  )
+  observations <- data.frame(
+    id = c("o1", "o2"),
+    pair_id = c("p1", "p2"),
+    source_id = c("src-seed", "src-seed"),
+    source_group_id = c("g1", NA_character_),
+    source_record = c("row:1", "row:2"),
+    score_raw = c("120.5", "95.0"),
+    score_definition_id = c("bitscore", "bitscore"),
+    score_numeric_value = c(120.5, 95.0)
+  )
+  observations$tags <- I(list(c("L"), character(0)))
+
+  blocks <- data.frame(
+    id = "b1",
+    query_sequence_id = "chrQ1",
+    query_start = 100L,
+    query_end = 800L,
+    subject_sequence_id = "chrS1",
+    subject_start = 200L,
+    subject_end = 950L,
+    orientation = "forward",
+    membership_coverage = "complete",
+    source_id = "src-seed"
+  )
+  memberships <- data.frame(
+    block_id = c("b1", "b1"),
+    pair_id = c("p1", "p2"),
+    observation_id = c("o1", "o2")
+  )
+  sources <- data.frame(
+    id = "src-seed",
+    kind = "file",
+    label = "seed.anchors",
+    uri = "file:///seed.anchors",
+    sha256 = strrep("a", 64L),
+    producer_name = "jcvi",
+    producer_version = "1.4"
+  )
+  source_groups <- data.frame(
+    source_id = "src-seed",
+    id = "g1",
+    raw_header = "###",
+    ordinal = 1L
+  )
+  source_mappings <- data.frame(
+    id = "map1",
+    source_id = "src-seed",
+    group_id = "g1",
+    basis_kind = "explicit",
+    basis_description = "Explicit mapping evidence"
+  )
+  source_mappings$block_ids <- I(list(c("b1")))
+  source_mappings$basis_observation_ids <- I(list(c("o1")))
+
+  score_definitions <- data.frame(
+    id = "bitscore",
+    name = "bitscore",
+    description = "Alignment bitscore",
+    units = "bits",
+    direction = "higher"
+  )
+
+  ds <- synvista_dataset(
+    assemblies = assemblies,
+    sequences = sequences,
+    annotation_sets = annotation_sets,
+    features = features,
+    anchor_pairs = anchor_pairs,
+    observations = observations,
+    blocks = blocks,
+    memberships = memberships,
+    sources = sources,
+    source_groups = source_groups,
+    source_mappings = source_mappings,
+    score_definitions = score_definitions,
+    dataset_id = "ds-full",
+    revision = "r1"
+  )
+
+  expect_s3_class(ds, "synvista_dataset")
+  expect_identical(ds$format, "synvista-columnar/1")
+  expect_identical(ds$schemaVersion, "0.1.0")
+  expect_identical(ds$datasetId, "ds-full")
+  expect_identical(ds$revision, "r1")
+  expect_identical(ds$coordinateSystem, "zero-based-half-open")
+
+  # Serialize with htmlwidgets-compatible jsonlite settings and verify length-1 arrays stay arrays
+  wire <- jsonlite::toJSON(ds, auto_unbox = TRUE, null = "null", na = "null")
+  parsed <- jsonlite::fromJSON(wire, simplifyVector = FALSE)
+
+  expect_identical(parsed$format, "synvista-columnar/1")
+  expect_type(parsed$blocks$id, "list")
+  expect_identical(parsed$blocks$id, list("b1"))
+  expect_identical(parsed$blocks$sourceId, list("src-seed"))
+  expect_identical(parsed$sources$id, list("src-seed"))
+  expect_identical(parsed$sourceGroups$ordinal, list(1L))
+  expect_identical(parsed$sourceMappings$blockIds, list(list("b1")))
+  expect_identical(parsed$observations$tags, list(list("L"), list()))
+  expect_null(parsed$assemblies$accession[[2L]])
+  expect_null(parsed$sequences$length[[2L]])
+  expect_identical(parsed$comparison$query$sequenceIds, list("chrQ1"))
+  expect_identical(parsed$comparison$subject$sequenceIds, list("chrS1"))
+  expect_identical(parsed$provenance$sourceIds, list("src-seed"))
+  expect_identical(parsed$provenance$transformations, list())
+})
+
+test_that("synvista_dataset() supports minimal self-comparison and inferred defaults", {
+  ds <- synvista_dataset(
+    assemblies = data.frame(id = "asm-a"),
+    sequences = data.frame(assembly_id = "asm-a", id = c("chr1", "chr2"))
+  )
+
+  expect_identical(ds$comparison$query$assemblyId, "asm-a")
+  expect_identical(ds$comparison$subject$assemblyId, "asm-a")
+  expect_identical(unclass(ds$comparison$query$sequenceIds), c("chr1", "chr2"))
+  expect_identical(unclass(ds$annotationSets$id), "ann-asm-a")
+  expect_identical(unclass(ds$sources$id), "r-source")
+  expect_identical(unclass(ds$sources$kind), "manual")
+})
+
+test_that("synvista_dataset() validates coordinates, enums, required columns, and mutually exclusive columns", {
+  asm <- data.frame(id = c("q", "s"))
+  seq_df <- data.frame(assembly_id = c("q", "s"), id = c("c1", "c2"))
+
+  expect_error(
+    synvista_dataset(assemblies = list(id = "q"), sequences = seq_df),
+    "data\\.frame"
+  )
+
+  expect_error(
+    synvista_dataset(
+      assemblies = asm,
+      sequences = seq_df,
+      features = data.frame(
+        annotation_set_id = "ann-q",
+        id = "f1",
+        assembly_id = "q",
+        sequence_id = "c1",
+        start = 500L,
+        end = 500L,
+        kind = "gene",
+        strand = "forward"
+      )
+    ),
+    "start.*end"
+  )
+
+  expect_error(
+    synvista_dataset(
+      assemblies = asm,
+      sequences = seq_df,
+      features = data.frame(
+        annotation_set_id = "ann-q",
+        id = "f1",
+        assembly_id = "q",
+        sequence_id = "c1",
+        start = 10L,
+        end = 20L,
+        kind = "gene",
+        strand = "+"
+      )
+    ),
+    "strand"
+  )
+
+  expect_error(
+    synvista_dataset(
+      assemblies = asm,
+      sequences = seq_df,
+      blocks = data.frame(
+        id = "b1",
+        query_sequence_id = "c1",
+        query_start = 0L,
+        query_end = 100L,
+        subject_sequence_id = "c2",
+        subject_start = 0L,
+        subject_end = 100L,
+        orientation = "forward",
+        membership_coverage = "complete"
+      )
+    ),
+    "source_id.*source_ids|sourceIds"
+  )
+
+  expect_error(
+    synvista_dataset(
+      assemblies = asm,
+      sequences = seq_df,
+      observations = data.frame(
+        id = "o1",
+        pair_id = "p1",
+        source_id = "r-source",
+        score_numeric_value = 10
+      )
+    ),
+    "score_raw|scoreRaw"
+  )
+
+  expect_error(
+    synvista_dataset(
+      assemblies = data.frame(id = c("a", "b", "c")),
+      sequences = data.frame(assembly_id = c("a", "b", "c"), id = c("s1", "s2", "s3"))
+    ),
+    "comparison"
+  )
+})
+
+test_that("read_synvista_json() passes through raw UTF-8 JSON strings without parsing rows in R", {
+  path <- withr::local_tempfile(fileext = ".json")
+  raw_json <- '{"schemaVersion":"0.1.0","datasetId":"ds-raw","revision":"1"}'
+  writeLines(raw_json, path, useBytes = TRUE)
+
+  res <- read_synvista_json(path)
+  expect_s3_class(res, "synvista_json")
+  expect_type(res, "character")
+  expect_length(res, 1L)
+  expect_match(as.character(res), '"datasetId":"ds-raw"', fixed = TRUE)
+
+  expect_error(read_synvista_json(tempfile()), "exist|not found")
+
+  bad_path <- withr::local_tempfile(fileext = ".json")
+  writeLines("[1, 2, 3]", bad_path)
+  expect_error(read_synvista_json(bad_path), "JSON object")
+})
