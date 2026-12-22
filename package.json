@@ -13,6 +13,7 @@
   "workspaces": [
     "packages/core",
     "packages/browser",
+    "packages/mcscan",
     "packages/shiny"
   ],
   "scripts": {
