@@ -576,4 +576,59 @@ describe("convertMcscan — opaque scores default & opt-in scoreDefinition integ
     expect(validateDataset(emptySeed.dataset).ok).toBe(true);
     expect(emptySeed.dataset.blocks).toHaveLength(0);
   });
+
+  test("auto-generated revision changes when fullLengths, featureKind, or assembly/annotation metadata change", () => {
+    const simpleSeed = ["###", "q1\ts1\t100", "q2\ts2\t90"].join("\n");
+    const base = convertMcscan({
+      datasetId: "rev-sensitivity",
+      query: { bed: BASE_QUERY_BED, assemblyId: "asmQ" },
+      subject: { bed: BASE_SUBJECT_BED, assemblyId: "asmS" },
+      seed: simpleSeed,
+    });
+    const withLengths = convertMcscan({
+      datasetId: "rev-sensitivity",
+      query: { bed: BASE_QUERY_BED, assemblyId: "asmQ", fullLengths: { qChr1: 5000 } },
+      subject: { bed: BASE_SUBJECT_BED, assemblyId: "asmS" },
+      seed: simpleSeed,
+    });
+    const withFeatureKind = convertMcscan({
+      datasetId: "rev-sensitivity",
+      query: { bed: BASE_QUERY_BED, assemblyId: "asmQ", featureKind: "gene" },
+      subject: { bed: BASE_SUBJECT_BED, assemblyId: "asmS" },
+      seed: simpleSeed,
+    });
+    const withAsmLabel = convertMcscan({
+      datasetId: "rev-sensitivity",
+      query: { bed: BASE_QUERY_BED, assemblyId: "asmQ", assemblyLabel: "Query Assembly" },
+      subject: { bed: BASE_SUBJECT_BED, assemblyId: "asmS" },
+      seed: simpleSeed,
+    });
+    const withAnnVersion = convertMcscan({
+      datasetId: "rev-sensitivity",
+      query: { bed: BASE_QUERY_BED, assemblyId: "asmQ", annotationSetVersion: "v2" },
+      subject: { bed: BASE_SUBJECT_BED, assemblyId: "asmS" },
+      seed: simpleSeed,
+    });
+
+    expect(
+      base.ok && withLengths.ok && withFeatureKind.ok && withAsmLabel.ok && withAnnVersion.ok,
+    ).toBe(true);
+    if (
+      !base.ok ||
+      !withLengths.ok ||
+      !withFeatureKind.ok ||
+      !withAsmLabel.ok ||
+      !withAnnVersion.ok
+    )
+      return;
+
+    const revisions = new Set([
+      base.dataset.revision,
+      withLengths.dataset.revision,
+      withFeatureKind.dataset.revision,
+      withAsmLabel.dataset.revision,
+      withAnnVersion.dataset.revision,
+    ]);
+    expect(revisions.size).toBe(5);
+  });
 });

@@ -95,10 +95,7 @@ build_density_micro_link_options <- function(
   sync_initial = NULL,
   options = list()
 ) {
-  if (!is.list(options)) {
-    stop("`options` must be a named list.", call. = FALSE)
-  }
-  opts <- options
+  opts <- check_named_list(options, "options")
   if (!is.null(region_mode)) {
     opts$regionMode <- check_optional_choice(region_mode, c("contained", "overlap"), "region_mode")
   }
@@ -109,10 +106,7 @@ build_density_micro_link_options <- function(
     opts$glyph <- check_optional_choice(glyph, c("arrow", "rect"), "glyph")
   }
   if (!is.null(one_best_hit)) {
-    if (!is.list(one_best_hit)) {
-      stop("`one_best_hit` must be a named list.", call. = FALSE)
-    }
-    opts$oneBestHit <- one_best_hit
+    opts$oneBestHit <- check_named_list(one_best_hit, "one_best_hit")
   }
   if (!is.null(pair_ids)) {
     if (!is.character(pair_ids) || any(is.na(pair_ids) | !nzchar(pair_ids))) {
@@ -121,10 +115,7 @@ build_density_micro_link_options <- function(
     opts$pairIds <- I(unname(pair_ids))
   }
   if (!is.null(subject_region)) {
-    if (!is.list(subject_region)) {
-      stop("`subject_region` must be a named list.", call. = FALSE)
-    }
-    opts$subjectRegion <- subject_region
+    opts$subjectRegion <- check_named_list(subject_region, "subject_region")
   }
   if (!is.null(on_brush_clear)) {
     opts$onBrushClear <- check_optional_choice(

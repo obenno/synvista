@@ -201,6 +201,44 @@ describe("@synvista/mcscan/node — convenience parsers & loadMcscanFiles", () =
     expect(missing.diagnostics[0]?.code).toBe("io-error");
   });
 
+  test("rejectSymlinks allows non-symlink files under symlinked ancestor roots and rejects intermediate directory symlinks", async () => {
+    const base = await makeTempDir("synvista-mcscan-symroot-");
+    const realRoot = join(base, "real-root");
+    const subdir = join(realRoot, "sub");
+    await mkdir(subdir, { recursive: true });
+    const dataFile = join(subdir, "data.bed");
+    await writeFile(dataFile, "chr1\t0\t10\tg1\n", "utf8");
+
+    // Symlinked ancestor simulating macOS /tmp -> /private/tmp
+    const aliasRoot = join(base, "alias-root");
+    await symlink(realRoot, aliasRoot);
+
+    // 1. Valid non-symlink file accessed via symlinked root ancestor should succeed with rejectSymlinks
+    const viaAliasRoot = await readUtf8File(join(aliasRoot, "sub", "data.bed"), {
+      allowRoots: [aliasRoot],
+      rejectSymlinks: true,
+    });
+    expect(viaAliasRoot.ok).toBe(true);
+
+    // 2. Intermediate symlinked directory INSIDE the root must be rejected with allowRoots + rejectSymlinks
+    const linkInside = join(realRoot, "linked-sub");
+    await symlink(subdir, linkInside);
+    const viaInnerLink = await readUtf8File(join(aliasRoot, "linked-sub", "data.bed"), {
+      allowRoots: [aliasRoot],
+      rejectSymlinks: true,
+    });
+    expect(viaInnerLink.ok).toBe(false);
+
+    // 3. Intermediate symlinked directory WITHOUT allowRoots must be rejected when rejectSymlinks is true
+    const withoutRoots = await readUtf8File(join(linkInside, "data.bed"), {
+      rejectSymlinks: true,
+    });
+    expect(withoutRoots.ok).toBe(false);
+    if (!withoutRoots.ok) {
+      expect(withoutRoots.diagnostics[0]?.code).toBe("io-error");
+    }
+  });
+
   test("emitted declaration files have zero Node or DOM type references and workspace exports resolve", async () => {
     const distDir = join(REPO_ROOT, "packages/mcscan/dist");
     const entries = await readdir(distDir);

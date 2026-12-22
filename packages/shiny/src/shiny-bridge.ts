@@ -161,9 +161,10 @@ export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): Synvi
     attachShiny(boundShiny);
   }
 
-  const createWidget = (
+  const createWidgetInternal = (
     container: HTMLElement,
     widgetOpts: CreateWidgetOptions = {},
+    extraOnDispose?: () => void,
   ): SynvistaWidgetController => {
     // Lazily attach global window.Shiny if present and not in explicit standalone mode.
     if (!explicitShiny) {
@@ -193,12 +194,18 @@ export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): Synvi
         if (widgets.get(disposedId) === controller) {
           widgets.delete(disposedId);
         }
+        extraOnDispose?.();
       },
     });
 
     widgets.set(id, controller);
     return controller;
   };
+
+  const createWidget = (
+    container: HTMLElement,
+    widgetOpts: CreateWidgetOptions = {},
+  ): SynvistaWidgetController => createWidgetInternal(container, widgetOpts);
 
   const createHtmlWidgetFactory = (): HtmlWidgetDefinition => ({
     name: "synvista",
@@ -207,23 +214,28 @@ export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): Synvi
       if (!explicitShiny) {
         attachShiny();
       }
-      const controller = createWidget(el, { width, height });
 
       let unboundListener: (() => void) | null = null;
-      if (el && typeof el.addEventListener === "function") {
-        unboundListener = () => {
-          controller.dispose();
-        };
-        el.addEventListener("shiny:unbound", unboundListener);
-      }
-
-      const dispose = (): void => {
+      const detachUnboundListener = (): void => {
         if (unboundListener && el && typeof el.removeEventListener === "function") {
           el.removeEventListener("shiny:unbound", unboundListener);
           unboundListener = null;
         }
+      };
+
+      const controller = createWidgetInternal(el, { width, height }, detachUnboundListener);
+
+      const dispose = (): void => {
+        detachUnboundListener();
         controller.dispose();
       };
+
+      if (el && typeof el.addEventListener === "function") {
+        unboundListener = () => {
+          dispose();
+        };
+        el.addEventListener("shiny:unbound", unboundListener);
+      }
 
       return {
         id: controller.id,

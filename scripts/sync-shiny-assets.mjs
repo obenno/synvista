@@ -16,7 +16,7 @@ function sha256(buf) {
 
 function parseArgs(argv) {
   let check = false;
-  let noBuild = false;
+  let buildFlag = null;
   let dest = DEFAULT_DEST_BUNDLE;
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -24,7 +24,9 @@ function parseArgs(argv) {
     if (arg === "--check") {
       check = true;
     } else if (arg === "--no-build") {
-      noBuild = true;
+      buildFlag = false;
+    } else if (arg === "--build") {
+      buildFlag = true;
     } else if (arg === "--dest") {
       const next = argv[i + 1];
       if (!next) {
@@ -34,7 +36,7 @@ function parseArgs(argv) {
       i += 1;
     } else if (arg === "--help" || arg === "-h") {
       process.stdout.write(
-        "Usage: node scripts/sync-shiny-assets.mjs [--check] [--no-build] [--dest <path>]\n",
+        "Usage: node scripts/sync-shiny-assets.mjs [--check] [--build|--no-build] [--dest <path>]\n",
       );
       process.exit(0);
     } else {
@@ -42,6 +44,8 @@ function parseArgs(argv) {
     }
   }
 
+  // --check is read-only by default unless --build is explicitly requested.
+  const noBuild = buildFlag === null ? check : !buildFlag;
   return { check, noBuild, dest };
 }
 
@@ -61,6 +65,10 @@ function buildShinyWorkspace() {
     ],
     { cwd: ROOT, stdio: "inherit" },
   );
+  if (result.error) {
+    process.stderr.write(`Failed to run "${npmCmd}": ${result.error.message}\n`);
+    process.exit(1);
+  }
   if (result.status !== 0) {
     process.exit(result.status ?? 1);
   }

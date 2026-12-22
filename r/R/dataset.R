@@ -18,6 +18,19 @@ check_data_frame <- function(df, arg) {
   df
 }
 
+check_named_list <- function(x, arg) {
+  if (!is.list(x)) {
+    stop(sprintf("`%s` must be a named list.", arg), call. = FALSE)
+  }
+  if (length(x) > 0L) {
+    nms <- names(x)
+    if (is.null(nms) || any(is.na(nms) | !nzchar(nms))) {
+      stop(sprintf("All elements of `%s` must be named.", arg), call. = FALSE)
+    }
+  }
+  x
+}
+
 # Normalize column names from snake_case or camelCase to canonical camelCase.
 # Rejects unknown columns and ambiguous duplicate aliases.
 normalize_table_columns <- function(df, table_name, required_map, optional_map = character()) {
@@ -460,7 +473,7 @@ normalize_provenance <- function(provenance, source_ids) {
 #' @param provenance Optional provenance list (`sourceIds`, `transformations`).
 #'   Defaults to all `sources$id` with an empty transformation list.
 #'
-#' @return An S3 object of class `c("synvista_dataset", "synvista_columnar")`
+#' @return An S3 object of class `c("synvista_dataset", "synvista_columnar", "list")`
 #'   ready to pass to widget constructors or [synvista_update()].
 #' @export
 #' @examples

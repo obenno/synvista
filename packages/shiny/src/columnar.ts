@@ -583,6 +583,39 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
     }
   }
 
+  const readListCell = <T>(
+    tableName: string,
+    colName: string,
+    index: number,
+    cell: unknown,
+    nullable: boolean,
+  ): T[] => {
+    if (cell === null || cell === undefined) {
+      if (nullable) return [];
+      errors.push(
+        makeShinyDiagnostic(
+          "invalid-column",
+          "error",
+          [tableName, colName, index],
+          `Column "${tableName}.${colName}" row ${index} must be an array.`,
+        ),
+      );
+      return [];
+    }
+    if (!Array.isArray(cell)) {
+      errors.push(
+        makeShinyDiagnostic(
+          "invalid-column",
+          "error",
+          [tableName, colName, index],
+          `Column "${tableName}.${colName}" row ${index} must be an array${nullable ? " or null" : ""}.`,
+        ),
+      );
+      return [];
+    }
+    return [...(cell as readonly T[])];
+  };
+
   // 6. observations
   const observations = new Array<AnchorObservation>(observationsTbl.rowCount);
   {
@@ -593,9 +626,8 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
       readonly (string | null)[] | undefined;
     const grpIdCol = observationsTbl.cols.sourceGroupId as readonly (string | null)[] | undefined;
     const recCol = observationsTbl.cols.sourceRecord as readonly (string | null)[] | undefined;
-    const tagsCol = observationsTbl.cols.tags as readonly (readonly string[] | null)[] | undefined;
-    const scoresCol = observationsTbl.cols.scores as
-      readonly (readonly ObservationScore[] | null)[] | undefined;
+    const tagsCol = observationsTbl.cols.tags as readonly unknown[] | undefined;
+    const scoresCol = observationsTbl.cols.scores as readonly unknown[] | undefined;
     const scoreRawCol = observationsTbl.cols.scoreRaw as readonly (string | null)[] | undefined;
     const scoreDefCol = observationsTbl.cols.scoreDefinitionId as
       readonly (string | null)[] | undefined;
@@ -611,8 +643,7 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
 
       let scores: ObservationScore[];
       if (scoresCol) {
-        const entry = scoresCol[i];
-        scores = entry ? [...entry] : [];
+        scores = readListCell<ObservationScore>("observations", "scores", i, scoresCol[i], true);
       } else if (scoreRawCol) {
         const rawScore = scoreRawCol[i];
         scores =
@@ -629,14 +660,14 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
         scores = [];
       }
 
-      const rawTags = tagsCol ? tagsCol[i] : null;
+      const tags = tagsCol ? readListCell<string>("observations", "tags", i, tagsCol[i], true) : [];
       observations[i] = {
         id: idCol[i]!,
         pairId: pairCol[i]!,
         sourceId,
         sourceGroup,
         sourceRecord: recCol ? (recCol[i] ?? null) : null,
-        tags: rawTags ? [...rawTags] : [],
+        tags,
         scores,
       };
     }
@@ -658,14 +689,17 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
     const covCol = blocksTbl.cols.membershipCoverage as readonly (
       "complete" | "partial" | "unavailable"
     )[];
-    const srcIdsCol = blocksTbl.cols.sourceIds as readonly (readonly string[])[] | undefined;
+    const srcIdsCol = blocksTbl.cols.sourceIds as readonly unknown[] | undefined;
     const srcIdCol = blocksTbl.cols.sourceId as readonly string[] | undefined;
-    const metricsCol = blocksTbl.cols.metrics as
-      readonly (readonly BlockMetric[] | null)[] | undefined;
+    const metricsCol = blocksTbl.cols.metrics as readonly unknown[] | undefined;
 
     for (let i = 0; i < blocksTbl.rowCount; i += 1) {
-      const sourceIds = srcIdsCol ? [...srcIdsCol[i]!] : [srcIdCol![i]!];
-      const rawMetrics = metricsCol ? metricsCol[i] : null;
+      const sourceIds = srcIdsCol
+        ? readListCell<string>("blocks", "sourceIds", i, srcIdsCol[i], false)
+        : [srcIdCol![i]!];
+      const metrics = metricsCol
+        ? readListCell<BlockMetric>("blocks", "metrics", i, metricsCol[i], true)
+        : [];
       blocks[i] = {
         id: idCol[i]!,
         query: {
@@ -687,7 +721,7 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
         orientation: orientCol[i]!,
         membershipCoverage: covCol[i]!,
         sourceIds,
-        metrics: rawMetrics ? [...rawMetrics] : [],
+        metrics,
       };
     }
   }
@@ -697,14 +731,15 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
   {
     const blkCol = membershipsTbl.cols.blockId as readonly string[];
     const pairCol = membershipsTbl.cols.pairId as readonly string[];
-    const obsIdsCol = membershipsTbl.cols.observationIds as
-      readonly (readonly string[])[] | undefined;
+    const obsIdsCol = membershipsTbl.cols.observationIds as readonly unknown[] | undefined;
     const obsIdCol = membershipsTbl.cols.observationId as readonly string[] | undefined;
     for (let i = 0; i < membershipsTbl.rowCount; i += 1) {
       memberships[i] = {
         blockId: blkCol[i]!,
         pairId: pairCol[i]!,
-        observationIds: obsIdsCol ? [...obsIdsCol[i]!] : [obsIdCol![i]!],
+        observationIds: obsIdsCol
+          ? readListCell<string>("memberships", "observationIds", i, obsIdsCol[i], false)
+          : [obsIdCol![i]!],
       };
     }
   }
@@ -757,20 +792,22 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
     const idCol = sourceMappingsTbl.cols.id as readonly string[];
     const srcCol = sourceMappingsTbl.cols.sourceId as readonly string[];
     const grpCol = sourceMappingsTbl.cols.groupId as readonly string[];
-    const blksCol = sourceMappingsTbl.cols.blockIds as readonly (readonly string[])[];
+    const blksCol = sourceMappingsTbl.cols.blockIds as readonly unknown[];
     const kindCol = sourceMappingsTbl.cols.basisKind as readonly ("shared-pairs" | "explicit")[];
-    const obsCol = sourceMappingsTbl.cols.basisObservationIds as
-      readonly (readonly string[] | null)[] | undefined;
+    const obsCol = sourceMappingsTbl.cols.basisObservationIds as readonly unknown[] | undefined;
     const descCol = sourceMappingsTbl.cols.basisDescription as readonly string[];
     for (let i = 0; i < sourceMappingsTbl.rowCount; i += 1) {
-      const rawObs = obsCol ? obsCol[i] : null;
+      const blockIds = readListCell<string>("sourceMappings", "blockIds", i, blksCol[i], false);
+      const observationIds = obsCol
+        ? readListCell<string>("sourceMappings", "basisObservationIds", i, obsCol[i], true)
+        : [];
       sourceMappings[i] = {
         id: idCol[i]!,
         sourceGroup: { sourceId: srcCol[i]!, groupId: grpCol[i]! },
-        blockIds: [...blksCol[i]!],
+        blockIds,
         basis: {
           kind: kindCol[i]!,
-          observationIds: rawObs ? [...rawObs] : [],
+          observationIds,
           description: descCol[i]!,
         },
       };
@@ -794,6 +831,10 @@ function unpackColumnarObject(raw: Record<string, unknown>): ShinyResult<Synteny
         direction: dirCol[i]!,
       };
     }
+  }
+
+  if (errors.length > 0) {
+    return shinyFail(errors);
   }
 
   const dataset: SyntenyDataset = {

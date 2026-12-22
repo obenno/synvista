@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { lstat, mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { lstat, mkdir, open, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { TextDecoder } from "node:util";
 import {
@@ -429,7 +430,25 @@ export async function writeUtf8WithinPolicy(
     };
   }
 
-  const permittedWriteRootsReal = await resolveWriteRoots(policy);
+  let permittedWriteRootsReal: string[];
+  try {
+    permittedWriteRootsReal = await resolveWriteRoots(policy);
+  } catch (err) {
+    if (err instanceof DanglingSymlinkError) {
+      return {
+        ok: false,
+        code: "symlink-not-allowed",
+        message: `Configured write root traverses a dangling symbolic link: ${formatError(err)}`,
+        path: outputPath,
+      };
+    }
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Cannot resolve permitted write directories: ${formatError(err)}`,
+      path: outputPath,
+    };
+  }
   if (permittedWriteRootsReal.length === 0) {
     return {
       ok: false,
@@ -446,7 +465,81 @@ export async function writeUtf8WithinPolicy(
       ? resolve(policy.outputDirRaw, outputPath)
       : resolve(outputPath);
 
-  // Immediately reject existing symlinks (including dangling symlinks) at targetPath.
+  // Resolve virtual realpath and verify write-root containment BEFORE any lstat disclosure
+  // so paths outside permitted write roots cannot reveal existence, type, or symlink status.
+  let targetRealCandidate: string;
+  try {
+    targetRealCandidate = await resolveVirtualRealPath(targetResolved);
+  } catch (err) {
+    if (err instanceof DanglingSymlinkError) {
+      let danglingInsideWriteRoot = false;
+      try {
+        const danglingParentReal = await resolveVirtualRealPath(dirname(err.symlinkPath));
+        danglingInsideWriteRoot = isWithinAnyRoot(permittedWriteRootsReal, danglingParentReal);
+      } catch {
+        danglingInsideWriteRoot = false;
+      }
+      if (!danglingInsideWriteRoot) {
+        return {
+          ok: false,
+          code: "path-not-allowed",
+          message: `Output path "${outputPath}" escapes all permitted write directories.`,
+          path: outputPath,
+        };
+      }
+      return {
+        ok: false,
+        code: "symlink-not-allowed",
+        message: `Refusing to write through dangling symbolic link in "${outputPath}".`,
+        path: outputPath,
+      };
+    }
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Cannot resolve output path "${outputPath}": ${formatError(err)}`,
+      path: outputPath,
+    };
+  }
+
+  if (!isWithinAnyRoot(permittedWriteRootsReal, targetRealCandidate)) {
+    // Only if the lexical parent itself is inside a permitted write root may we report
+    // that the leaf entry inside the write root is a symlink escaping the root.
+    try {
+      const parentReal = await resolveVirtualRealPath(dirname(targetResolved));
+      if (isWithinAnyRoot(permittedWriteRootsReal, parentReal)) {
+        const info = await lstat(targetResolved);
+        if (info.isSymbolicLink()) {
+          return {
+            ok: false,
+            code: "symlink-not-allowed",
+            message: `Refusing to write to symbolic link "${outputPath}".`,
+            path: outputPath,
+          };
+        }
+      }
+    } catch {
+      // Fall through to uniform path-not-allowed.
+    }
+    return {
+      ok: false,
+      code: "path-not-allowed",
+      message: `Output path "${outputPath}" escapes all permitted write directories.`,
+      path: outputPath,
+    };
+  }
+
+  // Ensure target is not the write root directory itself.
+  if (permittedWriteRootsReal.includes(targetRealCandidate)) {
+    return {
+      ok: false,
+      code: "invalid-path",
+      message: `Output path "${outputPath}" resolves to a directory root, not a file.`,
+      path: outputPath,
+    };
+  }
+
+  // Now that target is verified inside permitted write roots, reject existing symlinks or non-files.
   let targetExists = false;
   try {
     const info = await lstat(targetResolved);
@@ -476,46 +569,6 @@ export async function writeUtf8WithinPolicy(
         path: outputPath,
       };
     }
-  }
-
-  // Resolve virtual realpath via nearest existing ancestor to catch symlinked parent escapes.
-  let targetRealCandidate: string;
-  try {
-    targetRealCandidate = await resolveVirtualRealPath(targetResolved);
-  } catch (err) {
-    if (err instanceof DanglingSymlinkError) {
-      return {
-        ok: false,
-        code: "symlink-not-allowed",
-        message: `Refusing to write through dangling symbolic link in "${outputPath}".`,
-        path: outputPath,
-      };
-    }
-    return {
-      ok: false,
-      code: "io-error",
-      message: `Cannot resolve output path "${outputPath}": ${formatError(err)}`,
-      path: outputPath,
-    };
-  }
-
-  if (!isWithinAnyRoot(permittedWriteRootsReal, targetRealCandidate)) {
-    return {
-      ok: false,
-      code: "path-not-allowed",
-      message: `Output path "${outputPath}" escapes all permitted write directories.`,
-      path: outputPath,
-    };
-  }
-
-  // Ensure target is not the write root directory itself.
-  if (permittedWriteRootsReal.includes(targetRealCandidate)) {
-    return {
-      ok: false,
-      code: "invalid-path",
-      message: `Output path "${outputPath}" resolves to a directory root, not a file.`,
-      path: outputPath,
-    };
   }
 
   if (targetExists && !overwrite) {
@@ -553,23 +606,47 @@ export async function writeUtf8WithinPolicy(
     if (!overwrite) {
       await writeFile(targetRealCandidate, encoded, { flag: "wx" });
     } else {
-      // Re-check symlink before overwriting.
+      const openFlags =
+        fsConstants.O_WRONLY |
+        fsConstants.O_CREAT |
+        fsConstants.O_TRUNC |
+        (fsConstants.O_NOFOLLOW ?? 0);
+      let fh: Awaited<ReturnType<typeof open>> | undefined;
       try {
-        const info = await lstat(targetRealCandidate);
-        if (info.isSymbolicLink()) {
+        fh = await open(targetRealCandidate, openFlags);
+        const fhStat = await fh.stat();
+        if (!fhStat.isFile()) {
           return {
             ok: false,
-            code: "symlink-not-allowed",
-            message: `Refusing to overwrite symbolic link "${outputPath}".`,
+            code: "invalid-path",
+            message: `Target path "${outputPath}" exists and is not a regular file.`,
             path: outputPath,
           };
         }
-      } catch (err) {
-        if (!isErrnoCode(err, "ENOENT")) throw err;
+        await fh.writeFile(encoded);
+      } finally {
+        if (fh !== undefined) {
+          await fh.close();
+        }
       }
-      await writeFile(targetRealCandidate, encoded, { flag: "w" });
     }
   } catch (err) {
+    if (isErrnoCode(err, "ELOOP")) {
+      return {
+        ok: false,
+        code: "symlink-not-allowed",
+        message: `Refusing to overwrite symbolic link "${outputPath}".`,
+        path: outputPath,
+      };
+    }
+    if (isErrnoCode(err, "EISDIR")) {
+      return {
+        ok: false,
+        code: "invalid-path",
+        message: `Target path "${outputPath}" exists and is not a regular file.`,
+        path: outputPath,
+      };
+    }
     if (isErrnoCode(err, "EEXIST")) {
       return {
         ok: false,
@@ -586,7 +663,17 @@ export async function writeUtf8WithinPolicy(
     };
   }
 
-  const finalRealPath = await realpath(targetRealCandidate);
+  let finalRealPath: string;
+  try {
+    finalRealPath = await realpath(targetRealCandidate);
+  } catch (err) {
+    return {
+      ok: false,
+      code: "io-error",
+      message: `Failed to verify written file "${outputPath}": ${formatError(err)}`,
+      path: outputPath,
+    };
+  }
   const sha256 = createHash("sha256").update(encoded).digest("hex");
   return {
     ok: true,

@@ -1,6 +1,7 @@
 import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
+import { createFilesystemPolicy, writeUtf8WithinPolicy } from "../src/security.js";
 import {
   connectInMemoryMcp,
   createScoredCanonicalDataset,
@@ -314,5 +315,57 @@ describe("@synvista/mcp Slice 6: filesystem security boundaries", () => {
     });
     expect(disallowedWrite.isError).toBe(true);
     expect(parseErrorPayload(disallowedWrite).error.code).toBe("path-not-allowed");
+  });
+
+  test("prevents outside-root existence/type/symlink oracles, catches dangling write-root errors, and blocks inside-root symlink overwrites", async () => {
+    const outRoot = await createTempWorkspace();
+    const outside = await createTempWorkspace();
+    cleanups.push(outRoot.cleanup, outside.cleanup);
+
+    const outsideTarget = await outside.writeText("real.txt", "OUTSIDE");
+    const outsideSymlink = join(outside.dir, "sym-outside.txt");
+    const outsideDangling = join(outside.dir, "dangling-outside.txt");
+    await symlink(outsideTarget, outsideSymlink);
+    await symlink(join(outside.dir, "nonexistent.txt"), outsideDangling);
+
+    const insideTarget = await outRoot.writeText("inside.txt", "KEEP_ME");
+    const insideSymlink = join(outRoot.dir, "inside-link.txt");
+    await symlink(insideTarget, insideSymlink);
+
+    const policy = createFilesystemPolicy({ allowRoots: [outRoot.dir], outputDir: outRoot.dir });
+
+    // All outside-root targets (directory, symlink, dangling symlink, missing file) must return
+    // uniform "path-not-allowed" with zero existence/type/symlink oracle disclosure.
+    for (const outsidePath of [
+      outside.dir,
+      outsideSymlink,
+      outsideDangling,
+      join(outside.dir, "does-not-exist.txt"),
+    ]) {
+      const res = await writeUtf8WithinPolicy(policy, outsidePath, "hello", true);
+      expect(res.ok, `expected rejection for ${outsidePath}`).toBe(false);
+      if (!res.ok) {
+        expect(res.code, `oracle check for ${outsidePath}`).toBe("path-not-allowed");
+      }
+    }
+
+    // Overwriting an inside-root symlink pointing to an inside-root file must fail cleanly without modifying target.
+    const symInsideRes = await writeUtf8WithinPolicy(policy, "inside-link.txt", "CLOBBER", true);
+    expect(symInsideRes.ok).toBe(false);
+    if (!symInsideRes.ok) {
+      expect(symInsideRes.code).toBe("symlink-not-allowed");
+    }
+    expect(await readFile(insideTarget, "utf8")).toBe("KEEP_ME");
+
+    // Misconfigured outputDir pointing through a dangling symlink must return structured PolicyError, not throw.
+    const badPolicy = createFilesystemPolicy({
+      allowRoots: [outRoot.dir],
+      outputDir: outsideDangling,
+    });
+    const badRootRes = await writeUtf8WithinPolicy(badPolicy, "file.txt", "hello", false);
+    expect(badRootRes.ok).toBe(false);
+    if (!badRootRes.ok) {
+      expect(["symlink-not-allowed", "io-error"]).toContain(badRootRes.code);
+    }
   });
 });

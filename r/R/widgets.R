@@ -4,18 +4,10 @@ merge_widget_options <- function(options, dots) {
   if (is.null(options)) {
     options <- list()
   }
-  if (!is.list(options)) {
-    stop("`options` must be a named list.", call. = FALSE)
-  }
-  if (length(options) > 0L) {
-    opt_names <- names(options)
-    if (is.null(opt_names) || any(!nzchar(opt_names))) {
-      stop("All elements of `options` must be named.", call. = FALSE)
-    }
-  }
+  check_named_list(options, "options")
   if (length(dots) > 0L) {
     dot_names <- names(dots)
-    if (is.null(dot_names) || any(!nzchar(dot_names))) {
+    if (is.null(dot_names) || any(is.na(dot_names) | !nzchar(dot_names))) {
       stop("All additional chart options passed via `...` must be named.", call. = FALSE)
     }
     for (nm in dot_names) {

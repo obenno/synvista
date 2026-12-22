@@ -1222,4 +1222,79 @@ describe("@synvista/cli — render (all 5 views), dotplot overflow, and piped wo
     expect(renderCompact.code).toBe(0);
     assertPureVectorSvg(renderCompact.stdout);
   });
+
+  test("rejects conflicting or orphaned flags in render micro, render dotplot, and removed --mapping-evidence in convert with exit code 2", async () => {
+    const datasetJson = makeSampleDatasetJson();
+    const dataset = JSON.parse(datasetJson) as SyntenyDataset;
+    const blockId = dataset.blocks[0]!.id;
+
+    // 1. render micro: --block combined with --query-* or --query-assembly
+    const blockAndQuery = await execCli(
+      [
+        "render",
+        "micro",
+        "-",
+        "--block",
+        blockId,
+        "--query-seq",
+        "qChr1",
+        "--query-start",
+        "0",
+        "--query-end",
+        "300",
+      ],
+      datasetJson,
+    );
+    expect(blockAndQuery.code).toBe(2);
+    expect(blockAndQuery.stdout).toBe("");
+
+    const blockAndQueryAsm = await execCli(
+      ["render", "micro", "-", "--block", blockId, "--query-assembly", "asmQ"],
+      datasetJson,
+    );
+    expect(blockAndQueryAsm.code).toBe(2);
+    expect(blockAndQueryAsm.stdout).toBe("");
+
+    // 2. render micro: orphaned one-best-hit flags without --score-definition
+    for (const extra of [
+      ["--direction", "higher-is-better"],
+      ["--source", "src1"],
+      ["--missing-score", "exclude"],
+      ["--ties", "canonical-first"],
+    ]) {
+      const orphanedMicro = await execCli(
+        ["render", "micro", "-", "--block", blockId, ...extra],
+        datasetJson,
+      );
+      expect(orphanedMicro.code, `micro extra=${extra.join(" ")}`).toBe(2);
+      expect(orphanedMicro.stdout).toBe("");
+    }
+
+    // 3. render dotplot: orphaned one-best-hit flags without --one-best-hit
+    for (const extra of [
+      ["--direction", "higher-is-better"],
+      ["--missing-score", "exclude"],
+      ["--ties", "canonical-first"],
+    ]) {
+      const orphanedDotplot = await execCli(["render", "dotplot", "-", ...extra], datasetJson);
+      expect(orphanedDotplot.code, `dotplot extra=${extra.join(" ")}`).toBe(2);
+      expect(orphanedDotplot.stdout).toBe("");
+    }
+
+    // 4. convert: --mapping-evidence is removed and rejected as unknown flag (exit code 2)
+    const compactDir = join(REPO_ROOT, "fixtures/reference/compact/inputs");
+    const removedFlag = await execCli([
+      "convert",
+      "--query-bed",
+      join(compactDir, "query.bed"),
+      "--subject-bed",
+      join(compactDir, "subject.bed"),
+      "--seed",
+      join(compactDir, "seed.anchors"),
+      "--mapping-evidence",
+      join(compactDir, "seed.anchors"),
+    ]);
+    expect(removedFlag.code).toBe(2);
+    expect(removedFlag.stdout).toBe("");
+  });
 });

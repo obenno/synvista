@@ -138,4 +138,14 @@ test_that("proxy actions validate inputs cleanly", {
   expect_error(synvista_set_viewport(proxy), "x_domain|y_domain|viewport")
   expect_error(synvista_set_viewport(proxy, x_domain = c(100, 50)), "start.*end")
   expect_error(synvista_export(proxy, format = "pdf"), "arg")
+  expect_error(synvista_update(proxy, options = list(1, 2)), "named")
+  expect_error(synvista_update(proxy, options = list(a = 1, 2)), "named")
+  expect_error(
+    synvista_center_feature(proxy, "ann-q", "qf1", options = list(100)),
+    "named"
+  )
+  expect_error(
+    synvista_export(proxy, format = "png", options = list(2)),
+    "named"
+  )
 })

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { BrowserResult, ChartStatus, ParallelChart } from "@synvista/browser";
+import type {
+  BrowserResult,
+  ChartPngExportResult,
+  ChartStatus,
+  ParallelChart,
+} from "@synvista/browser";
 import {
   SYNVISTA_PROXY_MESSAGE_TYPE,
   createSynvistaBridge,
@@ -378,5 +383,322 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
 
     bridge.dispose();
     raceBridge.dispose();
+  });
+
+  it("guards async proxy update, exportPng, and resize against disposal/supersession, computes UTF-8 bytes in exportSvg, validates payload options/links/outputId, and detaches shiny:unbound listeners", async () => {
+    const r1 = makeTestDataset({ revision: "r1" });
+    const r2 = makeTestDataset({ revision: "r2" });
+    const r3 = makeTestDataset({ revision: "r3" });
+
+    // 1. Validate malformed payload options/links/outputId without mutating committed state
+    const shinyVal = createFakeShiny();
+    const valBridge = createSynvistaBridge({ shiny: shinyVal.runtime });
+    const valHost = createHostElement("w-val");
+    const valWidget = valBridge.createWidget(valHost.el);
+
+    const mountOk = await valWidget.renderValue({
+      outputId: "orig-out",
+      view: "parallel",
+      dataset: r1,
+      options: { backend: "canvas" },
+    });
+    expect(mountOk.ok).toBe(true);
+
+    // Invalid view must NOT mutate committed outputId
+    shinyVal.clearInputs();
+    const badView = await valWidget.renderValue({
+      outputId: "mutated-out",
+      view: "bogus" as unknown as "parallel",
+      dataset: r2,
+    });
+    expect(badView.ok).toBe(false);
+    expect(shinyVal.inputs.every((i) => i.name.startsWith("orig-out_"))).toBe(true);
+
+    // Non-plain-object options rejected cleanly without mutating state
+    for (const badOpts of [[1, 2], "bad", null, 123]) {
+      const badOptRes = await valWidget.renderValue({
+        view: "parallel",
+        dataset: r2,
+        options: badOpts as unknown as Record<string, unknown>,
+      });
+      expect(badOptRes.ok).toBe(false);
+      if (!badOptRes.ok) {
+        expect(badOptRes.diagnostics[0]?.code).toBe("invalid-payload");
+      }
+      expect(valWidget.getDataset()?.revision).toBe("r1");
+    }
+
+    // Non-array links rejected BEFORE mounting or mutating state
+    for (const badLinks of [null, { kind: "density-micro" }, "bad"]) {
+      const badLinkRes = await valWidget.renderValue({
+        view: "parallel",
+        dataset: r2,
+        links: badLinks as unknown as [],
+      });
+      expect(badLinkRes.ok).toBe(false);
+      if (!badLinkRes.ok) {
+        expect(badLinkRes.diagnostics[0]?.code).toBe("invalid-payload");
+      }
+      expect(valWidget.getDataset()?.revision).toBe("r1");
+    }
+
+    // Invalid link spec surfaces replaceOwnedLinks diagnostic
+    const badLinkSpec = await valWidget.renderValue({
+      view: "parallel",
+      dataset: r2,
+      links: [{ kind: "invalid-kind" } as unknown as never],
+    });
+    expect(badLinkSpec.ok).toBe(false);
+    valBridge.dispose();
+
+    // 2. Non-ASCII SVG reports UTF-8 byte count (not UTF-16 .length)
+    const nonAsciiSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg"><title>Synteny — αβγ 🧬</title></svg>';
+    const expectedUtf8Bytes = new TextEncoder().encode(nonAsciiSvg).byteLength;
+    expect(expectedUtf8Bytes).toBeGreaterThan(nonAsciiSvg.length);
+
+    let resolvePendingUpdate!: (res: BrowserResult<ChartStatus>) => void;
+    let resolvePendingPng!: (res: BrowserResult<ChartPngExportResult>) => void;
+    let updateCallCount = 0;
+    const downloadCalls: string[] = [];
+
+    const makeControllableChart = (): ParallelChart => {
+      const baseStatus = {
+        state: "ready",
+        activeBackend: "canvas",
+        requestedBackend: "canvas",
+        datasetId: r1.datasetId,
+        revision: r1.revision,
+        generation: 1,
+        width: 800,
+        height: 400,
+        dpr: 1,
+        emptyLabel: null,
+        diagnostics: [],
+      } as unknown as ChartStatus;
+      return {
+        instanceId: "ctrl-chart",
+        async update() {
+          updateCallCount += 1;
+          return new Promise<BrowserResult<ChartStatus>>((resolve) => {
+            resolvePendingUpdate = resolve;
+          });
+        },
+        selectBlock() {
+          return { ok: false, diagnostics: [] };
+        },
+        clearSelection() {
+          return { ok: true, value: null, diagnostics: [] };
+        },
+        getSelection() {
+          return null;
+        },
+        getStatus() {
+          return baseStatus;
+        },
+        resize() {
+          return { ok: true, value: baseStatus, diagnostics: [] };
+        },
+        exportSvg() {
+          return {
+            ok: true,
+            value: { svg: nonAsciiSvg, width: 800, height: 400 },
+            diagnostics: [],
+          };
+        },
+        async exportPng() {
+          return new Promise((resolve) => {
+            resolvePendingPng = resolve;
+          });
+        },
+        on() {
+          return { ok: true, value: () => {}, diagnostics: [] };
+        },
+        dispose() {
+          return { ok: true, value: null, diagnostics: [] };
+        },
+      };
+    };
+
+    const shinyRace = createFakeShiny();
+    const asyncBridge = createSynvistaBridge({
+      shiny: shinyRace.runtime,
+      factories: {
+        async createParallelChart() {
+          return { ok: true, value: makeControllableChart(), diagnostics: [] };
+        },
+        downloadBlob(_data, filename) {
+          downloadCalls.push(filename);
+          return { ok: true, value: null, diagnostics: [] };
+        },
+      },
+    });
+
+    const svgHost = createHostElement("w-utf8");
+    const svgWidget = asyncBridge.createWidget(svgHost.el);
+    await svgWidget.renderValue({ view: "parallel", dataset: r1 });
+    shinyRace.clearInputs();
+    const svgOut = await asyncBridge.handleProxyMessage({
+      id: "w-utf8",
+      action: "exportSvg",
+      filename: "utf8.svg",
+      download: false,
+    });
+    expect(svgOut.ok).toBe(true);
+    const statusEvt = shinyRace.inputs.find((i) => i.name === "w-utf8_status")?.value as {
+      exportResult?: { bytes: number };
+    };
+    expect(statusEvt?.exportResult?.bytes).toBe(expectedUtf8Bytes);
+
+    // 3. Disposal during in-flight proxy exportPng must NOT crash or trigger downloadBlob
+    const pngPromise = asyncBridge.handleProxyMessage({
+      id: "w-utf8",
+      action: "exportPng",
+      filename: "should-not-download.png",
+      download: true,
+    });
+    svgWidget.dispose();
+    resolvePendingPng({
+      ok: true,
+      value: {
+        blob: new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }),
+        width: 800,
+        height: 400,
+        cssWidth: 800,
+        cssHeight: 400,
+        scale: 2,
+      },
+      diagnostics: [],
+    });
+    const pngAfterDispose = await pngPromise;
+    expect(pngAfterDispose.ok).toBe(false);
+    if (!pngAfterDispose.ok) {
+      expect(pngAfterDispose.diagnostics[0]?.code).toBe("disposed-instance");
+    }
+    expect(downloadCalls).toEqual([]);
+
+    // 4. Disposal during in-flight same-view proxy update must NOT mutate dataset or re-attach links
+    const updHost = createHostElement("w-upd-dispose");
+    const updWidget = asyncBridge.createWidget(updHost.el);
+    await updWidget.renderValue({ view: "parallel", dataset: r1 });
+    const pendingProxyUpdate = asyncBridge.handleProxyMessage({
+      id: "w-upd-dispose",
+      action: "update",
+      dataset: r2,
+      links: [
+        {
+          id: "stale-link",
+          kind: "density-micro",
+          densityId: "d1",
+          microId: "m1",
+        },
+      ],
+    });
+    updWidget.dispose();
+    resolvePendingUpdate({
+      ok: true,
+      value: { state: "ready" } as ChartStatus,
+      diagnostics: [],
+    });
+    const updDisposeRes = await pendingProxyUpdate;
+    expect(updDisposeRes.ok).toBe(false);
+    if (!updDisposeRes.ok) {
+      expect(updDisposeRes.diagnostics[0]?.code).toBe("disposed-instance");
+    }
+    expect(updWidget.getDataset()).toBeNull();
+    expect(asyncBridge.getLinkStatus("stale-link")).toBeNull();
+
+    // 5. Supersession during in-flight same-view proxy update
+    const supHost = createHostElement("w-upd-sup");
+    const supWidget = asyncBridge.createWidget(supHost.el);
+    await supWidget.renderValue({ view: "parallel", dataset: r1 });
+    const firstUpd = asyncBridge.handleProxyMessage({
+      id: "w-upd-sup",
+      action: "update",
+      dataset: r2,
+    });
+    const resolveFirst = resolvePendingUpdate;
+    const secondUpd = asyncBridge.handleProxyMessage({
+      id: "w-upd-sup",
+      action: "update",
+      dataset: r3,
+    });
+    const resolveSecond = resolvePendingUpdate;
+    expect(updateCallCount).toBeGreaterThanOrEqual(2);
+    resolveSecond({ ok: true, value: { state: "ready" } as ChartStatus, diagnostics: [] });
+    const secondRes = await secondUpd;
+    expect(secondRes.ok).toBe(true);
+    expect(supWidget.getDataset()?.revision).toBe("r3");
+
+    resolveFirst({ ok: true, value: { state: "ready" } as ChartStatus, diagnostics: [] });
+    const firstRes = await firstUpd;
+    expect(firstRes.ok).toBe(false);
+    if (!firstRes.ok) {
+      expect(firstRes.diagnostics[0]?.code).toBe("superseded-update");
+    }
+    expect(supWidget.getDataset()?.revision).toBe("r3");
+
+    // 6. Disposal during in-flight resize
+    const resHost = createHostElement("w-resize-dispose");
+    const resWidget = asyncBridge.createWidget(resHost.el);
+    await resWidget.renderValue({ view: "parallel", dataset: r1 });
+    const pendingResize = resWidget.resize(800, 600);
+    resWidget.dispose();
+    resolvePendingUpdate({ ok: true, value: { state: "ready" } as ChartStatus, diagnostics: [] });
+    const resizeAfterDispose = await pendingResize;
+    expect(resizeAfterDispose.ok).toBe(false);
+    if (!resizeAfterDispose.ok) {
+      expect(resizeAfterDispose.diagnostics[0]?.code).toBe("disposed-instance");
+    }
+
+    asyncBridge.dispose();
+
+    // 7. shiny:unbound listener removal across shiny:unbound, bridge.dispose(), and widget replacement
+    const trackListeners = (host: ReturnType<typeof createHostElement>) => {
+      let activeUnbound = 0;
+      const origAdd = host.raw.addEventListener.bind(host.raw);
+      const origRemove = host.raw.removeEventListener.bind(host.raw);
+      host.raw.addEventListener = (type, fn) => {
+        if (type === "shiny:unbound") activeUnbound += 1;
+        origAdd(type, fn);
+      };
+      host.raw.removeEventListener = (type, fn) => {
+        if (type === "shiny:unbound") activeUnbound -= 1;
+        origRemove(type, fn);
+      };
+      return () => activeUnbound;
+    };
+
+    const unboundBridge = createSynvistaBridge({ shiny: null });
+    const htmlFactory = unboundBridge.createHtmlWidgetFactory();
+
+    // Case A: shiny:unbound fires -> removes listener
+    const hA = createHostElement("w-unbound-a");
+    const countA = trackListeners(hA);
+    htmlFactory.factory(hA.el, 400, 300);
+    expect(countA()).toBe(1);
+    hA.raw.dispatchEvent("shiny:unbound");
+    expect(countA()).toBe(0);
+    expect(unboundBridge.getWidget("w-unbound-a")).toBeNull();
+
+    // Case B: bridge.dispose() -> removes listener
+    const hB = createHostElement("w-unbound-b");
+    const countB = trackListeners(hB);
+    htmlFactory.factory(hB.el, 400, 300);
+    expect(countB()).toBe(1);
+    unboundBridge.dispose();
+    expect(countB()).toBe(0);
+
+    // Case C: replacing same id -> removes old listener, keeps only new listener
+    const replaceBridge = createSynvistaBridge({ shiny: null });
+    const replaceFactory = replaceBridge.createHtmlWidgetFactory();
+    const hC = createHostElement("w-unbound-c");
+    const countC = trackListeners(hC);
+    replaceFactory.factory(hC.el, 400, 300);
+    expect(countC()).toBe(1);
+    replaceFactory.factory(hC.el, 400, 300);
+    expect(countC()).toBe(1);
+    replaceBridge.dispose();
+    expect(countC()).toBe(0);
   });
 });

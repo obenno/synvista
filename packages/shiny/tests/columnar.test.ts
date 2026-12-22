@@ -9,6 +9,7 @@ import {
   unpackSynvistaPayload,
   type SynvistaColumnarEnvelope,
 } from "../src/index.js";
+import { makeTestDataset } from "./helpers/test-env.js";
 
 function loadCompactFixtures(): Record<string, Record<string, SyntenyDataset>> {
   return JSON.parse(
@@ -499,5 +500,150 @@ describe("unpackSynvistaPayload & columnar transport", () => {
     expect(summary.counts.observations).toBe(100_000);
     expect(summary.counts.blocks).toBe(1);
     expect(elapsedMs).toBeLessThan(10_000);
+  });
+
+  it("rejects non-array nested list-column cells with structured invalid-column diagnostics instead of throwing or splitting strings", () => {
+    const base = packSynvistaColumnar({
+      ...makeTestDataset(),
+      sourceGroups: [{ sourceId: "src1", id: "g1", rawHeader: "###", ordinal: 1 }],
+      sourceMappings: [
+        {
+          id: "m1",
+          sourceGroup: { sourceId: "src1", groupId: "g1" },
+          blockIds: ["blk-1"],
+          basis: {
+            kind: "shared-pairs",
+            observationIds: ["o1"],
+            description: "shared",
+          },
+        },
+      ],
+    });
+
+    const badCases: Array<{
+      name: string;
+      mutate: (copy: Record<string, unknown>) => void;
+      expectedPathPrefix: [string, string, number];
+    }> = [
+      {
+        name: "observations.scores non-array object",
+        mutate: (c) => {
+          const obs = { ...(c.observations as Record<string, unknown>) };
+          delete obs.scoreRaw;
+          delete obs.scoreDefinitionId;
+          delete obs.scoreNumericValue;
+          obs.scores = [{ raw: "10", definitionId: null, numericValue: null }, [], [], []];
+          c.observations = obs;
+        },
+        expectedPathPrefix: ["observations", "scores", 0],
+      },
+      {
+        name: "observations.tags scalar string",
+        mutate: (c) => {
+          const obs = { ...(c.observations as Record<string, unknown>) };
+          obs.tags = ["tag1", null, null, null];
+          c.observations = obs;
+        },
+        expectedPathPrefix: ["observations", "tags", 0],
+      },
+      {
+        name: "blocks.sourceIds null",
+        mutate: (c) => {
+          const blk = { ...(c.blocks as Record<string, unknown>) };
+          delete blk.sourceId;
+          blk.sourceIds = [null, ["src1"]];
+          c.blocks = blk;
+        },
+        expectedPathPrefix: ["blocks", "sourceIds", 0],
+      },
+      {
+        name: "blocks.sourceIds scalar string",
+        mutate: (c) => {
+          const blk = { ...(c.blocks as Record<string, unknown>) };
+          delete blk.sourceId;
+          blk.sourceIds = ["src1", ["src1"]];
+          c.blocks = blk;
+        },
+        expectedPathPrefix: ["blocks", "sourceIds", 0],
+      },
+      {
+        name: "blocks.metrics number",
+        mutate: (c) => {
+          const blk = { ...(c.blocks as Record<string, unknown>) };
+          blk.metrics = [42, null];
+          c.blocks = blk;
+        },
+        expectedPathPrefix: ["blocks", "metrics", 0],
+      },
+      {
+        name: "memberships.observationIds null",
+        mutate: (c) => {
+          const mem = { ...(c.memberships as Record<string, unknown>) };
+          delete mem.observationId;
+          mem.observationIds = [null, ["o2"], ["o4"]];
+          c.memberships = mem;
+        },
+        expectedPathPrefix: ["memberships", "observationIds", 0],
+      },
+      {
+        name: "memberships.observationIds scalar string",
+        mutate: (c) => {
+          const mem = { ...(c.memberships as Record<string, unknown>) };
+          delete mem.observationId;
+          mem.observationIds = ["o1", ["o2"], ["o4"]];
+          c.memberships = mem;
+        },
+        expectedPathPrefix: ["memberships", "observationIds", 0],
+      },
+      {
+        name: "sourceMappings.blockIds null",
+        mutate: (c) => {
+          const sm = { ...(c.sourceMappings as Record<string, unknown>) };
+          sm.blockIds = [null];
+          c.sourceMappings = sm;
+        },
+        expectedPathPrefix: ["sourceMappings", "blockIds", 0],
+      },
+      {
+        name: "sourceMappings.basisObservationIds scalar string",
+        mutate: (c) => {
+          const sm = { ...(c.sourceMappings as Record<string, unknown>) };
+          sm.basisObservationIds = ["o1"];
+          c.sourceMappings = sm;
+        },
+        expectedPathPrefix: ["sourceMappings", "basisObservationIds", 0],
+      },
+    ];
+
+    for (const tc of badCases) {
+      const copy = structuredClone(base) as unknown as Record<string, unknown>;
+      tc.mutate(copy);
+      const res = unpackSynvistaPayload(copy);
+      expect(res.ok, `expected failure for ${tc.name}`).toBe(false);
+      if (!res.ok) {
+        const diag = res.diagnostics.find((d) => d.code === "invalid-column");
+        expect(diag, `expected invalid-column for ${tc.name}`).toBeDefined();
+        expect(diag?.path).toEqual(tc.expectedPathPrefix);
+      }
+    }
+
+    // Nullable list columns still accept null cleanly
+    const nullableOk = structuredClone(base) as unknown as Record<string, unknown>;
+    const obsOk = { ...(nullableOk.observations as Record<string, unknown>) };
+    delete obsOk.scoreRaw;
+    delete obsOk.scoreDefinitionId;
+    delete obsOk.scoreNumericValue;
+    obsOk.scores = [null, null, null, null];
+    obsOk.tags = [null, null, null, null];
+    nullableOk.observations = obsOk;
+    const blkOk = { ...(nullableOk.blocks as Record<string, unknown>) };
+    blkOk.metrics = [null, null];
+    nullableOk.blocks = blkOk;
+    const smOk = { ...(nullableOk.sourceMappings as Record<string, unknown>) };
+    smOk.basisKind = ["explicit"];
+    smOk.basisObservationIds = [null];
+    nullableOk.sourceMappings = smOk;
+    const okRes = unpackSynvistaPayload(nullableOk);
+    expect(okRes.ok, okRes.ok ? "" : JSON.stringify(okRes.diagnostics)).toBe(true);
   });
 });

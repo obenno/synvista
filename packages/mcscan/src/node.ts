@@ -94,16 +94,28 @@ function isWithinRoot(rootReal: string, targetReal: string): boolean {
   return targetReal.startsWith(prefix);
 }
 
-async function checkNoSymlinksUnderRoot(rootDir: string, targetPath: string): Promise<boolean> {
-  const rel = relative(rootDir, targetPath);
+async function checkNoSymlinksUnderRoot(
+  rootReal: string,
+  rawRoot: string,
+  targetPath: string,
+): Promise<boolean> {
+  const baseForRelative = isWithinRoot(rawRoot, targetPath)
+    ? rawRoot
+    : isWithinRoot(rootReal, targetPath)
+      ? rootReal
+      : null;
+  if (baseForRelative === null) {
+    return false;
+  }
+  const rel = relative(baseForRelative, targetPath);
   if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) {
     return false;
   }
   if (!rel) {
-    const info = await lstat(rootDir);
+    const info = await lstat(targetPath);
     return !info.isSymbolicLink();
   }
-  let current = rootDir;
+  let current = rootReal;
   for (const part of rel.split(sep)) {
     current = join(current, part);
     const info = await lstat(current);
@@ -163,20 +175,20 @@ export async function readUtf8File(
         ],
       };
     }
-    let matchedRoot: string | null = null;
+    const matchedRoots: { rawRoot: string; rootReal: string }[] = [];
     for (const root of options.allowRoots) {
+      const rawRoot = resolve(root);
       let rootReal: string;
       try {
-        rootReal = await realpath(resolve(root));
+        rootReal = await realpath(rawRoot);
       } catch {
         continue;
       }
       if (isWithinRoot(rootReal, targetReal)) {
-        matchedRoot = rootReal;
-        break;
+        matchedRoots.push({ rawRoot, rootReal });
       }
     }
-    if (matchedRoot === null) {
+    if (matchedRoots.length === 0) {
       return {
         ok: false,
         diagnostics: [
@@ -186,7 +198,13 @@ export async function readUtf8File(
     }
     if (options.rejectSymlinks) {
       try {
-        const directSafe = await checkNoSymlinksUnderRoot(matchedRoot, resolvedPath);
+        let directSafe = false;
+        for (const matched of matchedRoots) {
+          if (await checkNoSymlinksUnderRoot(matched.rootReal, matched.rawRoot, resolvedPath)) {
+            directSafe = true;
+            break;
+          }
+        }
         if (!directSafe) {
           return {
             ok: false,
@@ -207,10 +225,12 @@ export async function readUtf8File(
   } else if (options?.rejectSymlinks) {
     try {
       const info = await lstat(resolvedPath);
-      if (info.isSymbolicLink()) {
+      if (info.isSymbolicLink() || resolvedPath !== targetReal) {
         return {
           ok: false,
-          diagnostics: [ioError(filePath, `Path "${filePath}" is a symlink.`)],
+          diagnostics: [
+            ioError(filePath, `Path "${filePath}" traverses or resolves through a symlink.`),
+          ],
         };
       }
     } catch (err) {

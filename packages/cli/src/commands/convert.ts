@@ -56,7 +56,6 @@ export async function runConvert(argv: readonly string[], ctx: CliContext): Prom
       "score-name": { type: "string" },
       "score-description": { type: "string" },
       "score-units": { type: "string" },
-      "mapping-evidence": { type: "string" },
       out: { type: "string", short: "o" },
       pretty: { type: "boolean" },
     },
@@ -93,7 +92,6 @@ export async function runConvert(argv: readonly string[], ctx: CliContext): Prom
   const subjectFeatureKind = getStringFlag(parsed.values, "subject-feature-kind");
   const queryChromSizes = getStringFlag(parsed.values, "query-chrom-sizes");
   const subjectChromSizes = getStringFlag(parsed.values, "subject-chrom-sizes");
-  const mappingEvidencePath = getStringFlag(parsed.values, "mapping-evidence");
   const minContained = parseNonNegativeInt(
     getStringFlag(parsed.values, "min-contained"),
     "min-contained",
@@ -160,7 +158,6 @@ export async function runConvert(argv: readonly string[], ctx: CliContext): Prom
     ...(liftedPaths.length > 0 ? { liftedPaths } : {}),
     ...(minContained !== undefined ? { minimumContainedFeaturesPerSide: minContained } : {}),
     ...(scoreDefinition !== undefined ? { scoreDefinition } : {}),
-    ...(mappingEvidencePath !== undefined ? { mappingEvidencePath } : {}),
   });
 
   if (!result.ok) {

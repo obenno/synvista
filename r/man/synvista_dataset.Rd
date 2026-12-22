@@ -86,7 +86,7 @@ mappings (\code{id}, \code{source_id}, \code{group_id}, \code{block_ids}, \code{
 Defaults to all \code{sources$id} with an empty transformation list.}
 }
 \value{
-An S3 object of class \code{c("synvista_dataset", "synvista_columnar")}
+An S3 object of class \code{c("synvista_dataset", "synvista_columnar", "list")}
 ready to pass to widget constructors or \code{\link[=synvista_update]{synvista_update()}}.
 }
 \description{

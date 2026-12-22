@@ -40,7 +40,6 @@ Convert MCscan BED + seed `.anchors` (+ optional `.lifted.anchors`, `.chrom.size
   - `--query-feature-kind <kind>`, `--subject-feature-kind <kind>`
   - `--min-contained <n>` (default `0`)
   - `--score-definition <id>`, `--score-direction <higher|lower|unspecified>`, `--score-name <name>`, `--score-description <text>`, `--score-units <units>` (anchor scores stay opaque unless `--score-definition` is explicitly provided)
-  - `--mapping-evidence <path>`
   - `-o, --out <file>`, `--pretty`
 
 Without `--out`, writes canonical `0.1.0` JSON to `stdout`. With `--out`, writes canonical JSON to `<file>` and prints a SHA-256 JSON receipt to `stdout`.
