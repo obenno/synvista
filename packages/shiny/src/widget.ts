@@ -30,7 +30,7 @@ import {
   type ParallelChartUpdateOptions,
 } from "@synvista/browser";
 import { prepareSynvistaPayload } from "./columnar.js";
-import type { SynvistaLinkRegistry } from "./linking-registry.js";
+import { validateLinkDeclarations, type SynvistaLinkRegistry } from "./linking-registry.js";
 import {
   fromCoreOrBrowserDiagnostic,
   makeShinyDiagnostic,
@@ -149,16 +149,7 @@ function validateOptionsAndLinks(rawOptions: unknown, rawLinks: unknown): ShinyD
       ),
     );
   }
-  if (rawLinks !== undefined && !Array.isArray(rawLinks)) {
-    diags.push(
-      makeShinyDiagnostic(
-        "invalid-payload",
-        "error",
-        ["links"],
-        "Widget links must be an array when provided.",
-      ),
-    );
-  }
+  if (rawLinks !== undefined) diags.push(...validateLinkDeclarations(rawLinks));
   return diags;
 }
 
@@ -199,6 +190,7 @@ export function createSynvistaWidget(
   const getShiny = options.getShiny ?? (() => null);
 
   let outputId = options.id;
+  let pendingOutput: { generation: number; id: string } | null = null;
   let disposed = false;
   let mountGeneration = 0;
   let currentView: SynvistaViewType | null = null;
@@ -212,17 +204,31 @@ export function createSynvistaWidget(
 
   const emitShiny = (
     suffix: "select" | "brush" | "viewport" | "focus" | "status",
-    value: unknown,
+    value: Record<string, unknown>,
     priority?: "event" | "deferred",
   ): void => {
-    if (disposed || !outputId) return;
+    if (disposed) return;
+    // The browser emits the commit batch before update() resolves. Only route that
+    // generation's new revision or update status to the proposed output.
+    const id =
+      pendingOutput?.generation === mountGeneration &&
+      pendingDataset &&
+      value.datasetId === pendingDataset.datasetId &&
+      value.revision === pendingDataset.revision &&
+      (value.reason === "update" ||
+        value.datasetId !== currentDataset?.datasetId ||
+        value.revision !== currentDataset?.revision)
+        ? pendingOutput.id
+        : outputId;
+    if (!id) return;
     const shiny = getShiny();
     if (!shiny || typeof shiny.setInputValue !== "function") return;
+    const payload = id === outputId ? value : { ...value, outputId: id };
     try {
       if (priority !== undefined) {
-        shiny.setInputValue(`${outputId}_${suffix}`, value, { priority });
+        shiny.setInputValue(`${id}_${suffix}`, payload, { priority });
       } else {
-        shiny.setInputValue(`${outputId}_${suffix}`, value);
+        shiny.setInputValue(`${id}_${suffix}`, payload);
       }
     } catch {
       // Never let a host Shiny callback throw back into chart listeners.
@@ -473,7 +479,6 @@ export function createSynvistaWidget(
     readonly microAutoDerived: boolean;
   }> => {
     const clean = stripUndefinedEntries(rawOptions);
-    explicitOptionWidth = isPositiveFinite(clean.width);
 
     const baseOpts: Record<string, unknown> = {
       ...clean,
@@ -556,9 +561,6 @@ export function createSynvistaWidget(
       if (view === "density") {
         delete clean.initialBrush;
       }
-      if ("width" in clean) {
-        explicitOptionWidth = isPositiveFinite(clean.width);
-      }
     }
     const effectiveOptions: Record<string, unknown> = clean ? { ...clean } : {};
     let nextMicroAutoDerived: boolean | undefined;
@@ -569,9 +571,6 @@ export function createSynvistaWidget(
         const fallback = deriveDefaultMicroQueryRegion(prepared);
         if (fallback !== null) {
           effectiveOptions.queryRegion = fallback;
-          if (effectiveOptions.subjectRegion === undefined) {
-            effectiveOptions.subjectRegion = null;
-          }
         }
         nextMicroAutoDerived = true;
       }
@@ -626,17 +625,21 @@ export function createSynvistaWidget(
     rawOptions: Readonly<Record<string, unknown>> | undefined,
     links: readonly SynvistaLinkDeclaration[] | undefined,
     preserveOwnedLinks: boolean = false,
+    nextOutputId: string = outputId,
   ): Promise<ShinyResult<AnySynvistaChartStatus>> => {
     const myGen = ++mountGeneration;
+    const width = rawOptions?.width;
 
     // Atomic same-view update when already mounted
     if (currentChart !== null && currentView === view) {
+      if (nextOutputId !== outputId) pendingOutput = { generation: myGen, id: nextOutputId };
       const { result: updated, nextMicroAutoDerived } = await updateExistingChart(
         view,
         currentChart,
         prepared,
         rawOptions,
       );
+      if (pendingOutput?.generation === myGen) pendingOutput = null;
       if (disposed || myGen !== mountGeneration) {
         return shinyFail([
           makeShinyDiagnostic(
@@ -654,6 +657,8 @@ export function createSynvistaWidget(
         emitErrorStatus(view, "update-failed", diags);
         return shinyFail(diags);
       }
+      outputId = nextOutputId;
+      if (width !== undefined) explicitOptionWidth = isPositiveFinite(width);
       currentDataset = prepared;
       if (nextMicroAutoDerived !== undefined) {
         microQueryRegionAutoDerived = nextMicroAutoDerived;
@@ -669,12 +674,7 @@ export function createSynvistaWidget(
       return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
     }
 
-    // Fresh mount or cross-view switch
-    if (currentChart !== null) {
-      options.linkRegistry?.unregisterWidget(options.id, { preserveOwnedLinks });
-      teardownChart();
-    }
-
+    // Each viewport owns its root. Keep the committed chart live until its replacement is ready.
     const { result: mounted, microAutoDerived } = await mountNewChart(view, prepared, rawOptions);
     if (disposed || myGen !== mountGeneration) {
       if (mounted.ok) {
@@ -702,6 +702,12 @@ export function createSynvistaWidget(
       return shinyFail(diags);
     }
 
+    if (currentChart !== null) {
+      options.linkRegistry?.unregisterWidget(options.id, { preserveOwnedLinks });
+      teardownChart();
+    }
+    outputId = nextOutputId;
+    explicitOptionWidth = isPositiveFinite(width);
     currentChart = mounted.value;
     currentView = view;
     currentDataset = prepared;
@@ -800,15 +806,15 @@ export function createSynvistaWidget(
         return prep;
       }
 
-      if (typeof payload.outputId === "string" && payload.outputId.trim().length > 0) {
-        outputId = payload.outputId.trim();
-      }
-
       return applyRender(
         payload.view as SynvistaViewType,
         prep.value,
         payload.options,
         payload.links,
+        false,
+        typeof payload.outputId === "string" && payload.outputId.trim()
+          ? payload.outputId.trim()
+          : outputId,
       );
     },
 
@@ -939,6 +945,7 @@ export function createSynvistaWidget(
 
         // Same-view atomic update (dataset and/or options)
         const myGen = ++mountGeneration;
+        const width = message.options?.width;
         const { result: updated, nextMicroAutoDerived } = await updateExistingChart(
           nextView,
           currentChart,
@@ -962,6 +969,7 @@ export function createSynvistaWidget(
           emitErrorStatus(nextView, "update-failed", diags);
           return shinyFail(diags);
         }
+        if (width !== undefined) explicitOptionWidth = isPositiveFinite(width);
         if (nextMicroAutoDerived !== undefined) {
           microQueryRegionAutoDerived = nextMicroAutoDerived;
         }

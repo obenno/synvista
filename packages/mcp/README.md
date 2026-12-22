@@ -20,7 +20,7 @@ synvista-mcp --allow-root /path/to/datasets --output-dir /path/to/figures
 | `--output-dir <dir>`         | disabled              | Explicit directory where disk writes (`outputPath` on `render_svg` / `convert_mcscan`) are permitted. Relative `outputPath` values resolve against `--output-dir`. |
 | `--allow-write`              | `false`               | Permit disk writes inside `--allow-root` directories (in addition to `--output-dir` if set).                                                                       |
 | `--max-cache-entries <n>`    | `16`                  | Maximum prepared datasets retained in the bounded LRU cache (`1..256`).                                                                                            |
-| `--max-inline-svg-bytes <n>` | `524288` (512 KiB)    | Maximum UTF-8 byte length for inline `render_svg` output when `outputPath` is omitted.                                                                             |
+| `--max-inline-svg-bytes <n>` | `524288` (512 KiB)    | Maximum UTF-8 byte length for inline `render_svg` output.                                                                                                          |
 | `--max-read-bytes <n>`       | `134217728` (128 MiB) | Maximum UTF-8 file size accepted by read operations.                                                                                                               |
 | `-h`, `--help`               | —                     | Print usage to `stderr` and exit `0`.                                                                                                                              |
 | `-v`, `--version`            | —                     | Print version to `stderr` and exit `0`.                                                                                                                            |
@@ -44,9 +44,9 @@ await server.connect(serverTransport);
 
 ## Hybrid Dataset Reference & Bounded LRU Cache
 
-- `load_dataset` and `convert_mcscan` validate, prepare, and cache datasets in a bounded LRU cache keyed by realpath + SHA-256 (for canonical files) or content fingerprint (for converted MCscan datasets), returning an explicit `datasetRef`: `{ refId, datasetId, revision, fingerprint }`.
+- `load_dataset` and `convert_mcscan` validate, prepare, and cache datasets in a bounded LRU cache keyed by input realpaths and SHA-256 hashes plus the converted dataset fingerprint for MCscan. Both return a `datasetRef`: `{ refId, datasetId, revision, fingerprint }`.
 - Query and render tools accept **either** `datasetPath` (canonical `0.1.0` JSON, transparently cached by realpath + SHA-256) **or** `datasetRef` (either the `refId` string or the `{ refId, ... }` object).
-- **Automatic invalidation:** Whenever a file backing a cached entry changes or is removed on disk, subsequent `datasetPath` calls automatically evict the stale entry and reload fresh bytes, while subsequent `datasetRef` calls automatically invalidate the stale entry and return an actionable `isError: true` diagnostic (`stale-dataset-ref`).
+- **Automatic invalidation:** Each `datasetRef` lookup rechecks the canonical file or all conversion inputs (both BED files, seed, and any sizes, lifted anchors, or mapping evidence). A changed or missing input invalidates the entry with `stale-dataset-ref`. Reload the canonical file via `datasetPath` or rerun `convert_mcscan` to get a fresh ref.
 
 ## Tools, Schemas, Pagination & Annotations
 
@@ -68,9 +68,9 @@ Every tool publishes explicit JSON `inputSchema`, `outputSchema`, and MCP `annot
 ## Security Model
 
 - **Read containment:** Every file read resolves symlinks via `realpath` and verifies containment within at least one `--allow-root` directory before reading. Path traversal (`..`) and symlinks escaping `--allow-root` are rejected (`path-not-allowed`). Files are decoded with `TextDecoder("utf-8", { fatal: true })` and bounded by `--max-read-bytes`.
-- **Gated writes:** Disk writes are disabled by default (`write-disabled`; `render_svg` and `convert_mcscan` advertise `readOnlyHint: true`). Enabling `--output-dir <dir>` restricts writes strictly to that directory; enabling `--allow-write` permits writes inside `--allow-root`.
+- **Gated writes:** Disk writes are disabled by default. Both tools advertise `readOnlyHint: true`; `convert_mcscan` rejects `outputPath` with `write-disabled`. Enabling `--output-dir <dir>` restricts writes strictly to that directory; enabling `--allow-write` permits writes inside `--allow-root`.
 - **Symlink & overwrite protection:** Writes reject symbolic links (including dangling symlinks and symlinked parent directories escaping write roots) and refuse to overwrite existing files unless `overwrite: true` is explicitly passed.
-- **Inline SVG cap:** When `outputPath` is omitted, `render_svg` fails with an actionable `svg-inline-limit-exceeded` error (`isError: true`) if the rendered SVG exceeds `--max-inline-svg-bytes`.
+- **Inline SVG cap:** When disk writes are disabled or `outputPath` is omitted, `render_svg` returns bounded inline pure-vector SVG with `artifact.path: null`. SVG exceeding `--max-inline-svg-bytes` fails with `svg-inline-limit-exceeded`. When writes are enabled and a path is supplied, write errors are reported directly.
 
 ## Scope & Limits
 

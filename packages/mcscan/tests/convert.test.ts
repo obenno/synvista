@@ -691,6 +691,34 @@ describe("convertMcscan — opaque scores default & opt-in scoreDefinition integ
     expect(emptySeed.dataset.blocks).toHaveLength(0);
   });
 
+  test("auto revisions include normalized source metadata and respect explicit revisions", () => {
+    const input = {
+      datasetId: "source-rev",
+      query: { bed: BASE_QUERY_BED, assemblyId: "asmQ" },
+      subject: { bed: BASE_SUBJECT_BED, assemblyId: "asmS" },
+      seed: { id: "seed", text: "###\nq1\ts1\t100\nq2\ts2\t90\n" },
+    };
+    const revisions = [
+      {},
+      { label: "renamed" },
+      { uri: "seed.anchors" },
+      { producer: { name: "JCVI", version: "1" } },
+      { producer: { name: "JCVI", version: "2" } },
+    ].map((metadata) => {
+      const converted = convertMcscan({ ...input, seed: { ...input.seed, ...metadata } });
+      if (!converted.ok) throw new Error(JSON.stringify(converted.diagnostics));
+      return converted.dataset.revision;
+    });
+    expect(new Set(revisions).size).toBe(5);
+    expect(
+      convertMcscan({ ...input, seed: { ...input.seed, label: "seed", uri: null } }),
+    ).toMatchObject({ ok: true, dataset: { revision: revisions[0] } });
+    expect(convertMcscan({ ...input, revision: "pinned" })).toMatchObject({
+      ok: true,
+      dataset: { revision: "pinned" },
+    });
+  });
+
   test("auto-generated revision changes when fullLengths, featureKind, or assembly/annotation metadata change", () => {
     const simpleSeed = ["###", "q1\ts1\t100", "q2\ts2\t90"].join("\n");
     const base = convertMcscan({

@@ -140,7 +140,7 @@ describe("@synvista/mcp Slice 6: filesystem security boundaries", () => {
     expect(parseErrorPayload(tooLarge).error.code).toBe("file-too-large");
   });
 
-  test("rejects all disk writes when neither --output-dir nor --allow-write is enabled", async () => {
+  test("read-only mode returns bounded inline SVG and rejects conversion writes", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
     const datasetPath = await ws.writeJson("d.json", createScoredCanonicalDataset());
@@ -155,12 +155,32 @@ describe("@synvista/mcp Slice 6: filesystem security boundaries", () => {
     expect(tools.find((t) => t.name === "render_svg")?.annotations?.readOnlyHint).toBe(true);
     expect(tools.find((t) => t.name === "convert_mcscan")?.annotations?.readOnlyHint).toBe(true);
 
-    const svgWrite = await conn.client.callTool({
+    const outputPath = join(ws.dir, "out.svg");
+    const request = {
       name: "render_svg",
-      arguments: { datasetPath, view: "parallel", outputPath: join(ws.dir, "out.svg") },
+      arguments: { datasetPath, view: "parallel", outputPath, overwrite: true },
+    };
+    const inline = await conn.client.callTool(request);
+    expect(inline.structuredContent).toMatchObject({
+      mode: "inline",
+      artifact: { path: null },
+      svg: expect.stringContaining("<svg"),
     });
-    expect(svgWrite.isError).toBe(true);
-    expect(parseErrorPayload(svgWrite).error.code).toBe("write-disabled");
+    expect(inline.structuredContent).toMatchObject({
+      svg: expect.not.stringContaining("<foreignObject"),
+    });
+    await expect(readFile(outputPath)).rejects.toMatchObject({ code: "ENOENT" });
+    await writeFile(outputPath, "preserve");
+    expect((await conn.client.callTool(request)).structuredContent).toMatchObject({
+      mode: "inline",
+      artifact: { path: null },
+    });
+    const capped = await connectInMemoryMcp({ allowRoots: [ws.dir], maxInlineSvgBytes: 10 });
+    cleanups.push(capped.close);
+    const overLimit = await capped.client.callTool(request);
+    expect(overLimit.isError).toBe(true);
+    expect(parseErrorPayload(overLimit).error.code).toBe("svg-inline-limit-exceeded");
+    expect(await readFile(outputPath, "utf8")).toBe("preserve");
 
     const mcscanWrite = await conn.client.callTool({
       name: "convert_mcscan",

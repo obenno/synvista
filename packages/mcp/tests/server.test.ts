@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, test } from "vitest";
+import { DatasetCache } from "../src/cache.js";
+import { createFilesystemPolicy } from "../src/security.js";
 import {
   connectInMemoryMcp,
   createScoredCanonicalDataset,
@@ -222,6 +224,23 @@ describe("@synvista/mcp Slice 2: bounded LRU cache and automatic file-change inv
     });
     expect(deletedRefRes.isError).toBe(true);
     expect(parseErrorPayload(deletedRefRes).error.code).toBe("stale-dataset-ref");
+  });
+
+  test("an in-flight ref check cannot resurrect an evicted entry", async () => {
+    const ws = await createTempWorkspace();
+    cleanups.push(ws.cleanup);
+    const policy = createFilesystemPolicy({ allowRoots: [ws.dir] });
+    const cache = new DatasetCache(1);
+    const path = await ws.writeJson("a.json", createScoredCanonicalDataset());
+    const a = await cache.resolveFromFile(policy, path);
+    if (!a.ok) throw new Error(a.message);
+
+    const pending = cache.resolveFromRef(policy, a.entry.datasetRef);
+    const b = cache.putMcscanDataset(a.entry.prepared, [], "b");
+    expect(await pending).toMatchObject({ ok: false, code: "unknown-dataset-ref" });
+    expect(cache.getStats()).toMatchObject({ size: 1, hits: 0, evictions: 1, invalidations: 0 });
+    expect(await cache.resolveFromRef(policy, a.entry.datasetRef)).toMatchObject({ ok: false });
+    expect(await cache.resolveFromRef(policy, b.entry.datasetRef)).toMatchObject({ ok: true });
   });
 
   test("enforces bounded LRU eviction order (maxCacheEntries: 2)", async () => {
@@ -508,6 +527,55 @@ describe("@synvista/mcp Slice 3: list_blocks, lookup_feature, select_block, sele
 });
 
 describe("@synvista/mcp Slice 4: convert_mcscan end-to-end", () => {
+  test.each(["query", "subject", "seed", "qSizes", "sSizes", "lifted", "evidence"] as const)(
+    "rechecks %s on concurrent reads of a converted ref and invalidates it once",
+    async (changed) => {
+      const ws = await createTempWorkspace();
+      cleanups.push(ws.cleanup);
+      const files = {
+        query: await ws.writeText("q.bed", "Q\t0\t10\tq1\nQ\t20\t30\tq2\n"),
+        subject: await ws.writeText("s.bed", "S\t0\t10\ts1\nS\t20\t30\ts2\n"),
+        seed: await ws.writeText("seed.anchors", "###\nq1\ts1\t100\nq2\ts2\t90\n"),
+        qSizes: await ws.writeText("q.sizes", "Q\t100\n"),
+        sSizes: await ws.writeText("s.sizes", "S\t100\n"),
+        lifted: await ws.writeText("lifted.anchors", "###\nq1\ts1\t100\n"),
+        evidence: await ws.writeText("evidence.txt", "supported\n"),
+      };
+      const conn = await connectInMemoryMcp({ allowRoots: [ws.dir] });
+      cleanups.push(conn.close);
+      const converted = await conn.client.callTool({
+        name: "convert_mcscan",
+        arguments: {
+          datasetId: "mutable",
+          queryAssemblyId: "Q",
+          subjectAssemblyId: "S",
+          queryBedPath: files.query,
+          subjectBedPath: files.subject,
+          seedAnchorsPath: files.seed,
+          queryChromSizesPath: files.qSizes,
+          subjectChromSizesPath: files.sSizes,
+          liftedAnchorsPaths: [files.lifted],
+          mappingEvidencePath: files.evidence,
+        },
+      });
+      expect(converted.isError, JSON.stringify(converted.content)).not.toBe(true);
+      const { datasetRef } = converted.structuredContent as { datasetRef: { refId: string } };
+      const query = () => conn.client.callTool({ name: "list_blocks", arguments: { datasetRef } });
+      for (const result of await Promise.all([query(), query()])) {
+        expect(result.structuredContent).toMatchObject({ datasetRef, cacheHit: true });
+      }
+      if (changed === "seed") await rm(files.seed);
+      else await writeFile(files[changed], "changed\n");
+      const stale = await Promise.all([query(), query()]);
+      for (const result of stale) expect(result.isError).toBe(true);
+      expect(stale.map((r) => parseErrorPayload(r).error.code).sort()).toEqual([
+        "stale-dataset-ref",
+        "unknown-dataset-ref",
+      ]);
+      expect(conn.handle.getCacheStats()).toMatchObject({ size: 0, hits: 2, invalidations: 1 });
+    },
+  );
+
   test("converts MCscan BED + anchors + chrom.sizes with opt-in scoreDefinition, caches datasetRef, and gates outputPath", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);

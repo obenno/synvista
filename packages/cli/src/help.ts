@@ -33,6 +33,7 @@ export function rootHelpText(version: string): string {
 const SUBCOMMAND_HELP: Readonly<Record<string, string>> = {
   convert: [
     "Usage: synvista convert --query-bed <path> --subject-bed <path> --seed <path> [options]",
+    "Use - for one BED, seed, lifted, or chromosome sizes path to read UTF-8 from stdin.",
     "",
     "Options:",
     "  --query-bed <path>               Query BED file (required)",

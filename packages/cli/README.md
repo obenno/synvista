@@ -30,6 +30,8 @@ synvista convert \
 
 Convert MCscan BED + seed `.anchors` (+ optional `.lifted.anchors`, `.chrom.sizes`/`.fai`, and opt-in score definition) into canonical `0.1.0` JSON.
 
+Use `-` for one BED, seed, lifted, or sequence sizes path to read UTF-8 from stdin, for example `synvista convert --query-bed query.bed --subject-bed subject.bed --seed - < seed.anchors`. The dataset records a manual source labeled `stdin` with a content hash and no file URI. Multiple `-` inputs are a usage error.
+
 - Required: `--query-bed <path>`, `--subject-bed <path>`, `--seed <path>`
 - Optional:
   - `--lifted <path>` (repeatable)

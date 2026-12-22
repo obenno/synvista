@@ -86,6 +86,24 @@ function validateLinkSpec(spec: unknown): ShinyResult<SynvistaLinkDeclaration> {
     ]);
   }
   const rec = spec as Record<string, unknown>;
+  if (rec.id !== undefined && typeof rec.id !== "string") {
+    return shinyFail([
+      makeShinyDiagnostic("link-error", "error", ["id"], "Link id must be a string when provided."),
+    ]);
+  }
+  if (
+    rec.options !== undefined &&
+    (rec.options === null || typeof rec.options !== "object" || Array.isArray(rec.options))
+  ) {
+    return shinyFail([
+      makeShinyDiagnostic(
+        "link-error",
+        "error",
+        ["options"],
+        "Link options must be an object when provided.",
+      ),
+    ]);
+  }
   if (rec.kind === "density-micro") {
     if (typeof rec.densityId !== "string" || rec.densityId.length === 0) {
       return shinyFail([
@@ -150,6 +168,36 @@ function validateLinkSpec(spec: unknown): ShinyResult<SynvistaLinkDeclaration> {
       `Unsupported link kind "${String(rec.kind)}"; expected "density-micro" or "macro-density-micro".`,
     ),
   ]);
+}
+
+export function validateLinkDeclarations(specs: unknown): ShinyDiagnostic[] {
+  if (!Array.isArray(specs)) {
+    return [
+      makeShinyDiagnostic(
+        "invalid-payload",
+        "error",
+        ["links"],
+        "Widget links must be an array when provided.",
+      ),
+    ];
+  }
+  const errors: ShinyDiagnostic[] = [];
+  for (const [index, spec] of specs.entries()) {
+    const checked = validateLinkSpec(spec);
+    if (!checked.ok) {
+      for (const diag of checked.diagnostics) {
+        errors.push(
+          makeShinyDiagnostic(
+            diag.code,
+            diag.severity,
+            ["links", index, ...diag.path],
+            diag.message,
+          ),
+        );
+      }
+    }
+  }
+  return errors;
 }
 
 function buildDensityMicroOpts(
@@ -485,19 +533,14 @@ export function createLinkRegistry(options: LinkRegistryOptions = {}): SynvistaL
       ownerWidgetId: string,
       specs: readonly SynvistaLinkDeclaration[],
     ): ShinyResult<readonly string[]> {
+      const errors = validateLinkDeclarations(specs);
+      if (errors.length > 0) return shinyFail(errors);
       unregisterOwnedLinks(ownerWidgetId);
       const registeredIds: string[] = [];
-      const errors: ShinyDiagnostic[] = [];
       for (const spec of specs) {
         const res = this.registerLink(spec, ownerWidgetId);
-        if (res.ok) {
-          registeredIds.push(res.value);
-        } else {
-          errors.push(...res.diagnostics);
-        }
-      }
-      if (errors.length > 0) {
-        return shinyFail(errors);
+        if (!res.ok) return res;
+        registeredIds.push(res.value);
       }
       return shinyOk(registeredIds);
     },

@@ -234,6 +234,143 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
     standalone.dispose();
   });
 
+  it("routes same-view status and subsequent actions to the last successful outputId", async () => {
+    const shiny = createFakeShiny();
+    const bridge = createSynvistaBridge({ shiny: shiny.runtime });
+    const widget = bridge.createWidget(createHostElement("original").el);
+    const render = (revision: string, outputId: string, height = 320) =>
+      widget.renderValue({
+        view: "parallel",
+        dataset: makeTestDataset({ revision }),
+        outputId,
+        options: { backend: "canvas", height },
+      });
+    expect((await render("r1", "original")).ok).toBe(true);
+    shiny.clearInputs();
+    expect((await render("r2", "next")).ok).toBe(true);
+    expect(shiny.inputs.find((i) => i.name === "next_status")?.value).toMatchObject({
+      outputId: "next",
+      revision: "r2",
+    });
+    expect(shiny.inputs.some((i) => i.name === "original_status")).toBe(false);
+
+    shiny.clearInputs();
+    expect((await render("r3", "rejected", -1)).ok).toBe(false);
+    expect(shiny.inputs.find((i) => i.name === "next_status")?.value).toMatchObject({
+      outputId: "next",
+    });
+    const selected = await widget.handleProxy({
+      id: widget.id,
+      action: "selectBlock",
+      blockId: "blk-1",
+    });
+    expect(selected.ok).toBe(true);
+    expect(shiny.inputs.find((i) => i.name === "next_select")?.value).toMatchObject({
+      outputId: "next",
+      revision: "r2",
+    });
+    expect(shiny.inputs.some((i) => i.name.startsWith("rejected_"))).toBe(false);
+
+    shiny.clearInputs();
+    const superseded = render("r4", "stale");
+    const latest = widget.renderValue({
+      view: "parallel",
+      dataset: makeTestDataset({ revision: "r5" }),
+    });
+    expect(await superseded).toMatchObject({
+      ok: false,
+      diagnostics: [{ code: "superseded-update" }],
+    });
+    expect((await latest).ok).toBe(true);
+    expect(shiny.inputs.find((i) => i.name === "next_status")?.value).toMatchObject({
+      outputId: "next",
+      revision: "r5",
+    });
+    expect(shiny.inputs.some((i) => i.name.startsWith("stale_"))).toBe(false);
+    bridge.dispose();
+  });
+
+  it("keeps the chart, subscriptions, links and responsive sizing until a replacement succeeds", async () => {
+    const shiny = createFakeShiny();
+    const bridge = createSynvistaBridge({ shiny: shiny.runtime });
+    const host = createHostElement("original", { width: 650, height: 350 });
+    const widget = bridge.createWidget(host.el);
+    const dataset = makeTestDataset({ revision: "r1" });
+    const next = makeTestDataset({ revision: "r2" });
+    const mounted = await widget.renderValue({
+      view: "parallel",
+      dataset,
+      options: { backend: "canvas" },
+      links: [
+        {
+          kind: "macro-density-micro",
+          id: "owned",
+          macroId: "original",
+          densityId: "density",
+          microId: "micro",
+        },
+      ],
+    });
+    expect(mounted.ok).toBe(true);
+    const chart = widget.getChart();
+    const root = host.raw.children[0];
+    const invalid = { backend: "canvas", width: 700, height: -1 };
+    const failed = await widget.renderValue({
+      view: "circular",
+      dataset: next,
+      options: invalid,
+      outputId: "rejected",
+    });
+    expect(failed.ok).toBe(false);
+    expect(widget.getChart()).toBe(chart);
+    expect(host.raw.children).toHaveLength(1);
+    expect(host.raw.children[0]).toBe(root);
+    expect(widget.getDataset()?.revision).toBe("r1");
+    expect(bridge.getLinkStatus("owned")).toBe("pending");
+    const failedUpdate = await widget.handleProxy({
+      id: widget.id,
+      action: "update",
+      options: invalid,
+    });
+    expect(failedUpdate.ok).toBe(false);
+    host.raw.setRect({ width: 540, height: 350 });
+    expect(await widget.resize(420)).toMatchObject({
+      ok: true,
+      value: { width: 540, revision: "r1" },
+    });
+    expect(
+      (await widget.handleProxy({ id: widget.id, action: "selectBlock", blockId: "blk-1" })).ok,
+    ).toBe(true);
+    expect(shiny.inputs.find((i) => i.name === "original_select")?.value).toMatchObject({
+      blockId: "blk-1",
+      revision: "r1",
+    });
+
+    const superseded = widget.renderValue({
+      view: "circular",
+      dataset: next,
+      options: { backend: "canvas" },
+    });
+    expect(widget.getChart()).toBe(chart);
+    const replacement = widget.renderValue({
+      view: "dotplot",
+      dataset: next,
+      options: { backend: "canvas", width: 600 },
+    });
+    expect(await superseded).toMatchObject({
+      ok: false,
+      diagnostics: [{ code: "superseded-update" }],
+    });
+    expect(await replacement).toMatchObject({ ok: true, value: { revision: "r2" } });
+    expect(chart?.getStatus().state).toBe("disposed");
+    expect(widget.getView()).toBe("dotplot");
+    expect(bridge.listLinks()).toHaveLength(0);
+    expect(host.raw.children).toHaveLength(1);
+    expect(await widget.resize(470)).toMatchObject({ ok: true, value: { width: 470 } });
+    widget.dispose();
+    expect(host.raw.children).toHaveLength(0);
+  });
+
   it("handles atomic same-view updates, preserves valid state on invalid updates, supports proxy exportSvg/exportPng, and fences dispose during pending async mount", async () => {
     const shiny = createFakeShiny();
     const downloads: Array<{ filename: string; mimeType?: string }> = [];
@@ -833,6 +970,43 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
 
     widget.dispose();
     innerRegistry.dispose();
+  });
+
+  it("preserves an explicit micro subject across auto-query refresh until a null reset", async () => {
+    const widget = createSynvistaWidget(createHostElement("subject").el, { id: "subject" });
+    const subjectRegion = {
+      sequence: { assemblyId: "as", sequenceId: "S1" },
+      start: 0,
+      end: 12000,
+    };
+    const mounted = await widget.renderValue({
+      view: "micro",
+      dataset: makeTestDataset(),
+      options: { backend: "canvas", subjectRegion },
+    });
+    expect(mounted).toMatchObject({
+      ok: true,
+      value: { subjectRegion, subjectRegionDerived: false },
+    });
+    const refreshed = await widget.handleProxy({
+      id: widget.id,
+      action: "update",
+      dataset: makeTestDataset({ revision: "r2" }),
+    });
+    expect(refreshed).toMatchObject({
+      ok: true,
+      value: { revision: "r2", subjectRegion, subjectRegionDerived: false },
+    });
+    const reset = await widget.renderValue({
+      view: "micro",
+      dataset: makeTestDataset({ revision: "r3" }),
+      options: { subjectRegion: null },
+    });
+    expect(reset).toMatchObject({
+      ok: true,
+      value: { revision: "r3", subjectRegionDerived: true },
+    });
+    widget.dispose();
   });
 
   it("re-derives micro queryRegion on same-view dataset updates only when auto-derived, and preserves explicit queryRegion", async () => {

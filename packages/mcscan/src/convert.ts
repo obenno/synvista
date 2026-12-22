@@ -1129,7 +1129,7 @@ export function convertMcscan(input: McscanInput): McscanConversionResult {
     `mcscan:${sha256Utf8(
       JSON.stringify({
         datasetId: input.datasetId,
-        sourceIds: sources.map(({ id }) => id),
+        sources,
         comparison,
         minimum,
         scoreDefinition: scoreDef,

@@ -3,7 +3,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { summarizeDataset, validateDataset, type SyntenyDataset } from "@synvista/core";
+import {
+  selectBlock,
+  summarizeDataset,
+  validateDataset,
+  type SyntenyDataset,
+} from "@synvista/core";
 import {
   createLinkRegistry,
   createSynvistaBridge,
@@ -12,6 +17,7 @@ import {
   type SynvistaLinkDeclaration,
   type SynvistaWidgetPayload,
 } from "@synvista/shiny";
+import { createHostElement } from "../../packages/shiny/tests/helpers/test-env.js";
 
 const ROOT = process.cwd();
 const R_PIXI_MANIFEST = resolve(ROOT, "r/pixi.toml");
@@ -80,7 +86,7 @@ function runRScript(scriptPath: string): { status: number | null; stdout: string
 describe("R synvista package <-> @synvista/shiny <-> @synvista/core wire contract", () => {
   test.skipIf(R_RUNNER === null && !REQUIRE_R)(
     "R synvista_dataset(), read_synvista_json(), widgets, links, and proxy messages unpack and validate cleanly in TypeScript",
-    () => {
+    async () => {
       if (R_RUNNER === null) {
         throw new Error(
           "SYNVISTA_REQUIRE_R=1 is set, but no R runner with htmlwidgets and pkgload was detected.",
@@ -98,9 +104,14 @@ describe("R synvista package <-> @synvista/shiny <-> @synvista/core wire contrac
 
       const outPath = join(dir, "contract-out.json");
       const rScriptPath = join(dir, "emit-contract.R");
+      const readme = readFileSync(join(R_PKG_DIR, "README.md"), "utf8");
+      const example = readme.match(/^ds <- synvista_dataset\([\s\S]*?^\)$/m)?.[0];
+      expect(example).toBeDefined();
 
       const rCode = `
 pkgload::load_all(${JSON.stringify(R_PKG_DIR)}, quiet = TRUE)
+
+${example}
 
 # 1. Full 12-collection dataset with 1-row tables, NAs, flat score, list-columns, metrics
 assemblies <- data.frame(
@@ -267,7 +278,7 @@ ds_plural <- synvista_dataset(
 raw_json_obj <- read_synvista_json(${JSON.stringify(fixturePath)})
 widget_passthrough <- synvista_parallel(
   raw_json_obj,
-  backend = "canvas2d",
+  backend = "canvas",
   links = synvista_link_macro_density_micro(
     macro_id = "macro_plot",
     density_id = "dens_plot",
@@ -290,19 +301,23 @@ sess$sendCustomMessage <- function(type, message) {
   invisible(NULL)
 }
 
-synvistaProxy("w1", session = sess) |>
-  synvista_update(dataset = ds_minimal, options = list(backend = "canvas2d"), view = "parallel") |>
+synvistaProxy("macro", session = sess) |>
+  synvista_update(dataset = ds_full, options = list(backend = "canvas"), view = "parallel") |>
   synvista_select_block("b1") |>
-  synvista_select_block(NULL) |>
+  synvista_select_block(NULL)
+synvistaProxy("density", session = sess) |>
   synvista_set_brush(start = 10, end = 90, silent = TRUE) |>
-  synvista_clear_brush(silent = FALSE) |>
-  synvista_center_feature("ann-q", "qf1") |>
+  synvista_clear_brush(silent = FALSE)
+synvistaProxy("micro", session = sess) |>
+  synvista_center_feature("ann-q", "qf1")
+synvistaProxy("dotplot", session = sess) |>
   synvista_set_viewport(x_domain = c(0, 500), y_domain = c(0, 600)) |>
   synvista_reset_zoom() |>
   synvista_export(format = "svg", filename = "out.svg", download = FALSE) |>
   synvista_export(format = "png", filename = "out.png", download = FALSE)
 
 out <- list(
+  ds_example = unclass(ds),
   ds_full = unclass(ds_full),
   ds_minimal = unclass(ds_minimal),
   ds_plural = unclass(ds_plural),
@@ -321,6 +336,7 @@ writeLines(json_text, ${JSON.stringify(outPath)}, useBytes = TRUE)
       expect(run.status, `Rscript failed:\nSTDOUT:\n${run.stdout}\nSTDERR:\n${run.stderr}`).toBe(0);
 
       const emitted = JSON.parse(readFileSync(outPath, "utf8")) as {
+        ds_example: unknown;
         ds_full: unknown;
         ds_minimal: unknown;
         ds_plural: unknown;
@@ -329,6 +345,10 @@ writeLines(json_text, ${JSON.stringify(outPath)}, useBytes = TRUE)
         link_mdm: SynvistaLinkDeclaration;
         proxy_messages: Array<{ type: string; message: Record<string, unknown> }>;
       };
+
+      const preparedExample = prepareSynvistaPayload(emitted.ds_example);
+      if (!preparedExample.ok) throw new Error(JSON.stringify(preparedExample.diagnostics));
+      expect(selectBlock(preparedExample.value, "blk-1").ok).toBe(true);
 
       // 1. Full 12-collection R dataset unpacks and validates cleanly through @synvista/core
       const unpackedFull = unpackSynvistaPayload(emitted.ds_full);
@@ -392,15 +412,36 @@ writeLines(json_text, ${JSON.stringify(outPath)}, useBytes = TRUE)
       expect(registry.listLinks()).toHaveLength(2);
       registry.dispose();
 
-      // 6. Proxy messages all use "synvista:proxy" and pass bridge message envelope validation
-      expect(emitted.proxy_messages).toHaveLength(10);
+      // 6. Mount the R payload and dispatch each captured message to its intended chart.
       const bridge = createSynvistaBridge({ shiny: null });
-      for (const entry of emitted.proxy_messages) {
-        expect(entry.type).toBe("synvista:proxy");
-        expect(entry.message.id).toBe("w1");
-        expect(typeof entry.message.action).toBe("string");
+      try {
+        const passthrough = bridge.createWidget(createHostElement("macro_plot").el);
+        const mounted = await passthrough.renderValue(emitted.widget_passthrough);
+        expect(mounted.ok, JSON.stringify(mounted.diagnostics)).toBe(true);
+        const macro = bridge.createWidget(createHostElement("macro").el);
+        for (const view of ["density", "micro", "dotplot"] as const) {
+          const widget = bridge.createWidget(createHostElement(view).el);
+          const result = await widget.renderValue({
+            view,
+            dataset: unpackedFull.value,
+            options: { backend: "canvas" },
+          });
+          expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+        }
+
+        expect(emitted.proxy_messages).toHaveLength(10);
+        for (const { type, message } of emitted.proxy_messages) {
+          expect(type).toBe("synvista:proxy");
+          const result = await bridge.handleProxyMessage(message);
+          expect(
+            result.ok,
+            `${String(message.action)}: ${JSON.stringify(result.diagnostics)}`,
+          ).toBe(true);
+        }
+        expect(macro.getStatus()?.datasetId).toBe("r-contract-full");
+      } finally {
+        bridge.dispose();
       }
-      bridge.dispose();
     },
   );
 });

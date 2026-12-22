@@ -11,7 +11,7 @@ import {
   requireStringFlag,
 } from "../args.js";
 import { subcommandHelpText } from "../help.js";
-import { formatJson, writeArtifactFile, writeOutput } from "../io.js";
+import { formatJson, readUtf8Input, writeArtifactFile, writeOutput } from "../io.js";
 import {
   CliFailure,
   domainError,
@@ -24,6 +24,7 @@ import {
 } from "../types.js";
 
 function deriveAssemblyId(bedPath: string, fallback: string): string {
+  if (bedPath === "-") return fallback;
   const stem = basename(bedPath)
     .replace(/\.bed$/i, "")
     .trim();
@@ -149,8 +150,21 @@ export async function runConvert(argv: readonly string[], ctx: CliContext): Prom
     ...(subjectChromSizes !== undefined ? { chromSizesPath: subjectChromSizes } : {}),
   };
 
+  const stdinCount = [
+    queryBedPath,
+    subjectBedPath,
+    seedPath,
+    queryChromSizes,
+    subjectChromSizes,
+    ...liftedPaths,
+  ].filter((path) => path === "-").length;
+  if (stdinCount > 1) {
+    throw usageError("Only one convert input may use '-' for stdin.", command);
+  }
+
   const result = await loadMcscanFiles({
     datasetId,
+    ...(stdinCount === 1 ? { stdinText: await readUtf8Input("-", ctx.stdin, command) } : {}),
     ...(revision !== undefined ? { revision } : {}),
     query: queryRole,
     subject: subjectRole,

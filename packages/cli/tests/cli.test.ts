@@ -271,6 +271,81 @@ async function writeMcscanFixtureFiles(dir: string): Promise<{
 }
 
 describe("@synvista/cli — convert", () => {
+  test.each(["queryBed", "subjectBed", "seed", "lifted", "querySizes", "subjectSizes"] as const)(
+    "convert accepts %s on stdin with source provenance",
+    async (key) => {
+      const files = await writeMcscanFixtureFiles(await makeTempDir());
+      const text = await readFile(files[key], "utf8");
+      const f = { ...files, [key]: "-" };
+      const result = await execCli(
+        [
+          "convert",
+          "--query-bed",
+          f.queryBed,
+          "--subject-bed",
+          f.subjectBed,
+          "--seed",
+          f.seed,
+          "--lifted",
+          f.lifted,
+          "--query-chrom-sizes",
+          f.querySizes,
+          "--subject-chrom-sizes",
+          f.subjectSizes,
+        ],
+        text,
+      );
+      expect(result.code, result.stderr).toBe(0);
+      const dataset = JSON.parse(result.stdout) as SyntenyDataset;
+      expect(validateDataset(dataset).ok).toBe(true);
+      expect(dataset.datasetId).toBe("query-vs-subject");
+      expect(dataset.blocks).toHaveLength(2);
+      expect(dataset.sources).toContainEqual(
+        expect.objectContaining({
+          kind: "manual",
+          label: "stdin",
+          uri: null,
+          sha256: sha256Hex(text),
+        }),
+      );
+      for (const path of Object.values(f)) {
+        if (path === "-") continue;
+        expect(dataset.sources).toContainEqual(
+          expect.objectContaining({
+            kind: "file",
+            uri: path,
+            sha256: sha256Hex(await readFile(path, "utf8")),
+          }),
+        );
+      }
+    },
+  );
+
+  test("convert diagnoses invalid stdin and rejects multiple stdin sources as usage", async () => {
+    const f = await writeMcscanFixtureFiles(await makeTempDir());
+    const args = [
+      "convert",
+      "--query-bed",
+      f.queryBed,
+      "--subject-bed",
+      f.subjectBed,
+      "--seed",
+      "-",
+    ];
+    const invalid = await execCli(args, "###\nmissing_gene\ts1\t50\n");
+    expect(invalid.code).toBe(1);
+    expect(invalid.stdout).toBe("");
+    expect(JSON.parse(invalid.stderr)).toMatchObject({
+      diagnostics: [{ code: "unresolved-endpoint" }],
+    });
+    const multiple = await execCli([...args, "--lifted", "-", "--lifted", f.lifted]);
+    expect(multiple.code).toBe(2);
+    expect(multiple.stdout).toBe("");
+    expect(JSON.parse(multiple.stderr)).toMatchObject({
+      error: { code: "usage-error", message: expect.stringContaining("stdin") },
+    });
+  });
+
   test("converts MCscan BED + seed + lifted + chrom.sizes to valid canonical 0.1.0 JSON on stdout", async () => {
     const dir = await makeTempDir();
     const f = await writeMcscanFixtureFiles(dir);
@@ -1187,6 +1262,9 @@ describe("@synvista/cli — render (all 5 views), dotplot overflow, and piped wo
     assertPureVectorSvg(microByBlock.stdout);
 
     const multiHitJson = makeMultiHitScoredDatasetJson();
+    const allHits = await execCli(["render", "dotplot", "-"], multiHitJson);
+    expect(allHits.code).toBe(0);
+    expect(allHits.stdout.match(/<circle\b/g)).toHaveLength(5);
     const obhDotplot = await execCli(
       [
         "render",
@@ -1202,6 +1280,7 @@ describe("@synvista/cli — render (all 5 views), dotplot overflow, and piped wo
     );
     expect(obhDotplot.code).toBe(0);
     assertPureVectorSvg(obhDotplot.stdout);
+    expect(obhDotplot.stdout.match(/<circle\b/g)).toHaveLength(3);
 
     const compactDir = join(REPO_ROOT, "fixtures/reference/compact/inputs");
     const convCompact = await execCli([

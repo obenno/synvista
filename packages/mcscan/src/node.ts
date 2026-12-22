@@ -71,6 +71,8 @@ export interface LoadMcscanFilesInput {
   readonly subject: LoadMcscanRoleFilesInput;
   readonly seedPath: string;
   readonly liftedPaths?: readonly string[];
+  /** When supplied, use this decoded input for a '-' path instead of opening a file. */
+  readonly stdinText?: string;
   readonly minimumContainedFeaturesPerSide?: number;
   readonly scoreDefinition?: ScoreDefinitionInput;
   readonly explicitMappings?: readonly McscanExplicitMapping[];
@@ -468,8 +470,8 @@ export async function loadChromSizesFile(
 
 function buildRoleInput(
   role: LoadMcscanRoleFilesInput,
-  bed: LoadedFileSource,
-  chromSizes: LoadedFileSource | undefined,
+  bed: McscanSourceInput,
+  chromSizes: McscanSourceInput | undefined,
 ): McscanRoleInput {
   return {
     bed,
@@ -501,24 +503,27 @@ export async function loadMcscanFiles(
 
   const diagnostics: McscanDiagnostic[] = [];
 
+  const readSource = (path: string) =>
+    path === "-" && input.stdinText !== undefined
+      ? { ok: true as const, source: { id: "stdin", text: input.stdinText } }
+      : readUtf8File(path, readOpts);
+
   const [queryBed, subjectBed, seed, querySizes, subjectSizes, mappingEvidence, ...liftedResults] =
     await Promise.all([
-      readUtf8File(input.query.bedPath, readOpts),
-      readUtf8File(input.subject.bedPath, readOpts),
-      readUtf8File(input.seedPath, readOpts),
-      input.query.chromSizesPath
-        ? readUtf8File(input.query.chromSizesPath, readOpts)
-        : Promise.resolve(undefined),
-      input.subject.chromSizesPath
-        ? readUtf8File(input.subject.chromSizesPath, readOpts)
-        : Promise.resolve(undefined),
+      readSource(input.query.bedPath),
+      readSource(input.subject.bedPath),
+      readSource(input.seedPath),
+      input.query.chromSizesPath ? readSource(input.query.chromSizesPath) : undefined,
+      input.subject.chromSizesPath ? readSource(input.subject.chromSizesPath) : undefined,
       input.mappingEvidencePath
         ? readUtf8File(input.mappingEvidencePath, readOpts)
         : Promise.resolve(undefined),
-      ...(input.liftedPaths ?? []).map((p) => readUtf8File(p, readOpts)),
+      ...(input.liftedPaths ?? []).map(readSource),
     ]);
 
-  const collect = (res: ReadUtf8FileResult | undefined): LoadedFileSource | undefined => {
+  const collect = (
+    res: Awaited<ReturnType<typeof readSource>> | undefined,
+  ): McscanSourceInput | undefined => {
     if (res === undefined) return undefined;
     if (!res.ok) {
       for (const diag of res.diagnostics) diagnostics.push(diag);
@@ -533,9 +538,7 @@ export async function loadMcscanFiles(
   const qSizesSource = collect(querySizes);
   const sSizesSource = collect(subjectSizes);
   const evidenceSource = collect(mappingEvidence);
-  const liftedSources = liftedResults
-    .map((r) => collect(r))
-    .filter((s): s is LoadedFileSource => s !== undefined);
+  const liftedSources = liftedResults.map(collect).filter((s) => s !== undefined);
 
   if (diagnostics.length > 0 || !qBedSource || !sBedSource || !seedSource) {
     return { ok: false, diagnostics };

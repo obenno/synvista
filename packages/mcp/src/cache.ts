@@ -13,13 +13,18 @@ import {
   type DatasetRef,
 } from "./types.js";
 
+export interface CachedInputFile {
+  readonly realPath: string;
+  readonly sha256: string;
+}
+
 export interface CachedDatasetEntry {
   readonly datasetRef: DatasetRef;
   readonly prepared: PreparedDataset;
   readonly diagnostics: readonly Diagnostic[];
   readonly sourceKind: "file" | "mcscan";
   readonly realPath?: string;
-  readonly fileSha256?: string;
+  readonly inputFiles: readonly CachedInputFile[];
 }
 
 export type DatasetResolutionResult =
@@ -123,8 +128,12 @@ export class DatasetCache {
     prepared: PreparedDataset,
     diagnostics: readonly Diagnostic[],
     contentKey: string,
+    inputFiles: readonly CachedInputFile[] = [],
   ): { readonly entry: CachedDatasetEntry; readonly cacheHit: boolean } {
-    const refId = buildRefId("mcscan", `${prepared.fingerprint}\0${contentKey}`);
+    const refId = buildRefId(
+      "mcscan",
+      `${prepared.fingerprint}\0${contentKey}\0${JSON.stringify(inputFiles)}`,
+    );
     const existing = this.#entriesByRef.get(refId);
     if (existing) {
       this.#hits++;
@@ -142,6 +151,7 @@ export class DatasetCache {
       prepared,
       diagnostics,
       sourceKind: "mcscan",
+      inputFiles,
     };
     this.#insertEntry(entry);
     return { entry, cacheHit: false };
@@ -163,7 +173,7 @@ export class DatasetCache {
     const existingRefId = this.#refByRealPath.get(fileRes.realPath);
     if (existingRefId !== undefined) {
       const existing = this.#entriesByRef.get(existingRefId);
-      if (existing && existing.fileSha256 === fileRes.sha256) {
+      if (existing && existing.inputFiles[0]?.sha256 === fileRes.sha256) {
         this.#hits++;
         this.#touch(existingRefId, existing);
         return { ok: true, entry: existing, cacheHit: true };
@@ -208,7 +218,7 @@ export class DatasetCache {
       diagnostics: preparedRes.diagnostics,
       sourceKind: "file",
       realPath: fileRes.realPath,
-      fileSha256: fileRes.sha256,
+      inputFiles: [{ realPath: fileRes.realPath, sha256: fileRes.sha256 }],
     };
 
     this.#insertEntry(entry);
@@ -239,20 +249,23 @@ export class DatasetCache {
       };
     }
 
-    // For file-backed entries, verify underlying file hasn't changed on disk.
-    if (
-      entry.sourceKind === "file" &&
-      entry.realPath !== undefined &&
-      entry.fileSha256 !== undefined
-    ) {
-      const check = await statAndHashWithinPolicy(policy, entry.realPath);
-      if (!check.ok || check.sha256 !== entry.fileSha256) {
+    for (const file of entry.inputFiles) {
+      const check = await statAndHashWithinPolicy(policy, file.realPath);
+      // An eviction or invalidation can race the read, even followed by a reload of the same ref.
+      if (this.#entriesByRef.get(refId) !== entry) {
+        return {
+          ok: false,
+          code: "unknown-dataset-ref",
+          message: `DatasetRef "${refId}" was evicted or replaced during verification. Reload the dataset.`,
+        };
+      }
+      if (!check.ok || check.sha256 !== file.sha256) {
         this.#deleteEntry(refId);
         this.#invalidations++;
         return {
           ok: false,
           code: "stale-dataset-ref",
-          message: `Cached datasetRef "${refId}" was automatically invalidated because the underlying file changed or is no longer accessible. Reload with load_dataset or pass datasetPath.`,
+          message: `Cached datasetRef "${refId}" was invalidated because an input file changed or is no longer accessible. Run ${entry.sourceKind === "file" ? "load_dataset" : "convert_mcscan"} again.`,
         };
       }
     }

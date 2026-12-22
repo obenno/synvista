@@ -147,6 +147,52 @@ describe("@synvista/shiny declarative cross-view linking registry & htmlwidgets 
     bridge.dispose();
   });
 
+  it("validates the entire link list before replacing owned links or updating the chart", async () => {
+    const bridge = createSynvistaBridge({ shiny: null });
+    const widget = bridge.createWidget(createHostElement("owner").el);
+    const link = {
+      kind: "density-micro",
+      id: "original",
+      densityId: "owner",
+      microId: "micro",
+    } as const;
+    const dataset = makeTestDataset({ revision: "r1" });
+    const options = {
+      backend: "canvas",
+      side: "query",
+      sequence: { assemblyId: "aq", sequenceId: "Q1" },
+    };
+    expect(
+      (await widget.renderValue({ view: "density", dataset, options, links: [link] })).ok,
+    ).toBe(true);
+    const original = widget.getChart();
+    const links = [
+      { ...link, id: "partial" },
+      { ...link, id: "bad", microId: "" },
+    ];
+    const next = makeTestDataset({ revision: "r2" });
+    const changed = await widget.renderValue({ view: "density", dataset: next, links });
+    expect(changed).toMatchObject({ ok: false, diagnostics: [{ code: "link-error" }] });
+    expect(widget.getStatus()?.revision).toBe("r1");
+    expect(widget.getDataset()?.revision).toBe("r1");
+    expect(bridge.linkRegistry.replaceOwnedLinks("owner", links).ok).toBe(false);
+    const switched = await bridge.handleProxyMessage({
+      id: "owner",
+      action: "update",
+      view: "parallel",
+      dataset: next,
+      options: { backend: "canvas" },
+      links: [links[0], { ...link, id: 42 }],
+    });
+    expect(switched).toMatchObject({ ok: false, diagnostics: [{ code: "link-error" }] });
+    expect(widget.getChart()).toBe(original);
+    expect(widget.getView()).toBe("density");
+    expect(widget.getDataset()?.revision).toBe("r1");
+    expect(bridge.listLinks()).toMatchObject([{ id: "original", ownerWidgetId: "owner" }]);
+    widget.dispose();
+    expect(bridge.listLinks()).toHaveLength(0);
+  });
+
   it("manages widget-owned declarative density-micro links and reports role mismatches cleanly", async () => {
     const linkDiagnostics: Array<{ diagnostic: ShinyDiagnostic; linkId: string }> = [];
     const bridge = createSynvistaBridge({

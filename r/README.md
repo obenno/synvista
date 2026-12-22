@@ -36,6 +36,14 @@ ds <- synvista_dataset(
     assembly_id = c("aq", "as"),
     id = c("Q1", "S1"),
     length = c(1000L, 1200L)
+  ),
+  sources = data.frame(id = "demo", kind = "synthetic", label = "Example block"),
+  blocks = data.frame(
+    id = "blk-1",
+    query_sequence_id = "Q1", query_start = 100L, query_end = 800L,
+    subject_sequence_id = "S1", subject_start = 200L, subject_end = 900L,
+    orientation = "forward", membership_coverage = "unavailable",
+    source_id = "demo"
   )
 )
 

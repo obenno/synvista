@@ -43,7 +43,7 @@ import {
   type ScoreDefinitionInput,
 } from "@synvista/mcscan";
 import { z } from "zod";
-import { DatasetCache } from "./cache.js";
+import { DatasetCache, type CachedInputFile } from "./cache.js";
 import {
   anchorObservationOutputSchema,
   anchorPairOutputSchema,
@@ -159,7 +159,7 @@ async function readMcscanSource(
   policy: ResolvedFilesystemPolicy,
   filePath: string,
 ): Promise<
-  | { readonly ok: true; readonly source: McscanSourceInput; readonly realPath: string }
+  | { readonly ok: true; readonly source: McscanSourceInput; readonly file: CachedInputFile }
   | { readonly ok: false; readonly code: string; readonly message: string }
 > {
   const res = await readUtf8WithinPolicy(policy, filePath);
@@ -169,7 +169,7 @@ async function readMcscanSource(
   const label = basename(filePath);
   return {
     ok: true,
-    realPath: res.realPath,
+    file: { realPath: res.realPath, sha256: res.sha256 },
     source: {
       id: label,
       kind: "file",
@@ -355,6 +355,7 @@ export function createSynvistaMcpServer(
           ...(args.liftedAnchorsPaths ?? []).map((p) => readMcscanSource(policy, p)),
         ]);
 
+      const inputFiles: CachedInputFile[] = [];
       for (const r of [
         qBedRes,
         sBedRes,
@@ -364,9 +365,9 @@ export function createSynvistaMcpServer(
         evidenceRes,
         ...liftedResList,
       ]) {
-        if (r !== undefined && !r.ok) {
-          return toolError(r.code, r.message);
-        }
+        if (r === undefined) continue;
+        if (!r.ok) return toolError(r.code, r.message);
+        inputFiles.push(r.file);
       }
 
       const queryRole: McscanRoleInput = {
@@ -422,9 +423,7 @@ export function createSynvistaMcpServer(
             }))
           : undefined;
 
-      const liftedSources = liftedResList
-        .filter((r): r is { ok: true; source: McscanSourceInput; realPath: string } => r.ok)
-        .map((r) => r.source);
+      const liftedSources = liftedResList.filter((r) => r.ok).map((r) => r.source);
 
       const converted = convertMcscan({
         datasetId: args.datasetId,
@@ -476,20 +475,12 @@ export function createSynvistaMcpServer(
         writtenFile = { ...writeRes.receipt };
       }
 
-      const contentKey = createHash("sha256")
-        .update(
-          JSON.stringify({
-            datasetId: args.datasetId,
-            revision: converted.dataset.revision,
-            qBed: (qBedRes as { ok: true; source: McscanSourceInput }).source.sha256,
-            sBed: (sBedRes as { ok: true; source: McscanSourceInput }).source.sha256,
-            seed: (seedRes as { ok: true; source: McscanSourceInput }).source.sha256,
-            lifted: liftedSources.map((s) => s.sha256),
-          }),
-        )
-        .digest("hex");
-
-      const cached = cache.putMcscanDataset(prepared.value, prepared.diagnostics, contentKey);
+      const cached = cache.putMcscanDataset(
+        prepared.value,
+        prepared.diagnostics,
+        converted.dataset.revision,
+        inputFiles,
+      );
       const summary = summarizeDataset(cached.entry.prepared);
 
       const data = {
@@ -1110,7 +1101,7 @@ export function createSynvistaMcpServer(
     {
       title: "Render Pure Vector SVG",
       description:
-        "Render a headless pure-vector SVG for parallel, circular, density, micro, or dotplot views, returning bounded inline SVG or writing to a gated outputPath.",
+        "Render a pure-vector SVG for parallel, circular, density, micro, or dotplot views. Returns bounded inline SVG unless writes are enabled and outputPath is supplied.",
       inputSchema: {
         ...datasetSourceInputShape,
         view: z
@@ -1154,7 +1145,7 @@ export function createSynvistaMcpServer(
           .string()
           .min(1)
           .optional()
-          .describe("Optional output SVG file path (requires --output-dir or --allow-write)"),
+          .describe("Optional SVG file path; ignored when disk writes are disabled"),
         overwrite: z
           .boolean()
           .optional()
@@ -1362,7 +1353,7 @@ export function createSynvistaMcpServer(
       const sha256 = createHash("sha256").update(encoded).digest("hex");
       const mappedWarnings = mapCoreDiagnostics(warnings);
 
-      if (args.outputPath !== undefined) {
+      if (policy.canWrite && args.outputPath !== undefined) {
         const writeRes = await writeUtf8WithinPolicy(
           policy,
           args.outputPath,
