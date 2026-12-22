@@ -137,4 +137,9 @@ On exit `1` or `2`, `stdout` remains empty and `stderr` receives a structured JS
 
 ## Programmatic API
 
-`@synvista/cli` also exports `runCli(argv, options?)`, exit code constants (`EXIT_OK`, `EXIT_DOMAIN_ERROR`, `EXIT_USAGE_OR_IO_ERROR`), and receipt/envelope TypeScript types from its main entrypoint (`dist/index.js` + `dist/index.d.ts`).
+`@synvista/cli` also exports `runCli(argv, options?)`, `CLI_VERSION`, exit code constants (`EXIT_OK`, `EXIT_DOMAIN_ERROR`, `EXIT_USAGE_OR_IO_ERROR`), and receipt/envelope TypeScript types from its main entrypoint (`dist/index.js` + `dist/index.d.ts`).
+
+## Scope & Limits
+
+- `synvista render` emits standalone pure-vector SVG (`<foreignObject>`-free) via `@synvista/core`; headless PNG rasterization is intentionally out of scope in Milestone 4.
+- `synvista convert` supports BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` via `@synvista/mcscan` targeting canonical schema `0.1.0`.

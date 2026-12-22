@@ -14,6 +14,7 @@
   "include": [
     "vitest.config.ts",
     "playwright.config.ts",
+    "playwright.shiny.config.ts",
     "demo/vite.config.ts",
     "tests/**/*.ts",
     "packages/*/tests/**/*.ts",

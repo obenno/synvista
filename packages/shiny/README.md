@@ -5,7 +5,7 @@ Standard `htmlwidgets` and Shiny JavaScript bridge for SynVista ([M4](https://gi
 `@synvista/shiny` distributes two artifacts:
 
 1. **Global-free ESM library (`dist/index.js`, `dist/index.d.ts`):** Safe to import in bare Node ESM with no `window`, `document`, or `Shiny` globals, and emits zero `pixi.js` / `@pixi/` references in `dist/**/*.d.ts` (`skipLibCheck: false`).
-2. **Self-contained browser IIFE bundle (`dist/bundle/synvista-shiny.js`, exported as `@synvista/shiny/bundle`):** Bundles `@synvista/core`, `@synvista/browser`, and runtime dependencies into one deterministic script attaching `globalThis.SynVistaShiny` and auto-registering the `"synvista:proxy"` custom message handler when `window.Shiny` is present (safely no-oping in standalone HTML, Quarto, or R Markdown). Ready to sync directly into `r/inst/htmlwidgets/lib/synvista/` (M4-T05).
+2. **Self-contained browser IIFE bundle (`dist/bundle/synvista-shiny.js`, exported as `@synvista/shiny/bundle`):** Bundles `@synvista/core`, `@synvista/browser`, and runtime dependencies into one deterministic script attaching `globalThis.SynVistaShiny` and auto-registering the `"synvista:proxy"` custom message handler when `window.Shiny` is present (safely no-oping in standalone HTML, Quarto, or R Markdown). Synced deterministically into `r/inst/htmlwidgets/lib/synvista/` via `npm run shiny:sync` and verified in CI by `npm run shiny:sync:check`.
 
 ## Wire Transport (`unpackSynvistaPayload` / `prepareSynvistaPayload`)
 
@@ -112,3 +112,8 @@ bridge.registerLink({
 ```
 
 Links may also be declared in a widget's `renderValue({ links })` payload. The registry tolerates out-of-order widget mounting, dataset revision refreshes, cross-view switches, and participant disposal without leaking listeners or disposing sibling charts.
+
+## Scope & Limits
+
+- Per [ADR 0008](../../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md), legacy ShinySyn wire messages (`plotMacroSynteny`, `plotDotView`, `plotSelectedMicroSynteny`, `center_microSynteny`, `updateChrFontSize`), legacy outbound inputs (`selected_macroRegion`, 11-column `selected_anchors`), and `#marcoSynteny_download` are intentionally dropped.
+- Public npm publication and cross-OS native browser sign-off remain gated to Milestone 5.

@@ -96,13 +96,55 @@ function assertCorePackInventory(pack) {
   }
 }
 
-function assertBrowserPackInventory(pack) {
+function assertStandardPackInventory(pack, pkgName, requiredPaths = []) {
+  const paths = new Set(pack.files.map((f) => f.path));
   for (const { path } of pack.files) {
     if (!/^(dist\/|src\/|package\.json$|README\.md$|LICENSE$)/.test(path)) {
-      throw new Error(`Unexpected file in @synvista/browser tarball: ${path}`);
+      throw new Error(`Unexpected file in ${pkgName} tarball: ${path}`);
     }
   }
-  assertDistSourceMaps(pack, "@synvista/browser");
+  assertDistSourceMaps(pack, pkgName);
+  for (const reqPath of requiredPaths) {
+    assert.ok(paths.has(reqPath), `${pkgName}: missing required packed file ${reqPath}`);
+  }
+}
+
+function assertBrowserPackInventory(pack) {
+  assertStandardPackInventory(pack, "@synvista/browser");
+}
+
+function assertMcscanPackInventory(pack) {
+  assertStandardPackInventory(pack, "@synvista/mcscan", [
+    "dist/node.js",
+    "dist/node.js.map",
+    "dist/node.d.ts",
+    "dist/node.d.ts.map",
+  ]);
+}
+
+function assertShinyPackInventory(pack) {
+  assertStandardPackInventory(pack, "@synvista/shiny", [
+    "dist/bundle/synvista-shiny.js",
+    "dist/bundle/synvista-shiny.js.map",
+  ]);
+}
+
+function assertCliPackInventory(pack) {
+  assertStandardPackInventory(pack, "@synvista/cli", ["dist/bin.js", "dist/bin.js.map"]);
+}
+
+function assertMcpPackInventory(pack) {
+  assertStandardPackInventory(pack, "@synvista/mcp", ["dist/bin.js", "dist/bin.js.map"]);
+}
+
+async function packWorkspace(pkgName, tarballsDir, assertInventory) {
+  const [pack] = JSON.parse(
+    runNpm(["pack", `--workspace=${pkgName}`, "--pack-destination", tarballsDir, "--json"], root),
+  );
+  assertInventory(pack);
+  const tgz = join(tarballsDir, pack.filename);
+  const hash = await sha256File(tgz);
+  return { pack, tgz, hash };
 }
 
 async function assertRealInstalledDirs(consumerDir, packages) {
@@ -164,44 +206,49 @@ export async function startStaticServer(distDir) {
 
 /**
  * Build the independent browser-bundler consumer from packed `.tgz` tarballs.
- * Accepts optional pre-packed `{ coreTgz, browserTgz, consumerDir }`; otherwise creates
- * a disposable temp workspace, packs both workspaces, installs, typechecks, and Vite-builds.
- * @param {{ coreTgz?: string; browserTgz?: string; consumerDir?: string; prefix?: string }} [options]
+ * Accepts optional pre-packed `{ coreTgz, browserTgz, shinyTgz, consumerDir }`; otherwise creates
+ * a disposable temp workspace, packs workspaces, installs, typechecks, and Vite-builds.
+ * @param {{ coreTgz?: string; browserTgz?: string; shinyTgz?: string; consumerDir?: string; prefix?: string }} [options]
  */
 export async function buildPackedBrowserConsumer(options = {}) {
-  const ownsWorkRoot = !options.coreTgz || !options.browserTgz || !options.consumerDir;
+  const ownsWorkRoot =
+    !options.coreTgz || !options.browserTgz || !options.shinyTgz || !options.consumerDir;
   const workRoot = ownsWorkRoot
     ? await mkdtemp(join(tmpdir(), options.prefix ?? "synvista-packed-browser-"))
     : null;
   const consumerDir = options.consumerDir ?? join(workRoot, "browser-bundler");
   let coreTgz = options.coreTgz;
   let browserTgz = options.browserTgz;
+  let shinyTgz = options.shinyTgz;
   let tarballs = null;
 
   try {
     await mkdir(consumerDir, { recursive: true });
-    if (!coreTgz || !browserTgz) {
+    if (!coreTgz || !browserTgz || !shinyTgz) {
       const tarballsDir = join(workRoot, "tarballs");
       await mkdir(tarballsDir, { recursive: true });
-      const [corePack] = JSON.parse(
-        runNpm(
-          ["pack", "--workspace=@synvista/core", "--pack-destination", tarballsDir, "--json"],
-          root,
-        ),
-      );
-      const [browserPack] = JSON.parse(
-        runNpm(
-          ["pack", "--workspace=@synvista/browser", "--pack-destination", tarballsDir, "--json"],
-          root,
-        ),
-      );
-      assertCorePackInventory(corePack);
-      assertBrowserPackInventory(browserPack);
-      coreTgz = join(tarballsDir, corePack.filename);
-      browserTgz = join(tarballsDir, browserPack.filename);
+      const packedCore = coreTgz
+        ? null
+        : await packWorkspace("@synvista/core", tarballsDir, assertCorePackInventory);
+      const packedBrowser = browserTgz
+        ? null
+        : await packWorkspace("@synvista/browser", tarballsDir, assertBrowserPackInventory);
+      const packedShiny = shinyTgz
+        ? null
+        : await packWorkspace("@synvista/shiny", tarballsDir, assertShinyPackInventory);
+      coreTgz = coreTgz ?? packedCore.tgz;
+      browserTgz = browserTgz ?? packedBrowser.tgz;
+      shinyTgz = shinyTgz ?? packedShiny.tgz;
       tarballs = {
-        core: { filename: corePack.filename, ...(await sha256File(coreTgz)) },
-        browser: { filename: browserPack.filename, ...(await sha256File(browserTgz)) },
+        core: packedCore
+          ? { filename: packedCore.pack.filename, ...packedCore.hash }
+          : await sha256File(coreTgz),
+        browser: packedBrowser
+          ? { filename: packedBrowser.pack.filename, ...packedBrowser.hash }
+          : await sha256File(browserTgz),
+        shiny: packedShiny
+          ? { filename: packedShiny.pack.filename, ...packedShiny.hash }
+          : await sha256File(shinyTgz),
       };
     }
 
@@ -217,9 +264,11 @@ export async function buildPackedBrowserConsumer(options = {}) {
           dependencies: {
             "@synvista/core": `file:${coreTgz}`,
             "@synvista/browser": `file:${browserTgz}`,
+            "@synvista/shiny": `file:${shinyTgz}`,
           },
           overrides: {
             "@synvista/core": `file:${coreTgz}`,
+            "@synvista/browser": `file:${browserTgz}`,
           },
         },
         null,
@@ -238,7 +287,20 @@ export async function buildPackedBrowserConsumer(options = {}) {
       ],
       consumerDir,
     );
-    await assertRealInstalledDirs(consumerDir, ["@synvista/core", "@synvista/browser"]);
+    await assertRealInstalledDirs(consumerDir, [
+      "@synvista/core",
+      "@synvista/browser",
+      "@synvista/shiny",
+    ]);
+    // Ensure zod stays absent from browser + shiny runtime install.
+    let zodPresent = false;
+    try {
+      await lstat(join(consumerDir, "node_modules/zod"));
+      zodPresent = true;
+    } catch {
+      zodPresent = false;
+    }
+    assert.equal(zodPresent, false, "zod must not be installed in browser-bundler consumer");
     runNode([tscBin, "-p", "tsconfig.json"], consumerDir);
 
     const distDir = join(consumerDir, "dist");
@@ -395,6 +457,11 @@ export function assertPackedBrowserConsumerResult(result, options = {}) {
     if (result.m3?.allDisposed !== true) {
       failures.push(`${label}: m3.allDisposed expected true`);
     }
+    if (result.m4?.shinyOk !== true) {
+      failures.push(
+        `${label}: m4.shinyOk expected true (got ${JSON.stringify(result.m4 ?? null)})`,
+      );
+    }
   }
 
   if (throwOnFailure && failures.length > 0) {
@@ -513,32 +580,51 @@ async function main(argv) {
       return;
     }
 
-    const [browserPack] = JSON.parse(
-      runNpm(
-        ["pack", "--workspace=@synvista/browser", "--pack-destination", tarballsDir, "--json"],
-        root,
-      ),
+    const packedBrowser = await packWorkspace(
+      "@synvista/browser",
+      tarballsDir,
+      assertBrowserPackInventory,
     );
-    assertBrowserPackInventory(browserPack);
-    const browserTgz = join(tarballsDir, browserPack.filename);
-    const browserHash = await sha256File(browserTgz);
-    console.log(
-      `Tarball @synvista/browser: ${browserPack.filename} (${browserHash.bytes} bytes) sha256=${browserHash.sha256}`,
+    const packedMcscan = await packWorkspace(
+      "@synvista/mcscan",
+      tarballsDir,
+      assertMcscanPackInventory,
     );
+    const packedShiny = await packWorkspace(
+      "@synvista/shiny",
+      tarballsDir,
+      assertShinyPackInventory,
+    );
+    const packedCli = await packWorkspace("@synvista/cli", tarballsDir, assertCliPackInventory);
+    const packedMcp = await packWorkspace("@synvista/mcp", tarballsDir, assertMcpPackInventory);
 
-    // 2. Bare Node ESM import of BOTH @synvista/core and @synvista/browser without browser globals
-    const nodeBothDir = join(workRoot, "node-both");
-    await mkdir(nodeBothDir, { recursive: true });
-    await cp(join(root, "scripts/packed-consumers/node-both"), nodeBothDir, { recursive: true });
+    for (const [label, entry] of [
+      ["@synvista/browser", packedBrowser],
+      ["@synvista/mcscan ", packedMcscan],
+      ["@synvista/shiny  ", packedShiny],
+      ["@synvista/cli    ", packedCli],
+      ["@synvista/mcp    ", packedMcp],
+    ]) {
+      console.log(
+        `Tarball ${label}: ${entry.pack.filename} (${entry.hash.bytes} bytes) sha256=${entry.hash.sha256}`,
+      );
+    }
+
+    // 1b. Host-neutral DOM/Node-free TypeScript (skipLibCheck=false, types=[]) & runtime for @synvista/core + @synvista/mcscan
+    const hostNeutralMcscanDir = join(workRoot, "host-neutral-mcscan");
+    await mkdir(hostNeutralMcscanDir, { recursive: true });
+    await cp(join(root, "scripts/packed-consumers/host-neutral-mcscan"), hostNeutralMcscanDir, {
+      recursive: true,
+    });
     await writeFile(
-      join(nodeBothDir, "package.json"),
+      join(hostNeutralMcscanDir, "package.json"),
       JSON.stringify(
         {
           private: true,
           type: "module",
           dependencies: {
             "@synvista/core": `file:${coreTgz}`,
-            "@synvista/browser": `file:${browserTgz}`,
+            "@synvista/mcscan": `file:${packedMcscan.tgz}`,
           },
           overrides: {
             "@synvista/core": `file:${coreTgz}`,
@@ -558,26 +644,86 @@ async function main(argv) {
         "--no-audit",
         "--no-fund",
       ],
-      nodeBothDir,
+      hostNeutralMcscanDir,
     );
-    await assertRealInstalledDirs(nodeBothDir, ["@synvista/core", "@synvista/browser"]);
-    runNode(["runtime.mjs"], nodeBothDir);
+    await assertRealInstalledDirs(hostNeutralMcscanDir, ["@synvista/core", "@synvista/mcscan"]);
+    runNode([tscBin, "-p", "tsconfig.json"], hostNeutralMcscanDir);
+    runNode(["runtime.mjs"], hostNeutralMcscanDir);
     console.log(
-      "Consumer 2 PASS: Bare Node ESM import of @synvista/core + @synvista/browser without browser globals.",
+      "Consumer 1b PASS: Host-neutral NodeNext TS (skipLibCheck=false, types=[]) + runtime for @synvista/core + @synvista/mcscan.",
     );
 
-    // 3. Browser bundler TypeScript consumer + Vite production build + Playwright verification
+    // 2. Bare Node ESM import of ALL 6 packages, recursive pixi.js .d.ts scan (browser + shiny),
+    //    @synvista/mcscan/node loader, synvista CLI bin, and synvista-mcp stdio JSON-RPC handshake.
+    const nodeAllDir = join(workRoot, "node-all");
+    await mkdir(nodeAllDir, { recursive: true });
+    await cp(join(root, "scripts/packed-consumers/node-all"), nodeAllDir, { recursive: true });
+    await writeFile(
+      join(nodeAllDir, "package.json"),
+      JSON.stringify(
+        {
+          private: true,
+          type: "module",
+          dependencies: {
+            "@synvista/core": `file:${coreTgz}`,
+            "@synvista/browser": `file:${packedBrowser.tgz}`,
+            "@synvista/mcscan": `file:${packedMcscan.tgz}`,
+            "@synvista/shiny": `file:${packedShiny.tgz}`,
+            "@synvista/cli": `file:${packedCli.tgz}`,
+            "@synvista/mcp": `file:${packedMcp.tgz}`,
+          },
+          overrides: {
+            "@synvista/core": `file:${coreTgz}`,
+            "@synvista/browser": `file:${packedBrowser.tgz}`,
+            "@synvista/mcscan": `file:${packedMcscan.tgz}`,
+            "@synvista/shiny": `file:${packedShiny.tgz}`,
+            "@synvista/cli": `file:${packedCli.tgz}`,
+            "@synvista/mcp": `file:${packedMcp.tgz}`,
+          },
+        },
+        null,
+        2,
+      ) + "\n",
+    );
+    runNpm(
+      [
+        "install",
+        "--ignore-scripts",
+        "--omit=dev",
+        "--workspaces=false",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+      ],
+      nodeAllDir,
+    );
+    await assertRealInstalledDirs(nodeAllDir, [
+      "@synvista/core",
+      "@synvista/browser",
+      "@synvista/mcscan",
+      "@synvista/shiny",
+      "@synvista/cli",
+      "@synvista/mcp",
+    ]);
+    runNode(["runtime.mjs"], nodeAllDir);
+    console.log(
+      "Consumer 2 PASS: All 6 packed packages in Node ESM + zero pixi .d.ts leaks (browser & shiny) + synvista CLI & synvista-mcp stdio bins.",
+    );
+
+    // 3. Browser bundler TypeScript consumer (@synvista/core + @synvista/browser + @synvista/shiny)
+    //    + Vite production build + Playwright verification (Chromium & Firefox)
     const browserBundlerDir = join(workRoot, "browser-bundler");
     const built = await buildPackedBrowserConsumer({
       coreTgz,
-      browserTgz,
+      browserTgz: packedBrowser.tgz,
+      shinyTgz: packedShiny.tgz,
       consumerDir: browserBundlerDir,
     });
     const server = await startStaticServer(built.distDir);
     try {
       const engineReports = await verifyBrowserConsumerInPlaywright(server.url);
       console.log(
-        `Consumer 3 PASS: Browser bundler TS (skipLibCheck=false) + Vite build + Playwright [${engineReports.join(", ")}].`,
+        `Consumer 3 PASS: Browser bundler TS (skipLibCheck=false, core+browser+shiny) + Vite build + Playwright [${engineReports.join(", ")}].`,
       );
     } finally {
       await server.close();
