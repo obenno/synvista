@@ -1,0 +1,1085 @@
+import { summarizeDataset, type PreparedDataset, type Region } from "@synvista/core";
+import {
+  createCircularChart,
+  createDensityChart,
+  createDotplotChart,
+  createMicroChart,
+  createParallelChart,
+  downloadBlob,
+  type BrowserResult,
+  type ChartPngExportOptions,
+  type ChartSvgExportOptions,
+  type CircularChart,
+  type CircularChartOptions,
+  type CircularChartUpdateOptions,
+  type DensityChart,
+  type DensityChartOptions,
+  type DensityChartUpdateOptions,
+  type DensityPngExportOptions,
+  type DensitySvgExportOptions,
+  type DotplotChart,
+  type DotplotChartOptions,
+  type DotplotChartPngExportOptions,
+  type DotplotChartSvgExportOptions,
+  type DotplotChartUpdateOptions,
+  type MicroChart,
+  type MicroChartOptions,
+  type MicroChartUpdateOptions,
+  type ParallelChart,
+  type ParallelChartOptions,
+  type ParallelChartUpdateOptions,
+} from "@synvista/browser";
+import { prepareSynvistaPayload } from "./columnar.js";
+import type { SynvistaLinkRegistry } from "./linking-registry.js";
+import {
+  fromCoreOrBrowserDiagnostic,
+  makeShinyDiagnostic,
+  shinyFail,
+  shinyOk,
+  type AnySynvistaChart,
+  type AnySynvistaChartStatus,
+  type ShinyDiagnostic,
+  type ShinyResult,
+  type ShinyRuntimeLike,
+  type SynvistaLinkDeclaration,
+  type SynvistaProxyMessage,
+  type SynvistaViewType,
+  type SynvistaWidgetPayload,
+} from "./types.js";
+
+const VALID_VIEWS = new Set<SynvistaViewType>([
+  "parallel",
+  "circular",
+  "density",
+  "micro",
+  "dotplot",
+]);
+
+export interface SynvistaChartFactories {
+  readonly createParallelChart: typeof createParallelChart;
+  readonly createCircularChart: typeof createCircularChart;
+  readonly createDensityChart: typeof createDensityChart;
+  readonly createMicroChart: typeof createMicroChart;
+  readonly createDotplotChart: typeof createDotplotChart;
+  readonly downloadBlob: typeof downloadBlob;
+}
+
+export const DEFAULT_CHART_FACTORIES: SynvistaChartFactories = Object.freeze({
+  createParallelChart,
+  createCircularChart,
+  createDensityChart,
+  createMicroChart,
+  createDotplotChart,
+  downloadBlob,
+});
+
+export interface SynvistaWidgetControllerOptions {
+  readonly id: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly getShiny?: () => ShinyRuntimeLike | null;
+  readonly factories?: Partial<SynvistaChartFactories>;
+  readonly linkRegistry?: SynvistaLinkRegistry;
+  readonly onDispose?: (id: string) => void;
+}
+
+export interface SynvistaWidgetController {
+  readonly id: string;
+  readonly disposed: boolean;
+  renderValue(payload: SynvistaWidgetPayload): Promise<ShinyResult<AnySynvistaChartStatus>>;
+  resize(width?: number, height?: number): Promise<ShinyResult<AnySynvistaChartStatus | null>>;
+  handleProxy(message: SynvistaProxyMessage): Promise<ShinyResult<unknown>>;
+  getChart(): AnySynvistaChart | null;
+  getView(): SynvistaViewType | null;
+  getDataset(): PreparedDataset | null;
+  getStatus(): AnySynvistaChartStatus | null;
+  dispose(): void;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isPositiveFinite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function deriveDefaultMicroQueryRegion(prepared: PreparedDataset): Region | null {
+  const summary = summarizeDataset(prepared);
+  for (const seq of summary.query) {
+    if (seq.displayDomain && seq.displayDomain.end > seq.displayDomain.start) {
+      return {
+        sequence: seq.sequence,
+        start: seq.displayDomain.start,
+        end: seq.displayDomain.end,
+      };
+    }
+  }
+  return null;
+}
+
+function stripUndefinedEntries(
+  raw: Readonly<Record<string, unknown>> | undefined,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!raw) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (v !== undefined) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function toStatusPayload(
+  outputId: string,
+  view: SynvistaViewType,
+  status: AnySynvistaChartStatus,
+  reason: string,
+  extra?: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  return {
+    outputId,
+    view,
+    state: status.state,
+    activeBackend: status.activeBackend,
+    requestedBackend: status.requestedBackend,
+    datasetId: status.datasetId,
+    revision: status.revision,
+    generation: status.generation,
+    width: status.width,
+    height: status.height,
+    dpr: status.dpr,
+    emptyLabel: status.emptyLabel,
+    reason,
+    diagnostics: status.diagnostics,
+    ...(extra ?? {}),
+  };
+}
+
+export function createSynvistaWidget(
+  container: HTMLElement,
+  options: SynvistaWidgetControllerOptions,
+): SynvistaWidgetController {
+  const factories: SynvistaChartFactories = {
+    ...DEFAULT_CHART_FACTORIES,
+    ...(options.factories ?? {}),
+  };
+  const getShiny = options.getShiny ?? (() => null);
+
+  let outputId = options.id;
+  let disposed = false;
+  let mountGeneration = 0;
+  let currentView: SynvistaViewType | null = null;
+  let currentChart: AnySynvistaChart | null = null;
+  let currentDataset: PreparedDataset | null = null;
+  let pendingDataset: PreparedDataset | null = null;
+  let unsubscribers: Array<() => void> = [];
+  let boxWidth: number | undefined = isPositiveFinite(options.width) ? options.width : undefined;
+  let boxHeight: number | undefined = isPositiveFinite(options.height) ? options.height : undefined;
+  let explicitOptionWidth = false;
+
+  const emitShiny = (
+    suffix: "select" | "brush" | "viewport" | "focus" | "status",
+    value: unknown,
+    priority?: "event" | "deferred",
+  ): void => {
+    if (disposed || !outputId) return;
+    const shiny = getShiny();
+    if (!shiny || typeof shiny.setInputValue !== "function") return;
+    try {
+      if (priority !== undefined) {
+        shiny.setInputValue(`${outputId}_${suffix}`, value, { priority });
+      } else {
+        shiny.setInputValue(`${outputId}_${suffix}`, value);
+      }
+    } catch {
+      // Never let a host Shiny callback throw back into chart listeners.
+    }
+  };
+
+  const emitErrorStatus = (
+    view: SynvistaViewType | null,
+    reason: string,
+    diagnostics: readonly ShinyDiagnostic[],
+  ): void => {
+    emitShiny(
+      "status",
+      {
+        outputId,
+        view,
+        state: "error",
+        reason,
+        diagnostics,
+      },
+      "event",
+    );
+  };
+
+  const clearSubscriptions = (): void => {
+    while (unsubscribers.length > 0) {
+      const unsub = unsubscribers.pop()!;
+      try {
+        unsub();
+      } catch {
+        // Ignore unsubscribe failures on disposed charts.
+      }
+    }
+  };
+
+  const teardownChart = (): void => {
+    clearSubscriptions();
+    if (currentChart) {
+      try {
+        currentChart.dispose();
+      } catch {
+        // Ignore dispose errors on already-disposed charts.
+      }
+      currentChart = null;
+    }
+    currentView = null;
+  };
+
+  const subscribeChart = (view: SynvistaViewType, chart: AnySynvistaChart): void => {
+    const addSub = (res: BrowserResult<() => void>): void => {
+      if (res.ok) unsubscribers.push(res.value);
+    };
+
+    if (view === "parallel" || view === "circular") {
+      const macro = chart as ParallelChart | CircularChart;
+      addSub(
+        macro.on("selectionchange", (ev) => {
+          emitShiny(
+            "select",
+            {
+              outputId,
+              view,
+              kind: "block",
+              datasetId: ev.datasetId,
+              revision: ev.revision,
+              blockId: ev.blockId,
+              reason: ev.reason,
+            },
+            "event",
+          );
+        }),
+      );
+      addSub(
+        macro.on("statuschange", (ev) => {
+          emitShiny("status", toStatusPayload(outputId, view, ev.status, ev.reason));
+        }),
+      );
+      addSub(
+        macro.on("diagnostic", (diag) => {
+          emitShiny(
+            "status",
+            toStatusPayload(outputId, view, macro.getStatus(), "diagnostic", {
+              diagnostics: [diag],
+            }),
+          );
+        }),
+      );
+      return;
+    }
+
+    if (view === "density") {
+      const density = chart as DensityChart;
+      addSub(
+        density.on("brushchange", (ev) => {
+          emitShiny(
+            "brush",
+            {
+              outputId,
+              view,
+              datasetId: ev.datasetId,
+              revision: ev.revision,
+              window: ev.window,
+              reason: ev.reason,
+            },
+            "event",
+          );
+        }),
+      );
+      addSub(
+        density.on("statuschange", (ev) => {
+          emitShiny("status", toStatusPayload(outputId, view, ev.status, ev.reason));
+        }),
+      );
+      addSub(
+        density.on("diagnostic", (diag) => {
+          emitShiny(
+            "status",
+            toStatusPayload(outputId, view, density.getStatus(), "diagnostic", {
+              diagnostics: [diag],
+            }),
+          );
+        }),
+      );
+      return;
+    }
+
+    if (view === "micro") {
+      const micro = chart as MicroChart;
+      addSub(
+        micro.on("selectionchange", (ev) => {
+          emitShiny(
+            "select",
+            {
+              outputId,
+              view,
+              kind: ev.selection ? ev.selection.kind : null,
+              datasetId: ev.datasetId,
+              revision: ev.revision,
+              selection: ev.selection,
+              reason: ev.reason,
+            },
+            "event",
+          );
+        }),
+      );
+      addSub(
+        micro.on("focuschange", (ev) => {
+          emitShiny(
+            "focus",
+            {
+              outputId,
+              view,
+              datasetId: ev.datasetId,
+              revision: ev.revision,
+              feature: ev.feature,
+              side: ev.side,
+              queryRegion: ev.queryRegion,
+              subjectRegion: ev.subjectRegion,
+              reason: ev.reason,
+            },
+            "event",
+          );
+        }),
+      );
+      addSub(
+        micro.on("zoomchange", (ev) => {
+          emitShiny(
+            "viewport",
+            {
+              outputId,
+              view,
+              datasetId: ev.datasetId,
+              revision: ev.revision,
+              scale: ev.scale,
+              translateX: ev.translateX,
+              minScale: ev.minScale,
+              maxScale: ev.maxScale,
+              reason: ev.reason,
+            },
+            "event",
+          );
+        }),
+      );
+      addSub(
+        micro.on("statuschange", (ev) => {
+          emitShiny("status", toStatusPayload(outputId, view, ev.status, ev.reason));
+        }),
+      );
+      addSub(
+        micro.on("diagnostic", (diag) => {
+          emitShiny(
+            "status",
+            toStatusPayload(outputId, view, micro.getStatus(), "diagnostic", {
+              diagnostics: [diag],
+            }),
+          );
+        }),
+      );
+      return;
+    }
+
+    // dotplot
+    const dotplot = chart as DotplotChart;
+    addSub(
+      dotplot.on("viewportchange", (ev) => {
+        emitShiny(
+          "viewport",
+          {
+            outputId,
+            view,
+            datasetId: ev.datasetId,
+            revision: ev.revision,
+            xDomain: ev.xDomain,
+            yDomain: ev.yDomain,
+            isZoomed: ev.isZoomed,
+            totalFilteredPairs: ev.totalFilteredPairs,
+            visiblePairCount: ev.visiblePairCount,
+            reason: ev.reason,
+          },
+          "event",
+        );
+      }),
+    );
+    addSub(
+      dotplot.on("statuschange", (ev) => {
+        emitShiny("status", toStatusPayload(outputId, view, ev.status, ev.reason));
+      }),
+    );
+    addSub(
+      dotplot.on("diagnostic", (diag) => {
+        emitShiny(
+          "status",
+          toStatusPayload(outputId, view, dotplot.getStatus(), "diagnostic", {
+            diagnostics: [diag],
+          }),
+        );
+      }),
+    );
+  };
+
+  const mountNewChart = async (
+    view: SynvistaViewType,
+    prepared: PreparedDataset,
+    rawOptions: Readonly<Record<string, unknown>> | undefined,
+  ): Promise<BrowserResult<AnySynvistaChart>> => {
+    const clean = stripUndefinedEntries(rawOptions);
+    explicitOptionWidth = isPositiveFinite(clean.width);
+
+    const baseOpts: Record<string, unknown> = {
+      ...clean,
+      dataset: prepared,
+      label:
+        typeof clean.label === "string" && clean.label.trim().length > 0
+          ? clean.label
+          : `SynVista ${view} chart`,
+    };
+    if (baseOpts.height === undefined && boxHeight !== undefined) {
+      baseOpts.height = boxHeight;
+    }
+
+    switch (view) {
+      case "parallel":
+        return factories.createParallelChart(
+          container,
+          baseOpts as unknown as ParallelChartOptions,
+        );
+      case "circular":
+        return factories.createCircularChart(
+          container,
+          baseOpts as unknown as CircularChartOptions,
+        );
+      case "density":
+        return factories.createDensityChart(container, baseOpts as unknown as DensityChartOptions);
+      case "micro": {
+        if (baseOpts.queryRegion === undefined) {
+          const fallback = deriveDefaultMicroQueryRegion(prepared);
+          if (fallback !== null) {
+            baseOpts.queryRegion = fallback;
+          }
+        }
+        return factories.createMicroChart(container, baseOpts as unknown as MicroChartOptions);
+      }
+      case "dotplot":
+        return factories.createDotplotChart(container, baseOpts as unknown as DotplotChartOptions);
+    }
+  };
+
+  const updateExistingChart = async (
+    view: SynvistaViewType,
+    chart: AnySynvistaChart,
+    prepared: PreparedDataset | undefined,
+    rawOptions: Readonly<Record<string, unknown>> | undefined,
+  ): Promise<BrowserResult<AnySynvistaChartStatus>> => {
+    const clean = rawOptions !== undefined ? stripUndefinedEntries(rawOptions) : undefined;
+    if (clean) {
+      // Strip creation-only options when reusing an existing chart via renderValue/update.
+      delete clean.backend;
+      if (view === "density") {
+        delete clean.initialBrush;
+      }
+      if ("width" in clean) {
+        explicitOptionWidth = isPositiveFinite(clean.width);
+      }
+    }
+    const input: { dataset?: PreparedDataset; options?: Record<string, unknown> } = {};
+    if (prepared !== undefined) input.dataset = prepared;
+    if (clean !== undefined && Object.keys(clean).length > 0) input.options = clean;
+
+    pendingDataset = prepared ?? null;
+    try {
+      switch (view) {
+        case "parallel":
+          return await (chart as ParallelChart).update(
+            input as { dataset?: PreparedDataset; options?: ParallelChartUpdateOptions },
+          );
+        case "circular":
+          return await (chart as CircularChart).update(
+            input as { dataset?: PreparedDataset; options?: CircularChartUpdateOptions },
+          );
+        case "density":
+          return await (chart as DensityChart).update(
+            input as { dataset?: PreparedDataset; options?: DensityChartUpdateOptions },
+          );
+        case "micro":
+          return await (chart as MicroChart).update(
+            input as { dataset?: PreparedDataset; options?: MicroChartUpdateOptions },
+          );
+        case "dotplot":
+          return await (chart as DotplotChart).update(
+            input as { dataset?: PreparedDataset; options?: DotplotChartUpdateOptions },
+          );
+      }
+    } finally {
+      pendingDataset = null;
+    }
+  };
+
+  const applyRender = async (
+    view: SynvistaViewType,
+    prepared: PreparedDataset,
+    rawOptions: Readonly<Record<string, unknown>> | undefined,
+    links: readonly SynvistaLinkDeclaration[] | undefined,
+  ): Promise<ShinyResult<AnySynvistaChartStatus>> => {
+    const myGen = ++mountGeneration;
+
+    // Atomic same-view update when already mounted
+    if (currentChart !== null && currentView === view) {
+      const updated = await updateExistingChart(view, currentChart, prepared, rawOptions);
+      if (disposed || myGen !== mountGeneration) {
+        return shinyFail([
+          makeShinyDiagnostic(
+            disposed ? "disposed-instance" : "superseded-update",
+            "warning",
+            [],
+            disposed
+              ? "Widget was disposed before update completed."
+              : "Update superseded by a newer renderValue call.",
+          ),
+        ]);
+      }
+      if (!updated.ok) {
+        const diags = updated.diagnostics.map(fromCoreOrBrowserDiagnostic);
+        emitErrorStatus(view, "update-failed", diags);
+        return shinyFail(diags);
+      }
+      currentDataset = prepared;
+      options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
+      if (links !== undefined) {
+        options.linkRegistry?.replaceOwnedLinks(options.id, links);
+      }
+      return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
+    }
+
+    // Fresh mount or cross-view switch
+    if (currentChart !== null) {
+      options.linkRegistry?.unregisterWidget(options.id);
+      teardownChart();
+    }
+
+    const mounted = await mountNewChart(view, prepared, rawOptions);
+    if (disposed || myGen !== mountGeneration) {
+      if (mounted.ok) {
+        try {
+          mounted.value.dispose();
+        } catch {
+          // Ensure zero leaked chart resources on superseded/disposed mount.
+        }
+      }
+      return shinyFail([
+        makeShinyDiagnostic(
+          disposed ? "disposed-instance" : "superseded-update",
+          "warning",
+          [],
+          disposed
+            ? "Widget was disposed before async chart mount completed."
+            : "Chart mount superseded by a newer renderValue call.",
+        ),
+      ]);
+    }
+
+    if (!mounted.ok) {
+      const diags = mounted.diagnostics.map(fromCoreOrBrowserDiagnostic);
+      emitErrorStatus(view, "mount-failed", diags);
+      return shinyFail(diags);
+    }
+
+    currentChart = mounted.value;
+    currentView = view;
+    currentDataset = prepared;
+    subscribeChart(view, mounted.value);
+
+    options.linkRegistry?.registerWidget({
+      id: options.id,
+      view,
+      chart: mounted.value,
+      dataset: prepared,
+      getDataset: () => {
+        if (pendingDataset && currentChart) {
+          const st = currentChart.getStatus();
+          if (
+            st.datasetId === pendingDataset.datasetId &&
+            st.revision === pendingDataset.revision
+          ) {
+            return pendingDataset;
+          }
+        }
+        return currentDataset ?? prepared;
+      },
+    });
+    if (links !== undefined) {
+      options.linkRegistry?.replaceOwnedLinks(options.id, links);
+    }
+
+    const status = mounted.value.getStatus();
+    emitShiny("status", toStatusPayload(outputId, view, status, "mount"));
+    return shinyOk(status, mounted.diagnostics.map(fromCoreOrBrowserDiagnostic));
+  };
+
+  return {
+    get id(): string {
+      return options.id;
+    },
+
+    get disposed(): boolean {
+      return disposed;
+    },
+
+    async renderValue(
+      payload: SynvistaWidgetPayload,
+    ): Promise<ShinyResult<AnySynvistaChartStatus>> {
+      if (disposed) {
+        return shinyFail([
+          makeShinyDiagnostic(
+            "disposed-instance",
+            "error",
+            [],
+            `Widget "${options.id}" has been disposed.`,
+          ),
+        ]);
+      }
+
+      if (!isPlainRecord(payload)) {
+        const diags = [
+          makeShinyDiagnostic(
+            "invalid-payload",
+            "error",
+            [],
+            "renderValue payload must be an object with view and dataset.",
+          ),
+        ];
+        emitErrorStatus(currentView, "invalid-payload", diags);
+        return shinyFail(diags);
+      }
+
+      if (typeof payload.outputId === "string" && payload.outputId.trim().length > 0) {
+        outputId = payload.outputId.trim();
+      }
+
+      if (typeof payload.view !== "string" || !VALID_VIEWS.has(payload.view as SynvistaViewType)) {
+        const diags = [
+          makeShinyDiagnostic(
+            "unsupported-view",
+            "error",
+            ["view"],
+            `Unsupported view "${String(payload.view)}"; expected one of parallel, circular, density, micro, dotplot.`,
+          ),
+        ];
+        emitErrorStatus(currentView, "unsupported-view", diags);
+        return shinyFail(diags);
+      }
+
+      const prep = prepareSynvistaPayload(payload.dataset);
+      if (!prep.ok) {
+        emitErrorStatus(payload.view as SynvistaViewType, "invalid-dataset", prep.diagnostics);
+        return prep;
+      }
+
+      return applyRender(
+        payload.view as SynvistaViewType,
+        prep.value,
+        payload.options,
+        payload.links,
+      );
+    },
+
+    async resize(
+      width?: number,
+      height?: number,
+    ): Promise<ShinyResult<AnySynvistaChartStatus | null>> {
+      if (disposed) {
+        return shinyFail([
+          makeShinyDiagnostic(
+            "disposed-instance",
+            "error",
+            [],
+            `Widget "${options.id}" has been disposed.`,
+          ),
+        ]);
+      }
+      if (isPositiveFinite(width)) boxWidth = width;
+      if (isPositiveFinite(height)) boxHeight = height;
+
+      if (!currentChart || !currentView) {
+        return shinyOk(null);
+      }
+
+      const currentStatus = currentChart.getStatus();
+      const updateOpts: Record<string, unknown> = {};
+      if (isPositiveFinite(height) && height !== currentStatus.height) {
+        updateOpts.height = height;
+      }
+      if (explicitOptionWidth && isPositiveFinite(width) && width !== currentStatus.width) {
+        updateOpts.width = width;
+      }
+
+      if (Object.keys(updateOpts).length > 0) {
+        const updated = await updateExistingChart(currentView, currentChart, undefined, updateOpts);
+        if (!updated.ok) {
+          return shinyFail(updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
+        }
+        return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
+      }
+
+      const resized = currentChart.resize();
+      if (!resized.ok) {
+        return shinyFail(resized.diagnostics.map(fromCoreOrBrowserDiagnostic));
+      }
+      return shinyOk(resized.value, resized.diagnostics.map(fromCoreOrBrowserDiagnostic));
+    },
+
+    async handleProxy(message: SynvistaProxyMessage): Promise<ShinyResult<unknown>> {
+      if (disposed) {
+        return shinyFail([
+          makeShinyDiagnostic(
+            "disposed-instance",
+            "error",
+            [],
+            `Widget "${options.id}" has been disposed.`,
+          ),
+        ]);
+      }
+
+      if (message.action === "update") {
+        const nextView = message.view ?? currentView;
+        if (!nextView || !VALID_VIEWS.has(nextView)) {
+          return shinyFail([
+            makeShinyDiagnostic(
+              "unsupported-view",
+              "error",
+              ["view"],
+              `Cannot update widget "${options.id}" without a valid active or requested view.`,
+            ),
+          ]);
+        }
+
+        let prepared: PreparedDataset | undefined;
+        if (message.dataset !== undefined) {
+          const prep = prepareSynvistaPayload(message.dataset);
+          if (!prep.ok) {
+            emitErrorStatus(nextView, "invalid-dataset", prep.diagnostics);
+            return prep;
+          }
+          prepared = prep.value;
+        }
+
+        // Cross-view switch or initial mount via proxy
+        if (!currentChart || currentView !== nextView) {
+          const targetDataset = prepared ?? currentDataset;
+          if (!targetDataset) {
+            return shinyFail([
+              makeShinyDiagnostic(
+                "invalid-payload",
+                "error",
+                ["dataset"],
+                `Widget "${options.id}" has no mounted dataset; supply "dataset" for initial or cross-view update.`,
+              ),
+            ]);
+          }
+          return applyRender(nextView, targetDataset, message.options, message.links);
+        }
+
+        // Same-view atomic update (dataset and/or options)
+        const updated = await updateExistingChart(
+          nextView,
+          currentChart,
+          prepared,
+          message.options,
+        );
+        if (!updated.ok) {
+          const diags = updated.diagnostics.map(fromCoreOrBrowserDiagnostic);
+          emitErrorStatus(nextView, "update-failed", diags);
+          return shinyFail(diags);
+        }
+        if (prepared) {
+          currentDataset = prepared;
+          options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
+        }
+        if (message.links !== undefined) {
+          options.linkRegistry?.replaceOwnedLinks(options.id, message.links);
+        }
+        return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
+      }
+
+      if (!currentChart || !currentView) {
+        return shinyFail([
+          makeShinyDiagnostic(
+            "invalid-proxy-message",
+            "error",
+            ["action"],
+            `Widget "${options.id}" is not mounted yet; cannot execute "${message.action}".`,
+          ),
+        ]);
+      }
+
+      switch (message.action) {
+        case "selectBlock": {
+          if (currentView !== "parallel" && currentView !== "circular") {
+            return shinyFail([
+              makeShinyDiagnostic(
+                "unsupported-action",
+                "error",
+                ["action"],
+                `Action "selectBlock" requires a "parallel" or "circular" view, got "${currentView}".`,
+              ),
+            ]);
+          }
+          const macro = currentChart as ParallelChart | CircularChart;
+          const res =
+            message.blockId === null ? macro.clearSelection() : macro.selectBlock(message.blockId);
+          return res.ok
+            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
+            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+        }
+
+        case "setBrushWindow": {
+          if (currentView !== "density") {
+            return shinyFail([
+              makeShinyDiagnostic(
+                "unsupported-action",
+                "error",
+                ["action"],
+                `Action "setBrushWindow" requires a "density" view, got "${currentView}".`,
+              ),
+            ]);
+          }
+          const density = currentChart as DensityChart;
+          const res = density.setBrushWindow(
+            message.window,
+            message.silent !== undefined ? { silent: message.silent } : undefined,
+          );
+          return res.ok
+            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
+            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+        }
+
+        case "clearBrush": {
+          if (currentView !== "density") {
+            return shinyFail([
+              makeShinyDiagnostic(
+                "unsupported-action",
+                "error",
+                ["action"],
+                `Action "clearBrush" requires a "density" view, got "${currentView}".`,
+              ),
+            ]);
+          }
+          const density = currentChart as DensityChart;
+          const res = density.clearBrush(
+            message.silent !== undefined ? { silent: message.silent } : undefined,
+          );
+          return res.ok
+            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
+            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+        }
+
+        case "centerOnFeature": {
+          if (currentView !== "micro") {
+            return shinyFail([
+              makeShinyDiagnostic(
+                "unsupported-action",
+                "error",
+                ["action"],
+                `Action "centerOnFeature" requires a "micro" view, got "${currentView}".`,
+              ),
+            ]);
+          }
+          const micro = currentChart as MicroChart;
+          const res = micro.centerOnFeature(message.feature, message.options);
+          return res.ok
+            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
+            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+        }
+
+        case "setViewport": {
+          if (currentView !== "dotplot") {
+            return shinyFail([
+              makeShinyDiagnostic(
+                "unsupported-action",
+                "error",
+                ["action"],
+                `Action "setViewport" requires a "dotplot" view, got "${currentView}".`,
+              ),
+            ]);
+          }
+          const dotplot = currentChart as DotplotChart;
+          const res = dotplot.setViewport(message.viewport);
+          return res.ok
+            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
+            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+        }
+
+        case "resetZoom": {
+          if (currentView === "micro") {
+            const res = (currentChart as MicroChart).resetZoom();
+            return res.ok
+              ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
+              : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          }
+          if (currentView === "dotplot") {
+            const res = (currentChart as DotplotChart).resetZoom();
+            return res.ok
+              ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
+              : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          }
+          return shinyFail([
+            makeShinyDiagnostic(
+              "unsupported-action",
+              "error",
+              ["action"],
+              `Action "resetZoom" requires a "micro" or "dotplot" view, got "${currentView}".`,
+            ),
+          ]);
+        }
+
+        case "exportSvg": {
+          const svgRes =
+            currentView === "dotplot"
+              ? (currentChart as DotplotChart).exportSvg(
+                  message.options as DotplotChartSvgExportOptions | undefined,
+                )
+              : currentView === "density"
+                ? (currentChart as DensityChart).exportSvg(
+                    message.options as DensitySvgExportOptions | undefined,
+                  )
+                : (currentChart as ParallelChart | CircularChart | MicroChart).exportSvg(
+                    message.options as ChartSvgExportOptions | undefined,
+                  );
+
+          if (!svgRes.ok) {
+            const diags = svgRes.diagnostics.map(fromCoreOrBrowserDiagnostic);
+            emitErrorStatus(currentView, "export-failed", diags);
+            return shinyFail(diags);
+          }
+
+          const filename = message.filename ?? `${outputId}-${currentView}.svg`;
+          let downloaded = false;
+          if (message.download !== false) {
+            const dl = factories.downloadBlob(svgRes.value.svg, filename, "image/svg+xml");
+            if (!dl.ok) {
+              const diags = dl.diagnostics.map(fromCoreOrBrowserDiagnostic);
+              emitErrorStatus(currentView, "export-failed", diags);
+              return shinyFail(diags);
+            }
+            downloaded = true;
+          }
+          emitShiny(
+            "status",
+            toStatusPayload(outputId, currentView, currentChart.getStatus(), "export-svg", {
+              exportResult: {
+                kind: "svg",
+                filename,
+                downloaded,
+                width: svgRes.value.width,
+                height: svgRes.value.height,
+                bytes: svgRes.value.svg.length,
+              },
+            }),
+            "event",
+          );
+          return shinyOk(svgRes.value, svgRes.diagnostics.map(fromCoreOrBrowserDiagnostic));
+        }
+
+        case "exportPng": {
+          const pngRes =
+            currentView === "dotplot"
+              ? await (currentChart as DotplotChart).exportPng(
+                  message.options as DotplotChartPngExportOptions | undefined,
+                )
+              : currentView === "density"
+                ? await (currentChart as DensityChart).exportPng(
+                    message.options as DensityPngExportOptions | undefined,
+                  )
+                : await (currentChart as ParallelChart | CircularChart | MicroChart).exportPng(
+                    message.options as ChartPngExportOptions | undefined,
+                  );
+
+          if (!pngRes.ok) {
+            const diags = pngRes.diagnostics.map(fromCoreOrBrowserDiagnostic);
+            emitErrorStatus(currentView, "export-failed", diags);
+            return shinyFail(diags);
+          }
+
+          const filename = message.filename ?? `${outputId}-${currentView}.png`;
+          let downloaded = false;
+          if (message.download !== false) {
+            const dl = factories.downloadBlob(pngRes.value.blob, filename, "image/png");
+            if (!dl.ok) {
+              const diags = dl.diagnostics.map(fromCoreOrBrowserDiagnostic);
+              emitErrorStatus(currentView, "export-failed", diags);
+              return shinyFail(diags);
+            }
+            downloaded = true;
+          }
+          emitShiny(
+            "status",
+            toStatusPayload(outputId, currentView, currentChart.getStatus(), "export-png", {
+              exportResult: {
+                kind: "png",
+                filename,
+                downloaded,
+                width: pngRes.value.width,
+                height: pngRes.value.height,
+                scale: pngRes.value.scale,
+                bytes: pngRes.value.blob.size,
+              },
+            }),
+            "event",
+          );
+          return shinyOk(pngRes.value, pngRes.diagnostics.map(fromCoreOrBrowserDiagnostic));
+        }
+
+        default: {
+          return shinyFail([
+            makeShinyDiagnostic(
+              "unsupported-action",
+              "error",
+              ["action"],
+              `Unsupported proxy action "${String((message as { action?: unknown }).action)}".`,
+            ),
+          ]);
+        }
+      }
+    },
+
+    getChart(): AnySynvistaChart | null {
+      return currentChart;
+    },
+
+    getView(): SynvistaViewType | null {
+      return currentView;
+    },
+
+    getDataset(): PreparedDataset | null {
+      return currentDataset;
+    },
+
+    getStatus(): AnySynvistaChartStatus | null {
+      return currentChart ? currentChart.getStatus() : null;
+    },
+
+    dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      mountGeneration += 1;
+      options.linkRegistry?.unregisterWidget(options.id);
+      teardownChart();
+      currentDataset = null;
+      options.onDispose?.(options.id);
+    },
+  };
+}
