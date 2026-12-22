@@ -98,3 +98,25 @@ test_that("widget$x TOJSON_ARGS takes precedence over hostile global htmlwidgets
   expect_identical(parsed$x$dataset$sequences$length[[1L]], 1000L)
   expect_null(parsed$x$dataset$sequences$length[[2L]])
 })
+
+test_that("widget options = list() never serializes as JSON [] and merge_widget_options returns {}", {
+  ds <- synvista_dataset(
+    assemblies = data.frame(id = c("asm-q", "asm-s")),
+    sequences = data.frame(assembly_id = c("asm-q", "asm-s"), id = c("chrQ1", "chrS1"))
+  )
+
+  w <- synvista_parallel(ds, options = list())
+  expect_null(w$x$options)
+  wire_widget <- as.character(htmlwidgets:::toJSON(w))
+  expect_false(grepl('"options":[]', wire_widget, fixed = TRUE))
+
+  merged <- merge_widget_options(list(), list())
+  expect_identical(
+    as.character(jsonlite::toJSON(list(options = merged), auto_unbox = TRUE)),
+    '{"options":{}}'
+  )
+  expect_identical(
+    as.character(shiny:::toJSON(list(options = merged))),
+    '{"options":{}}'
+  )
+})

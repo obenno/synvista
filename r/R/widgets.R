@@ -4,7 +4,7 @@ merge_widget_options <- function(options, dots) {
   if (is.null(options)) {
     options <- list()
   }
-  check_named_list(options, "options")
+  options <- check_named_list(options, "options")
   if (length(dots) > 0L) {
     dot_names <- names(dots)
     if (is.null(dot_names) || any(is.na(dot_names) | !nzchar(dot_names))) {

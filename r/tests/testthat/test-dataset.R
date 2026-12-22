@@ -255,4 +255,81 @@ test_that("read_synvista_json() passes through raw UTF-8 JSON strings without pa
   bad_path <- withr::local_tempfile(fileext = ".json")
   writeLines("[1, 2, 3]", bad_path)
   expect_error(read_synvista_json(bad_path), "JSON object")
+
+  empty_path <- withr::local_tempfile(fileext = ".json")
+  writeBin(raw(0L), empty_path)
+  expect_error(read_synvista_json(empty_path), "empty")
+
+  nul_path <- withr::local_tempfile(fileext = ".json")
+  writeBin(c(charToRaw('{"a":'), as.raw(0x00), charToRaw("1}")), nul_path)
+  expect_error(read_synvista_json(nul_path), "NUL")
+
+  bad_utf8_path <- withr::local_tempfile(fileext = ".json")
+  writeBin(c(charToRaw('{"a":"'), as.raw(c(0xff, 0xfe)), charToRaw('"}')), bad_utf8_path)
+  expect_error(read_synvista_json(bad_utf8_path), "UTF-8")
+})
+
+test_that("normalize_table_columns() rejects duplicate aliases and unknown columns", {
+  asm <- data.frame(id = c("q", "s"))
+
+  expect_error(
+    synvista_dataset(
+      assemblies = asm,
+      sequences = data.frame(
+        assembly_id = c("q", "s"),
+        assemblyId = c("q", "s"),
+        id = c("c1", "c2")
+      )
+    ),
+    "both `assembly_id` and `assemblyId`"
+  )
+
+  expect_error(
+    synvista_dataset(
+      assemblies = asm,
+      sequences = data.frame(
+        assembly_id = c("q", "s"),
+        id = c("c1", "c2"),
+        extra_col = c(1L, 2L)
+      )
+    ),
+    "unknown column.*extra_col"
+  )
+})
+
+test_that("provenance transformation empty options serialize as JSON objects, not arrays", {
+  ds <- synvista_dataset(
+    assemblies = data.frame(id = "asm-a"),
+    sequences = data.frame(assembly_id = "asm-a", id = "chr1"),
+    provenance = list(
+      sourceIds = "r-source",
+      transformations = list(
+        list(id = "t1", kind = "filter", inputSourceIds = "r-source", options = list()),
+        list(id = "t2", kind = "normalize", input_source_ids = "r-source", options = NULL)
+      )
+    )
+  )
+
+  wire_jsonlite <- as.character(jsonlite::toJSON(ds, auto_unbox = TRUE, null = "null", na = "null"))
+  wire_shiny <- as.character(shiny:::toJSON(ds))
+
+  expect_match(wire_jsonlite, '"id":"t1","kind":"filter","inputSourceIds":\\["r-source"\\],"options":\\{\\}')
+  expect_match(wire_jsonlite, '"id":"t2","kind":"normalize","options":\\{\\}|"options":\\{\\},"inputSourceIds":\\["r-source"\\]')
+  expect_false(grepl('"options":\\[\\]', wire_jsonlite))
+  expect_false(grepl('"options":\\[\\]', wire_shiny))
+  expect_match(wire_shiny, '"options":\\{\\}')
+
+  expect_error(
+    synvista_dataset(
+      assemblies = data.frame(id = "asm-a"),
+      sequences = data.frame(assembly_id = "asm-a", id = "chr1"),
+      provenance = list(
+        sourceIds = "r-source",
+        transformations = list(
+          list(id = "t1", kind = "filter", inputSourceIds = "r-source", options = list(1, 2))
+        )
+      )
+    ),
+    "named"
+  )
 })

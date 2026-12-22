@@ -31,6 +31,8 @@
 
 ## LOG
 
+2026-12-22T07:32Z PR68-REVIEW-4[RMB]: D:Fix PR #68 review4 (B1-B2,S4): serialize empty R list() options & provenance transforms as {} not []; enforce allowRoots & ancestor containment on mcscan/node realpath errors (no outside-root oracle); add R alias/UTF-8/proxy-overload tests. | C:0 sealed diffs; 0 pixi .d.ts leaks. | F:packages/mcscan/, r/, DEVELOPMENT.md | V:601 Vitest, 267 R/0E0W0N, packed 6/6 #68 | L:M4-T07 #67.
+
 2026-12-22T07:06Z PR68-REVIEW-3[RMB]: D:Fix PR #68 review3 (B1-B2): add O_NONBLOCK, post-fstat truncate(0), & ENXIO->invalid-path in MCP overwrite; re-derive auto-derived micro queryRegion on same-view dataset updates while preserving explicit regions atomically, resync R bundle. | C:0 sealed diffs; 0 pixi .d.ts leaks. | F:packages/{mcp,shiny}/, r/, DEVELOPMENT.md | V:600 Vitest, 196 R, packed 6/6, 3 Shiny E2E #68 | L:M4-T07 #67.
 
 2026-12-22T06:31Z PR68-REVIEW-2[RMB]: D:Fix PR #68 review2 (B1-B4,S1-S2): preserve owned links on cross-view proxy update, close outside-root ENOTDIR/ELOOP/EACCES oracle, guard concurrent pendingDataset, add O_NONBLOCK fd reads, fix R TOJSON_ARGS test, sync STATE branch. | C:0 sealed diffs; 0 pixi .d.ts leaks. | F:packages/{shiny,mcp,mcscan}/, r/, DEVELOPMENT.md | V:598 Vitest, 196 R/0E0W0N, packed 6/6, Shiny E2E Cr+FF #68 | L:M4-T07 #67.

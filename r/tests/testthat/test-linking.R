@@ -103,4 +103,17 @@ test_that("linking helpers reject invalid IDs and option values", {
     synvista_link_density_micro("d", "u", subject_region = list(0, 100)),
     "named"
   )
+
+  empty_nested <- synvista_link_density_micro(
+    "d",
+    "u",
+    one_best_hit = list(),
+    subject_region = list()
+  )
+  wire_jsonlite <- as.character(jsonlite::toJSON(empty_nested, auto_unbox = TRUE))
+  wire_shiny <- as.character(shiny:::toJSON(empty_nested))
+  expect_match(wire_jsonlite, '"oneBestHit":{}', fixed = TRUE)
+  expect_match(wire_jsonlite, '"subjectRegion":{}', fixed = TRUE)
+  expect_match(wire_shiny, '"oneBestHit":{}', fixed = TRUE)
+  expect_match(wire_shiny, '"subjectRegion":{}', fixed = TRUE)
 })

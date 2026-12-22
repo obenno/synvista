@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { constants as fsConstants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { TextDecoder } from "node:util";
 import { convertMcscan } from "./convert.js";
 import { parseAnchors, parseBed, parseChromSizes } from "./parsers.js";
@@ -96,6 +96,51 @@ function isWithinRoot(rootReal: string, targetReal: string): boolean {
   return targetReal.startsWith(prefix);
 }
 
+function isWithinAnyRoot(rootsReal: readonly string[], candidateReal: string): boolean {
+  return rootsReal.some((root) => isWithinRoot(root, candidateReal));
+}
+
+async function resolveContainmentCandidate(rawPath: string): Promise<{
+  readonly resolvedAncestor: boolean;
+  readonly candidateReal: string;
+  readonly deepestFailedPath: string | null;
+}> {
+  const absolute = resolve(rawPath);
+  const remainingSegments: string[] = [];
+  let current = absolute;
+  let deepestFailedPath: string | null = null;
+
+  while (true) {
+    try {
+      const existingReal = await realpath(current);
+      const candidateReal =
+        remainingSegments.length === 0
+          ? existingReal
+          : join(existingReal, ...remainingSegments.reverse());
+      return { resolvedAncestor: true, candidateReal, deepestFailedPath };
+    } catch {
+      deepestFailedPath = current;
+      const parent = dirname(current);
+      if (parent === current) {
+        return { resolvedAncestor: false, candidateReal: absolute, deepestFailedPath };
+      }
+      const segment = current.slice(parent.endsWith(sep) ? parent.length : parent.length + 1);
+      remainingSegments.push(segment);
+      current = parent;
+    }
+  }
+}
+
+async function isSymbolicLinkPath(targetPath: string | null): Promise<boolean> {
+  if (targetPath === null) return false;
+  try {
+    const info = await lstat(targetPath);
+    return info.isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
 async function checkNoSymlinksUnderRoot(
   rootReal: string,
   rawRoot: string,
@@ -154,20 +199,7 @@ export async function readUtf8File(
     };
   }
 
-  const resolvedPath = resolve(filePath);
-
-  let targetReal: string;
-  try {
-    targetReal = await realpath(resolvedPath);
-  } catch (err) {
-    return {
-      ok: false,
-      diagnostics: [
-        ioError(filePath, `Cannot access file "${filePath}": ${formatErrorMessage(err)}`),
-      ],
-    };
-  }
-
+  let resolvedRoots: { rawRoot: string; rootReal: string }[] | undefined;
   if (options?.allowRoots !== undefined) {
     if (options.allowRoots.length === 0) {
       return {
@@ -177,19 +209,59 @@ export async function readUtf8File(
         ],
       };
     }
-    const matchedRoots: { rawRoot: string; rootReal: string }[] = [];
+    resolvedRoots = [];
     for (const root of options.allowRoots) {
       const rawRoot = resolve(root);
-      let rootReal: string;
       try {
-        rootReal = await realpath(rawRoot);
+        const rootReal = await realpath(rawRoot);
+        resolvedRoots.push({ rawRoot, rootReal });
       } catch {
         continue;
       }
-      if (isWithinRoot(rootReal, targetReal)) {
-        matchedRoots.push({ rawRoot, rootReal });
+    }
+    if (resolvedRoots.length === 0) {
+      return {
+        ok: false,
+        diagnostics: [
+          ioError(filePath, `Path "${filePath}" escapes all permitted root directories.`),
+        ],
+      };
+    }
+  }
+
+  const resolvedPath = resolve(filePath);
+
+  let targetReal: string;
+  try {
+    targetReal = await realpath(resolvedPath);
+  } catch (err) {
+    if (resolvedRoots !== undefined) {
+      const allowedRootsReal = resolvedRoots.map((root) => root.rootReal);
+      const { resolvedAncestor, candidateReal, deepestFailedPath } =
+        await resolveContainmentCandidate(resolvedPath);
+      if (
+        !resolvedAncestor ||
+        !isWithinAnyRoot(allowedRootsReal, candidateReal) ||
+        (await isSymbolicLinkPath(deepestFailedPath))
+      ) {
+        return {
+          ok: false,
+          diagnostics: [
+            ioError(filePath, `Path "${filePath}" escapes all permitted root directories.`),
+          ],
+        };
       }
     }
+    return {
+      ok: false,
+      diagnostics: [
+        ioError(filePath, `Cannot access file "${filePath}": ${formatErrorMessage(err)}`),
+      ],
+    };
+  }
+
+  if (resolvedRoots !== undefined) {
+    const matchedRoots = resolvedRoots.filter(({ rootReal }) => isWithinRoot(rootReal, targetReal));
     if (matchedRoots.length === 0) {
       return {
         ok: false,
@@ -198,7 +270,7 @@ export async function readUtf8File(
         ],
       };
     }
-    if (options.rejectSymlinks) {
+    if (options?.rejectSymlinks) {
       try {
         let directSafe = false;
         for (const matched of matchedRoots) {

@@ -22,11 +22,12 @@ check_named_list <- function(x, arg) {
   if (!is.list(x)) {
     stop(sprintf("`%s` must be a named list.", arg), call. = FALSE)
   }
-  if (length(x) > 0L) {
-    nms <- names(x)
-    if (is.null(nms) || any(is.na(nms) | !nzchar(nms))) {
-      stop(sprintf("All elements of `%s` must be named.", arg), call. = FALSE)
-    }
+  if (length(x) == 0L) {
+    return(structure(list(), names = character(0L)))
+  }
+  nms <- names(x)
+  if (is.null(nms) || any(is.na(nms) | !nzchar(nms))) {
+    stop(sprintf("All elements of `%s` must be named.", arg), call. = FALSE)
   }
   x
 }
@@ -393,7 +394,8 @@ normalize_provenance <- function(provenance, source_ids) {
   if (!is.list(transforms)) {
     stop("`provenance$transformations` must be a list.", call. = FALSE)
   }
-  normalized_transforms <- lapply(transforms, function(tr) {
+  normalized_transforms <- lapply(seq_along(transforms), function(idx) {
+    tr <- transforms[[idx]]
     if (!is.list(tr)) {
       stop("Each entry in `provenance$transformations` must be a named list.", call. = FALSE)
     }
@@ -402,6 +404,11 @@ normalize_provenance <- function(provenance, source_ids) {
     tr$input_source_ids <- NULL
     if (is.null(tr$options)) {
       tr$options <- structure(list(), names = character(0L))
+    } else {
+      tr$options <- check_named_list(
+        tr$options,
+        sprintf("provenance$transformations[[%d]]$options", idx)
+      )
     }
     tr
   })

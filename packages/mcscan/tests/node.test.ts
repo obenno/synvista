@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -136,6 +136,104 @@ describe("@synvista/mcscan/node — readUtf8File", () => {
       rejectSymlinks: true,
     });
     expect(inBlocked.ok).toBe(false);
+  });
+
+  test("prevents outside-root existence/type/symlink/permission oracles and validates allowRoots before touching target paths", async () => {
+    const base = await makeTempDir("synvista-mcscan-oracle-");
+    const allowed = join(base, "allowed");
+    const outside = join(base, "outside");
+    await mkdir(allowed);
+    await mkdir(outside);
+
+    const outsideExisting = join(outside, "existing.bed");
+    await writeFile(outsideExisting, "chr1\t0\t10\tg1\n", "utf8");
+    const outsideMissing = join(outside, "does-not-exist.bed");
+    const outsideEnotdir = join(outsideExisting, "child.bed");
+
+    // Symlink loop outside allowRoots (ELOOP)
+    const loopA = join(outside, "loop-a");
+    const loopB = join(outside, "loop-b");
+    await symlink(loopB, loopA);
+    await symlink(loopA, loopB);
+
+    // Symlink inside allowed pointing to outside regular file probed with child suffix (ENOTDIR)
+    const symToOutsideFile = join(allowed, "sym-to-outside-file");
+    await symlink(outsideExisting, symToOutsideFile);
+
+    // Dangling symlink inside allowed pointing outside (ENOENT)
+    const danglingToOutside = join(allowed, "dangling-outside.bed");
+    await symlink(outsideMissing, danglingToOutside);
+
+    // 1. Empty allowRoots: [] must return the empty-allowRoots error even on a nonexistent path
+    const emptyRoots = await readUtf8File(outsideMissing, { allowRoots: [] });
+    expect(emptyRoots.ok).toBe(false);
+    if (!emptyRoots.ok) {
+      expect(emptyRoots.diagnostics[0]?.code).toBe("io-error");
+      expect(emptyRoots.diagnostics[0]?.message).toBe("allowRoots cannot be empty when specified.");
+      expect(emptyRoots.diagnostics[0]?.message).not.toMatch(/ENOENT/i);
+    }
+
+    // 2. All-nonexistent allowRoots returns uniform escape diagnostic without touching target
+    const missingRoots = await readUtf8File(outsideMissing, {
+      allowRoots: [join(base, "nonexistent-root")],
+    });
+    expect(missingRoots.ok).toBe(false);
+    if (!missingRoots.ok) {
+      expect(missingRoots.diagnostics[0]?.code).toBe("io-error");
+      expect(missingRoots.diagnostics[0]?.message).toBe(
+        `Path "${outsideMissing}" escapes all permitted root directories.`,
+      );
+    }
+
+    // 3. All outside probes return the exact same uniform escape diagnostic with zero OS errno leak
+    const probes = [
+      outsideExisting,
+      outsideMissing,
+      outsideEnotdir,
+      loopA,
+      join(loopA, "child.bed"),
+      join(symToOutsideFile, "child.bed"),
+      danglingToOutside,
+    ];
+
+    let lockedDir: string | undefined;
+    if (
+      process.platform !== "win32" &&
+      typeof process.getuid === "function" &&
+      process.getuid() !== 0
+    ) {
+      lockedDir = join(outside, "locked");
+      await mkdir(lockedDir);
+      await chmod(lockedDir, 0o000);
+      probes.push(join(lockedDir, "secret.bed"));
+    }
+
+    try {
+      for (const probe of probes) {
+        const res = await readUtf8File(probe, { allowRoots: [allowed] });
+        expect(res.ok, `expected rejection for ${probe}`).toBe(false);
+        if (!res.ok) {
+          expect(res.diagnostics[0]?.code).toBe("io-error");
+          expect(res.diagnostics[0]?.message).toBe(
+            `Path "${probe}" escapes all permitted root directories.`,
+          );
+          expect(res.diagnostics[0]?.message).not.toMatch(/ENOENT|ENOTDIR|ELOOP|EACCES/i);
+        }
+      }
+    } finally {
+      if (lockedDir !== undefined) {
+        await chmod(lockedDir, 0o700).catch(() => {});
+      }
+    }
+
+    // 4. Nonexistent path strictly inside an allowed root still reports "Cannot access file"
+    const missingInside = join(allowed, "missing-inside.bed");
+    const insideRes = await readUtf8File(missingInside, { allowRoots: [allowed] });
+    expect(insideRes.ok).toBe(false);
+    if (!insideRes.ok) {
+      expect(insideRes.diagnostics[0]?.code).toBe("io-error");
+      expect(insideRes.diagnostics[0]?.message).toMatch(/^Cannot access file /);
+    }
   });
 
   test("rejects FIFOs immediately with O_NONBLOCK without hanging", async () => {
