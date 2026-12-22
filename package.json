@@ -12,7 +12,8 @@
   },
   "workspaces": [
     "packages/core",
-    "packages/browser"
+    "packages/browser",
+    "packages/shiny"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
