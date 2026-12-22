@@ -114,7 +114,7 @@ entire Shiny process group in `afterAll`. It detects the R launcher in order:
 - **MCscan adapter (`packages/mcscan/tests/`):** Covers 4–6 column BED, `.anchors`,
   `.lifted.anchors`, `.chrom.sizes`/`.fai` parsing, `#`-prefixed IDs, exact `BigInt`
   covariance ties, non-zipped shifted lifted groups, opt-in numeric score definitions,
-  parity against compact/full T03/T05 inputs, and `@synvista/mcscan/node` file loading
+  parity against committed compact T03/T05 inputs (full T03 raw inputs stay local under `.external/`), and `@synvista/mcscan/node` file loading
   with UTF-8/symlink/`allowRoots`/`maxBytes` guards.
 - **CLI adapter (`packages/cli/tests/`):** Spawns real `synvista` subprocesses testing
   every subcommand (`convert`, `validate`, `summarize`, `blocks`, `lookup`, `select block`,

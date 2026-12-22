@@ -74,7 +74,13 @@ create_synvista_widget <- function(
       knitr.figure = FALSE
     )
   )
-  attr(widget, "TOJSON_ARGS") <- list(auto_unbox = TRUE, null = "null", na = "null")
+  attr(widget$x, "TOJSON_ARGS") <- list(
+    auto_unbox = TRUE,
+    null = "null",
+    na = "null",
+    digits = 16,
+    use_signif = TRUE
+  )
   widget
 }
 

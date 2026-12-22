@@ -589,8 +589,8 @@ export function createSynvistaWidget(
       }
       currentDataset = prepared;
       options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
-      if (links !== undefined && options.linkRegistry) {
-        const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, links);
+      if (options.linkRegistry) {
+        const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, links ?? []);
         if (!linkRes.ok) {
           emitErrorStatus(view, "link-failed", linkRes.diagnostics);
           return linkRes;

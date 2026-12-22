@@ -1,7 +1,12 @@
 import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { createFilesystemPolicy, writeUtf8WithinPolicy } from "../src/security.js";
+import {
+  createFilesystemPolicy,
+  readUtf8WithinPolicy,
+  statAndHashWithinPolicy,
+  writeUtf8WithinPolicy,
+} from "../src/security.js";
 import {
   connectInMemoryMcp,
   createScoredCanonicalDataset,
@@ -366,6 +371,60 @@ describe("@synvista/mcp Slice 6: filesystem security boundaries", () => {
     expect(badRootRes.ok).toBe(false);
     if (!badRootRes.ok) {
       expect(["symlink-not-allowed", "io-error"]).toContain(badRootRes.code);
+    }
+  });
+
+  test("enforces exact maxReadBytes boundaries and symlink escapes in bounded fd readers", async () => {
+    const allowed = await createTempWorkspace();
+    const outside = await createTempWorkspace();
+    cleanups.push(allowed.cleanup, outside.cleanup);
+
+    const exactBytes = 64;
+    const exactPath = await allowed.writeText("exact.txt", "a".repeat(exactBytes));
+    const overPath = await allowed.writeText("over.txt", "a".repeat(exactBytes + 1));
+    const outsideTarget = await outside.writeText("outside.txt", "secret");
+    const escapeLink = join(allowed.dir, "escape.txt");
+    await symlink(outsideTarget, escapeLink);
+
+    const policy = createFilesystemPolicy({
+      allowRoots: [allowed.dir],
+      maxReadBytes: exactBytes,
+    });
+
+    // Exact boundary succeeds for both readUtf8WithinPolicy and statAndHashWithinPolicy
+    const exactRead = await readUtf8WithinPolicy(policy, exactPath);
+    expect(exactRead.ok).toBe(true);
+    if (exactRead.ok) {
+      expect(exactRead.bytes).toBe(exactBytes);
+      const exactHash = await statAndHashWithinPolicy(policy, exactRead.realPath);
+      expect(exactHash.ok).toBe(true);
+      if (exactHash.ok) {
+        expect(exactHash.sha256).toBe(exactRead.sha256);
+      }
+    }
+
+    // maxReadBytes + 1 fails cleanly with file-too-large
+    const overRead = await readUtf8WithinPolicy(policy, overPath);
+    expect(overRead.ok).toBe(false);
+    if (!overRead.ok) {
+      expect(overRead.code).toBe("file-too-large");
+    }
+    const overHash = await statAndHashWithinPolicy(policy, overPath);
+    expect(overHash.ok).toBe(false);
+    if (!overHash.ok) {
+      expect(overHash.code).toBe("file-too-large");
+    }
+
+    // Symlink escaping allowRoots fails cleanly with path-not-allowed in both readers
+    const symRead = await readUtf8WithinPolicy(policy, escapeLink);
+    expect(symRead.ok).toBe(false);
+    if (!symRead.ok) {
+      expect(symRead.code).toBe("path-not-allowed");
+    }
+    const symHash = await statAndHashWithinPolicy(policy, escapeLink);
+    expect(symHash.ok).toBe(false);
+    if (!symHash.ok) {
+      expect(symHash.code).toBe("path-not-allowed");
     }
   });
 });

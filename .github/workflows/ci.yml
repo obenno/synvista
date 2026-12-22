@@ -65,6 +65,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run shiny:sync:check
+      - name: Run R <-> TypeScript wire contract tests
+        env:
+          SYNVISTA_REQUIRE_R: "1"
+        run: npx vitest run tests/r/r-package-contract.test.ts
       - name: Run R testthat unit tests
         run: Rscript -e 'testthat::test_local("r", stop_on_failure = TRUE)'
       - name: Run R CMD build and R CMD check (fail on ERROR or WARNING)

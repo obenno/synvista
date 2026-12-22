@@ -74,3 +74,25 @@ test_that("synvistaOutput() and renderSynvista() create Shiny output and render 
   })
   expect_s3_class(renderer, "shiny.render.function")
 })
+
+test_that("widget$x TOJSON_ARGS takes precedence over hostile global htmlwidgets.TOJSON_ARGS", {
+  ds <- synvista_dataset(
+    assemblies = data.frame(id = c("asm-q", "asm-s"), label = c("Query", NA_character_)),
+    sequences = data.frame(
+      assembly_id = c("asm-q", "asm-s"),
+      id = c("chrQ1", "chrS1"),
+      length = c(1000L, NA_integer_)
+    )
+  )
+  w <- synvista_parallel(ds)
+  expect_true(is.list(attr(w$x, "TOJSON_ARGS", exact = TRUE)))
+
+  old_opt <- options(htmlwidgets.TOJSON_ARGS = list(na = "string", auto_unbox = FALSE))
+  on.exit(options(old_opt), add = TRUE)
+
+  wire <- htmlwidgets:::toJSON(w)
+  parsed <- jsonlite::fromJSON(as.character(wire), simplifyVector = FALSE)
+  expect_identical(parsed$x$view, "parallel")
+  expect_null(parsed$x$dataset$tables$assemblies$label[[2L]])
+  expect_null(parsed$x$dataset$tables$sequences$length[[2L]])
+})

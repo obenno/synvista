@@ -272,4 +272,289 @@ describe("@synvista/shiny declarative cross-view linking registry & htmlwidgets 
     instance.dispose();
     bridge.dispose();
   });
+
+  it("disposes htmlwidgets instance on jQuery-dispatched shiny:unbound and detaches jQuery listener on manual dispose", async () => {
+    const jQueryHandlers = new Map<HTMLElement, Map<string, Set<() => void>>>();
+    const offCalls: Array<{ el: HTMLElement; event: string }> = [];
+    const fakeJQuery = (el: HTMLElement) => ({
+      on(event: string, fn: () => void) {
+        let byEvent = jQueryHandlers.get(el);
+        if (!byEvent) {
+          byEvent = new Map();
+          jQueryHandlers.set(el, byEvent);
+        }
+        let set = byEvent.get(event);
+        if (!set) {
+          set = new Set();
+          byEvent.set(event, set);
+        }
+        set.add(fn);
+      },
+      off(event: string, fn: () => void) {
+        offCalls.push({ el, event });
+        jQueryHandlers.get(el)?.get(event)?.delete(fn);
+      },
+    });
+    const triggerJQuery = (el: HTMLElement, event: string) => {
+      const set = jQueryHandlers.get(el)?.get(event);
+      if (!set) return;
+      for (const fn of [...set]) fn();
+    };
+
+    const g = globalThis as { jQuery?: unknown };
+    const prevJQuery = g.jQuery;
+    g.jQuery = fakeJQuery;
+    try {
+      const shiny = createFakeShiny();
+      const bridge = createSynvistaBridge({ shiny: shiny.runtime });
+      const def = bridge.createHtmlWidgetFactory();
+
+      // 1. jQuery-only shiny:unbound (without native DOM dispatchEvent) disposes widget
+      const host1 = createHostElement("hw-jq-1", { width: 700, height: 350 });
+      const inst1 = def.factory(host1.el, 700, 350);
+      const mounted1 = await inst1.renderValue({
+        view: "parallel",
+        dataset: makeTestDataset(),
+        options: { backend: "canvas" },
+      });
+      expect(mounted1.ok).toBe(true);
+      expect(bridge.getWidget("hw-jq-1")).not.toBeNull();
+      expect(jQueryHandlers.get(host1.el)?.get("shiny:unbound")?.size).toBe(1);
+
+      triggerJQuery(host1.el, "shiny:unbound");
+      expect(bridge.getWidget("hw-jq-1")).toBeNull();
+      expect(jQueryHandlers.get(host1.el)?.get("shiny:unbound")?.size).toBe(0);
+
+      // Idempotent double trigger / manual dispose
+      triggerJQuery(host1.el, "shiny:unbound");
+      inst1.dispose();
+
+      // 2. Manual dispose detaches jQuery listener via .off("shiny:unbound", ...)
+      const host2 = createHostElement("hw-jq-2", { width: 700, height: 350 });
+      const inst2 = def.factory(host2.el, 700, 350);
+      const mounted2 = await inst2.renderValue({
+        view: "parallel",
+        dataset: makeTestDataset(),
+        options: { backend: "canvas" },
+      });
+      expect(mounted2.ok).toBe(true);
+      expect(jQueryHandlers.get(host2.el)?.get("shiny:unbound")?.size).toBe(1);
+
+      const offBefore = offCalls.length;
+      inst2.dispose();
+      expect(bridge.getWidget("hw-jq-2")).toBeNull();
+      expect(jQueryHandlers.get(host2.el)?.get("shiny:unbound")?.size).toBe(0);
+      expect(
+        offCalls.slice(offBefore).some((c) => c.el === host2.el && c.event === "shiny:unbound"),
+      ).toBe(true);
+
+      bridge.dispose();
+    } finally {
+      if (prevJQuery === undefined) {
+        delete g.jQuery;
+      } else {
+        g.jQuery = prevJQuery;
+      }
+    }
+  });
+
+  it("keeps live resolveDataset across 2nd+ revision switches (r1 -> r2 -> r3) while a block is selected", async () => {
+    const linkDiagnostics: Array<{ diagnostic: ShinyDiagnostic; linkId: string }> = [];
+    const bridge = createSynvistaBridge({
+      shiny: null,
+      onLinkDiagnostic(diagnostic, linkId) {
+        linkDiagnostics.push({ diagnostic, linkId });
+      },
+    });
+
+    const r1 = makeTestDataset({ revision: "r1" });
+    const r2 = makeTestDataset({ revision: "r2" });
+    const r3Base = makeTestDataset({ revision: "r3" });
+    const r3 = {
+      ...r3Base,
+      blocks: r3Base.blocks.map((b) =>
+        b.id === "blk-1"
+          ? {
+              ...b,
+              query: { ...b.query, start: 500, end: 9500 },
+              subject: { ...b.subject, start: 600, end: 11500 },
+            }
+          : b,
+      ),
+    };
+
+    const macroHost = createHostElement("rev-macro");
+    const densHost = createHostElement("rev-dens");
+    const microHost = createHostElement("rev-micro");
+    const macroWidget = bridge.createWidget(macroHost.el);
+    const densWidget = bridge.createWidget(densHost.el);
+    const microWidget = bridge.createWidget(microHost.el);
+
+    bridge.registerLink({
+      kind: "macro-density-micro",
+      id: "rev-link",
+      macroId: "rev-macro",
+      densityId: "rev-dens",
+      microId: "rev-micro",
+      options: { initialBrush: "full" },
+    });
+
+    await macroWidget.renderValue({
+      view: "parallel",
+      dataset: r1,
+      options: { backend: "canvas" },
+    });
+    await densWidget.renderValue({
+      view: "density",
+      dataset: r1,
+      options: {
+        backend: "canvas",
+        side: "query",
+        sequence: { assemblyId: "aq", sequenceId: "Q1" },
+      },
+    });
+    await microWidget.renderValue({
+      view: "micro",
+      dataset: r1,
+      options: {
+        backend: "canvas",
+        queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 },
+      },
+    });
+    expect(bridge.getLinkStatus("rev-link")).toBe("active");
+
+    // Select blk-1 on r1
+    expect(
+      (
+        await bridge.handleProxyMessage({
+          id: "rev-macro",
+          action: "selectBlock",
+          blockId: "blk-1",
+        })
+      ).ok,
+    ).toBe(true);
+    await new Promise((r) => setTimeout(r, 15));
+
+    // 1st revision switch: r1 -> r2 while blk-1 is selected
+    expect(
+      (
+        await macroWidget.renderValue({
+          view: "parallel",
+          dataset: r2,
+          options: { backend: "canvas" },
+        })
+      ).ok,
+    ).toBe(true);
+    expect(
+      (
+        await densWidget.renderValue({
+          view: "density",
+          dataset: r2,
+          options: { backend: "canvas" },
+        })
+      ).ok,
+    ).toBe(true);
+    expect(
+      (
+        await microWidget.renderValue({
+          view: "micro",
+          dataset: r2,
+          options: { backend: "canvas" },
+        })
+      ).ok,
+    ).toBe(true);
+    await new Promise((r) => setTimeout(r, 15));
+
+    // 2nd revision switch: r2 -> r3 while blk-1 is still selected (would fail if setDataset froze source to r2)
+    expect(
+      (
+        await macroWidget.renderValue({
+          view: "parallel",
+          dataset: r3,
+          options: { backend: "canvas" },
+        })
+      ).ok,
+    ).toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+
+    const densChart = densWidget.getChart() as DensityChart;
+    const microChart = microWidget.getChart() as MicroChart;
+    expect(linkDiagnostics).toHaveLength(0);
+    expect(bridge.getLinkStatus("rev-link")).toBe("active");
+    expect(densChart.getStatus().revision).toBe("r3");
+    expect(microChart.getStatus().revision).toBe("r3");
+    expect(densChart.getBrushWindow()).toEqual({
+      side: "query",
+      sequence: { assemblyId: "aq", sequenceId: "Q1" },
+      start: 500,
+      end: 9500,
+    });
+    expect(microChart.getStatus().queryRegion).toEqual({
+      sequence: { assemblyId: "aq", sequenceId: "Q1" },
+      start: 500,
+      end: 9500,
+    });
+
+    bridge.dispose();
+  });
+
+  it("clears owned links on same-view renderValue when links are omitted, while proxy update preserves them", async () => {
+    const bridge = createSynvistaBridge({ shiny: null });
+    const r1 = makeTestDataset({ revision: "r1" });
+    const r2 = makeTestDataset({ revision: "r2" });
+
+    const densHost = createHostElement("own-clear-d");
+    const microHost = createHostElement("own-clear-m");
+    const densWidget = bridge.createWidget(densHost.el);
+    const microWidget = bridge.createWidget(microHost.el);
+
+    await microWidget.renderValue({
+      view: "micro",
+      dataset: r1,
+      options: {
+        backend: "canvas",
+        queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 10000 },
+      },
+    });
+    await densWidget.renderValue({
+      view: "density",
+      dataset: r1,
+      options: {
+        backend: "canvas",
+        side: "query",
+        sequence: { assemblyId: "aq", sequenceId: "Q1" },
+      },
+      links: [
+        {
+          kind: "density-micro",
+          id: "owned-clearable",
+          densityId: "own-clear-d",
+          microId: "own-clear-m",
+        },
+      ],
+    });
+    expect(bridge.getLinkStatus("owned-clearable")).toBe("active");
+
+    // Proxy update omitting links MUST preserve existing owned links
+    const proxyRes = await bridge.handleProxyMessage({
+      id: "own-clear-d",
+      action: "update",
+      dataset: r2,
+      options: { backend: "canvas" },
+    });
+    expect(proxyRes.ok).toBe(true);
+    expect(bridge.getLinkStatus("owned-clearable")).toBe("active");
+
+    // Same-view renderValue omitting links (e.g., links = NULL in R) MUST clear stale owned links
+    const rerenderRes = await densWidget.renderValue({
+      view: "density",
+      dataset: r2,
+      options: { backend: "canvas" },
+    });
+    expect(rerenderRes.ok).toBe(true);
+    expect(bridge.getLinkStatus("owned-clearable")).toBeNull();
+    expect(bridge.listLinks()).toHaveLength(0);
+
+    bridge.dispose();
+  });
 });

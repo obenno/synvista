@@ -73,6 +73,23 @@ function getGlobalWindowShiny(): ShinyRuntimeLike | null {
   return g.window?.Shiny ?? null;
 }
 
+interface JQueryCollectionLike {
+  on?: (event: string, handler: () => void) => unknown;
+  off?: (event: string, handler: () => void) => unknown;
+}
+
+type JQueryFnLike = (target: HTMLElement) => JQueryCollectionLike | null | undefined;
+
+function resolveGlobalJQuery(): JQueryFnLike | null {
+  const g = globalThis as {
+    readonly jQuery?: unknown;
+    readonly $?: unknown;
+    readonly window?: { readonly jQuery?: unknown; readonly $?: unknown };
+  };
+  const candidate = g.jQuery ?? g.window?.jQuery ?? g.$ ?? g.window?.$;
+  return typeof candidate === "function" ? (candidate as JQueryFnLike) : null;
+}
+
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -216,10 +233,21 @@ export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): Synvi
       }
 
       let unboundListener: (() => void) | null = null;
+      let detachJQueryUnbound: (() => void) | null = null;
       const detachUnboundListener = (): void => {
-        if (unboundListener && el && typeof el.removeEventListener === "function") {
-          el.removeEventListener("shiny:unbound", unboundListener);
-          unboundListener = null;
+        const listener = unboundListener;
+        unboundListener = null;
+        if (listener && el && typeof el.removeEventListener === "function") {
+          el.removeEventListener("shiny:unbound", listener);
+        }
+        const detachJq = detachJQueryUnbound;
+        detachJQueryUnbound = null;
+        if (detachJq) {
+          try {
+            detachJq();
+          } catch {
+            // Ignore jQuery listener detach errors during teardown.
+          }
         }
       };
 
@@ -230,11 +258,32 @@ export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): Synvi
         controller.dispose();
       };
 
-      if (el && typeof el.addEventListener === "function") {
-        unboundListener = () => {
+      if (el) {
+        const handler = (): void => {
           dispose();
         };
-        el.addEventListener("shiny:unbound", unboundListener);
+        let attachedNative = false;
+        if (typeof el.addEventListener === "function") {
+          el.addEventListener("shiny:unbound", handler);
+          attachedNative = true;
+        }
+        const jq = resolveGlobalJQuery();
+        if (jq) {
+          try {
+            const wrapped = jq(el);
+            if (wrapped && typeof wrapped.on === "function" && typeof wrapped.off === "function") {
+              wrapped.on("shiny:unbound", handler);
+              detachJQueryUnbound = () => {
+                wrapped.off?.("shiny:unbound", handler);
+              };
+            }
+          } catch {
+            // Ignore non-jQuery global $ functions.
+          }
+        }
+        if (attachedNative) {
+          unboundListener = handler;
+        }
       }
 
       return {

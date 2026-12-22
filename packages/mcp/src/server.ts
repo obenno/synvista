@@ -20,7 +20,6 @@ import {
   serializeMicroSvg,
   serializeParallelSvg,
   summarizeDataset,
-  validateDataset,
   type CircularLayoutOptions,
   type CircularSvgOptions,
   type DensityLayoutOptions,
@@ -452,20 +451,15 @@ export function createSynvistaMcpServer(
         );
       }
 
-      const validated = validateDataset(converted.dataset);
-      if (!validated.ok) {
+      const prepared = prepareDataset(converted.dataset);
+      if (!prepared.ok) {
         return toolError(
           "validation-failed",
           "Converted MCscan dataset failed canonical validation.",
-          { diagnostics: mapCoreDiagnostics(validated.diagnostics) },
+          {
+            diagnostics: mapCoreDiagnostics(prepared.diagnostics),
+          },
         );
-      }
-
-      const prepared = prepareDataset(validated.value);
-      if (!prepared.ok) {
-        return toolError("validation-failed", "Converted MCscan dataset failed preparation.", {
-          diagnostics: mapCoreDiagnostics(prepared.diagnostics),
-        });
       }
 
       let writtenFile: { path: string; bytes: number; sha256: string } | null = null;
@@ -495,12 +489,7 @@ export function createSynvistaMcpServer(
         )
         .digest("hex");
 
-      const cached = cache.putMcscanDataset(
-        validated.value,
-        prepared.value,
-        [...validated.diagnostics, ...prepared.diagnostics],
-        contentKey,
-      );
+      const cached = cache.putMcscanDataset(prepared.value, prepared.diagnostics, contentKey);
       const summary = summarizeDataset(cached.entry.prepared);
 
       const data = {

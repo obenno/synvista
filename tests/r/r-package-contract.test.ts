@@ -64,6 +64,7 @@ function detectRRunner(): RRunner | null {
 }
 
 const R_RUNNER = detectRRunner();
+const REQUIRE_R = process.env.SYNVISTA_REQUIRE_R === "1";
 
 function runRScript(scriptPath: string): { status: number | null; stdout: string; stderr: string } {
   if (R_RUNNER === null) {
@@ -77,9 +78,14 @@ function runRScript(scriptPath: string): { status: number | null; stdout: string
 }
 
 describe("R synvista package <-> @synvista/shiny <-> @synvista/core wire contract", () => {
-  test.skipIf(R_RUNNER === null)(
+  test.skipIf(R_RUNNER === null && !REQUIRE_R)(
     "R synvista_dataset(), read_synvista_json(), widgets, links, and proxy messages unpack and validate cleanly in TypeScript",
     () => {
+      if (R_RUNNER === null) {
+        throw new Error(
+          "SYNVISTA_REQUIRE_R=1 is set, but no R runner with htmlwidgets and pkgload was detected.",
+        );
+      }
       const dir = mkdtempSync(join(tmpdir(), "synvista-r-contract-"));
       tempDirs.push(dir);
 

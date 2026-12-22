@@ -827,21 +827,35 @@ export function convertMcscan(input: McscanInput): McscanConversionResult {
   const evidenceLines = mappingEvidenceSource ? splitRows(mappingEvidenceSource.text) : [];
   const explicitByKey = new Map<string, McscanExplicitMapping>();
   for (const entry of input.explicitMappings ?? []) {
-    let targetArtifactId = entry.artifactId;
-    if (targetArtifactId === undefined) {
-      if (entry.liftedIndex !== undefined) {
-        const lifted = liftedSources[entry.liftedIndex];
-        targetArtifactId = lifted?.artifactId;
-      } else if (liftedSources.length === 1) {
-        targetArtifactId = liftedSources[0]!.artifactId;
+    let targetSourceId: string | undefined;
+    let targetInvalid = false;
+    if (entry.liftedIndex !== undefined) {
+      const lifted = Number.isSafeInteger(entry.liftedIndex)
+        ? liftedSources[entry.liftedIndex]
+        : undefined;
+      if (!lifted || (entry.artifactId !== undefined && lifted.artifactId !== entry.artifactId)) {
+        targetInvalid = true;
+      } else {
+        targetSourceId = lifted.sourceId;
       }
+    } else if (entry.artifactId !== undefined) {
+      const matches = liftedSources.filter((s) => s.artifactId === entry.artifactId);
+      if (matches.length === 1) {
+        targetSourceId = matches[0]!.sourceId;
+      } else {
+        targetInvalid = true;
+      }
+    } else if (liftedSources.length === 1) {
+      targetSourceId = liftedSources[0]!.sourceId;
     }
-    const key = JSON.stringify([targetArtifactId ?? null, entry.liftedOrdinal]);
+
+    const key = JSON.stringify([targetSourceId ?? null, entry.liftedOrdinal]);
     const needsEvidenceLine = entry.evidenceLine !== undefined;
     if (
-      !targetArtifactId ||
+      targetInvalid ||
+      !targetSourceId ||
       explicitByKey.has(key) ||
-      targetArtifactId === seedSource.artifactId ||
+      targetSourceId === seedSource.sourceId ||
       typeof entry.justification !== "string" ||
       !entry.justification.trim() ||
       !Number.isSafeInteger(entry.liftedOrdinal) ||
@@ -974,7 +988,7 @@ export function convertMcscan(input: McscanInput): McscanConversionResult {
 
     for (const group of readAnchorEvidence(liftedSource)) {
       if (!group.partitions.size) continue;
-      const explicitKey = JSON.stringify([liftedSource.artifactId, group.ordinal]);
+      const explicitKey = JSON.stringify([liftedSource.sourceId, group.ordinal]);
       const declared = explicitByKey.get(explicitKey);
       explicitByKey.delete(explicitKey);
 

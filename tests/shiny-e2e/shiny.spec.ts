@@ -31,7 +31,12 @@ function detectRLauncher(): RLauncher {
   if (override) {
     return { command: override, prefixArgs: [], label: `SYNVISTA_RSCRIPT (${override})` };
   }
-  if (canExecute("Rscript", ["--version"])) {
+  if (
+    canExecute("Rscript", [
+      "-e",
+      'quit(status = if (requireNamespace("shiny", quietly = TRUE) && requireNamespace("htmlwidgets", quietly = TRUE) && requireNamespace("pkgload", quietly = TRUE)) 0L else 1L)',
+    ])
+  ) {
     return { command: "Rscript", prefixArgs: [], label: "Rscript on PATH" };
   }
   const rPixiManifest = join(R_PKG_DIR, "pixi.toml");

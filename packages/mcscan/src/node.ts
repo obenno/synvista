@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { lstat, readFile, realpath, stat } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { lstat, open, realpath } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { TextDecoder } from "node:util";
 import { convertMcscan } from "./convert.js";
@@ -18,6 +19,7 @@ import type {
 } from "./types.js";
 
 const fatalUtf8 = new TextDecoder("utf-8", { fatal: true });
+const READ_CHUNK_BYTES = 64 * 1024;
 
 export interface ReadFileOptions {
   readonly allowRoots?: readonly string[];
@@ -243,59 +245,87 @@ export async function readUtf8File(
     }
   }
 
-  let fileStat;
-  try {
-    fileStat = await stat(targetReal);
-  } catch (err) {
-    return {
-      ok: false,
-      diagnostics: [
-        ioError(filePath, `Cannot stat file "${filePath}": ${formatErrorMessage(err)}`),
-      ],
-    };
-  }
-
-  if (!fileStat.isFile()) {
-    return {
-      ok: false,
-      diagnostics: [ioError(filePath, `Path "${filePath}" is not a regular file.`)],
-    };
-  }
-
-  if (options?.maxBytes !== undefined && fileStat.size > options.maxBytes) {
-    return {
-      ok: false,
-      diagnostics: [
-        ioError(
-          filePath,
-          `File "${filePath}" (${fileStat.size} bytes) exceeds maxBytes limit (${options.maxBytes}).`,
-        ),
-      ],
-    };
-  }
-
+  const openFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
+  let fh: Awaited<ReturnType<typeof open>> | undefined;
   let bytes: Uint8Array;
   try {
-    bytes = await readFile(targetReal);
+    fh = await open(targetReal, openFlags);
+    const fileStat = await fh.stat();
+    if (!fileStat.isFile()) {
+      return {
+        ok: false,
+        diagnostics: [ioError(filePath, `Path "${filePath}" is not a regular file.`)],
+      };
+    }
+
+    if (options?.maxBytes !== undefined && fileStat.size > options.maxBytes) {
+      return {
+        ok: false,
+        diagnostics: [
+          ioError(
+            filePath,
+            `File "${filePath}" (${fileStat.size} bytes) exceeds maxBytes limit (${options.maxBytes}).`,
+          ),
+        ],
+      };
+    }
+
+    if (options?.maxBytes === undefined) {
+      bytes = await fh.readFile();
+    } else {
+      const maxBytes = options.maxBytes;
+      const chunks: Buffer[] = [];
+      let totalBytes = 0;
+      const chunkSize = Math.min(READ_CHUNK_BYTES, Math.max(1, maxBytes + 1));
+      const buf = Buffer.allocUnsafe(chunkSize);
+      while (true) {
+        const remainingAllowance = maxBytes - totalBytes + 1;
+        const toRead = Math.min(buf.byteLength, remainingAllowance);
+        const { bytesRead } = await fh.read(buf, 0, toRead, null);
+        if (bytesRead === 0) break;
+        totalBytes += bytesRead;
+        if (totalBytes > maxBytes) {
+          return {
+            ok: false,
+            diagnostics: [
+              ioError(
+                filePath,
+                `File "${filePath}" (>${maxBytes} bytes) exceeds maxBytes limit (${maxBytes}).`,
+              ),
+            ],
+          };
+        }
+        chunks.push(Buffer.from(buf.subarray(0, bytesRead)));
+      }
+      bytes = chunks.length === 1 ? chunks[0]! : Buffer.concat(chunks, totalBytes);
+    }
   } catch (err) {
+    const errCode =
+      typeof err === "object" && err !== null && "code" in err
+        ? (err as { code?: unknown }).code
+        : undefined;
+    if (errCode === "ELOOP") {
+      return {
+        ok: false,
+        diagnostics: [ioError(filePath, `Path "${filePath}" resolved to a symlink during open.`)],
+      };
+    }
+    if (errCode === "EISDIR") {
+      return {
+        ok: false,
+        diagnostics: [ioError(filePath, `Path "${filePath}" is not a regular file.`)],
+      };
+    }
     return {
       ok: false,
       diagnostics: [
         ioError(filePath, `Cannot read file "${filePath}": ${formatErrorMessage(err)}`),
       ],
     };
-  }
-
-  if (options?.maxBytes !== undefined && bytes.byteLength > options.maxBytes) {
-    return {
-      ok: false,
-      diagnostics: [
-        ioError(
-          filePath,
-          `File "${filePath}" (${bytes.byteLength} bytes) exceeds maxBytes limit (${options.maxBytes}).`,
-        ),
-      ],
-    };
+  } finally {
+    if (fh !== undefined) {
+      await fh.close();
+    }
   }
 
   let text: string;

@@ -1,11 +1,5 @@
 import { createHash } from "node:crypto";
-import {
-  prepareDataset,
-  validateDataset,
-  type Diagnostic,
-  type PreparedDataset,
-  type ReadonlyDataset,
-} from "@synvista/core";
+import { prepareDataset, type Diagnostic, type PreparedDataset } from "@synvista/core";
 import {
   readUtf8WithinPolicy,
   statAndHashWithinPolicy,
@@ -22,7 +16,6 @@ import {
 export interface CachedDatasetEntry {
   readonly datasetRef: DatasetRef;
   readonly prepared: PreparedDataset;
-  readonly dataset: ReadonlyDataset;
   readonly diagnostics: readonly Diagnostic[];
   readonly sourceKind: "file" | "mcscan";
   readonly realPath?: string;
@@ -127,7 +120,6 @@ export class DatasetCache {
   }
 
   putMcscanDataset(
-    dataset: ReadonlyDataset,
     prepared: PreparedDataset,
     diagnostics: readonly Diagnostic[],
     contentKey: string,
@@ -148,7 +140,6 @@ export class DatasetCache {
         fingerprint: prepared.fingerprint,
       },
       prepared,
-      dataset,
       diagnostics,
       sourceKind: "mcscan",
     };
@@ -195,22 +186,12 @@ export class DatasetCache {
       };
     }
 
-    const validated = validateDataset(parsedJson);
-    if (!validated.ok) {
-      return {
-        ok: false,
-        code: "validation-failed",
-        message: `Dataset "${datasetPath}" failed canonical 0.1.0 validation (${validated.diagnostics.length} diagnostic(s)).`,
-        diagnostics: validated.diagnostics,
-      };
-    }
-
-    const preparedRes = prepareDataset(validated.value);
+    const preparedRes = prepareDataset(parsedJson);
     if (!preparedRes.ok) {
       return {
         ok: false,
         code: "validation-failed",
-        message: `Dataset "${datasetPath}" failed preparation (${preparedRes.diagnostics.length} diagnostic(s)).`,
+        message: `Dataset "${datasetPath}" failed canonical 0.1.0 validation (${preparedRes.diagnostics.length} diagnostic(s)).`,
         diagnostics: preparedRes.diagnostics,
       };
     }
@@ -224,8 +205,7 @@ export class DatasetCache {
         fingerprint: preparedRes.value.fingerprint,
       },
       prepared: preparedRes.value,
-      dataset: validated.value,
-      diagnostics: [...validated.diagnostics, ...preparedRes.diagnostics],
+      diagnostics: preparedRes.diagnostics,
       sourceKind: "file",
       realPath: fileRes.realPath,
       fileSha256: fileRes.sha256,

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { constants as fsConstants } from "node:fs";
-import { lstat, mkdir, open, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { TextDecoder } from "node:util";
 import {
@@ -11,6 +11,7 @@ import {
 } from "./types.js";
 
 const fatalUtf8 = new TextDecoder("utf-8", { fatal: true });
+const READ_CHUNK_BYTES = 64 * 1024;
 
 export type PolicyErrorCode =
   | "invalid-path"
@@ -182,6 +183,108 @@ export function createFilesystemPolicy(
   };
 }
 
+async function readRegularFileBounded(
+  targetReal: string,
+  displayPath: string,
+  maxReadBytes: number,
+  isCached: boolean,
+): Promise<{ readonly ok: true; readonly bytes: Uint8Array } | PolicyError> {
+  const openFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
+  let fh: Awaited<ReturnType<typeof open>> | undefined;
+  try {
+    fh = await open(targetReal, openFlags);
+    const fileStat = await fh.stat();
+    if (!fileStat.isFile()) {
+      return {
+        ok: false,
+        code: "invalid-path",
+        message: isCached
+          ? `Cached path "${displayPath}" is no longer a regular file.`
+          : `Path "${displayPath}" is not a regular file.`,
+        path: displayPath,
+      };
+    }
+    if (fileStat.size > maxReadBytes) {
+      return {
+        ok: false,
+        code: "file-too-large",
+        message: isCached
+          ? `Cached file "${displayPath}" (${fileStat.size} bytes) now exceeds maxReadBytes (${maxReadBytes}).`
+          : `File "${displayPath}" (${fileStat.size} bytes) exceeds maxReadBytes (${maxReadBytes}).`,
+        path: displayPath,
+      };
+    }
+
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    const chunkSize = Math.min(READ_CHUNK_BYTES, Math.max(1, maxReadBytes + 1));
+    const buf = Buffer.allocUnsafe(chunkSize);
+    while (true) {
+      const remainingAllowance = maxReadBytes - totalBytes + 1;
+      const toRead = Math.min(buf.byteLength, remainingAllowance);
+      const { bytesRead } = await fh.read(buf, 0, toRead, null);
+      if (bytesRead === 0) break;
+      totalBytes += bytesRead;
+      if (totalBytes > maxReadBytes) {
+        return {
+          ok: false,
+          code: "file-too-large",
+          message: isCached
+            ? `Cached file "${displayPath}" (>${maxReadBytes} bytes) now exceeds maxReadBytes (${maxReadBytes}).`
+            : `File "${displayPath}" (>${maxReadBytes} bytes) exceeds maxReadBytes (${maxReadBytes}).`,
+          path: displayPath,
+        };
+      }
+      chunks.push(Buffer.from(buf.subarray(0, bytesRead)));
+    }
+    const rawBytes = chunks.length === 1 ? chunks[0]! : Buffer.concat(chunks, totalBytes);
+    return { ok: true, bytes: rawBytes };
+  } catch (err) {
+    if (isErrnoCode(err, "ELOOP")) {
+      return {
+        ok: false,
+        code: "path-not-allowed",
+        message: isCached
+          ? `Cached path "${displayPath}" resolved to a symbolic link during open.`
+          : `Path "${displayPath}" resolved to a symbolic link during open.`,
+        path: displayPath,
+      };
+    }
+    if (isErrnoCode(err, "EISDIR")) {
+      return {
+        ok: false,
+        code: "invalid-path",
+        message: isCached
+          ? `Cached path "${displayPath}" is no longer a regular file.`
+          : `Path "${displayPath}" is not a regular file.`,
+        path: displayPath,
+      };
+    }
+    if (isErrnoCode(err, "ENOENT")) {
+      return {
+        ok: false,
+        code: "file-not-found",
+        message: isCached
+          ? `Cached file "${displayPath}" is no longer accessible: ${formatError(err)}`
+          : `File "${displayPath}" does not exist.`,
+        path: displayPath,
+      };
+    }
+    return {
+      ok: false,
+      code: "io-error",
+      message: isCached
+        ? `Cannot re-verify cached file "${displayPath}": ${formatError(err)}`
+        : `Cannot read file "${displayPath}": ${formatError(err)}`,
+      path: displayPath,
+    };
+  } finally {
+    if (fh !== undefined) {
+      await fh.close();
+    }
+  }
+}
+
 export async function readUtf8WithinPolicy(
   policy: ResolvedFilesystemPolicy,
   filePath: string,
@@ -254,56 +357,11 @@ export async function readUtf8WithinPolicy(
     };
   }
 
-  let fileStat;
-  try {
-    fileStat = await stat(targetReal);
-  } catch (err) {
-    return {
-      ok: false,
-      code: "io-error",
-      message: `Cannot stat file "${filePath}": ${formatError(err)}`,
-      path: filePath,
-    };
+  const readRes = await readRegularFileBounded(targetReal, filePath, policy.maxReadBytes, false);
+  if (!readRes.ok) {
+    return readRes;
   }
-
-  if (!fileStat.isFile()) {
-    return {
-      ok: false,
-      code: "invalid-path",
-      message: `Path "${filePath}" is not a regular file.`,
-      path: filePath,
-    };
-  }
-
-  if (fileStat.size > policy.maxReadBytes) {
-    return {
-      ok: false,
-      code: "file-too-large",
-      message: `File "${filePath}" (${fileStat.size} bytes) exceeds maxReadBytes (${policy.maxReadBytes}).`,
-      path: filePath,
-    };
-  }
-
-  let rawBytes: Uint8Array;
-  try {
-    rawBytes = await readFile(targetReal);
-  } catch (err) {
-    return {
-      ok: false,
-      code: "io-error",
-      message: `Cannot read file "${filePath}": ${formatError(err)}`,
-      path: filePath,
-    };
-  }
-
-  if (rawBytes.byteLength > policy.maxReadBytes) {
-    return {
-      ok: false,
-      code: "file-too-large",
-      message: `File "${filePath}" (${rawBytes.byteLength} bytes) exceeds maxReadBytes (${policy.maxReadBytes}).`,
-      path: filePath,
-    };
-  }
+  const rawBytes = readRes.bytes;
 
   let text: string;
   try {
@@ -362,43 +420,12 @@ export async function statAndHashWithinPolicy(
     };
   }
 
-  try {
-    const fileStat = await stat(currentReal);
-    if (!fileStat.isFile()) {
-      return {
-        ok: false,
-        code: "invalid-path",
-        message: `Cached path "${realPath}" is no longer a regular file.`,
-        path: realPath,
-      };
-    }
-    if (fileStat.size > policy.maxReadBytes) {
-      return {
-        ok: false,
-        code: "file-too-large",
-        message: `Cached file "${realPath}" (${fileStat.size} bytes) now exceeds maxReadBytes (${policy.maxReadBytes}).`,
-        path: realPath,
-      };
-    }
-    const rawBytes = await readFile(currentReal);
-    if (rawBytes.byteLength > policy.maxReadBytes) {
-      return {
-        ok: false,
-        code: "file-too-large",
-        message: `Cached file "${realPath}" (${rawBytes.byteLength} bytes) now exceeds maxReadBytes (${policy.maxReadBytes}).`,
-        path: realPath,
-      };
-    }
-    const sha256 = createHash("sha256").update(rawBytes).digest("hex");
-    return { ok: true, sha256 };
-  } catch (err) {
-    return {
-      ok: false,
-      code: isErrnoCode(err, "ENOENT") ? "file-not-found" : "io-error",
-      message: `Cannot re-verify cached file "${realPath}": ${formatError(err)}`,
-      path: realPath,
-    };
+  const readRes = await readRegularFileBounded(currentReal, realPath, policy.maxReadBytes, true);
+  if (!readRes.ok) {
+    return readRes;
   }
+  const sha256 = createHash("sha256").update(readRes.bytes).digest("hex");
+  return { ok: true, sha256 };
 }
 
 export async function writeUtf8WithinPolicy(

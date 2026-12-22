@@ -3,7 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, test } from "vitest";
-import { prepareDataset, summarizeDataset, validateDataset } from "@synvista/core";
+import {
+  prepareDataset,
+  summarizeDataset,
+  validateDataset,
+  type SyntenyDataset,
+} from "@synvista/core";
 import {
   loadAnchorsFile,
   loadBedFile,
@@ -14,6 +19,7 @@ import {
 
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const COMPACT_INPUTS = join(REPO_ROOT, "fixtures/reference/compact/inputs");
+const COMPACT_CANONICAL = join(REPO_ROOT, "fixtures/canonical/compact/datasets.json");
 
 const tempDirs: string[] = [];
 
@@ -71,9 +77,23 @@ describe("@synvista/mcscan/node — readUtf8File", () => {
 
     const bigFile = join(dir, "big.bed");
     await writeFile(bigFile, "0123456789", "utf8");
-    const capped = await readUtf8File(bigFile, { maxBytes: 5 });
-    expect(capped.ok).toBe(false);
-    if (!capped.ok) expect(capped.diagnostics[0]?.code).toBe("io-error");
+    const exactOk = await readUtf8File(bigFile, { maxBytes: 10 });
+    expect(exactOk.ok).toBe(true);
+    if (exactOk.ok) {
+      expect(exactOk.bytes).toBe(10);
+      expect(exactOk.source.text).toBe("0123456789");
+    }
+    const overByOne = await readUtf8File(bigFile, { maxBytes: 9 });
+    expect(overByOne.ok).toBe(false);
+    if (!overByOne.ok) expect(overByOne.diagnostics[0]?.code).toBe("io-error");
+
+    const emptyFile = join(dir, "empty.bed");
+    await writeFile(emptyFile, "", "utf8");
+    const zeroOk = await readUtf8File(emptyFile, { maxBytes: 0 });
+    expect(zeroOk.ok).toBe(true);
+    const oneOverZero = await readUtf8File(bigFile, { maxBytes: 0 });
+    expect(oneOverZero.ok).toBe(false);
+    if (!oneOverZero.ok) expect(oneOverZero.diagnostics[0]?.code).toBe("io-error");
   });
 
   test("enforces allowRoots containment against path traversal, sibling prefix collisions, and escaping symlinks", async () => {
@@ -119,35 +139,104 @@ describe("@synvista/mcscan/node — readUtf8File", () => {
 });
 
 describe("@synvista/mcscan/node — convenience parsers & loadMcscanFiles", () => {
-  test("loads real repository MCscan fixture files into a validated and prepared canonical dataset", async () => {
-    const res = await loadMcscanFiles({
-      datasetId: "compact-node-load",
-      query: {
-        bedPath: join(COMPACT_INPUTS, "query.bed"),
-        assemblyId: "compact-q",
-        annotationSetId: "compact-q-ann",
-      },
-      subject: {
-        bedPath: join(COMPACT_INPUTS, "subject.bed"),
-        assemblyId: "compact-s",
-        annotationSetId: "compact-s-ann",
-      },
-      seedPath: join(COMPACT_INPUTS, "seed.anchors"),
-      liftedPaths: [join(COMPACT_INPUTS, "lifted.anchors")],
-      allowRoots: [COMPACT_INPUTS],
-    });
+  test("matches committed T03/T05 compact canonical datasets across unfiltered and referenceFiltered modes", async () => {
+    const casesRaw = JSON.parse(
+      await readFile(join(COMPACT_INPUTS, "cases.json"), "utf8"),
+    ) as Array<{
+      id: string;
+      query: string;
+      subject: string;
+      seed: string;
+      lifted: string;
+      queryOrder: string[];
+      subjectOrder: string[];
+    }>;
+    const canonicalByCase = JSON.parse(await readFile(COMPACT_CANONICAL, "utf8")) as Record<
+      string,
+      { unfiltered: SyntenyDataset; referenceFiltered: SyntenyDataset }
+    >;
 
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
-    expect(validateDataset(res.dataset).ok).toBe(true);
-    const prepared = prepareDataset(res.dataset);
-    expect(prepared.ok).toBe(true);
-    if (!prepared.ok) return;
+    const parityCaseIds = [
+      "scores-overlap",
+      "eligible-reverse-unequal",
+      "eligible-zero-covariance",
+      "numeric-ties",
+      "self-comparison",
+    ] as const;
 
-    const summary = summarizeDataset(prepared.value);
-    expect(summary.counts.blocks).toBeGreaterThan(0);
-    expect(summary.counts.observations).toBeGreaterThan(0);
-    expect(res.dataset.sources.every((s) => s.kind === "file" && s.sha256 !== null)).toBe(true);
+    const projectBlockSignature = (ds: SyntenyDataset) => {
+      const pairById = new Map(ds.anchorPairs.map((p) => [p.id, p]));
+      return ds.blocks.map((b) => {
+        const memberPairs = ds.memberships
+          .filter((m) => m.blockId === b.id)
+          .map((m) => {
+            const p = pairById.get(m.pairId);
+            return p ? `${p.query.featureId}->${p.subject.featureId}` : m.pairId;
+          })
+          .sort();
+        return {
+          query: b.query,
+          subject: b.subject,
+          orientation: b.orientation,
+          membershipCoverage: b.membershipCoverage,
+          memberPairs,
+        };
+      });
+    };
+
+    for (const caseId of parityCaseIds) {
+      const spec = casesRaw.find((c) => c.id === caseId);
+      expect(spec, `missing case spec ${caseId}`).toBeDefined();
+      const expectedBundle = canonicalByCase[caseId];
+      expect(expectedBundle, `missing canonical dataset ${caseId}`).toBeDefined();
+
+      const variants: Array<{
+        name: "unfiltered" | "referenceFiltered";
+        minimumContainedFeaturesPerSide: number;
+      }> = [
+        { name: "unfiltered", minimumContainedFeaturesPerSide: 0 },
+        { name: "referenceFiltered", minimumContainedFeaturesPerSide: 30 },
+      ];
+
+      for (const variant of variants) {
+        const expected = expectedBundle![variant.name];
+        const res = await loadMcscanFiles({
+          datasetId: expected.datasetId,
+          query: {
+            bedPath: join(COMPACT_INPUTS, spec!.query),
+            assemblyId: expected.comparison.query.assemblyId,
+            annotationSetId: expected.comparison.query.annotationSetId,
+            sequenceOrder: spec!.queryOrder,
+          },
+          subject: {
+            bedPath: join(COMPACT_INPUTS, spec!.subject),
+            assemblyId: expected.comparison.subject.assemblyId,
+            annotationSetId: expected.comparison.subject.annotationSetId,
+            sequenceOrder: spec!.subjectOrder,
+          },
+          seedPath: join(COMPACT_INPUTS, spec!.seed),
+          liftedPaths: [join(COMPACT_INPUTS, spec!.lifted)],
+          minimumContainedFeaturesPerSide: variant.minimumContainedFeaturesPerSide,
+          allowRoots: [COMPACT_INPUTS],
+        });
+
+        expect(res.ok, `${caseId} (${variant.name}) failed`).toBe(true);
+        if (!res.ok) continue;
+        expect(validateDataset(res.dataset).ok).toBe(true);
+        const prepared = prepareDataset(res.dataset);
+        expect(prepared.ok).toBe(true);
+        if (!prepared.ok) continue;
+
+        const actualSummary = summarizeDataset(prepared.value);
+        expect(actualSummary.counts.features).toBe(expected.features.length);
+        expect(actualSummary.counts.pairs).toBe(expected.anchorPairs.length);
+        expect(actualSummary.counts.observations).toBe(expected.observations.length);
+        expect(actualSummary.counts.blocks).toBe(expected.blocks.length);
+        expect(res.dataset.memberships.length).toBe(expected.memberships.length);
+        expect(projectBlockSignature(res.dataset)).toEqual(projectBlockSignature(expected));
+        expect(res.dataset.sources.every((s) => s.kind === "file" && s.sha256 !== null)).toBe(true);
+      }
+    }
   });
 
   test("loadBedFile, loadAnchorsFile, loadChromSizesFile, and loadMcscanFiles handle chromSizesPath and structured I/O errors", async () => {

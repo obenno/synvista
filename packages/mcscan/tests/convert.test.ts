@@ -290,6 +290,120 @@ describe("convertMcscan — lifted mapping, filtering, and sequence lengths", ()
     expect(contradicted.diagnostics.some((d) => d.code === "invalid-options")).toBe(true);
   });
 
+  test("disambiguates same-basename lifted files by liftedIndex and rejects ambiguous artifactId in explicitMappings", () => {
+    const queryBed = `${BASE_QUERY_BED}\n#qChr2\t320\t420\t#qOut\t0\t+`;
+    const subjectBed = `${BASE_SUBJECT_BED}\n#sChr2\t280\t380\t#sOut\t0\t+`;
+    const twoSeed = [
+      "###",
+      "q1\ts1\t100",
+      "q2\ts2\t80",
+      "###",
+      "#qHash1\t#sHash1\t55",
+      "###qHash2\t###sHash2\t45",
+    ].join("\n");
+    const liftedA = ["###", "q3\ts3\t7L"].join("\n");
+    const liftedB = ["###", "#qOut\t#sOut\t9L"].join("\n");
+
+    // Two distinct lifted files sharing the same basename ("lifted.anchors") differentiated via liftedIndex
+    const disambiguated = convertMcscan({
+      datasetId: "same-basename-lifted",
+      query: { bed: queryBed, assemblyId: "asmQ" },
+      subject: { bed: subjectBed, assemblyId: "asmS" },
+      seed: { id: "seed.anchors", text: twoSeed },
+      lifted: [
+        { id: "lifted.anchors", text: liftedA },
+        { id: "lifted.anchors", text: liftedB },
+      ],
+      explicitMappings: [
+        {
+          liftedIndex: 0,
+          liftedOrdinal: 1,
+          seedOrdinal: 1,
+          justification: "First dirA/lifted.anchors maps to seed block 1",
+        },
+        {
+          liftedIndex: 1,
+          artifactId: "lifted.anchors",
+          liftedOrdinal: 1,
+          seedOrdinal: 2,
+          justification: "Second dirB/lifted.anchors maps to seed block 2",
+        },
+      ],
+    });
+    expect(disambiguated.ok).toBe(true);
+    if (!disambiguated.ok) return;
+    expect(validateDataset(disambiguated.dataset).ok).toBe(true);
+    expect(disambiguated.dataset.blocks).toHaveLength(2);
+    expect(disambiguated.dataset.blocks.every((b) => b.membershipCoverage === "complete")).toBe(
+      true,
+    );
+
+    const block1 = disambiguated.dataset.blocks.find(
+      (b) => b.query.sequence.sequenceId === "qChr1",
+    )!;
+    const block2 = disambiguated.dataset.blocks.find(
+      (b) => b.query.sequence.sequenceId === "#qChr2",
+    )!;
+    const pairById = new Map(disambiguated.dataset.anchorPairs.map((p) => [p.id, p]));
+    const block1QueryFeatures = disambiguated.dataset.memberships
+      .filter((m) => m.blockId === block1.id)
+      .map((m) => pairById.get(m.pairId)?.query.featureId)
+      .sort();
+    const block2QueryFeatures = disambiguated.dataset.memberships
+      .filter((m) => m.blockId === block2.id)
+      .map((m) => pairById.get(m.pairId)?.query.featureId)
+      .sort();
+    expect(block1QueryFeatures).toEqual(["q1", "q2", "q3"]);
+    expect(block2QueryFeatures).toEqual(["###qHash2", "#qHash1", "#qOut"]);
+
+    // Referencing ambiguous artifactId without liftedIndex must produce invalid-options
+    const ambiguousRef = convertMcscan({
+      datasetId: "ambiguous-artifact-id",
+      query: { bed: queryBed, assemblyId: "asmQ" },
+      subject: { bed: subjectBed, assemblyId: "asmS" },
+      seed: { id: "seed.anchors", text: twoSeed },
+      lifted: [
+        { id: "lifted.anchors", text: liftedA },
+        { id: "lifted.anchors", text: liftedB },
+      ],
+      explicitMappings: [
+        {
+          artifactId: "lifted.anchors",
+          liftedOrdinal: 1,
+          seedOrdinal: 1,
+          justification: "Ambiguous artifactId without liftedIndex",
+        },
+      ],
+    });
+    expect(ambiguousRef.ok).toBe(false);
+    if (ambiguousRef.ok) return;
+    expect(ambiguousRef.diagnostics.some((d) => d.code === "invalid-options")).toBe(true);
+
+    // Mismatched liftedIndex and artifactId must also produce invalid-options
+    const mismatchedRef = convertMcscan({
+      datasetId: "mismatched-index-artifact",
+      query: { bed: queryBed, assemblyId: "asmQ" },
+      subject: { bed: subjectBed, assemblyId: "asmS" },
+      seed: { id: "seed.anchors", text: twoSeed },
+      lifted: [
+        { id: "lifted.anchors", text: liftedA },
+        { id: "lifted.anchors", text: liftedB },
+      ],
+      explicitMappings: [
+        {
+          liftedIndex: 0,
+          artifactId: "other.anchors",
+          liftedOrdinal: 1,
+          seedOrdinal: 1,
+          justification: "Mismatched artifactId",
+        },
+      ],
+    });
+    expect(mismatchedRef.ok).toBe(false);
+    if (mismatchedRef.ok) return;
+    expect(mismatchedRef.diagnostics.some((d) => d.code === "invalid-options")).toBe(true);
+  });
+
   test("minimumContainedFeaturesPerSide filters only blocks/memberships/mappings and preserves all features, pairs, and observations", () => {
     const seed = [
       // Block 1: spans q1..q3 (3 contained) and s1..s3 (3 contained)

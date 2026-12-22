@@ -31,6 +31,8 @@
 
 ## LOG
 
+2026-12-22T06:06Z PR68-REVIEW[RMB]: D:Fix PR #68 review (B1-B6,S1-S2,S4,P1): jQuery shiny:unbound, live link getter r2->r3, O_NOFOLLOW bounded fd reads, clear NULL links, sourceId explicitMappings, widget$x TOJSON_ARGS, CI R contract gate, single-pass MCP prepare, R launcher check, compact parity. | C:0 sealed diffs. | F:.github/workflows/ci.yml, packages/{mcp,mcscan,shiny}/, r/, tests/ | V:593 Vitest, 194 R/0E0W0N, packed 6/6, Shiny E2E Cr+FF #68 | L:M4-T07 #67.
+
 2026-12-22T05:19Z M4-REVIEW[RMB]: D:Fix M4 review (HV-01..15,SM-04,MF-1..2,MN-1..7): MCP write oracle/O_NOFOLLOW/diags/dims/hint, Shiny list-cells/payload/async-fencing/UTF8-SVG/unbound/bundle-tsc, mcscan symlink/rev/surrogate, CLI flags, sync race, R named-lists. | C:0 races/leaks; 0.1.0 & sealed files intact. | F:packages/{mcscan,cli,mcp,shiny}/, r/, scripts/, tests/r/, DEVELOPMENT.md | V:588 Vitest x2, 46 PW, 2 Shiny E2E, 190 R/0E0W0N, packed 6/6 #60 | L:M4-T07 #67.
 
 2026-12-22T04:51Z M4-T06[WMF]: D:Add live Shiny PW E2E (5 views, 8 proxy, 5 inputs, links, SVG/PNG), 6-pkg packed consumers, Node 22.12/24 + R CI, and M4 docs. | C:0 pixi .d.ts leaks; skipLibCheck:false core+mcscan; root pixi sealed. | F:tests/shiny-e2e/, scripts/, .github/workflows/ci.yml, README.md, docs/architecture.md | V:packed 6/6, 54f Vitest, 46 PW, 2 Shiny E2E, R check 0E0W0N @a8a6acf #66 | L:M4 review & M4-T07 #67.

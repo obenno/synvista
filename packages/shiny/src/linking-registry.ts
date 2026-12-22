@@ -275,7 +275,6 @@ export function createLinkRegistry(options: LinkRegistryOptions = {}): SynvistaL
         rec.boundCharts[1] === microEntry.chart;
 
       if (sameCharts) {
-        rec.activeLink!.setDataset(densityEntry.dataset);
         rec.status = "active";
         return;
       }
@@ -368,7 +367,6 @@ export function createLinkRegistry(options: LinkRegistryOptions = {}): SynvistaL
       rec.boundCharts[2] === microEntry.chart;
 
     if (sameCharts) {
-      rec.activeLink!.setDataset(macroEntry.dataset);
       rec.status = "active";
       return;
     }
@@ -432,14 +430,7 @@ export function createLinkRegistry(options: LinkRegistryOptions = {}): SynvistaL
       widgets.set(widgetId, { ...existing, dataset });
       for (const rec of links.values()) {
         if (!participantIds(rec.spec).includes(widgetId)) continue;
-        if (rec.activeLink && !rec.activeLink.disposed) {
-          const res = rec.activeLink.setDataset(dataset);
-          if (!res.ok) {
-            for (const diag of res.diagnostics) {
-              emitDiag(fromCoreOrBrowserDiagnostic(diag), rec.id);
-            }
-          }
-        } else {
+        if (!rec.activeLink || rec.activeLink.disposed) {
           reconcileLink(rec);
         }
       }
