@@ -1,0 +1,76 @@
+test_that("all five widget constructors produce valid synvista htmlwidgets", {
+  ds <- synvista_dataset(
+    assemblies = data.frame(id = c("asm-q", "asm-s")),
+    sequences = data.frame(assembly_id = c("asm-q", "asm-s"), id = c("chrQ1", "chrS1"))
+  )
+
+  constructors <- list(
+    parallel = synvista_parallel,
+    circular = synvista_circular,
+    density = synvista_density,
+    micro = synvista_micro,
+    dotplot = synvista_dotplot
+  )
+
+  for (view in names(constructors)) {
+    w <- constructors[[view]](ds, backend = "canvas2d", width = 800, height = 400, elementId = paste0("w_", view))
+    expect_s3_class(w, "synvista")
+    expect_s3_class(w, "htmlwidget")
+    expect_identical(w$x$view, view)
+    expect_identical(w$x$dataset$format, "synvista-columnar/1")
+    expect_identical(w$x$options$backend, "canvas2d")
+    expect_identical(w$width, 800)
+    expect_identical(w$height, 400)
+    expect_identical(w$elementId, paste0("w_", view))
+  }
+})
+
+test_that("widget constructors accept raw JSON strings, read_synvista_json(), canonical lists, and links", {
+  raw_str <- '{"schemaVersion":"0.1.0","datasetId":"ds-str","revision":"1"}'
+  w_str <- synvista_parallel(raw_str)
+  expect_identical(w_str$x$dataset, raw_str)
+
+  tmp <- withr::local_tempfile(fileext = ".json")
+  writeLines(raw_str, tmp, useBytes = TRUE)
+  w_file <- synvista_dotplot(read_synvista_json(tmp))
+  expect_type(w_file$x$dataset, "character")
+  expect_match(w_file$x$dataset, '"datasetId":"ds-str"', fixed = TRUE)
+
+  canonical_list <- list(schemaVersion = "0.1.0", datasetId = "ds-list", revision = "1")
+  w_list <- synvista_circular(canonical_list)
+  expect_identical(w_list$x$dataset$datasetId, "ds-list")
+
+  link <- synvista_link_density_micro("d1", "m1")
+  w_linked <- synvista_density(raw_str, links = link)
+  wire <- jsonlite::toJSON(w_linked$x, auto_unbox = TRUE, null = "null", na = "null")
+  parsed <- jsonlite::fromJSON(wire, simplifyVector = FALSE)
+  expect_length(parsed$links, 1L)
+  expect_identical(parsed$links[[1L]]$kind, "density-micro")
+  expect_identical(parsed$links[[1L]]$densityId, "d1")
+})
+
+test_that("widget constructors reject invalid dataset inputs and unnamed dot options", {
+  expect_error(synvista_parallel(123), "dataset")
+  expect_error(synvista_parallel("not-json"), "JSON")
+  expect_error(synvista_parallel(list(foo = "bar")), "schemaVersion")
+
+  raw_str <- '{"schemaVersion":"0.1.0","datasetId":"ds-str","revision":"1"}'
+  expect_error(synvista_parallel(raw_str, "unnamed"), "named")
+})
+
+test_that("synvistaOutput() and renderSynvista() create Shiny output and render bindings", {
+  out <- synvistaOutput("macro_view", width = "100%", height = "500px")
+  html_str <- as.character(out)
+  expect_match(html_str, 'id="macro_view"', fixed = TRUE)
+  expect_match(html_str, "synvista", fixed = TRUE)
+  expect_match(html_str, "html-widget-output", fixed = TRUE)
+
+  ds <- synvista_dataset(
+    assemblies = data.frame(id = "asm-a"),
+    sequences = data.frame(assembly_id = "asm-a", id = "chr1")
+  )
+  renderer <- renderSynvista({
+    synvista_parallel(ds)
+  })
+  expect_s3_class(renderer, "shiny.render.function")
+})

@@ -34,6 +34,8 @@
     "test": "vitest run",
     "fixtures:check": "node scripts/fixtures/check.mjs",
     "fixtures:convert": "npm run build --workspace @synvista/core --silent && node --experimental-strip-types tools/fixtures/convert.mjs",
+    "shiny:sync": "node scripts/sync-shiny-assets.mjs",
+    "shiny:sync:check": "node scripts/sync-shiny-assets.mjs --check",
     "test:browser": "playwright test",
     "demo": "npm run build --silent && vite --config demo/vite.config.ts",
     "demo:build": "npm run build --silent && vite build --config demo/vite.config.ts",

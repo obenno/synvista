@@ -17,6 +17,10 @@ test-results/
 playwright-report/
 fixtures/**/.external/
 .pixi/
+r/.pixi/
+r/pixi.lock
+*.Rcheck/
+r/*.tar.gz
 .reference/
 __pycache__/
 # Short browser socket directories and local qualification artifacts.
