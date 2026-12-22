@@ -37,6 +37,7 @@
     "shiny:sync": "node scripts/sync-shiny-assets.mjs",
     "shiny:sync:check": "node scripts/sync-shiny-assets.mjs --check",
     "test:browser": "playwright test",
+    "test:shiny-e2e": "playwright test --config playwright.shiny.config.ts",
     "demo": "npm run build --silent && vite --config demo/vite.config.ts",
     "demo:build": "npm run build --silent && vite build --config demo/vite.config.ts",
     "benchmark": "node experiments/renderer-benchmark/scripts/benchmark.mjs"

@@ -38,6 +38,14 @@ import {
   type ActiveBackend,
   type SelectionChangeEvent,
 } from "@synvista/browser";
+import {
+  SYNVISTA_COLUMNAR_FORMAT,
+  SYNVISTA_PROXY_MESSAGE_TYPE,
+  createSynvistaBridge,
+  packSynvistaColumnar,
+  unpackSynvistaPayload,
+  type ShinyRuntimeLike,
+} from "@synvista/shiny";
 
 function makeDataset(datasetId: string, revision: string): SyntenyDataset {
   const sourceId = `src:${datasetId}`;
@@ -228,6 +236,14 @@ interface M3ConsumerReport {
   };
 }
 
+interface M4ConsumerReport {
+  readonly shinyOk: boolean;
+  readonly columnarOk: boolean;
+  readonly proxySelectOk: boolean;
+  readonly proxyExportSvgOk: boolean;
+  readonly shinyDisposed: boolean;
+}
+
 interface ConsumerVerificationResult {
   readonly ok: boolean;
   readonly webgl2Supported: boolean;
@@ -244,6 +260,7 @@ interface ConsumerVerificationResult {
   readonly chartBStateAfterDispose: string;
   readonly summaryBlockCount: number;
   readonly m3?: M3ConsumerReport;
+  readonly m4?: M4ConsumerReport;
   readonly error?: string;
 }
 
@@ -573,6 +590,67 @@ async function runVerification(): Promise<void> {
       micro.getStatus().state === "disposed" &&
       dotplot.getStatus().state === "disposed";
 
+    // 7. M4 @synvista/shiny columnar transport, htmlwidgets lifecycle, proxy & Shiny input bridge
+    const hostShiny = document.getElementById("shiny-parallel")!;
+    const shinyDataset = makeDataset("packed-shiny", "r1");
+    const colEnvelope = packSynvistaColumnar(shinyDataset);
+    const colUnpacked = unpackSynvistaPayload(colEnvelope);
+    const columnarOk =
+      colEnvelope.format === SYNVISTA_COLUMNAR_FORMAT &&
+      colUnpacked.ok &&
+      colUnpacked.value.blocks.length === 2;
+
+    const shinyInputs: Array<{ name: string; value: unknown }> = [];
+    const customHandlers = new Map<string, (msg: unknown) => void>();
+    const mockShiny: ShinyRuntimeLike = {
+      setInputValue(name, value) {
+        shinyInputs.push({ name, value });
+      },
+      addCustomMessageHandler(type, handler) {
+        customHandlers.set(type, handler);
+      },
+    };
+    const shinyBridge = createSynvistaBridge({ shiny: mockShiny });
+    const widgetFactory = shinyBridge.createHtmlWidgetFactory();
+    const widgetInst = widgetFactory.factory(hostShiny, 520, 260);
+    const renderedShiny = await widgetInst.renderValue({
+      view: "parallel",
+      dataset: colEnvelope,
+    });
+    if (!renderedShiny.ok) {
+      throw new Error("Shiny widget renderValue failed in packed browser consumer");
+    }
+
+    const proxyHandler = customHandlers.get(SYNVISTA_PROXY_MESSAGE_TYPE);
+    if (!proxyHandler) {
+      throw new Error("Shiny bridge did not register synvista:proxy handler");
+    }
+    proxyHandler({ id: "shiny-parallel", action: "selectBlock", blockId: "blk-1" });
+    const proxySelectOk = await waitForCondition(() =>
+      shinyInputs.some(
+        (ev) =>
+          ev.name === "shiny-parallel_select" &&
+          (ev.value as { blockId?: string } | null)?.blockId === "blk-1",
+      ),
+    );
+    proxyHandler({ id: "shiny-parallel", action: "exportSvg", download: false });
+    const proxyExportSvgOk = await waitForCondition(() =>
+      shinyInputs.some(
+        (ev) =>
+          ev.name === "shiny-parallel_status" &&
+          (ev.value as { reason?: string; exportResult?: { bytes?: number } } | null)?.reason ===
+            "export-svg" &&
+          Number(
+            (ev.value as { exportResult?: { bytes?: number } } | null)?.exportResult?.bytes ?? 0,
+          ) > 100,
+      ),
+    );
+    const widgetRef = shinyBridge.getWidget("shiny-parallel");
+    widgetInst.dispose();
+    shinyBridge.dispose();
+    const shinyDisposed = widgetRef !== null && widgetRef.disposed === true;
+    const shinyOk = columnarOk && proxySelectOk && proxyExportSvgOk && shinyDisposed;
+
     const result: ConsumerVerificationResult = {
       ok: true,
       webgl2Supported,
@@ -605,6 +683,13 @@ async function runVerification(): Promise<void> {
           micro: microExport,
           dotplot: dotplotExport,
         },
+      },
+      m4: {
+        shinyOk,
+        columnarOk,
+        proxySelectOk,
+        proxyExportSvgOk,
+        shinyDisposed,
       },
     };
     window.__packedConsumerResult = result;

@@ -25,3 +25,56 @@ Provides disk loading helpers with fatal UTF-8 decoding (`TextDecoder("utf-8", {
 - `loadAnchorsFile(filePath, options?)`
 - `loadChromSizesFile(filePath, options?)`
 - `loadMcscanFiles(input)`
+
+## Usage Examples
+
+### Host-neutral text conversion (`@synvista/mcscan`)
+
+```ts
+import { prepareDataset } from "@synvista/core";
+import { convertMcscan } from "@synvista/mcscan";
+
+const result = convertMcscan({
+  datasetId: "my-comparison",
+  query: {
+    bed: { text: queryBedText, label: "query.bed" },
+    assemblyId: "asm-q",
+    chromSizes: { text: querySizesText, label: "query.chrom.sizes" },
+  },
+  subject: {
+    bed: { text: subjectBedText, label: "subject.bed" },
+    assemblyId: "asm-s",
+  },
+  seed: { text: seedAnchorsText, label: "seed.anchors" },
+  lifted: [{ text: liftedAnchorsText, label: "lifted.anchors" }],
+});
+
+if (result.ok) {
+  const prepared = prepareDataset(result.dataset);
+}
+```
+
+### Node file loading (`@synvista/mcscan/node`)
+
+```ts
+import { loadMcscanFiles } from "@synvista/mcscan/node";
+
+const result = await loadMcscanFiles({
+  datasetId: "my-comparison",
+  query: {
+    bedPath: "data/query.bed",
+    assemblyId: "asm-q",
+    chromSizesPath: "data/query.chrom.sizes",
+  },
+  subject: { bedPath: "data/subject.bed", assemblyId: "asm-s" },
+  seedPath: "data/seed.anchors",
+  liftedPaths: ["data/lifted.anchors"],
+  allowRoots: ["data"],
+  rejectSymlinks: true,
+});
+```
+
+## Scope & Limits
+
+- Supports 4–6 column BED, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` inputs targeting canonical schema `0.1.0`.
+- Additional genomics formats (`.simple`, `.anchors.new`, GFF3/GTF, BLAST/LAST), sequence-alignment orchestration, and schema `0.2.0` subfeature hierarchies are outside Milestone 4 scope.

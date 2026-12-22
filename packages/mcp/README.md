@@ -71,3 +71,8 @@ Every tool publishes explicit JSON `inputSchema`, `outputSchema`, and MCP `annot
 - **Gated writes:** Disk writes are disabled by default (`write-disabled`; `render_svg` and `convert_mcscan` advertise `readOnlyHint: true`). Enabling `--output-dir <dir>` restricts writes strictly to that directory; enabling `--allow-write` permits writes inside `--allow-root`.
 - **Symlink & overwrite protection:** Writes reject symbolic links (including dangling symlinks and symlinked parent directories escaping write roots) and refuse to overwrite existing files unless `overwrite: true` is explicitly passed.
 - **Inline SVG cap:** When `outputPath` is omitted, `render_svg` fails with an actionable `svg-inline-limit-exceeded` error (`isError: true`) if the rendered SVG exceeds `--max-inline-svg-bytes`.
+
+## Scope & Limits
+
+- Milestone 4 ships `StdioServerTransport` (`synvista-mcp`) and the programmatic `createSynvistaMcpServer()` factory; streamable HTTP transport and remote authentication/TLS remain deferred post-M4.
+- `render_svg` emits pure-vector SVG via `@synvista/core`; headless PNG rasterization is out of scope in Milestone 4.

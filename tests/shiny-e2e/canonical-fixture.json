@@ -1,0 +1,161 @@
+{
+  "schemaVersion": "0.1.0",
+  "datasetId": "shiny-e2e-canonical",
+  "revision": "r1",
+  "coordinateSystem": "zero-based-half-open",
+  "comparison": {
+    "query": {
+      "assemblyId": "aq",
+      "annotationSetId": "ann-q",
+      "sequenceIds": ["Q1"]
+    },
+    "subject": {
+      "assemblyId": "as",
+      "annotationSetId": "ann-s",
+      "sequenceIds": ["S1"]
+    }
+  },
+  "assemblies": [
+    { "id": "aq", "label": "Query Genome", "accession": null },
+    { "id": "as", "label": "Subject Genome", "accession": null }
+  ],
+  "sequences": [
+    { "assemblyId": "aq", "id": "Q1", "label": "ChrQ1", "length": 1000 },
+    { "assemblyId": "as", "id": "S1", "label": "ChrS1", "length": 1200 }
+  ],
+  "annotationSets": [
+    { "id": "ann-q", "assemblyId": "aq", "version": null },
+    { "id": "ann-s", "assemblyId": "as", "version": null }
+  ],
+  "features": [
+    {
+      "annotationSetId": "ann-q",
+      "id": "qf1",
+      "sequence": { "assemblyId": "aq", "sequenceId": "Q1" },
+      "start": 100,
+      "end": 220,
+      "kind": "gene",
+      "strand": "forward",
+      "label": "GeneQ1"
+    },
+    {
+      "annotationSetId": "ann-q",
+      "id": "qf2",
+      "sequence": { "assemblyId": "aq", "sequenceId": "Q1" },
+      "start": 650,
+      "end": 880,
+      "kind": "gene",
+      "strand": "reverse",
+      "label": "GeneQ2"
+    },
+    {
+      "annotationSetId": "ann-s",
+      "id": "sf1",
+      "sequence": { "assemblyId": "as", "sequenceId": "S1" },
+      "start": 150,
+      "end": 300,
+      "kind": "gene",
+      "strand": "forward",
+      "label": "GeneS1"
+    },
+    {
+      "annotationSetId": "ann-s",
+      "id": "sf2",
+      "sequence": { "assemblyId": "as", "sequenceId": "S1" },
+      "start": 750,
+      "end": 1050,
+      "kind": "gene",
+      "strand": "reverse",
+      "label": "GeneS2"
+    }
+  ],
+  "anchorPairs": [
+    {
+      "id": "p1",
+      "query": { "annotationSetId": "ann-q", "featureId": "qf1" },
+      "subject": { "annotationSetId": "ann-s", "featureId": "sf1" }
+    },
+    {
+      "id": "p2",
+      "query": { "annotationSetId": "ann-q", "featureId": "qf2" },
+      "subject": { "annotationSetId": "ann-s", "featureId": "sf2" }
+    }
+  ],
+  "observations": [
+    {
+      "id": "o1",
+      "pairId": "p1",
+      "sourceId": "canonical-src",
+      "sourceGroup": null,
+      "sourceRecord": "1",
+      "tags": ["canonical-json"],
+      "scores": [{ "raw": "240", "definitionId": "bitscore", "numericValue": 240 }]
+    },
+    {
+      "id": "o2",
+      "pairId": "p2",
+      "sourceId": "canonical-src",
+      "sourceGroup": null,
+      "sourceRecord": "2",
+      "tags": ["canonical-json"],
+      "scores": [{ "raw": "180", "definitionId": "bitscore", "numericValue": 180 }]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "cblk-1",
+      "query": { "sequence": { "assemblyId": "aq", "sequenceId": "Q1" }, "start": 100, "end": 500 },
+      "subject": {
+        "sequence": { "assemblyId": "as", "sequenceId": "S1" },
+        "start": 150,
+        "end": 600
+      },
+      "membershipCoverage": "complete",
+      "orientation": "forward",
+      "sourceIds": ["canonical-src"],
+      "metrics": []
+    },
+    {
+      "id": "cblk-2",
+      "query": { "sequence": { "assemblyId": "aq", "sequenceId": "Q1" }, "start": 600, "end": 950 },
+      "subject": {
+        "sequence": { "assemblyId": "as", "sequenceId": "S1" },
+        "start": 700,
+        "end": 1100
+      },
+      "membershipCoverage": "complete",
+      "orientation": "reverse",
+      "sourceIds": ["canonical-src"],
+      "metrics": []
+    }
+  ],
+  "memberships": [
+    { "blockId": "cblk-1", "pairId": "p1", "observationIds": ["o1"] },
+    { "blockId": "cblk-2", "pairId": "p2", "observationIds": ["o2"] }
+  ],
+  "sources": [
+    {
+      "id": "canonical-src",
+      "kind": "synthetic",
+      "label": "Canonical JSON E2E Fixture",
+      "uri": null,
+      "sha256": null,
+      "producer": { "name": null, "version": null }
+    }
+  ],
+  "sourceGroups": [],
+  "sourceMappings": [],
+  "scoreDefinitions": [
+    {
+      "id": "bitscore",
+      "name": "Bitscore",
+      "description": "Synthetic bitscore",
+      "units": "bits",
+      "direction": "higher"
+    }
+  ],
+  "provenance": {
+    "sourceIds": ["canonical-src"],
+    "transformations": []
+  }
+}
