@@ -1120,6 +1120,17 @@ export function convertMcscan(input: McscanInput): McscanConversionResult {
         minimum,
         scoreDefinition: scoreDef,
         explicitMappings: input.explicitMappings ?? [],
+        sequenceLengths: [...sequenceRows.values()].map(({ assemblyId, id, length }) => ({
+          assemblyId,
+          id,
+          length,
+        })),
+        featureKinds: {
+          query: input.query.featureKind ?? "unknown",
+          subject: input.subject.featureKind ?? "unknown",
+        },
+        assemblies: [...assembliesMap.values()],
+        annotationSets: [...annotationSetsMap.values()],
       }),
     ).slice(0, 16)}`;
 

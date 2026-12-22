@@ -28,10 +28,15 @@ afterEach(() => {
   }
 });
 
-function detectRRunner(): "pixi" | "rscript" | null {
-  const pixiCheck = spawnSync("pixi", ["--version"], { encoding: "utf8" });
-  if (pixiCheck.status === 0) {
-    return "pixi";
+interface RRunner {
+  readonly command: string;
+  readonly prefixArgs: readonly string[];
+}
+
+function detectRRunner(): RRunner | null {
+  const override = process.env.SYNVISTA_RSCRIPT?.trim();
+  if (override) {
+    return { command: override, prefixArgs: [] };
   }
   const rCheck = spawnSync(
     "Rscript",
@@ -42,7 +47,18 @@ function detectRRunner(): "pixi" | "rscript" | null {
     { encoding: "utf8" },
   );
   if (rCheck.status === 0) {
-    return "rscript";
+    return { command: "Rscript", prefixArgs: [] };
+  }
+  const pixiCheck = spawnSync(
+    "pixi",
+    ["run", "--manifest-path", R_PIXI_MANIFEST, "Rscript", "--version"],
+    { cwd: ROOT, encoding: "utf8" },
+  );
+  if (pixiCheck.status === 0) {
+    return {
+      command: "pixi",
+      prefixArgs: ["run", "--manifest-path", R_PIXI_MANIFEST, "Rscript"],
+    };
   }
   return null;
 }
@@ -50,15 +66,13 @@ function detectRRunner(): "pixi" | "rscript" | null {
 const R_RUNNER = detectRRunner();
 
 function runRScript(scriptPath: string): { status: number | null; stdout: string; stderr: string } {
-  if (R_RUNNER === "pixi") {
-    const res = spawnSync(
-      "pixi",
-      ["run", "--manifest-path", R_PIXI_MANIFEST, "Rscript", scriptPath],
-      { cwd: ROOT, encoding: "utf8" },
-    );
-    return { status: res.status, stdout: res.stdout, stderr: res.stderr };
+  if (R_RUNNER === null) {
+    return { status: 1, stdout: "", stderr: "No R runner available." };
   }
-  const res = spawnSync("Rscript", [scriptPath], { cwd: ROOT, encoding: "utf8" });
+  const res = spawnSync(R_RUNNER.command, [...R_RUNNER.prefixArgs, scriptPath], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
   return { status: res.status, stdout: res.stdout, stderr: res.stderr };
 }
 

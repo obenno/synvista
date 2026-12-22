@@ -35,7 +35,7 @@
     "fixtures:check": "node scripts/fixtures/check.mjs",
     "fixtures:convert": "npm run build --workspace @synvista/core --silent && node --experimental-strip-types tools/fixtures/convert.mjs",
     "shiny:sync": "node scripts/sync-shiny-assets.mjs",
-    "shiny:sync:check": "node scripts/sync-shiny-assets.mjs --check",
+    "shiny:sync:check": "node scripts/sync-shiny-assets.mjs --check --no-build",
     "test:browser": "playwright test",
     "test:shiny-e2e": "playwright test --config playwright.shiny.config.ts",
     "demo": "npm run build --silent && vite --config demo/vite.config.ts",

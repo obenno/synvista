@@ -581,6 +581,7 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
     parsePositiveNumber(getStringFlag(parsed.values, "height"), "height", command) ?? 480;
 
   const blockId = getStringFlag(parsed.values, "block");
+  const queryAssemblyFlag = getStringFlag(parsed.values, "query-assembly");
   const querySeq = getStringFlag(parsed.values, "query-seq");
   const queryStart = parseNonNegativeInt(
     getStringFlag(parsed.values, "query-start"),
@@ -608,6 +609,12 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
   const hasAnySubject =
     subjectSeq !== undefined || subjectStart !== undefined || subjectEnd !== undefined;
 
+  if (blockId !== undefined && (hasAnyQuery || queryAssemblyFlag !== undefined)) {
+    throw usageError(
+      "Cannot combine --block with --query-seq, --query-start, --query-end, or --query-assembly.",
+      command,
+    );
+  }
   if (blockId === undefined && !hasAnyQuery) {
     throw usageError(
       "Micro render requires --query-seq, --query-start, and --query-end (or --block <id>).",
@@ -671,6 +678,18 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
     "ties",
     command,
   );
+  if (
+    scoreDefId === undefined &&
+    (direction !== undefined ||
+      scoreSource !== undefined ||
+      missingScore !== undefined ||
+      ties !== undefined)
+  ) {
+    throw usageError(
+      "Options --direction/--source/--missing-score/--ties require --score-definition.",
+      command,
+    );
+  }
   const oneBestHit: OneBestHitRequest | undefined =
     scoreDefId !== undefined
       ? {
@@ -708,8 +727,7 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
       end: sel.value.block.subject.end,
     };
   } else {
-    const queryAssembly =
-      getStringFlag(parsed.values, "query-assembly") ?? dataset.comparison.query.assemblyId;
+    const queryAssembly = queryAssemblyFlag ?? dataset.comparison.query.assemblyId;
     queryRegion = {
       sequence: { assemblyId: queryAssembly, sequenceId: querySeq! },
       start: queryStart!,
@@ -870,6 +888,12 @@ async function renderDotplot(argv: readonly string[], ctx: CliContext): Promise<
 
   if (useOneBestHit && scoreDefId === undefined) {
     throw usageError("Option --one-best-hit requires --score-definition.", command);
+  }
+  if (
+    !useOneBestHit &&
+    (direction !== undefined || missingScore !== undefined || ties !== undefined)
+  ) {
+    throw usageError("Options --direction/--missing-score/--ties require --one-best-hit.", command);
   }
 
   const oneBestHit: DotplotOneBestHitOptions | undefined =

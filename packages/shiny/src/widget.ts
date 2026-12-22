@@ -118,17 +118,48 @@ function deriveDefaultMicroQueryRegion(prepared: PreparedDataset): Region | null
   return null;
 }
 
+const utf8Encoder = new TextEncoder();
+
+function utf8ByteLength(text: string): number {
+  return utf8Encoder.encode(text).byteLength;
+}
+
 function stripUndefinedEntries(
   raw: Readonly<Record<string, unknown>> | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  if (!raw) return out;
+  if (!isPlainRecord(raw)) return out;
   for (const [k, v] of Object.entries(raw)) {
     if (v !== undefined) {
       out[k] = v;
     }
   }
   return out;
+}
+
+function validateOptionsAndLinks(rawOptions: unknown, rawLinks: unknown): ShinyDiagnostic[] {
+  const diags: ShinyDiagnostic[] = [];
+  if (rawOptions !== undefined && !isPlainRecord(rawOptions)) {
+    diags.push(
+      makeShinyDiagnostic(
+        "invalid-payload",
+        "error",
+        ["options"],
+        "Widget options must be a plain object when provided.",
+      ),
+    );
+  }
+  if (rawLinks !== undefined && !Array.isArray(rawLinks)) {
+    diags.push(
+      makeShinyDiagnostic(
+        "invalid-payload",
+        "error",
+        ["links"],
+        "Widget links must be an array when provided.",
+      ),
+    );
+  }
+  return diags;
 }
 
 function toStatusPayload(
@@ -175,7 +206,6 @@ export function createSynvistaWidget(
   let currentDataset: PreparedDataset | null = null;
   let pendingDataset: PreparedDataset | null = null;
   let unsubscribers: Array<() => void> = [];
-  let boxWidth: number | undefined = isPositiveFinite(options.width) ? options.width : undefined;
   let boxHeight: number | undefined = isPositiveFinite(options.height) ? options.height : undefined;
   let explicitOptionWidth = false;
 
@@ -559,8 +589,12 @@ export function createSynvistaWidget(
       }
       currentDataset = prepared;
       options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
-      if (links !== undefined) {
-        options.linkRegistry?.replaceOwnedLinks(options.id, links);
+      if (links !== undefined && options.linkRegistry) {
+        const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, links);
+        if (!linkRes.ok) {
+          emitErrorStatus(view, "link-failed", linkRes.diagnostics);
+          return linkRes;
+        }
       }
       return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
     }
@@ -621,8 +655,12 @@ export function createSynvistaWidget(
         return currentDataset ?? prepared;
       },
     });
-    if (links !== undefined) {
-      options.linkRegistry?.replaceOwnedLinks(options.id, links);
+    if (links !== undefined && options.linkRegistry) {
+      const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, links);
+      if (!linkRes.ok) {
+        emitErrorStatus(view, "link-failed", linkRes.diagnostics);
+        return linkRes;
+      }
     }
 
     const status = mounted.value.getStatus();
@@ -666,10 +704,6 @@ export function createSynvistaWidget(
         return shinyFail(diags);
       }
 
-      if (typeof payload.outputId === "string" && payload.outputId.trim().length > 0) {
-        outputId = payload.outputId.trim();
-      }
-
       if (typeof payload.view !== "string" || !VALID_VIEWS.has(payload.view as SynvistaViewType)) {
         const diags = [
           makeShinyDiagnostic(
@@ -683,10 +717,20 @@ export function createSynvistaWidget(
         return shinyFail(diags);
       }
 
+      const payloadFieldErrors = validateOptionsAndLinks(payload.options, payload.links);
+      if (payloadFieldErrors.length > 0) {
+        emitErrorStatus(currentView, "invalid-payload", payloadFieldErrors);
+        return shinyFail(payloadFieldErrors);
+      }
+
       const prep = prepareSynvistaPayload(payload.dataset);
       if (!prep.ok) {
         emitErrorStatus(payload.view as SynvistaViewType, "invalid-dataset", prep.diagnostics);
         return prep;
+      }
+
+      if (typeof payload.outputId === "string" && payload.outputId.trim().length > 0) {
+        outputId = payload.outputId.trim();
       }
 
       return applyRender(
@@ -711,7 +755,6 @@ export function createSynvistaWidget(
           ),
         ]);
       }
-      if (isPositiveFinite(width)) boxWidth = width;
       if (isPositiveFinite(height)) boxHeight = height;
 
       if (!currentChart || !currentView) {
@@ -728,7 +771,20 @@ export function createSynvistaWidget(
       }
 
       if (Object.keys(updateOpts).length > 0) {
-        const updated = await updateExistingChart(currentView, currentChart, undefined, updateOpts);
+        const chartRef = currentChart;
+        const updated = await updateExistingChart(currentView, chartRef, undefined, updateOpts);
+        if (disposed || currentChart !== chartRef) {
+          return shinyFail([
+            makeShinyDiagnostic(
+              disposed ? "disposed-instance" : "superseded-update",
+              "warning",
+              [],
+              disposed
+                ? "Widget was disposed before resize update completed."
+                : "Resize update superseded by a newer renderValue call.",
+            ),
+          ]);
+        }
         if (!updated.ok) {
           return shinyFail(updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
         }
@@ -767,6 +823,12 @@ export function createSynvistaWidget(
           ]);
         }
 
+        const proxyFieldErrors = validateOptionsAndLinks(message.options, message.links);
+        if (proxyFieldErrors.length > 0) {
+          emitErrorStatus(nextView, "invalid-payload", proxyFieldErrors);
+          return shinyFail(proxyFieldErrors);
+        }
+
         let prepared: PreparedDataset | undefined;
         if (message.dataset !== undefined) {
           const prep = prepareSynvistaPayload(message.dataset);
@@ -794,12 +856,25 @@ export function createSynvistaWidget(
         }
 
         // Same-view atomic update (dataset and/or options)
+        const myGen = ++mountGeneration;
         const updated = await updateExistingChart(
           nextView,
           currentChart,
           prepared,
           message.options,
         );
+        if (disposed || myGen !== mountGeneration) {
+          return shinyFail([
+            makeShinyDiagnostic(
+              disposed ? "disposed-instance" : "superseded-update",
+              "warning",
+              [],
+              disposed
+                ? "Widget was disposed before proxy update completed."
+                : "Proxy update superseded by a newer update or renderValue call.",
+            ),
+          ]);
+        }
         if (!updated.ok) {
           const diags = updated.diagnostics.map(fromCoreOrBrowserDiagnostic);
           emitErrorStatus(nextView, "update-failed", diags);
@@ -809,8 +884,12 @@ export function createSynvistaWidget(
           currentDataset = prepared;
           options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
         }
-        if (message.links !== undefined) {
-          options.linkRegistry?.replaceOwnedLinks(options.id, message.links);
+        if (message.links !== undefined && options.linkRegistry) {
+          const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, message.links);
+          if (!linkRes.ok) {
+            emitErrorStatus(nextView, "link-failed", linkRes.diagnostics);
+            return linkRes;
+          }
         }
         return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
       }
@@ -986,7 +1065,7 @@ export function createSynvistaWidget(
                 downloaded,
                 width: svgRes.value.width,
                 height: svgRes.value.height,
-                bytes: svgRes.value.svg.length,
+                bytes: utf8ByteLength(svgRes.value.svg),
               },
             }),
             "event",
@@ -995,39 +1074,54 @@ export function createSynvistaWidget(
         }
 
         case "exportPng": {
+          const chartRef = currentChart;
+          const viewRef = currentView;
           const pngRes =
-            currentView === "dotplot"
-              ? await (currentChart as DotplotChart).exportPng(
+            viewRef === "dotplot"
+              ? await (chartRef as DotplotChart).exportPng(
                   message.options as DotplotChartPngExportOptions | undefined,
                 )
-              : currentView === "density"
-                ? await (currentChart as DensityChart).exportPng(
+              : viewRef === "density"
+                ? await (chartRef as DensityChart).exportPng(
                     message.options as DensityPngExportOptions | undefined,
                   )
-                : await (currentChart as ParallelChart | CircularChart | MicroChart).exportPng(
+                : await (chartRef as ParallelChart | CircularChart | MicroChart).exportPng(
                     message.options as ChartPngExportOptions | undefined,
                   );
 
+          if (disposed || currentChart !== chartRef || currentView !== viewRef) {
+            return shinyFail([
+              makeShinyDiagnostic(
+                disposed ? "disposed-instance" : "superseded-update",
+                "warning",
+                [],
+                disposed
+                  ? "Widget was disposed before PNG export completed."
+                  : "PNG export superseded by a view switch or remount.",
+              ),
+            ]);
+          }
+
           if (!pngRes.ok) {
             const diags = pngRes.diagnostics.map(fromCoreOrBrowserDiagnostic);
-            emitErrorStatus(currentView, "export-failed", diags);
+            emitErrorStatus(viewRef, "export-failed", diags);
             return shinyFail(diags);
           }
 
-          const filename = message.filename ?? `${outputId}-${currentView}.png`;
+          const filename = message.filename ?? `${outputId}-${viewRef}.png`;
           let downloaded = false;
           if (message.download !== false) {
             const dl = factories.downloadBlob(pngRes.value.blob, filename, "image/png");
             if (!dl.ok) {
               const diags = dl.diagnostics.map(fromCoreOrBrowserDiagnostic);
-              emitErrorStatus(currentView, "export-failed", diags);
+              emitErrorStatus(viewRef, "export-failed", diags);
               return shinyFail(diags);
             }
             downloaded = true;
           }
           emitShiny(
             "status",
-            toStatusPayload(outputId, currentView, currentChart.getStatus(), "export-png", {
+            toStatusPayload(outputId, viewRef, chartRef.getStatus(), "export-png", {
               exportResult: {
                 kind: "png",
                 filename,

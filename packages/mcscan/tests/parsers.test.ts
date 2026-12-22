@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { parseAnchors, parseBed, parseChromSizes } from "../src/index.js";
+import { parseAnchors, parseBed, parseChromSizes, sha256Utf8 } from "../src/index.js";
 
 describe("parseBed", () => {
   test("parses 4-, 5-, and 6-column BED rows and preserves #-prefixed IDs", () => {
@@ -226,5 +227,15 @@ describe("parseChromSizes", () => {
       [6, "invalid-chrom-sizes"],
       [8, "duplicate-id"],
     ]);
+  });
+});
+
+describe("sha256Utf8", () => {
+  test("matches Node TextEncoder UTF-8 replacement for trailing lone high surrogates and valid surrogate pairs", () => {
+    const cases = ["\ud800", "prefix-\ud800", "\ud800abc", "\udc00", "ok-\ud83d\ude00-\udbff"];
+    for (const input of cases) {
+      const expected = createHash("sha256").update(new TextEncoder().encode(input)).digest("hex");
+      expect(sha256Utf8(input)).toBe(expected);
+    }
   });
 });

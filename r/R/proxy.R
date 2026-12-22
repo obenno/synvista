@@ -135,10 +135,7 @@ synvista_update <- function(proxy, dataset = NULL, options = NULL, view = NULL, 
     payload$dataset <- normalize_dataset_wire(dataset, "dataset")
   }
   if (!is.null(options)) {
-    if (!is.list(options)) {
-      stop("`options` must be a named list.", call. = FALSE)
-    }
-    payload$options <- options
+    payload$options <- check_named_list(options, "options")
   }
   if (!is.null(links)) {
     payload$links <- normalize_links_wire(links, "links")
@@ -262,9 +259,7 @@ synvista_center_feature <- function(
 ) {
   check_synvista_proxy(proxy)
   if (!is.null(feature)) {
-    if (!is.list(feature)) {
-      stop("`feature` must be a named list.", call. = FALSE)
-    }
+    check_named_list(feature, "feature")
     ann <- feature$annotationSetId %||% feature$annotation_set_id
     fid <- feature$featureId %||% feature$feature_id
     check_non_empty_string(ann, "feature$annotationSetId")
@@ -278,10 +273,7 @@ synvista_center_feature <- function(
 
   payload <- list(action = "centerOnFeature", feature = wire_feature)
   if (!is.null(options)) {
-    if (!is.list(options)) {
-      stop("`options` must be a named list.", call. = FALSE)
-    }
-    payload$options <- options
+    payload$options <- check_named_list(options, "options")
   }
   send_synvista_proxy(proxy, payload)
 }
@@ -313,9 +305,7 @@ synvista_set_viewport <- function(proxy, x_domain = NULL, y_domain = NULL, viewp
   }
 
   if (!is.null(viewport)) {
-    if (!is.list(viewport)) {
-      stop("`viewport` must be a named list.", call. = FALSE)
-    }
+    check_named_list(viewport, "viewport")
     wire_viewport <- list()
     if ("xDomain" %in% names(viewport) || "x_domain" %in% names(viewport)) {
       raw_x <- if ("xDomain" %in% names(viewport)) viewport$xDomain else viewport$x_domain
@@ -391,10 +381,7 @@ synvista_export <- function(
     payload$filename <- filename
   }
   if (!is.null(options)) {
-    if (!is.list(options)) {
-      stop("`options` must be a named list.", call. = FALSE)
-    }
-    payload$options <- options
+    payload$options <- check_named_list(options, "options")
   }
 
   send_synvista_proxy(proxy, payload)

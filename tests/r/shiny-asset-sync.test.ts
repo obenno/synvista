@@ -34,15 +34,15 @@ describe("scripts/sync-shiny-assets.mjs", () => {
     );
     expect(missingCheck.status).not.toBe(0);
 
-    // Sync copies exact bytes (building @synvista/shiny if needed)
-    execFileSync(process.execPath, [SCRIPT, "--dest", dest], {
+    // Sync copies exact bytes without rebuilding dist/ during parallel vitest runs
+    execFileSync(process.execPath, [SCRIPT, "--no-build", "--dest", dest], {
       cwd: ROOT,
       encoding: "utf8",
     });
     expect(readFileSync(dest)).toEqual(readFileSync(SOURCE_BUNDLE));
 
-    // Clean --check passes
-    const okCheck = spawnSync(process.execPath, [SCRIPT, "--check", "--no-build", "--dest", dest], {
+    // Clean --check passes (read-only by default without requiring --no-build)
+    const okCheck = spawnSync(process.execPath, [SCRIPT, "--check", "--dest", dest], {
       cwd: ROOT,
       encoding: "utf8",
     });

@@ -724,4 +724,100 @@ describe("@synvista/mcp Slice 5: render_svg across all 5 views, inline cap, and 
     expect(createHash("sha256").update(diskBytes).digest("hex")).toBe(wData.artifact.sha256);
     expect(diskBytes.toString("utf8")).toContain("<svg");
   });
+
+  test("render_svg respects layoutOptions.width/height fallback, all dataset tools propagate validation diagnostics, and write-enabled tools set destructiveHint=true", async () => {
+    const ws = await createTempWorkspace();
+    const outWs = await createTempWorkspace();
+    cleanups.push(ws.cleanup, outWs.cleanup);
+
+    const datasetPath = await ws.writeJson("valid.json", createScoredCanonicalDataset());
+    const invalidPath = await ws.writeJson("invalid.json", { schemaVersion: "0.1.0" });
+
+    // 1. Write-enabled server advertises destructiveHint: true on write-capable tools only
+    const writeConn = await connectInMemoryMcp({
+      allowRoots: [ws.dir],
+      outputDir: outWs.dir,
+    });
+    cleanups.push(writeConn.close);
+    const { tools } = await writeConn.client.listTools();
+    expect(tools.find((t) => t.name === "render_svg")?.annotations?.destructiveHint).toBe(true);
+    expect(tools.find((t) => t.name === "convert_mcscan")?.annotations?.destructiveHint).toBe(true);
+    expect(tools.find((t) => t.name === "load_dataset")?.annotations?.destructiveHint).toBe(false);
+
+    // 2. render_svg falls back to layoutOptions.width / layoutOptions.height when top-level args are omitted
+    const fromLayoutOpts = await writeConn.client.callTool({
+      name: "render_svg",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        layoutOptions: { width: 777, height: 333 },
+      },
+    });
+    expect(fromLayoutOpts.isError, JSON.stringify(fromLayoutOpts.content)).not.toBe(true);
+    const fromLayoutData = fromLayoutOpts.structuredContent as {
+      artifact: { width: number; height: number };
+    };
+    expect(fromLayoutData.artifact.width).toBe(777);
+    expect(fromLayoutData.artifact.height).toBe(333);
+
+    // Top-level width/height still takes precedence over layoutOptions
+    const topLevelWins = await writeConn.client.callTool({
+      name: "render_svg",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        width: 888,
+        height: 444,
+        layoutOptions: { width: 777, height: 333 },
+      },
+    });
+    expect(topLevelWins.isError, JSON.stringify(topLevelWins.content)).not.toBe(true);
+    const topData = topLevelWins.structuredContent as {
+      artifact: { width: number; height: number };
+    };
+    expect(topData.artifact.width).toBe(888);
+    expect(topData.artifact.height).toBe(444);
+
+    // 3. All 5 formerly-dropping tools propagate core validation diagnostics on invalid datasetPath
+    const toolCalls: Array<{ name: string; arguments: Record<string, unknown> }> = [
+      {
+        name: "lookup_feature",
+        arguments: { datasetPath: invalidPath, annotationSetId: "annQ", featureId: "q1" },
+      },
+      {
+        name: "select_block",
+        arguments: { datasetPath: invalidPath, blockId: "blk1" },
+      },
+      {
+        name: "select_regions",
+        arguments: {
+          datasetPath: invalidPath,
+          query: { sequence: { assemblyId: "asmQ", sequenceId: "qChr1" }, start: 0, end: 100 },
+          subject: { sequence: { assemblyId: "asmS", sequenceId: "sChr1" }, start: 0, end: 100 },
+        },
+      },
+      {
+        name: "reduce_one_best_hit",
+        arguments: { datasetPath: invalidPath, scoreDefinitionId: "bitscore" },
+      },
+      {
+        name: "render_svg",
+        arguments: { datasetPath: invalidPath, view: "parallel" },
+      },
+    ];
+
+    for (const call of toolCalls) {
+      const res = await writeConn.client.callTool(call);
+      expect(res.isError, `expected error for ${call.name}`).toBe(true);
+      const contentArr = res.content as Array<{ text: string }>;
+      const parsed = JSON.parse(contentArr[0]!.text) as {
+        error: { code: string; diagnostics?: unknown[] };
+      };
+      expect(parsed.error.code).toBe("validation-failed");
+      expect(
+        Array.isArray(parsed.error.diagnostics) && parsed.error.diagnostics.length > 0,
+        `expected non-empty diagnostics for ${call.name}`,
+      ).toBe(true);
+    }
+  });
 });

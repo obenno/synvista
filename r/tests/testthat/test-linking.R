@@ -91,4 +91,16 @@ test_that("linking helpers reject invalid IDs and option values", {
     synvista_link_macro_density_micro("m", "d", "u", initial_brush = "half"),
     "initial_brush"
   )
+  expect_error(
+    synvista_link_density_micro("d", "u", options = list(1, 2)),
+    "named"
+  )
+  expect_error(
+    synvista_link_density_micro("d", "u", one_best_hit = list("bitscore")),
+    "named"
+  )
+  expect_error(
+    synvista_link_density_micro("d", "u", subject_region = list(0, 100)),
+    "named"
+  )
 })

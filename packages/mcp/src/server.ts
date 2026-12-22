@@ -196,9 +196,27 @@ export function createSynvistaMcpServer(
   const writeCapableAnnotations = {
     readOnlyHint: !policy.canWrite,
     idempotentHint: !policy.canWrite,
-    destructiveHint: false,
+    destructiveHint: policy.canWrite,
     openWorldHint: false,
   } as const;
+
+  const resolveDatasetOrError = async (args: {
+    datasetPath?: string | undefined;
+    datasetRef?: string | { refId: string } | undefined;
+  }) => {
+    const resolved = await cache.resolve(policy, args);
+    if (!resolved.ok) {
+      return {
+        ok: false as const,
+        error: toolError(resolved.code, resolved.message, {
+          ...(resolved.diagnostics !== undefined
+            ? { diagnostics: mapCoreDiagnostics(resolved.diagnostics) }
+            : {}),
+        }),
+      };
+    }
+    return { ok: true as const, entry: resolved.entry, cacheHit: resolved.cacheHit };
+  };
 
   // 1. load_dataset
   server.registerTool(
@@ -577,14 +595,8 @@ export function createSynvistaMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async (args) => {
-      const resolved = await cache.resolve(policy, args);
-      if (!resolved.ok) {
-        return toolError(resolved.code, resolved.message, {
-          ...(resolved.diagnostics !== undefined
-            ? { diagnostics: mapCoreDiagnostics(resolved.diagnostics) }
-            : {}),
-        });
-      }
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
 
       const { limit, offset } = resolvePagination(args.limit, args.offset);
       const rawSummary = summarizeDataset(resolved.entry.prepared);
@@ -651,14 +663,8 @@ export function createSynvistaMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async (args) => {
-      const resolved = await cache.resolve(policy, args);
-      if (!resolved.ok) {
-        return toolError(resolved.code, resolved.message, {
-          ...(resolved.diagnostics !== undefined
-            ? { diagnostics: mapCoreDiagnostics(resolved.diagnostics) }
-            : {}),
-        });
-      }
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
 
       const { limit, offset } = resolvePagination(args.limit, args.offset);
       const filtered = listBlocks(resolved.entry.prepared).filter((b) => {
@@ -718,10 +724,8 @@ export function createSynvistaMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async (args) => {
-      const resolved = await cache.resolve(policy, args);
-      if (!resolved.ok) {
-        return toolError(resolved.code, resolved.message);
-      }
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
 
       const result = lookupFeature(resolved.entry.prepared, {
         annotationSetId: args.annotationSetId,
@@ -798,10 +802,8 @@ export function createSynvistaMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async (args) => {
-      const resolved = await cache.resolve(policy, args);
-      if (!resolved.ok) {
-        return toolError(resolved.code, resolved.message);
-      }
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
 
       const sel = selectBlock(resolved.entry.prepared, args.blockId);
       if (!sel.ok) {
@@ -930,10 +932,8 @@ export function createSynvistaMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async (args) => {
-      const resolved = await cache.resolve(policy, args);
-      if (!resolved.ok) {
-        return toolError(resolved.code, resolved.message);
-      }
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
 
       const request: RegionRequest = {
         query: args.query,
@@ -1058,10 +1058,8 @@ export function createSynvistaMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async (args) => {
-      const resolved = await cache.resolve(policy, args);
-      if (!resolved.ok) {
-        return toolError(resolved.code, resolved.message);
-      }
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
 
       const request: OneBestHitRequest = {
         scoreDefinitionId: args.scoreDefinitionId,
@@ -1198,14 +1196,12 @@ export function createSynvistaMcpServer(
       annotations: writeCapableAnnotations,
     },
     async (args) => {
-      const resolved = await cache.resolve(policy, args);
-      if (!resolved.ok) {
-        return toolError(resolved.code, resolved.message);
-      }
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
 
-      const width = args.width ?? 1200;
-      const height = args.height ?? 600;
       const layoutExtras = args.layoutOptions ?? {};
+      const width = args.width ?? layoutExtras.width ?? 1200;
+      const height = args.height ?? layoutExtras.height ?? 600;
       const svgExtras = args.svgOptions ?? {};
       const warnings: Diagnostic[] = [];
 

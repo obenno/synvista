@@ -55,7 +55,6 @@ const SUBCOMMAND_HELP: Readonly<Record<string, string>> = {
     "  --score-name <name>              Score definition display name",
     "  --score-description <text>       Score definition description",
     "  --score-units <units>            Score definition units",
-    "  --mapping-evidence <path>        Optional mapping evidence JSONL file",
     "  -o, --out <file>                 Write canonical JSON to file and print receipt to stdout",
     "  --pretty                         Pretty-print JSON output",
     "",
