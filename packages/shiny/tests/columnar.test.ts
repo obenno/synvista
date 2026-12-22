@@ -371,6 +371,7 @@ describe("unpackSynvistaPayload & columnar transport", () => {
     }
   });
 
+  // Allow time for fixture setup on CI; preparation still has its own 10-second limit.
   it("unpacks and prepares a 100,000-pair columnar envelope cleanly and quickly", () => {
     const N = 100_000;
     const featAnn = new Array<string>(N * 2);
@@ -500,7 +501,7 @@ describe("unpackSynvistaPayload & columnar transport", () => {
     expect(summary.counts.observations).toBe(100_000);
     expect(summary.counts.blocks).toBe(1);
     expect(elapsedMs).toBeLessThan(10_000);
-  });
+  }, 30_000);
 
   it("rejects non-array nested list-column cells with structured invalid-column diagnostics instead of throwing or splitting strings", () => {
     const base = packSynvistaColumnar({
