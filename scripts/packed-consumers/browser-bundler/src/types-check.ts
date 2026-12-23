@@ -23,10 +23,24 @@ import {
   type ParallelChartOptions,
   type SelectionChangeEvent,
 } from "@synvista/browser";
+import {
+  SYNVISTA_COLUMNAR_FORMAT,
+  SYNVISTA_PROXY_MESSAGE_TYPE,
+  createSynvistaBridge,
+  packSynvistaColumnar,
+  unpackSynvistaPayload,
+  type ShinyRuntimeLike,
+  type SynvistaBridge,
+  type SynvistaColumnarEnvelope,
+  type SynvistaProxyMessage,
+  type SynvistaWidgetPayload,
+} from "@synvista/shiny";
 // @ts-expect-error internal browser modules are not exported
 import { createParallelChartInternal } from "@synvista/browser/dist/chart.js";
 // @ts-expect-error internal core modules are not exported
 import { buildPreparedIndex } from "@synvista/core/dist/prepared-index.js";
+// @ts-expect-error internal shiny modules are not exported
+import { createSynvistaWidget as internalShinyWidget } from "@synvista/shiny/dist/widget.js";
 
 export async function verifyPublicBrowserTypes(
   container: HTMLElement,
@@ -85,7 +99,29 @@ export async function verifyPublicBrowserTypes(
   if (backend === "canvas2d" || backend === "pixi-webgl" || backend === null) {
     chart.dispose();
   }
+  const col: SynvistaColumnarEnvelope = packSynvistaColumnar(dataset);
+  const unpacked = unpackSynvistaPayload(col);
+  const payload: SynvistaWidgetPayload = { view: "parallel", dataset: col };
+  const proxyMsg: SynvistaProxyMessage = {
+    id: "shiny-parallel",
+    action: "selectBlock",
+    blockId: "b1",
+  };
+  const mockShiny: ShinyRuntimeLike = {
+    setInputValue: () => {},
+    addCustomMessageHandler: () => {},
+  };
+  const bridge: SynvistaBridge = createSynvistaBridge({ shiny: mockShiny });
+  if (col.format !== SYNVISTA_COLUMNAR_FORMAT || !SYNVISTA_PROXY_MESSAGE_TYPE) {
+    throw new Error("Invalid shiny constants");
+  }
+  bridge.dispose();
+
+  void unpacked;
+  void payload;
+  void proxyMsg;
   void createParallelChartInternal;
   void buildPreparedIndex;
+  void internalShinyWidget;
   return { status, summary, detail, events };
 }

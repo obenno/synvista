@@ -1,0 +1,27 @@
+Package: synvista
+Title: Interactive Synteny Visualization Widgets for R and Shiny
+Version: 0.0.0
+Authors@R:
+    person("obenno", role = c("aut", "cre"), email = "obenno@users.noreply.github.com")
+Description: Provides interactive 'htmlwidgets' and 'Shiny' bindings for
+    'SynVista' comparative-genomics synteny visualizations, including parallel
+    macro-synteny, circular chord, 1D density brush, micro-synteny, and 2D
+    dotplot views. Supports tidy data-frame ingestion via compact columnar wire
+    envelopes, raw canonical 0.1.0 JSON pass-through, imperative 'Shiny' proxy
+    commands, and declarative client-side cross-view linking.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1.0)
+Imports:
+    digest (>= 0.6.25),
+    htmltools (>= 0.5.0),
+    htmlwidgets (>= 1.6.0),
+    shiny (>= 1.7.0)
+Suggests:
+    jsonlite (>= 1.8.0),
+    testthat (>= 3.2.0),
+    withr
+Config/testthat/edition: 3
+RoxygenNote: 7.3.3

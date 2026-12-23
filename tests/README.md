@@ -2,31 +2,41 @@
 
 ## Available commands
 
-Use Node 24 (`.nvmrc`; minimum supported project version 22.12) and `npm ci`.
+Use Node 24 (`.nvmrc`; minimum supported project version 22.12.0) and `npm ci`.
 Direct test dependencies are exact pins in `package.json`/`package-lock.json`:
 Vitest 5.1.0, compatible Vite 8.3.7, Playwright Test 1.65.0, Node declarations
-22.20.5, and Zod 4.6.7 for fixture tooling and core schema authoring. Zod is
-absent from the core runtime graph.
+22.20.5, and Zod 4.6.7 (used for core schema authoring, fixture tooling, and
+`@synvista/mcp` runtime tool schemas; Zod remains strictly absent from the
+`@synvista/core`, `@synvista/browser`, `@synvista/mcscan`, and `@synvista/shiny`
+runtime graphs).
 
 ```sh
 npm run check             # formatting, package/demo/test types, schema agreement and drift
-npm run build
-npm run pack:check        # inventory only; not independent packed consumers
+npm run build             # build all 6 workspaces + @synvista/shiny browser IIFE bundle
+npm run shiny:sync:check  # verify r/inst/htmlwidgets/lib/synvista/ matches built @synvista/shiny bundle
+npm run pack:check        # tarball inventory dry-run across all 6 workspaces
 npm run test:packed-core  # independent @synvista/core tarball consumer (NodeNext, ES2022)
-npm run test:packed       # independent @synvista/core + @synvista/browser tarball consumers
+npm run test:packed       # independent 6-package tarball consumers (TS, Node, CLI, MCP, Vite+Playwright)
 npm run demo              # local multi-view linked Vite developer demo
 npm run demo:build        # production build of demo/ into demo/dist/
-npm test                  # deterministic Vitest run, no watch or empty-test pass
+npm test                  # deterministic Vitest run across all 6 packages + repo tests
 npm run fixtures:check    # committed manifest/hash/JSON integrity; never writes
 npm run test:browser      # Chromium/Firefox/WebKit product, a11y, and demo Playwright suite
+npm run test:shiny-e2e    # live Shiny Playwright E2E against the r/ synvista package
+# Isolated R package checks (keeps root pixi.toml/pixi.lock untouched):
+pixi run --manifest-path r/pixi.toml test   # R testthat unit tests
+pixi run --manifest-path r/pixi.toml check  # R CMD build + R CMD check --no-manual
 ```
 
 Vitest discovers `tests/**/*.test.ts` and `packages/*/tests/**/*.test.ts` in a Node
 environment; import `test`/`expect` explicitly from `vitest`. Browser tests belong
-in `tests/browser/**/*.spec.ts`, import from `@playwright/test`, and are not loaded
-by Vitest. `tsconfig.tests.json` alone opts test/config code into Node/DOM types.
-`packages/core/tsconfig.json` still inherits only `ES2022` and `types: []`.
-Focused-only tests fail in both runners; neither runner retries failures.
+in `tests/browser/**/*.spec.ts` (`playwright.config.ts`), and live Shiny E2E tests
+belong in `tests/shiny-e2e/**/*.spec.ts` (`playwright.shiny.config.ts`); neither
+Playwright suite is loaded by Vitest. `tsconfig.tests.json` alone opts test/config
+code into Node/DOM types. `packages/core/tsconfig.json` and
+`packages/mcscan/tsconfig.json` inherit only `ES2022` and `types: []`
+(`skipLibCheck: false`). Focused-only tests fail in both runners; neither runner
+retries failures.
 
 ## Pinned engine installation
 
@@ -36,6 +46,7 @@ After `npm ci`, use the workspace CLI, never an unpinned `@latest` invocation:
 npm exec -- playwright --version
 npm exec -- playwright install chromium firefox webkit
 npm run test:browser
+npm run test:shiny-e2e
 ```
 
 The Playwright package selects compatible browser revisions. Reinstall after an
@@ -56,6 +67,7 @@ exclude a project. For diagnosis only, run one project explicitly:
 npm run test:browser -- --project=chromium
 npm run test:browser -- --project=firefox
 npm run test:browser -- --project=webkit
+npm run test:shiny-e2e -- --project=chromium --project=firefox
 ```
 
 Inspect the pinned Linux dependency plan without changing system packages:
@@ -71,15 +83,23 @@ this minimal harness. Do not treat a diagnostic workaround as a normal-run pass.
 Failure traces go to ignored `test-results/`. Inspect a trace with the pinned
 CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
 
+## Live Shiny E2E launcher resolution
+
+`tests/shiny-e2e/shiny.spec.ts` installs `r/` into a disposable temporary R library,
+spawns `tests/shiny-e2e/app.R` on an ephemeral `127.0.0.1:<port>`, and tears down the
+entire Shiny process group in `afterAll`. It detects the R launcher in order:
+
+1. `SYNVISTA_RSCRIPT` environment variable (explicit override)
+2. `Rscript` on `PATH` (used directly in CI's `r-shiny` job)
+3. `pixi run --manifest-path r/pixi.toml Rscript` (local fallback keeping root `pixi.toml`/`pixi.lock` untouched)
+
 ## Coverage boundaries
 
-- **Implemented:** fixture CLI behavior against disposable real files, including
-  corrupt/missing/malformed artifacts, expectation/evidence consistency, path
-  safety, and external retrieval status. No filesystem or runner mocks.
-- **Core & S2 correction acceptance:** [T04 fixture matrix](../packages/core/tests/README.md),
-  operation/layout suites, and `tests/fixtures/s2-correction-acceptance.test.ts` cover canonical
-  shape and semantics, ownership, fingerprints, schema drift, indexed selections, pure shared-scale
-  layout, and all 14 S2 correction-ledger assertions.
+- **Fixture & S2 correction acceptance:** [T04 fixture matrix](../packages/core/tests/README.md),
+  operation/layout suites, `tests/fixtures/conversion-cli.test.ts`, and
+  `tests/fixtures/s2-correction-acceptance.test.ts` cover canonical shape and semantics,
+  ownership, fingerprints, schema drift, indexed selections, pure shared-scale layout,
+  and all 14 S2 correction-ledger assertions without modifying sealed T03/T05 fixtures.
 - **Browser product, lifecycle & demo coverage:** `packages/browser/tests/` covers geometry/lobe
   decomposition, analytical picking, color/option validation, revision registry, atomic update
   races, event ordering/isolation, backend GPU hygiene, SVG/PNG export, cross-view linking, and
@@ -91,17 +111,40 @@ CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
   (`m3-linking.spec.ts`), atomic updates & native keyboard accessibility
   (`t11-updates-accessibility.spec.ts`), and the production-built multi-view linked Vite demo
   (`t12-demo.spec.ts`).
-- **Independent packed consumers:** `npm run test:packed` builds actual `.tgz` tarballs for both
-  `@synvista/core` and `@synvista/browser`, installs them outside the workspace via `file:` +
-  `overrides` without workspace symlinks or tsconfig aliases, and verifies Node ESM bare import
-  without browser globals, DOM-free `NodeNext` TypeScript compilation, `bundler` TypeScript
-  compilation (`skipLibCheck: false`), Vite production bundling, and Playwright execution across
-  both `auto` and forced `canvas` backends.
-- Playwright engine automation is complementary to the S4 native-browser matrix.
+- **MCscan adapter (`packages/mcscan/tests/`):** Covers 4–6 column BED, `.anchors`,
+  `.lifted.anchors`, `.chrom.sizes`/`.fai` parsing, `#`-prefixed IDs, exact `BigInt`
+  covariance ties, non-zipped shifted lifted groups, opt-in numeric score definitions,
+  parity against committed compact T03/T05 inputs (full T03 raw inputs stay local under `.external/`), and `@synvista/mcscan/node` file loading
+  with UTF-8/symlink/`allowRoots`/`maxBytes` guards.
+- **CLI adapter (`packages/cli/tests/`):** Spawns real `synvista` subprocesses testing
+  every subcommand (`convert`, `validate`, `summarize`, `blocks`, `lookup`, `select block`,
+  `select regions`, `reduce`, `render` across all 5 views), stdin `-` piping, `--out`
+  SHA-256 receipts vs raw SVG stdout, dotplot `maxVectorPoints` overflow policies, and
+  exit codes `0` / `1` / `2`.
+- **MCP server (`packages/mcp/tests/`):** Exercises `createSynvistaMcpServer()` over
+  in-memory MCP transport and `synvista-mcp` over real stdio subprocesses across all 10
+  tools, JSON `inputSchema`/`outputSchema`/`structuredContent`, LRU cache hit/invalidation
+  on disk modification/removal, bounded pagination, symlink/traversal rejection outside
+  `--allow-root`, gated `--output-dir`/`--allow-write`, and inline SVG cap enforcement.
+- **Shiny JS bridge, R package, & live Shiny E2E:** `packages/shiny/tests/` covers
+  `synvista-columnar/1` unpacking (including 100k-pair stress check), 5-view widget
+  lifecycle, `synvista:proxy` routing, namespaced Shiny inputs, linking registry, and
+  IIFE bundle integrity. `r/tests/testthat/` + `R CMD check --no-manual` + `npm run shiny:sync:check`
+  validate the R package. `tests/shiny-e2e/shiny.spec.ts` drives a real Shiny app
+  (`tests/shiny-e2e/app.R`) across all 5 views, columnar + canonical JSON pass-through,
+  all 8 `synvistaProxy()` actions, all 5 reactive Shiny input round-trips (`_select`,
+  `_brush`, `_viewport`, `_focus`, `_status`), declarative `synvista_link_macro_density_micro`
+  linking, and real browser SVG/PNG downloads.
+- **Independent 6-package packed tarball consumers (`scripts/check-packed.mjs`):**
+  1. **Consumer 1 (`--core-only` and full):** DOM/Node/Zod-free `NodeNext` (`ES2022`, `types: []`, `skipLibCheck: false`) + runtime for `@synvista/core`.
+  2. **Consumer 1b (full):** Host-neutral `NodeNext` (`ES2022`, `types: []`, `skipLibCheck: false`, zero `zod`) + runtime for `@synvista/core` + `@synvista/mcscan` root.
+  3. **Consumer 2 (full):** All 6 tarballs installed in Node without symlinks; verifies bare ESM global-free imports, recursive zero-`pixi.js`/`@pixi/` scan across every `dist/**/*.d.ts` in BOTH `@synvista/browser` and `@synvista/shiny`, `@synvista/mcscan/node` file loading, `@synvista/shiny` columnar unpack, `synvista` CLI bin execution (`convert`, `validate`, `summarize`, `render`), and `synvista-mcp` stdio JSON-RPC handshake + tool calls.
+  4. **Consumer 3 (full):** Browser `bundler` TS (`skipLibCheck: false`, `types: []`, zero `zod`) + Vite production build + Playwright Chromium & Firefox execution covering `@synvista/core`, `@synvista/browser`, and `@synvista/shiny`.
+- Playwright engine automation is complementary to the native-browser matrix.
   Patched Firefox/WebKit results do not establish native Firefox/Safari support,
-  keyboard acceptance, GPU rendering, or performance budgets (tracked in T13).
+  keyboard acceptance, GPU rendering, or performance budgets (gated to M5).
 
-## Primary documentation checked November 10, 2026
+## Primary documentation checked
 
 - Vitest configuration and requirements: <https://vitest.dev/guide/> and
   <https://vitest.dev/config/>.
@@ -110,8 +153,9 @@ CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
 - Playwright projects, failure options and test artifact settings:
   <https://playwright.dev/docs/test-configuration> and CLI dependency dry-run:
   <https://playwright.dev/docs/test-cli>.
-- Zod strict objects, JSON values and validation:
-  <https://zod.dev/api>.
-- CI actions: <https://github.com/actions/checkout> and
-  <https://github.com/actions/setup-node>. CI uses complete v7.0.0 commit pins,
-  read-only repository permissions, and no persisted checkout credential.
+- Zod strict objects, JSON values and validation: <https://zod.dev/api>.
+- CI actions: <https://github.com/actions/checkout>,
+  <https://github.com/actions/setup-node>, and <https://github.com/r-lib/actions>.
+  CI uses full commit SHA pins (`actions/checkout` v7.0.0, `actions/setup-node` v7.0.0,
+  `r-lib/actions` v2.14.1), read-only repository permissions, and no persisted checkout
+  credential.

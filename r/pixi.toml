@@ -1,0 +1,22 @@
+[workspace]
+name = "synvista-r-dev"
+description = "Isolated local R development and test environment for the r/ synvista package (keeps root pixi.toml/pixi.lock untouched)"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+r-base = "==4.4.3"
+r-digest = ">=0.6.25,<1"
+r-htmlwidgets = ">=1.6.4,<2"
+r-htmltools = ">=0.5.8,<1"
+r-shiny = ">=1.9.0,<2"
+r-jsonlite = ">=1.8.8,<3"
+r-testthat = ">=3.2.0,<4"
+r-roxygen2 = ">=7.3.0,<8"
+r-pkgload = ">=1.4.0,<2"
+r-withr = ">=3.0.0,<4"
+
+[tasks]
+document = "Rscript -e 'roxygen2::roxygenise(\".\")'"
+test = "Rscript -e 'pkgload::load_all(\".\", quiet = TRUE); res <- testthat::test_local(\".\", stop_on_failure = TRUE); invisible(res)'"
+check = "bash -euo pipefail -c 'tmp=$(mktemp -d); trap \"rm -rf $tmp\" EXIT; R CMD build --no-build-vignettes --no-manual . && mv synvista_*.tar.gz \"$tmp/\" && R CMD check --no-manual --output=\"$tmp\" \"$tmp\"/synvista_*.tar.gz'"

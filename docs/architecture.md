@@ -6,33 +6,38 @@ Build a reusable TypeScript library around a typed synteny dataset. Human-facing
 
 - **Internal Alpha (A0, T04–T13):** `packages/core` established canonical `0.1.0` validation and immutable preparation (T04), indexed summaries/lookups/selections (T06), and pure shared-scale parallel layout (T07). [ADR 0007](adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md) (T09) selected PixiJS `8.23.0` WebGL with corrective lobe decomposition and native Canvas 2D fallback from T08 hardware evidence. `packages/browser` integrated that backend with sizing/recovery, atomic updates, and accessible selection (T10–T11), and [T13 alpha verification](verification/t13-alpha-verification.md) signed off internal alpha (A0 `#1`, S4 `#5`, T13 `#19`) on Linux Radeon 8060S native Chrome 156 / Firefox 161 evidence with non-Linux/Safari/physical-display cells explicitly deferred to pre-public-release.
 - **Milestone 3 (Multi-View Browser Parity & Publication Export, `#46`, M3-T01–T11, [M3 verification](verification/m3-verification.md)):** Keeping canonical schema `0.1.0` strictly unchanged, M3 extended `@synvista/core` with `reduceOneBestHit`, pure geometry layouts for Circular, Density, Microsynteny, and Dotplot views, 23 Draft 2020-12 JSON Schemas, and zero-DOM vector SVG serializers (`serialize*Svg`); generalized `@synvista/browser`'s ADR 0007 supervisor/viewport/tooltip seam to deliver `createCircularChart`, `createDensityChart`, `createMicroChart`, and `createDotplotChart` alongside `createParallelChart`; added `exportSvg()`/`exportPng()` on all five views plus `downloadBlob()`; introduced optional thin cross-view linking helpers (`linkDensityMicro`, `linkMacroDensityMicro`); recorded additive executed reference evidence and the M3 intentional-correction ledger in `fixtures/reference/m3/`; and upgraded `demo/` and independent packed tarball consumers (`scripts/check-packed.mjs`) across all five views. Verified on `dev` (`74f06fe`, PR `#58`) with `M3-T11` Circular/Micro visual polish and signed off on `2026-12-21` (`M3-T11` `#57`, `M3` `#46`).
-- **Planned (Milestone 4 & Release Readiness):** `@synvista/mcscan` parser, `@synvista/shiny` R/Shiny adapter, headless CLI and MCP adapters (directly reusing M3's core `serialize*Svg` serializers), canonical schema `0.2.0` subfeature hierarchies, pre-public-release cross-OS/Safari/physical-display sign-off, and public npm publication.
+- **Milestone 4 (Ecosystem Adapters, R/Shiny Integration, and Headless CLI/MCP Workflows, `#60`, M4-T01–M4-T06; awaiting M4-T07 human sign-off):** Preserving canonical schema `0.1.0` and an acyclic six-package + R workspace DAG (`core <- mcscan <- cli / mcp`; `core + browser <- shiny -> r/`), M4 delivered `@synvista/mcscan` (host-neutral BED/`.anchors`/`.lifted.anchors`/`.chrom.sizes`/`.fai` parsers + separate `/node` loader), `@synvista/cli` (zero-parser-dependency `synvista` JSON and pure-vector SVG CLI), `@synvista/mcp` (`synvista-mcp` stdio MCP server with 10 schema-validated bounded tools, LRU cache invalidation, and realpath/write containment), [ADR 0008](adr/0008-standard-shiny-htmlwidgets-protocol.md) + `@synvista/shiny` (canonical/columnar `synvista-columnar/1` wire transport, `htmlwidgets` lifecycle controller, namespaced Shiny inputs, unified `synvista:proxy` channel, declarative client-side linking registry, and dual ESM + IIFE bundle distribution), `r/` (`synvista` R package with `synvista_dataset()`, `read_synvista_json()`, 5 per-view `htmlwidgets`, `synvistaProxy()` helpers, linking helpers, and deterministic asset sync), live Shiny Playwright E2E coverage, 6-package packed tarball consumers, and R+Node GitHub Actions CI.
+- **Planned (Milestone 5 & Release Readiness):** Canonical schema `0.2.0` exon/transcript subfeature hierarchies (if required by downstream workloads), streamable HTTP MCP transport, pre-public-release cross-OS/Safari/physical-display verification matrices, `dev` → `main` promotion, and public npm/CRAN publication.
 
 The November 9–10, 2026 interview confirmed Q1–Q57; `DEVELOPMENT.md` points to that history. `docs/planning/alpha/README.md` indexes the frozen alpha publication snapshot; GitHub Issues are the operational source of truth.
 
 ## Module responsibilities
 
 ```text
-BED / anchors / lifted anchors
+BED / .anchors / .lifted.anchors / .chrom.sizes / .fai
             |
-       MCscan adapter (planned — M4)
+     @synvista/mcscan (host-neutral + /node)
             |
       canonical dataset (0.1.0)
             |
    @synvista/core: validate, prepare, summarize, select,
    reduceOneBestHit, layout (5 views), serialize*Svg
         |                              |
- @synvista/browser              CLI / MCP adapters
- (5 views, linking, SVG/PNG)    (planned — M4; reuses core SVG)
+ @synvista/browser             @synvista/cli & @synvista/mcp
+ (5 views, linking, SVG/PNG)   (JSON / stdio MCP / pure vector SVG)
         |
- Shiny adapter (planned — M4)
+ @synvista/shiny (ADR 0008: columnar/1, htmlwidgets, synvista:proxy)
+        |
+   r/ (synvista R package: synvista_dataset, widgets, proxy, linking)
 ```
 
 - **Core (`packages/core`, implemented):** canonical `0.1.0` rows, runtime validation, immutable SHA-256-fingerprinted preparation, sequence summaries, qualified lookup, region/block selection, opt-in `reduceOneBestHit`, pure multi-view layouts (`layoutParallel`, `layoutCircular`, `layoutDensity`, `layoutMicro`, `layoutDotplot`), and host-neutral pure vector SVG serializers (`serializeParallelSvg`, `serializeCircularSvg`, `serializeDensitySvg`, `serializeMicroSvg`, `serializeDotplotSvg`). Its production TypeScript configuration includes `ES2022` types only (`types: []`, `skipLibCheck: false`). [ADR 0006](adr/0006-select-row-optimized-core-storage-for-v1.md) records the row-owned backend design.
 - **Browser (`packages/browser`, implemented):** instance-local multi-view rendering (`createParallelChart`, `createCircularChart`, `createDensityChart`, `createMicroChart`, `createDotplotChart`), events, interaction state (hover, selection, 1D density brush, micro zoom/pan/center, 2D dotplot brush zoom), sizing, accessible controls, `exportSvg()`/`exportPng()`/`downloadBlob()`, and optional public-API linking helpers (`linkDensityMicro`, `linkMacroDensityMicro`). Runs on generalized [ADR 0007](adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md) PixiJS `8.23.0` WebGL2 primary + native Canvas 2D fallback with zero `pixi.js` types in `dist/**/*.d.ts`.
-- **MCscan adapter (`@synvista/mcscan`, planned — M4):** format parsing and ShinySyn-compatible block derivation. Keep file I/O separate from parsing text or records. Existing sequence alignment/pipeline orchestration remains a separate application concern.
-- **Shiny adapter (`@synvista/shiny`, planned — M4):** column-oriented payload conversion and existing message/input names. Sole owner of Shiny integration.
-- **CLI/MCP adapters (planned — M4):** explicit data references, semantic operations, structured results, and headless vector SVG artifact output reusing `@synvista/core`'s M3 `serialize*Svg` serializers without browser automation.
+- **MCscan adapter (`packages/mcscan`, implemented — M4):** host-neutral `ES2022` (`types: []`, `skipLibCheck: false`) parsers (`parseBed`, `parseAnchors`, `parseChromSizes`) and ShinySyn-aligned canonical `0.1.0` derivation (`convertMcscan` with exact `BigInt` covariance orientation, unanimous exclusive `shared-pairs` lifted-group mapping, `#`-ID preservation, and opt-in numeric score definitions), paired with a separate Node file-loader subpath (`@synvista/mcscan/node`) with fatal UTF-8 decoding and `allowRoots`/`rejectSymlinks`/`maxBytes` guards. Sequence-alignment pipeline orchestration remains a separate application concern. See [`packages/mcscan/README.md`](../packages/mcscan/README.md).
+- **CLI adapter (`packages/cli`, implemented — M4):** zero-parser-dependency Node CLI (`synvista` binary + programmatic `runCli`) supporting stdin `-`, `--out` SHA-256 receipts, `convert`, `validate`, `summarize`, `blocks`, `lookup`, `select block`, `select regions`, `reduce`, and headless pure-vector SVG `render` across all 5 views with strict `0` / `1` / `2` exit codes. See [`packages/cli/README.md`](../packages/cli/README.md).
+- **MCP adapter (`packages/mcp`, implemented — M4):** `synvista-mcp` stdio server and programmatic `createSynvistaMcpServer()` factory exposing 10 schema-validated bounded tools (`load_dataset`, `convert_mcscan`, `validate_dataset`, `summarize_dataset`, `list_blocks`, `lookup_feature`, `select_block`, `select_regions`, `reduce_one_best_hit`, `render_svg`), hybrid `datasetPath`/`datasetRef` LRU cache with automatic stale-file invalidation, realpath-contained `--allow-root`, gated `--output-dir`/`--allow-write`, and bounded inline SVG output. See [`packages/mcp/README.md`](../packages/mcp/README.md).
+- **Shiny JS adapter (`packages/shiny`, implemented — M4, [ADR 0008](adr/0008-standard-shiny-htmlwidgets-protocol.md)):** canonical/columnar payload unpacking (`synvista-columnar/1`), idiomatic `htmlwidgets` lifecycle controller for all 5 views, namespaced Shiny inputs (`_select`, `_brush`, `_viewport`, `_focus`, `_status`), unified `synvista:proxy` message handler, declarative client-side cross-view linking registry, global-free ESM build with zero `pixi.js` `.d.ts` leaks, and self-contained IIFE bundle (`dist/bundle/synvista-shiny.js`). Sole owner of Shiny JS integration. See [`packages/shiny/README.md`](../packages/shiny/README.md).
+- **R package (`r/`, implemented — M4, [ADR 0008](adr/0008-standard-shiny-htmlwidgets-protocol.md)):** idiomatic R `synvista` package providing `synvista_dataset()` (`synvista-columnar/1` tidy data-frame builder), `read_synvista_json()` (zero-reparse canonical `0.1.0` pass-through), per-view `htmlwidgets` (`synvista_parallel()`, `synvista_circular()`, `synvista_density()`, `synvista_micro()`, `synvista_dotplot()`), `synvistaOutput()`/`renderSynvista()`, pipeable `synvistaProxy()` actions, and declarative client-side linking helpers (`synvista_link_density_micro()`, `synvista_link_macro_density_micro()`), backed by deterministically synced `@synvista/shiny` JS assets (`npm run shiny:sync:check`). See [`r/README.md`](../r/README.md).
 
 Create additional workspace packages only when they have an implementation.
 
@@ -87,7 +92,7 @@ Reference: neighboring `../ShinySyn`, reviewed at commit `0d48d7b`.
 | `utils.R:12-22`                     | Chromosome extents and ordering                                                           |
 | `app.R:59-63`                       | Actual application asset loading, including `synteny.min.js`                              |
 
-Current Shiny message names to preserve in the planned M4 compatibility adapter: `plotMacroSynteny`, `plotDotView`, `plotSelectedMicroSynteny`, `center_microSynteny`, and `updateChrFontSize`. Current outbound inputs include `selected_macroRegion` and `selected_anchors`.
+> **Superseded by [ADR 0008](adr/0008-standard-shiny-htmlwidgets-protocol.md):** Legacy ShinySyn message names (`plotMacroSynteny`, `plotDotView`, `plotSelectedMicroSynteny`, `center_microSynteny`, `updateChrFontSize`), outbound inputs (`selected_macroRegion`, 11-column `selected_anchors`), and DOM IDs (`#marcoSynteny_download`) are intentionally dropped in favor of `@synvista/shiny`'s standard `htmlwidgets` + `synvista:proxy` + namespaced input protocol.
 
 ## Implementation milestones
 
@@ -110,16 +115,18 @@ Current Shiny message names to preserve in the planned M4 compatibility adapter:
 - Delivered `reduceOneBestHit`, `layoutCircular`, `layoutDensity`, `layoutMicro`, `layoutDotplot`, and pure vector `serialize*Svg` serializers (23 Draft 2020-12 schemas) in `@synvista/core`.
 - Delivered `createCircularChart`, `createDensityChart`, `createMicroChart`, `createDotplotChart`, `exportSvg()`/`exportPng()`/`downloadBlob()`, optional `linkDensityMicro`/`linkMacroDensityMicro`, multi-view linked demo, full packed tarball consumer coverage, and consolidated verification in [docs/verification/m3-verification.md](verification/m3-verification.md).
 
-### 4. Ecosystem adapters and headless/agent workflows (Planned — M4)
+### 4. Ecosystem adapters, R/Shiny integration, and headless/agent workflows (Implemented — M4, awaiting M4-T07 human sign-off)
 
-- Implement `@synvista/mcscan` parser and `@synvista/shiny` compatibility adapter validated against the real Shiny application.
-- Implement CLI JSON input/output and MCP server/tool adapters reusing `@synvista/core`'s validation, queries, and M3 `serialize*Svg` serializers with explicit references and bounded summaries.
-- Evaluate canonical schema `0.2.0` exon/transcript subfeature hierarchies if required by downstream workloads.
+- Delivered `@synvista/mcscan` (host-neutral parsers + `/node` file loader) without altering sealed T03/T05 fixture bytes.
+- Delivered `@synvista/cli` (`synvista` JSON and pure-vector SVG CLI) and `@synvista/mcp` (`synvista-mcp` stdio server and 10 bounded schema-validated tools).
+- Accepted [ADR 0008](adr/0008-standard-shiny-htmlwidgets-protocol.md) and delivered `@synvista/shiny` (canonical + `synvista-columnar/1` wire transport, `htmlwidgets` bridge, `synvista:proxy`, linking registry, dual ESM + IIFE artifacts) and `r/` (`synvista` R package with deterministic asset sync).
+- Integrated live Shiny Playwright E2E (`tests/shiny-e2e/`), 6-package packed tarball consumers (`scripts/check-packed.mjs`), and R+Node GitHub Actions CI (`.github/workflows/ci.yml`).
 
-### 5. Release readiness (Planned — Post-M4)
+### 5. Release readiness (Planned — Post-M4 / M5)
 
 - Execute deferred cross-OS/Safari/physical-display verification matrices (Windows/macOS Chrome & Firefox, macOS Safari, physical displays).
-- Confirm npm scope ownership, published documentation/examples, attribution, and versioned schema compatibility.
+- Evaluate canonical schema `0.2.0` exon/transcript subfeature hierarchies and streamable HTTP MCP transport if required by downstream workloads.
+- Confirm npm scope ownership, CRAN packaging requirements for `r/`, published documentation/examples, attribution, and versioned schema compatibility.
 - Promote internally tested `dev` changes to `main` for public releases.
 
 ## Primary-source guidance
@@ -131,4 +138,4 @@ Current Shiny message names to preserve in the planned M4 compatibility adapter:
 - D3 modules: `https://d3js.org/api`
 - MCP tools: `https://modelcontextprotocol.io/specification/2026-07-28/server/tools`
 
-The earlier research memo remains in `../ShinySyn/research/standalone-typescript-library-memo.md`. This document is the SynVista-specific roadmap; planned M4 adapter shapes remain proposals until implemented.
+The earlier research memo remains in `../ShinySyn/research/standalone-typescript-library-memo.md`. This document is the SynVista-specific roadmap; post-M4/M5 items remain proposals until implemented.

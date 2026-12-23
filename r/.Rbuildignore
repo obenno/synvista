@@ -1,0 +1,7 @@
+^pixi\.toml$
+^pixi\.lock$
+^\.pixi$
+^LICENSE\.md$
+^.*\.Rproj$
+^\.Rproj\.user$
+^README\.Rmd$

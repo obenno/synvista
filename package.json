@@ -12,7 +12,11 @@
   },
   "workspaces": [
     "packages/core",
-    "packages/browser"
+    "packages/browser",
+    "packages/mcscan",
+    "packages/shiny",
+    "packages/cli",
+    "packages/mcp"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
@@ -30,7 +34,10 @@
     "test": "vitest run",
     "fixtures:check": "node scripts/fixtures/check.mjs",
     "fixtures:convert": "npm run build --workspace @synvista/core --silent && node --experimental-strip-types tools/fixtures/convert.mjs",
+    "shiny:sync": "node scripts/sync-shiny-assets.mjs",
+    "shiny:sync:check": "node scripts/sync-shiny-assets.mjs --check --no-build",
     "test:browser": "playwright test",
+    "test:shiny-e2e": "playwright test --config playwright.shiny.config.ts",
     "demo": "npm run build --silent && vite --config demo/vite.config.ts",
     "demo:build": "npm run build --silent && vite build --config demo/vite.config.ts",
     "benchmark": "node experiments/renderer-benchmark/scripts/benchmark.mjs"

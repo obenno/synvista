@@ -1,0 +1,33 @@
+{
+  "name": "@synvista/shiny",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Standard htmlwidgets and Shiny JavaScript bridge for SynVista",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./bundle": "./dist/bundle/synvista-shiny.js"
+  },
+  "scripts": {
+    "build:esm": "tsc -p tsconfig.json",
+    "build:bundle": "tsc -p tsconfig.bundle.json --noEmit && vite build --config vite.config.ts",
+    "build": "npm run build:esm && npm run build:bundle",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.bundle.json --noEmit"
+  },
+  "dependencies": {
+    "@synvista/browser": "0.0.0",
+    "@synvista/core": "0.0.0"
+  }
+}

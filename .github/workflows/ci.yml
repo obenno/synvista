@@ -28,6 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - run: npm run shiny:sync:check
       - run: npm run pack:check
       - run: npm test
       - run: npm run fixtures:check
@@ -37,5 +38,55 @@ jobs:
         run: npm exec -- playwright install --with-deps chromium firefox webkit
       - name: Browser functional, accessibility, and demo tests
         run: npm run test:browser
-      - name: Independent packed tarball consumers (Node, TypeScript, and browser)
+      - name: Independent 6-package packed tarball consumers (Node, TypeScript, CLI, MCP, and browser)
         run: npm run test:packed
+
+  r-shiny:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          r-version: "release"
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          working-directory: r
+          extra-packages: any::pkgload
+      - run: npm ci
+      - run: npm run build
+      - run: npm run shiny:sync:check
+      - name: Run R <-> TypeScript wire contract tests
+        env:
+          SYNVISTA_REQUIRE_R: "1"
+        run: npx vitest run tests/r/r-package-contract.test.ts
+      - name: Run R testthat unit tests
+        run: Rscript -e 'testthat::test_local("r", stop_on_failure = TRUE)'
+      - name: Run R CMD build and R CMD check (fail on ERROR or WARNING)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          R CMD build --no-build-vignettes --no-manual r
+          mv synvista_*.tar.gz "$tmp/"
+          R CMD check --no-manual --output="$tmp" "$tmp"/synvista_*.tar.gz
+          log="$tmp/synvista.Rcheck/00check.log"
+          if grep -Eq '([1-9][0-9]* ERROR|[1-9][0-9]* WARNING)' "$log"; then
+            echo "R CMD check reported ERROR or WARNING" >&2
+            cat "$log" >&2
+            exit 1
+          fi
+      - name: Install locked Playwright engines and Linux libraries
+        run: npm exec -- playwright install --with-deps chromium firefox webkit
+      - name: Live Shiny Playwright end-to-end suite
+        run: npm run test:shiny-e2e
