@@ -85,6 +85,8 @@ CLI: `npm exec -- playwright show-trace <path-to-trace.zip>`.
 
 ## Live Shiny E2E launcher resolution
 
+The live suite exercises the [ADR 0008 widget protocol](../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md), including revision changes across linked views.
+
 `tests/shiny-e2e/shiny.spec.ts` installs `r/` into a disposable temporary R library,
 spawns `tests/shiny-e2e/app.R` on an ephemeral `127.0.0.1:<port>`, and tears down the
 entire Shiny process group in `afterAll`. It detects the R launcher in order:
@@ -121,9 +123,9 @@ entire Shiny process group in `afterAll`. It detects the R launcher in order:
   `select regions`, `reduce`, `render` across all 5 views), stdin `-` piping, `--out`
   SHA-256 receipts vs raw SVG stdout, dotplot `maxVectorPoints` overflow policies, and
   exit codes `0` / `1` / `2`.
-- **MCP server (`packages/mcp/tests/`):** Exercises `createSynvistaMcpServer()` over
-  in-memory MCP transport and `synvista-mcp` over real stdio subprocesses across all 10
-  tools, JSON `inputSchema`/`outputSchema`/`structuredContent`, LRU cache hit/invalidation
+- **MCP server (`packages/mcp/tests/`):** Exercises all 10 tools in memory via
+  `createSynvistaMcpServer()`. A real `synvista-mcp` stdio subprocess verifies discovery,
+  loading, summary and rendering. Tests cover `inputSchema`/`outputSchema`/`structuredContent`, LRU cache hit/invalidation
   on disk modification/removal, bounded pagination, symlink/traversal rejection outside
   `--allow-root`, gated `--output-dir`/`--allow-write`, and inline SVG cap enforcement.
 - **Shiny JS bridge, R package, & live Shiny E2E:** `packages/shiny/tests/` covers

@@ -4,7 +4,11 @@
 
 SynVista is the standalone TypeScript and R/Shiny extraction of ShinySyn's synteny visualization workflows. Its architecture centers on a shared, host-neutral canonical `0.1.0` data model (`@synvista/core`) feeding six TypeScript workspace packages (`core`, `browser`, `mcscan`, `shiny`, `cli`, `mcp`) and an in-repo R package (`r/` `synvista`) with an acyclic dependency graph (`core <- mcscan <- cli / mcp`; `core + browser <- shiny -> r/`).
 
-**Status: Milestone 4 (`M4-T01`–`M4-T06`, `#60`) implemented on `dev` (awaiting `M4-T07` human sign-off; `0.0.0`, private pre-release; canonical schema `0.1.0` unchanged).** `@synvista/core` implements canonical `0.1.0` validation, immutable preparation, indexed queries, opt-in `reduceOneBestHit`, pure layouts for all five views, and zero-DOM pure-vector SVG serializers (`serialize*Svg`). `@synvista/browser` implements all five independent chart factories on [ADR 0007](docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md) rendering (PixiJS `8.23.0` WebGL2 with corrective lobe decomposition + native Canvas 2D fallback/recovery), optional cross-view linking, and SVG/PNG export. Milestone 4 adds `@synvista/mcscan` (host-neutral MCscan parsers + `/node` file loader), `@synvista/cli` (`synvista` JSON + pure-SVG CLI), `@synvista/mcp` (`synvista-mcp` stdio MCP server), `@synvista/shiny` ([ADR 0008](docs/adr/0008-standard-shiny-htmlwidgets-protocol.md) `htmlwidgets` + Shiny JS bridge), and `r/` (`synvista` R package with tidy `synvista_dataset()` columnar transport, `synvistaProxy()`, declarative client-side linking, and live Shiny Playwright E2E coverage). Package names are provisional until registry scopes are claimed; public npm/CRAN publication is gated to Milestone 5.
+**Milestone 4 was signed off on `dev` at `7fe53fe` on 2026-12-23.** The [M4 verification report](docs/verification/m4-verification.md) records acceptance evidence, package hashes and remaining release requirements. The packages remain private at `0.0.0`, with canonical schema `0.1.0`. Package names are provisional until registry scopes are claimed; public npm and CRAN publication remain M5 work.
+
+`@synvista/core` validates data, prepares immutable snapshots, indexes queries and provides `reduceOneBestHit`, five pure layouts and zero-DOM SVG serializers. `@synvista/browser` provides five interactive charts, optional linking, and SVG/PNG export using the [ADR 0007 renderer](docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md).
+
+M4 adds host-neutral MCscan parsers and a Node file loader, the `synvista` CLI, the `synvista-mcp` stdio server and the [ADR 0008 Shiny bridge](docs/adr/0008-standard-shiny-htmlwidgets-protocol.md). The [R package](r/README.md) supports tidy tables, automatic dataset revisions, `synvistaProxy()` and client-side linking.
 
 ## Setup & Commands
 
@@ -34,10 +38,10 @@ pixi run --manifest-path r/pixi.toml check  # R CMD build + R CMD check --no-man
 
 `npm run format` formats the workspace. Each TypeScript package emits ESM JavaScript, TypeScript declarations (`.d.ts`), declaration maps (`.d.ts.map`), and source maps (`.js.map`) into its own `dist/` directory.
 
-CI (`.github/workflows/ci.yml`) runs two jobs on pull requests to `dev` and pushes to `dev`:
+The [CI workflow](.github/workflows/ci.yml) runs two Node jobs and one R/Shiny job on pull requests to `dev` and pushes to `dev`:
 
 - **`checks`** (`ubuntu-24.04`, Node `22.12.0` and Node `24`): `check`, `build`, `shiny:sync:check`, `pack:check`, `test`, `fixtures:check`, `demo:build`, `test:packed-core`, Playwright `test:browser` (Chromium, Firefox, WebKit), and 6-package `test:packed`.
-- **`r-shiny`** (`ubuntu-24.04`, Node `24` + R via SHA-pinned `r-lib/actions`): `build`, `shiny:sync:check`, `testthat::test_local("r")`, `R CMD build` + `R CMD check --no-manual` (failing on any ERROR or WARNING), and live Shiny Playwright `test:shiny-e2e` across Chromium, Firefox, and WebKit.
+- **`r-shiny`** (`ubuntu-24.04`, Node `24` + R via SHA-pinned `r-lib/actions`): `build`, `shiny:sync:check`, the required R-to-TypeScript wire contract test, `testthat::test_local("r")`, `R CMD build` + `R CMD check --no-manual` (failing on any ERROR or WARNING), and live Shiny Playwright `test:shiny-e2e` across Chromium, Firefox, and WebKit.
 
 ## Workspace & Packages
 
