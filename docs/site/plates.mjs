@@ -19,15 +19,16 @@ const plates = {
   },
   density: {
     title: "Density",
-    icon: '<path d="M2 27V16h3v11zm5 0V6h3v21zm5 0V11h3v16zm5 0v-5h3v5zm5 0V9h3v18zm5 0V14h3v13z"/>',
-    insight: "The peak holds 18 anchor pairs. Seven bins from 2 to 2.7 Mb have genes but no pairs.",
+    icon: '<path opacity=".35" d="M1 9h5v14H1zm15 0h5v14h-5z"/><path opacity=".65" d="M6 9h5v14H6zm20 0h5v14h-5z"/><path d="M11 9h5v14h-5zm10 0h5v14h-5z"/>',
+    insight:
+      "The darkest bin holds 18 anchor pairs. Seven bins from 2 to 2.7 Mb have genes but no pairs.",
     reading:
-      "Each bar counts gene pairs per 100 kb, using the start of the query gene on Q. Unmatched genes contribute zero. A gap in anchor pairs alone cannot establish a deletion.",
-    keys: "Choose Brush gap or drag across the bars. Tab to the brush and use the arrow keys to move it. Hold Shift to adjust the end or Alt to adjust the start. Escape clears the brush.",
+      "Each rectangle in the heatmap spans 100 kb on query sequence Q. Darker purple means more anchor pairs, counted by the start of each query gene. The palest bins have no pairs. A gap alone cannot establish a deletion.",
+    keys: "Choose Brush gap or drag across the band to select an interval. Tab to the brush and use the left and right arrows to move it. Hold Shift to adjust the end or Alt to adjust the start. Escape clears the brush.",
     options: {
-      height: 260,
+      height: 135,
       metric: "anchor-count",
-      displayMode: "bars",
+      displayMode: "heatmap",
       binning: { mode: "fixed-count", count: 48 },
       region: {
         sequence: { assemblyId: "density-query", sequenceId: "Q" },
