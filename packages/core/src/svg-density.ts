@@ -6,7 +6,6 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
-  keyedLayers,
   fitLabel,
   svgText,
   type SvgExportArtifact,
@@ -454,6 +453,7 @@ export function serializeDensitySvg(
           stroke: resolvedColors.brushStroke,
           "stroke-width": 1.5,
           "data-role": "brush-selection",
+          "aria-label": `Brush [${validBrush.start},${validBrush.end}) bp`,
           "data-start": validBrush.start,
           "data-end": validBrush.end,
         }),
@@ -604,17 +604,7 @@ export function serializeDensitySvg(
     ...(descStr !== undefined ? { description: descStr } : {}),
     background,
     fontFamily,
-    layers: keyedLayers(
-      geometry,
-      layers,
-      includeLabels && geometry.domain
-        ? [
-            `${geometry.metric === "feature-count" ? "Features" : "Anchors"}: ${geometry.totalCount} · 0–${geometry.maxCount} per bin`,
-            `${geometry.extentBasis}${includeBrush && validBrush ? ` · Brush [${validBrush.start},${validBrush.end}) bp` : ""}`,
-          ]
-        : [],
-      labelColor,
-    ),
+    layers,
   });
 
   return success<SvgExportArtifact>({

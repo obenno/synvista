@@ -1658,7 +1658,6 @@ export function createDotplotEngine(
         ]);
       }
       return exportDotplotPng({
-        scoreRange: cache.scoreRange,
         ownerDocument: validatedHost.getOwnerDocument(),
         prepared,
         scene,

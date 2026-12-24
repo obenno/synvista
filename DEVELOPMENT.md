@@ -14,7 +14,7 @@
 
 ## STATE
 
-- M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [comparison gallery](docs/verification/m5-figures/README.md) and fixes for UX01–05 and UX07 in-view cues. Maintainer visual review pending.
+- M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [revised comparison gallery](docs/verification/m5-figures/README.md), UX01–05 and UX07 in-view cues. Keep legends outside charts and exports; [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes only. Renewed visual review pending.
 - M5-T03 (#73): [Chart options, examples and recovery](docs/chart-options.md). Reject misplaced options before commit. Widgets display validation and export diagnostics locally and via Shiny status. UX06 verified locally; R asset rebuilt with #72.
 - Shiny 100k-pair columnar test: 30 s for the whole test, including fixture setup. `prepareSynvistaPayload` must still finish in under 10 s.
 - Integration: `dev` (`7fe53fe`, PR `#68`) holds signed-off **A0 (`#1`)**, **S4 (`#5`)**, **T13 (`#19`)**, and **M3 (`#46`, [M3 report](docs/verification/m3-verification.md))**. [M4 verification](docs/verification/m4-verification.md) covers `#60` and `#61`–`#67`: six TypeScript packages + `r/`, canonical schema `0.1.0`, unchanged `packages/{core,browser}`, `fixtures/`, and root `pixi.toml`/`pixi.lock`. `synvista_dataset()` derives omitted or `NULL` revisions from the normalized R envelope and preserves explicit revisions. CO-A (#34) and CO-D (#38) closed; [ADR 0006](docs/adr/0006-select-row-optimized-core-storage-for-v1.md) selects row-owned `TS-row-optimized` for v1.
@@ -35,11 +35,13 @@
 
 ## LOG
 
+2026-12-24T06:31Z M5-T02[RMB]: D:Maintainer rejected embedded legends. Remove live keys and export footers; provide demo notes and caption guidance. | C:Native geometry, marks, accessible bounds, keyboard, brush, recovery; no new options. | F:packages/{core,browser}, demo/, docs/, tests/, r/inst | V:20 SVG/PNG pairs, 629 Vitest, 84 browser, packed, sync, 21 Shiny, 280 R, check OK #72 | L:Renewed visual review.
+
 2026-12-24T04:27Z M5-T02+T03[WMB]: D:Announce viewport feedback politely so widget export errors retain the only alert; rebuild merged asset. | C:Preserve UX06 retry. | F:packages/browser/src/dotplot-dom.ts, r/inst/ | V:629 Vitest, 81 browser, 21 live Shiny, 280 R, check OK, packed, sync @76c982e + 0d25ad5 #72 #73 | L:Visual review pending.
 
 2026-12-24T04:14Z M5-T03[WMB]: D:Reject misplaced chart options before commit and surface widget errors without a status panel. | C:Keep names, defaults, selection, links and immutable revisions. | F:packages/{browser,core,shiny}, r/, tests/, docs/chart-options.md, docs/examples/ | V:629 Vitest, 72 browser, 21 live Shiny, 280 R, R check OK, six packed consumers #73 | L:Rebuild widget bundle when integrating #72.
 
-2026-12-24T04:14Z M5-T02[WMB]: D:Clear stale focus, accept keyboard bounds and full brush replacement, surface clipped and declared vs contained evidence, key exports. | C:Preserve dimensions, API/defaults, ADR 0007 and vector guard. | F:packages/{core,browser}, demo/, tests/browser, r/inst, docs/verification/m5-figures/ | V:Public replay at 390/1440, WebGL and Canvas; overlap-500, dots-100k #72 | L:Maintainer visual review.
+2026-12-24T04:14Z M5-T02[XMB]: D:Clear stale focus, accept keyboard bounds and full brush replacement, surface clipped and declared vs contained evidence, key exports. | C:Preserve dimensions, API/defaults, ADR 0007 and vector guard. | F:packages/{core,browser}, demo/, tests/browser, r/inst, docs/verification/m5-figures/ | V:Public replay at 390/1440, WebGL and Canvas; overlap-500, dots-100k #72 | L:Maintainer visual review.
 
 2026-12-24T03:41Z M5-T01[AQG]: D:Record accepted priorities, API agreement and research follow-up for #72/#73. | C:UX01–03 remain release blockers; zero researcher sessions. | F:docs/verification/m5-ux-audit.md | V:Tracker acceptance @92f4f35 #71 | L:Revisit researcher access before candidate review.
 

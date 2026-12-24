@@ -33,8 +33,8 @@ async function verifyPanelSvgAndPngExports(
   expect(svgText).toContain("<svg");
   expect(svgText).toContain("</svg>");
   expect(svgText).not.toContain("foreignObject");
-  expect(svgText).toContain('data-layer="figure-key"');
-  expect(svgText).toContain("bp");
+  expect(svgText).not.toMatch(/figure-key|Twist:|Arrows:|− reverse|per bin|scale\(/);
+  expect(svgText).toContain('data-layer="labels"');
 
   const [pngDownload] = await Promise.all([
     page.waitForEvent("download"),
@@ -61,6 +61,29 @@ test.afterAll(async () => {
 });
 
 test.describe("M3-T10 multi-view linked Vite demo (built demo/dist)", () => {
+  test("figure guidance stays in the demo, outside the live charts", async ({ page }) => {
+    await page.goto(demoUrl);
+    await page.locator('[data-control="workspace-scene"]').selectOption("synthetic-mixed");
+    await page.locator('[data-control="dotplot-color-by"]').selectOption("orientation");
+    for (const [panel, view, cue] of [
+      ["macro", "parallel", "twist"],
+      ["macro", "circular", "twist"],
+      ["density", "density", "empty bin"],
+      ["micro", "micro", "strand"],
+      ["dotplot", "dotplot", "horizontal"],
+    ] as const) {
+      const area = page.locator(`[data-demo-panel="${panel}"]`);
+      if (view === "circular") await page.locator('[data-control="macro-mode"]').selectOption(view);
+      const host = area.locator('[data-output="chart-host"]');
+      await expect(host.locator("canvas").first()).toBeVisible();
+      await expect(host).not.toContainText(
+        /Twists indicate|dashed envelope|− reverse|Reading guide/,
+      );
+      await expect(area.getByRole("note")).toContainText(cue);
+      await expect(host.getByRole("note")).toHaveCount(0);
+    }
+  });
+
   test("centering retains keyboard focus and moving to a different sequence clears feature focus", async ({
     page,
   }) => {

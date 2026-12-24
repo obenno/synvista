@@ -207,8 +207,9 @@ describe("serializeDensitySvg", () => {
     const { svg } = res.value;
     expect(svg).toContain('data-layer="brush"');
     expect(svg).toContain('data-role="brush-selection"');
-    expect(svg).toContain("Brush [");
-    expect(svg).toContain("per bin");
+    expect(svg).not.toMatch(/figure-key|per bin|scale\(/);
+    expect(svg).toContain('aria-label="Brush [200,600) bp"');
+    expect(svg).toContain(">0</text>");
     const expectedX = densityBpToX(geo, 200)!;
     expect(svg).toContain(`x="${Number(expectedX.toFixed(3))}"`);
     assertStrictXmlWellFormed(svg);
@@ -220,6 +221,7 @@ describe("serializeDensitySvg", () => {
     expect(hiddenBrush.ok).toBe(true);
     if (hiddenBrush.ok) {
       expect(hiddenBrush.value.svg).not.toContain('data-layer="brush"');
+      expect(hiddenBrush.value.svg).not.toContain("Brush [");
     }
   });
 

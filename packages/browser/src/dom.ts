@@ -78,15 +78,13 @@ function formatSemanticSummaryText(
   const subjectParts = summary.subject.map((s) => formatExtentSummary(s, sequenceLabels));
 
   const lines: string[] = [
-    "Shared bp scale · zero-based half-open [start, end). Twists indicate reverse blocks. A click picks the top block. Use the list for overlaps. Abbreviated or omitted labels: see sequence extents below.",
+    "Shared bp scale · zero-based half-open [start, end). A click picks the top block. Use the list for overlaps. Abbreviated or omitted labels: see sequence extents below.",
     `Query sequences (${summary.query.length}): ${queryParts.length > 0 ? queryParts.join("; ") : "none"}`,
     `Subject sequences (${summary.subject.length}): ${subjectParts.length > 0 ? subjectParts.join("; ") : "none"}`,
   ];
 
   if (summary.orientationCounts.unknown > 0) {
-    lines.push(
-      `Unknown-orientation blocks (${summary.orientationCounts.unknown}): orientation unknown (dashed envelope connects spans without claiming forward correspondence).`,
-    );
+    lines.push(`Blocks with orientation unknown: ${summary.orientationCounts.unknown}.`);
   }
   if (geometry.emptyLabel !== null) {
     lines.push(`Empty state: ${geometry.emptyLabel}`);

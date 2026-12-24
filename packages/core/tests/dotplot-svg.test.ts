@@ -165,8 +165,8 @@ describe("serializeDotplotSvg", () => {
     expect(svg).toContain("Q1 &lt;A &amp; &quot;B&quot;&gt;");
     expect(svg).toContain("Q2 &apos;Prime&apos;");
     expect(svg).toContain('data-layer="plot-frame"');
-    expect(svg).toContain("X query [");
-    expect(svg).toContain("Y subject [");
+    expect(svg).not.toMatch(/figure-key|Uniform ·|scale\(/);
+    expect(svg).toContain('aria-label="X query [0,2000) · Y subject [0,2400) accumulated bp');
     expect(svg).toContain('data-layer="gridlines"');
     expect(svg).toContain("stroke-dasharray=");
     expect(svg).toContain('data-layer="points"');
@@ -183,6 +183,8 @@ describe("serializeDotplotSvg", () => {
     });
     expect(orientSvg.ok).toBe(true);
     if (orientSvg.ok) {
+      expect(orientSvg.value.svg).not.toContain("− reverse");
+      expect(orientSvg.value.svg).toContain('data-orientation="reverse"');
       expect(orientSvg.value.svg).toContain('fill="#11aa22"');
       expect(orientSvg.value.svg).toContain('fill="#dd2233"');
       expect(orientSvg.value.svg).toContain('fill="#7755cc"');
@@ -199,6 +201,7 @@ describe("serializeDotplotSvg", () => {
     });
     expect(scoreSvg.ok).toBe(true);
     if (scoreSvg.ok) {
+      expect(scoreSvg.value.svg).not.toContain(">Score ");
       expect(scoreSvg.value.svg).toContain('fill="#0000ff"');
       expect(scoreSvg.value.svg).toContain('fill="#ff0000"');
       expect(scoreSvg.value.svg).toContain('fill="#cccccc"');

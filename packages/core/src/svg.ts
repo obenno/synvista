@@ -246,82 +246,6 @@ export function fitLabel(text: string, width: number, size: number): string {
     : `${chars.slice(0, Math.floor(budget / 2)).join("")}…${chars.slice(1 - Math.ceil(budget / 2)).join("")}`;
 }
 
-/** Keep committed data coordinates and the outer viewBox. Reserve a footer
- * outside the marks (uniform scaling for circles); never cover a data point. */
-export function keyedLayers(
-  { width, height }: { width: number; height: number },
-  layers: string[],
-  rows: string[],
-  ink: string,
-  uniform = false,
-): string[] {
-  if (!rows.length) return layers;
-  const lines = height < rows.length * 32 || width < 160 ? ["… Enlarge for key"] : rows;
-  const reserve = Math.min(height / 2, lines.length * 16 + 8);
-  const ky = (height - reserve) / height;
-  const kx = uniform ? ky : 1;
-  const top = height - reserve;
-  const key = [
-    svgElement("line", {
-      x1: 8,
-      y1: top,
-      x2: Math.max(8, width - 8),
-      y2: top,
-      stroke: ink,
-      "stroke-opacity": 0.35,
-    }),
-  ];
-  for (const [i, text] of lines.entries()) {
-    key.push(
-      svgText(fitLabel(text, width - 16, 11), {
-        x: 8,
-        y: top + i * 16 + 16,
-        "font-size": 12,
-        "font-weight": i === 0 ? 600 : 400,
-        fill: ink,
-        "aria-label": text,
-      }),
-    );
-  }
-  return [
-    svgLayer("figure", layers, {
-      transform: `translate(${formatSvgNumber((width * (1 - kx)) / 2)},0) scale(${formatSvgNumber(kx, 6)},${formatSvgNumber(ky, 6)})`,
-    }),
-    svgLayer("figure-key", key),
-  ];
-}
-
-function macroKey(
-  geometry: ParallelGeometry | CircularGeometry,
-  selectedId: string | null,
-): string[] {
-  const circular = "arcs" in geometry;
-  const selected = (circular ? geometry.chords : geometry.ribbons).find(
-    (r) => r.blockId === selectedId,
-  );
-  const scale =
-    circular && geometry.arcAllocation === "half-circle"
-      ? "Half-circle per side · bp"
-      : "Shared bp";
-  const rows = [
-    `${scale} · Q query / S subject`,
-    "Twist: reverse · dashed: unknown",
-    "Untwisted solid: forward",
-  ];
-  const data = (circular ? geometry.arcs : geometry.tracks).filter(
-    (t) => t.extentBasis === "data-extent",
-  );
-  if (data.length) rows.push(`Data extent: ${data.map((t) => t.sequence.sequenceId).join(", ")}`);
-  if (selected) rows.push(`Selected: ${selected.blockId} (${selected.orientation})`);
-  if (
-    (circular ? geometry.arcs : geometry.tracks).some((t) =>
-      "width" in t ? t.width < 18 : (t.endAngle - t.startAngle) * t.outerRadius < 14,
-    )
-  )
-    rows.push("Small spans: labels omitted");
-  return rows;
-}
-
 /**
  * Builds a semantic `<g data-layer="...">` group element.
  */
@@ -1184,12 +1108,7 @@ export function serializeParallelSvg(
     ...(style.description !== undefined ? { description: style.description } : {}),
     background: style.background,
     fontFamily: style.fontFamily,
-    layers: keyedLayers(
-      geometry,
-      layers,
-      style.includeLabels ? macroKey(geometry, style.selectedBlockId) : [],
-      style.labelColor,
-    ),
+    layers,
   });
 
   return success<SvgExportArtifact>({
@@ -1438,13 +1357,7 @@ export function serializeCircularSvg(
     ...(style.description !== undefined ? { description: style.description } : {}),
     background: style.background,
     fontFamily: style.fontFamily,
-    layers: keyedLayers(
-      geometry,
-      layers,
-      style.includeLabels ? macroKey(geometry, style.selectedBlockId) : [],
-      style.labelColor,
-      true,
-    ),
+    layers,
   });
 
   return success<SvgExportArtifact>({

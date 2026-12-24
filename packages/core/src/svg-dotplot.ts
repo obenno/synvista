@@ -6,7 +6,6 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
-  keyedLayers,
   fitLabel,
   svgText,
   type SvgExportArtifact,
@@ -557,7 +556,13 @@ export function serializeDotplotSvg(
         });
     } else pointEls[i] = point;
   }
-  layers.push(svgLayer("points", pointEls, { "clip-path": "url(#dotplot-plot-clip)" }));
+  const { xDomain, yDomain } = geometry;
+  layers.push(
+    svgLayer("points", pointEls, {
+      "clip-path": "url(#dotplot-plot-clip)",
+      "aria-label": `X query [${xDomain.start},${xDomain.end}) · Y subject [${yDomain.start},${yDomain.end}) accumulated bp · ${emitCount} of ${totalPoints} visible pairs${truncated ? " (truncated)" : ""}`,
+    }),
+  );
 
   // Plot frame border
   layers.push(
@@ -670,31 +675,7 @@ export function serializeDotplotSvg(
     ...(description !== undefined ? { description } : {}),
     background,
     fontFamily,
-    layers: keyedLayers(
-      geometry,
-      layers,
-      opts.includeLabels === false
-        ? []
-        : [
-            `X query [${Math.round(geometry.xDomain.start)},${Math.round(geometry.xDomain.end)}) · Y subject [${Math.round(geometry.yDomain.start)},${Math.round(geometry.yDomain.end)})`,
-            `Accumulated bp (rounded) · ${emitCount}/${geometry.totalFilteredPoints} pairs`,
-            ...(emitCount < geometry.points.length
-              ? [`Truncated to ${emitCount} of ${geometry.points.length} visible pairs`]
-              : []),
-            geometry.colorBy === "orientation"
-              ? "| forward   − reverse   + unknown"
-              : geometry.colorBy === "score"
-                ? `Score ${geometry.scoreRange?.min ?? "?"}–${geometry.scoreRange?.max ?? "?"}`
-                : "Uniform · one point per pair",
-            ...([...geometry.querySequences, ...geometry.subjectSequences].some(
-              (s) => s.visible && !s.labelVisible,
-            )
-              ? ["Small spans: labels omitted"]
-              : []),
-          ],
-      labelColor,
-      true,
-    ),
+    layers,
   });
 
   return success(

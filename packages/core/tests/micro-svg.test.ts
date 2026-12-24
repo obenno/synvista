@@ -175,8 +175,8 @@ describe("serializeMicroSvg", () => {
     expect(svg).not.toContain("foreignObject");
     expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
     expect(svg).toContain('viewBox="0 0 640 300"');
-    expect(svg).toContain("bp ·");
-    expect(svg).toContain("strand");
+    expect(svg).not.toMatch(/figure-key|Arrows:|Twist:|scale\(/);
+    expect(svg).toContain('data-strand="unknown"');
     expect(svg).toContain("<title>Micro &lt;&quot;View&quot;&gt; &amp; &apos;1&apos;</title>");
     expect(svg).toContain("<desc>A &amp; B &lt; C</desc>");
     expect(svg).toContain("Query &lt;&quot;1&quot;&gt; &amp; &apos;A&apos;");
@@ -324,7 +324,7 @@ describe("serializeMicroSvg", () => {
     expect(pts).toHaveLength(5);
     const headLen = pts[2]!.x - pts[1]!.x;
     const height = geom.value.queryFeatures[0]!.height;
-    expect(res.value.svg).toContain("Visible bp");
+    expect(res.value.svg).toMatch(/aria-label="query: [^"]+Visible bp \[\d+,\d+\)"/);
     // Constant-aspect arrowhead stays capped at height * 0.6 (~9.6px) instead of stretching 6x (~57.6px)
     expect(headLen).toBeCloseTo(height * 0.6, 2);
 

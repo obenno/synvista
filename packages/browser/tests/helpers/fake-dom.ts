@@ -215,7 +215,6 @@ export class FakeElement {
       save: rec("save"),
       restore: rec("restore"),
       translate: rec("translate"),
-      scale: rec("scale"),
       rotate: rec("rotate"),
       beginPath: rec("beginPath"),
       rect: rec("rect"),

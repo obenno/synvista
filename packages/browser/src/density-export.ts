@@ -12,6 +12,7 @@ import type {
   ResolvedDensityStyle,
 } from "./density-types.js";
 import {
+  fitLabel,
   renderOffscreenPng,
   resolveChartSequenceLabels,
   validatePngExportOptions,
@@ -187,17 +188,6 @@ export async function exportDensityPng(params: {
     scale: opts.scale,
     background: opts.background,
     draw(ctx) {
-      if (opts.includeLabels && geometry.domain)
-        drawFigureKey(
-          ctx,
-          geometry,
-          [
-            `${geometry.metric === "feature-count" ? "Features" : "Anchors"}: ${geometry.totalCount} · 0–${geometry.maxCount} per bin`,
-            `${geometry.extentBasis}${includeBrush && brushWindow ? ` · Brush [${brushWindow.start},${brushWindow.end}) bp` : ""}`,
-          ],
-          opts.labelColor,
-          opts.fontFamily,
-        );
       const plot = geometry.plotArea;
 
       if (geometry.domain !== null) {
@@ -349,4 +339,3 @@ export async function exportDensityPng(params: {
     },
   });
 }
-import { drawFigureKey, fitLabel } from "./figure-key.js";

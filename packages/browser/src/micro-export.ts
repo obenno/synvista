@@ -7,6 +7,7 @@ import {
 } from "@synvista/core";
 import { drawMicroSceneToCanvas2D } from "./backends/micro-canvas2d.js";
 import {
+  fitLabel,
   renderOffscreenPng,
   resolveChartSequenceLabels,
   validatePngExportOptions,
@@ -140,25 +141,6 @@ export async function exportMicroPng(
   };
   const mergedLabels = resolveChartSequenceLabels(context.prepared, context.sequenceLabels);
   const { plotLeft } = microPlotFrame(geometry);
-  const visible: string[] = [];
-  const zoom = context.zoom;
-  if (zoom.scale !== 1 || zoom.translateX !== 0) {
-    for (const track of [geometry.queryTrack, geometry.subjectTrack]) {
-      if (!track) continue;
-      const x0 = microLayoutToScreenX(track.x, plotLeft, zoom);
-      const start = Math.max(
-        track.domainStart,
-        Math.floor(track.domainStart - x0 / (track.scale * zoom.scale)),
-      );
-      const end = Math.min(
-        track.domainEnd,
-        Math.ceil(track.domainStart + (geometry.width - x0) / (track.scale * zoom.scale)),
-      );
-      visible.push(
-        `Visible bp · ${track.side} ${start < end ? `[${start},${end})` : "off screen"}`,
-      );
-    }
-  }
   const tracks = [geometry.queryTrack, geometry.subjectTrack].filter(
     (t): t is MicroTrack => t !== null,
   );
@@ -170,22 +152,6 @@ export async function exportMicroPng(
     scale: norm.scale,
     background: norm.background,
     draw(ctx) {
-      if (norm.includeLabels)
-        drawFigureKey(
-          ctx,
-          geometry,
-          [
-            `${geometry.scaleMode} bp · ${geometry.regionMode} · ${context.zoom.scale}×`,
-            ...visible,
-            `${geometry.glyph === "arrow" ? "Arrows: strand" : "Boxes: strand hidden"} · dashed: unknown`,
-            `Twist: reverse${context.focusedFeature ? ` · Focus: ${context.focusedFeature.featureId}` : ""}`,
-            ...(frameState.selectedPairId || frameState.selectedFeature
-              ? [`Selected: ${frameState.selectedPairId ?? frameState.selectedFeature?.featureId}`]
-              : []),
-          ],
-          norm.labelColor,
-          norm.fontFamily,
-        );
       drawMicroSceneToCanvas2D(ctx, geometry, frameState, {
         background: null,
         includeTicks: norm.includeTicks,
@@ -243,4 +209,3 @@ export async function exportMicroPng(
     },
   });
 }
-import { drawFigureKey, fitLabel } from "./figure-key.js";

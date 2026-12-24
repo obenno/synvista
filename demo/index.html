@@ -60,8 +60,8 @@
             Microsynteny supports <code>independent</code> / <code>shared</code> track scaling.
           </li>
           <li>
-            <strong>Unknown orientation &amp; strand:</strong> Rendered with distinct dashed
-            envelopes / neutral glyphs instead of guessing forward correspondence.
+            <strong>Sharing a figure?</strong> The reading guides below stay on this page. Include
+            the relevant guide, bounds in base pairs (bp) and selection in your caption.
           </li>
         </ul>
       </article>
@@ -145,6 +145,12 @@
         <div class="chart-host-frame">
           <div class="chart-host" data-output="chart-host"></div>
         </div>
+        <p class="panel-hint" role="note">
+          <strong>Reading guide.</strong> Parallel places query above subject. Both views use a
+          shared bp scale by default. A twist means reverse, a solid untwisted link means forward
+          and dashes mean unknown orientation. The stronger outline marks the selected block. Check
+          the summary for short labels and for data extents where full lengths are missing.
+        </p>
         <div class="detail-box">
           <h3>Core-Resolved Summary &amp; Selection (<code>@synvista/core</code>)</h3>
           <pre data-output="core-details">Loading...</pre>
@@ -190,6 +196,13 @@
         <div class="chart-host-frame">
           <div class="chart-host" data-output="chart-host"></div>
         </div>
+        <p class="panel-hint" role="note">
+          <strong>Reading guide.</strong> Each point pairs two feature midpoints. Accumulated bp
+          increase rightward on query X and upward on subject Y. Use the four fields for exact
+          bounds. In orientation mode a vertical stroke means forward, a horizontal stroke means
+          reverse and a cross means unknown. Zoom to 256 pairs or fewer to see the strokes here.
+          Uniform uses one color. Score shades show numeric values, with missing scores separate.
+        </p>
         <div class="detail-box">
           <h3>Bounded Visible-Anchor Readout (<code>queryVisiblePairs</code>)</h3>
           <pre data-output="dotplot-anchors">Loading...</pre>
@@ -245,6 +258,11 @@
         <div class="chart-host-frame">
           <div class="chart-host" data-output="chart-host"></div>
         </div>
+        <p class="panel-hint" role="note">
+          <strong>Reading guide.</strong> The metric counts features or anchors per query bin.
+          Darker shading or taller bars mean higher counts. A zero marks an empty bin when it fits.
+          The outlined brush selects the interval shown above in bp.
+        </p>
       </section>
 
       <!-- Panel 4: Linked Microsynteny -->
@@ -299,6 +317,13 @@
           <div class="chart-host" data-output="chart-host"></div>
         </div>
 
+        <p class="panel-hint" role="note">
+          <strong>Reading guide.</strong> Query is above subject. Independent scales fit each
+          interval separately. Shared scales use the same distance per bp. Arrows show feature
+          strand, boxes hide direction and dashes mark unknowns. Ribbons twist for opposite strands,
+          even when the block orientation differs. Check the focus ID above and the selection in the
+          list.
+        </p>
         <div class="detail-box">
           <h3>Click-to-Center Anchor List (<code>centerOnFeature</code>)</h3>
           <div class="anchor-list" data-output="micro-anchor-list"></div>

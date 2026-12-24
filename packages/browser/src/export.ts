@@ -733,14 +733,6 @@ export async function exportParallelPng(params: {
     scale: opts.scale,
     background: opts.background,
     draw(ctx) {
-      if (opts.includeLabels)
-        drawFigureKey(
-          ctx,
-          geometry,
-          macroKey(geometry, effectiveSelectedId),
-          opts.labelColor,
-          opts.fontFamily,
-        );
       // 1. Ribbons
       for (const ribbon of geometry.ribbons) {
         const isSelected = ribbon.blockId === effectiveSelectedId;
@@ -945,15 +937,6 @@ export async function exportCircularPng(params: {
     scale: opts.scale,
     background: opts.background,
     draw(ctx) {
-      if (opts.includeLabels)
-        drawFigureKey(
-          ctx,
-          geometry,
-          macroKey(geometry, effectiveSelectedId),
-          opts.labelColor,
-          opts.fontFamily,
-          true,
-        );
       // 1. Chords
       for (const chord of geometry.chords) {
         const isSelected = chord.blockId === effectiveSelectedId;
@@ -1247,4 +1230,12 @@ export function downloadBlob(
     ]);
   }
 }
-import { drawFigureKey, fitLabel, macroKey } from "./figure-key.js";
+/** Match the SVG character budget and retain distinguishing ID suffixes. */
+export function fitLabel(text: string, width: number, size: number): string {
+  const chars = Array.from(text);
+  const budget = Math.floor(width / (size * 0.63));
+  if (chars.length <= budget) return text;
+  return budget < 4
+    ? "…"
+    : `${chars.slice(0, Math.floor(budget / 2)).join("")}…${chars.slice(1 - Math.ceil(budget / 2)).join("")}`;
+}
