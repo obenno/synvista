@@ -61,6 +61,13 @@ test.afterAll(async () => {
 });
 
 test.describe("M3-T10 multi-view linked Vite demo (built demo/dist)", () => {
+  test("distinguishes local adapters from future release channels", async ({ page }) => {
+    await page.goto(demoUrl);
+    const scope = page.getByRole("article").filter({ hasText: "@synvista/mcscan" });
+    await expect(scope).toContainText(/Available locally:.*R.*Shiny.*CLI.*stdio MCP/s);
+    await expect(scope).toContainText(/Pending:.*npm.*R-universe/s);
+  });
+
   test("figure guidance stays in the demo, outside the live charts", async ({ page }) => {
     await page.goto(demoUrl);
     await page.locator('[data-control="workspace-scene"]').selectOption("synthetic-mixed");

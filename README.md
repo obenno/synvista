@@ -2,6 +2,8 @@
 
 **Synteny visualization for humans and agents.**
 
+[Preview the research guide](docs/site/README.md) · [Open the local site](http://127.0.0.1:4178/synvista/) after `npm ci`, `npm run docs:build` and `npm run docs:preview`. Explore five live views, trace a reverse block, compare declared and regional support, or run the TypeScript, CLI, MCP and R/Shiny examples.
+
 SynVista is the standalone TypeScript and R/Shiny extraction of ShinySyn's synteny visualization workflows. Its architecture centers on a shared, host-neutral canonical `0.1.0` data model (`@synvista/core`) feeding six TypeScript workspace packages (`core`, `browser`, `mcscan`, `shiny`, `cli`, `mcp`) and an in-repo R package (`r/` `synvista`) with an acyclic dependency graph (`core <- mcscan <- cli / mcp`; `core + browser <- shiny -> r/`).
 
 **Milestone 4 was signed off on `dev` at `7fe53fe` on 2026-12-23.** The [M4 verification report](docs/verification/m4-verification.md) records acceptance evidence, package hashes and remaining release requirements. The six npm packages and R package now target `0.1.0` for local rehearsal. Canonical schema `0.1.0` has its own version. npm scope permissions and release approval remain pending.
