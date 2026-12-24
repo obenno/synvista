@@ -1,8 +1,8 @@
 # Five-view comparison · #72
 
-**For maintainer review, December 24, 2026.** This revision restores the original plotted marks, colors and labels while keeping keyboard zoom, focus handling, responsive layout and clipping feedback. The five wide PNG downloads match the pre-#72 originals byte for byte on both backends. Reading guides stay outside the charts and exports.
+**[Maintainer accepted #72](https://github.com/obenno/synvista/issues/72#issuecomment-8025742786), December 24, 2026.** This revision restores the original plotted marks, colors and labels while keeping keyboard zoom, focus handling, responsive layout and clipping feedback. The five wide PNG downloads match the pre-#72 originals byte for byte on both backends. Reading guides stay outside the charts and exports.
 
-The [original measurements](../m5-ux-audit.md) describe #71. The replay uses the public `synthetic-mixed` scene (`demo-synthetic-mixed`, revision `r1`), all blocks, ShinySyn style, shared macro scale, independent micro tracks, arrows, feature heatmap without snapping, orientation dotplot and no reduction. Local expert and automated checks only. No researcher sessions, visual sign-off, hosted CI or release approval are claimed here.
+The [original measurements](../m5-ux-audit.md) describe #71. The replay uses the public `synthetic-mixed` scene (`demo-synthetic-mixed`, revision `r1`), all blocks, ShinySyn style, shared macro scale, independent micro tracks, arrows, feature heatmap without snapping, orientation dotplot and no reduction. Local expert and automated checks only. No researcher sessions or release approval. [Integration CI at faed37f](https://github.com/obenno/synvista/actions/runs/51536388358) passed.
 
 ## Inspect the figures
 
@@ -75,4 +75,4 @@ Median ms of three local runs using [the #71 probe](../m5-ux/probe.ts) through t
 | 330×360 | WebGL   | 128.2 → 136.6 | 152.0 → 149.5 |     23.6 → 21.3 |
 | 330×360 | Canvas  |   16.9 → 20.1 |   83.1 → 83.0 |     13.2 → 26.6 |
 
-**Review gate.** Inspect both widths, both rendering paths and the detached downloads at intended size. Review the companion guidance, full-size marks, abbreviated labels, density replacement and keyboard flow before closing #72. Native qualification remains with #75. The [researcher follow-up](../m5-ux-audit.md#agreed-priorities) remains open.
+**Review outcome.** The maintainer approved the original plot appearance with the keyboard and responsive fixes. Use the [research guide](../../site/README.md) to reproduce the two support totals and supply companion captions. Native qualification remains with #75. The [researcher follow-up](../m5-ux-audit.md#agreed-priorities) remains open.

@@ -19,6 +19,7 @@ npm run test:packed-core  # independent @synvista/core tarball consumer (NodeNex
 npm run test:packed       # independent 6-package tarball consumers (TS, Node, CLI, MCP, Vite+Playwright)
 npm run demo              # local multi-view linked Vite developer demo
 npm run demo:build        # production build of demo/ into demo/dist/
+npm run test:docs         # built research guide, local consumers and live Shiny (R + Chromium)
 npm test                  # deterministic Vitest run across all 6 packages + repo tests
 npm run fixtures:check    # committed manifest/hash/JSON integrity; never writes
 npm run test:browser      # Chromium/Firefox/WebKit product, a11y, and demo Playwright suite
@@ -96,6 +97,8 @@ entire Shiny process group in `afterAll`. It detects the R launcher in order:
 3. `pixi run --manifest-path r/pixi.toml Rscript` (local fallback keeping root `pixi.toml`/`pixi.lock` untouched)
 
 ## Coverage boundaries
+
+- **[Research guide](../docs/site/README.md):** `tests/docs/` runs separately from the demo and live app suites. It checks all runtime export headings, internal links, downloads, keyboard interaction, teardown and local examples at the Project Pages base. Use `pixi run --manifest-path r/pixi.toml npm run test:docs` if R and Rscript are unavailable on PATH.
 
 - **Fixture & S2 correction acceptance:** [T04 fixture matrix](../packages/core/tests/README.md),
   operation/layout suites, `tests/fixtures/conversion-cli.test.ts`, and
