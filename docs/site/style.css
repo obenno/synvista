@@ -133,13 +133,71 @@ em {
   color: white;
   background: #23675b;
 }
+.gallery {
+  padding-top: 0;
+}
+.tabs {
+  align-items: stretch;
+  border-bottom: 1px solid var(--rule);
+  gap: 0;
+  margin-bottom: clamp(1rem, 3vw, 2.5rem);
+}
+.tabs a {
+  flex: 1 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem 0;
+  font-size: 1rem;
+  border-bottom: 3px solid transparent;
+}
+.tabs [aria-current] {
+  border-color: currentColor;
+  text-decoration: none;
+}
+.tabs a:hover {
+  background: #f3ecd9;
+}
 .plate {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr);
-  gap: 3rem;
-  margin-top: 1.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.35fr);
+  grid-template-rows: auto 1fr;
+  gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
+}
+.plate .sheet {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.finding h1 {
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  margin-bottom: 0.65rem;
+}
+.finding p {
+  font: 1.45rem/1.35 var(--display);
+  margin: 0;
+  text-wrap: pretty;
+}
+.notes {
+  min-width: 0;
+  font-size: 0.95rem;
+}
+.notes h2 {
+  padding-top: 1.15rem;
   border-top: 1px solid var(--rule);
-  padding-top: 1.75rem;
+  font-size: 1.5rem;
+  margin-bottom: 0;
+}
+.notes p {
+  margin: 0.5rem 0 1rem;
+}
+.notes a {
+  color: var(--rust);
+}
+.notes pre {
+  padding: 0.75rem;
+  font-size: 0.84rem;
+  white-space: pre-wrap;
 }
 .sheet {
   background: white;
@@ -167,14 +225,38 @@ em {
   white-space: pre-line;
   margin: 0.5rem 0;
 }
+.plate .plot :is(button, input, select) {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #81978c;
+  border-radius: 3px;
+  min-height: 2rem;
+  max-width: 100%;
+}
+.plate .plot button {
+  background: #f2f6f0;
+  padding-inline: 0.6rem;
+  cursor: pointer;
+}
+.plate .plot button:hover:enabled {
+  background: #dde8db;
+}
+.plate .plot button:disabled {
+  cursor: default;
+  color: #67776e;
+  border-color: var(--rule);
+}
+.plate .plot [data-role="status"] {
+  color: #506358;
+  margin-top: 0.75rem;
+}
 .tools {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-bottom: 1rem;
 }
-.tools button,
-#toggle {
+.tools button {
   font: inherit;
   font-size: 0.92rem;
   color: var(--ink);
@@ -182,13 +264,19 @@ em {
   background: transparent;
   border-radius: 3px;
   padding: 0.42rem 0.75rem;
+  min-height: 44px;
   cursor: pointer;
 }
+.tools button:first-child {
+  margin-right: auto;
+}
 .tools button:first-child,
-.tools button:hover,
-#toggle:hover {
+.tools button:hover {
   background: var(--ink);
   color: white;
+}
+.tools button:first-child:hover {
+  background: #23675b;
 }
 .sheet > output {
   display: block;
@@ -199,13 +287,8 @@ em {
 #problem {
   color: #9c3422;
 }
-.tabs {
-  margin: 1.8rem 0;
-  border-block: 1px solid var(--rule);
-  padding: 1rem 0;
-}
-.tabs a {
-  font-size: 1rem;
+#problem:empty {
+  margin: 0;
 }
 .note {
   background: #e9efe5;
@@ -381,12 +464,27 @@ summary {
   }
   .plate {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.6rem;
+    grid-template-rows: auto;
+    gap: 1rem;
+  }
+  .plate .sheet {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .finding p {
+    font-size: 1.15rem;
+  }
+  .tabs a {
+    flex-direction: column;
+    padding: 0.7rem 0;
+    gap: 0.25rem;
+    font-size: clamp(0.76rem, 3.4vw, 0.95rem);
   }
   .sheet {
     padding: 0.6rem;
   }
-  nav {
+  .mast nav,
+  .reading nav {
     order: 3;
     width: 100%;
     gap: 0.5rem 1rem;
@@ -416,10 +514,53 @@ summary {
   .actions {
     gap: 0.8rem;
   }
-  .tabs a {
-    font-size: 0.86rem;
+  .tabs svg {
+    width: 26px;
+    height: 26px;
   }
-  .tabs {
-    margin: 1rem 0;
+  .tools button {
+    font-size: 0.84rem;
+    padding-inline: 0.5rem;
+  }
+}
+@media (max-width: 370px) {
+  .gallery,
+  .mast {
+    width: 95%;
+  }
+  .mast {
+    padding-block: 0.65rem;
+    gap: 0.4rem;
+  }
+  .mast nav {
+    gap: 0.25rem;
+  }
+  .mast nav a,
+  .tabs a {
+    font-size: 0.72rem;
+  }
+  .tabs a {
+    padding-block: 0.35rem;
+  }
+  .tabs,
+  .tools {
+    margin-bottom: 0.65rem;
+  }
+  .plate {
+    gap: 0.65rem;
+  }
+  .finding h1 {
+    margin-bottom: 0.3rem;
+    font-size: 1.7rem;
+  }
+  .finding p {
+    font-size: 1.05rem;
+  }
+  .tools {
+    gap: 0.25rem;
+  }
+  .tools button {
+    font-size: 0.78rem;
+    padding-inline: 0.35rem;
   }
 }
