@@ -1053,9 +1053,11 @@ export function serializeParallelSvg(
       );
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
       const labelText =
-        track.width < 90
-          ? fitLabel(track.sequence.sequenceId, track.width + 4, style.fontSize * 0.86)
-          : fitLabel(`${baseName} (${basisTag})`, track.width, style.fontSize);
+        track.width >= 90
+          ? `${baseName} (${basisTag})`
+          : track.width < 5 * style.fontSize
+            ? fitLabel(track.sequence.sequenceId, track.width + 4, style.fontSize * 0.86)
+            : baseName;
       const cx = track.x + track.width / 2;
       const cy =
         track.side === "query"
@@ -1263,7 +1265,7 @@ export function serializeCircularSvg(
 
     if (style.includeTicks && arc.ticks.length > 0) {
       let lastPlacedAngle = Number.NEGATIVE_INFINITY;
-      const minTickAngleSpacing = arc.outerRadius > 0 ? 18 / arc.outerRadius : 0;
+      const minTickAngleSpacing = arc.outerRadius > 0 ? 12 / arc.outerRadius : 0;
 
       for (const tick of arc.ticks) {
         tickElements.push(
@@ -1287,7 +1289,7 @@ export function serializeCircularSvg(
               "text-anchor": tick.textAnchor,
               "dominant-baseline": "central",
               "font-family": style.fontFamily,
-              "font-size": 12,
+              "font-size": 9,
               fill: colors.tickLabelColor,
             }),
           );
@@ -1304,10 +1306,7 @@ export function serializeCircularSvg(
         arc.label,
       );
       const basisTag = arc.extentBasis === "full-length" ? "full" : "data";
-      const labelText =
-        arcLengthPx < 85
-          ? fitLabel(arc.sequence.sequenceId, arcLengthPx, style.fontSize)
-          : fitLabel(`${baseName} (${basisTag})`, arcLengthPx, style.fontSize);
+      const labelText = arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
 
       labelElements.push(
         svgText(labelText, {

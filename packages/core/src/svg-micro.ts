@@ -796,7 +796,7 @@ export function serializeMicroSvg(
               x: tx,
               y: tick.labelY,
               fill: colors.tickLabelColor,
-              "font-size": Math.max(13, style.fontSize - 1),
+              "font-size": Math.max(9, style.fontSize - 2),
               "text-anchor": "middle",
               "dominant-baseline": track.side === "query" ? "auto" : "hanging",
             }),
@@ -807,7 +807,7 @@ export function serializeMicroSvg(
 
     if (style.includeLabels) {
       const seqLabel = resolveSequenceLabel(track, style.sequenceLabels);
-      const labelText = `${track.side}: ${seqLabel} [${track.region.start},${track.region.end})`;
+      const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
       let accessibleLabel = `${track.side}: ${seqLabel} ${track.region.start}–${track.region.end} bp`;
       if (zoom && (zoom.scale !== 1 || zoom.translateX !== 0)) {
         const pixelsPerBp = track.scale * zoom.scale;

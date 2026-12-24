@@ -180,6 +180,7 @@ describe("serializeMicroSvg", () => {
     expect(svg).toContain("<title>Micro &lt;&quot;View&quot;&gt; &amp; &apos;1&apos;</title>");
     expect(svg).toContain("<desc>A &amp; B &lt; C</desc>");
     expect(svg).toContain("Query &lt;&quot;1&quot;&gt; &amp; &apos;A&apos;");
+    expect(svg).toContain("&apos;A&apos;: 0–10000</text>");
     expect(svg).toContain('data-layer="ribbons"');
     expect(svg).toContain('data-layer="axes"');
     expect(svg).toContain('data-layer="features"');

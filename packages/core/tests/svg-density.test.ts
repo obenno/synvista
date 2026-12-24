@@ -201,6 +201,7 @@ describe("serializeDensitySvg", () => {
     const geo = makeGeometry({ zeroFeatures: true, displayMode: "heatmap" });
     const res = serializeDensitySvg(geo, {
       brushWindow: { start: 200, end: 600 },
+      includeTickLabels: false,
     });
     expect(res.ok).toBe(true);
     if (!res.ok) return;
@@ -209,7 +210,9 @@ describe("serializeDensitySvg", () => {
     expect(svg).toContain('data-role="brush-selection"');
     expect(svg).not.toMatch(/figure-key|per bin|scale\(/);
     expect(svg).toContain('aria-label="Brush [200,600) bp"');
-    expect(svg).toContain(">0</text>");
+    expect(svg).toContain('data-count="0"');
+    expect(svg).toContain("Features: 0</text>");
+    expect(svg).not.toContain(">0</text>");
     const expectedX = densityBpToX(geo, 200)!;
     expect(svg).toContain(`x="${Number(expectedX.toFixed(3))}"`);
     assertStrictXmlWellFormed(svg);

@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { chromium } from "playwright";
 
 const root = process.argv[2];
+const baseline = process.argv[3];
 const { records } = JSON.parse(await readFile(resolve(root, "after.json"), "utf8"));
 const macro = [
   '[data-layer="selection"] [data-block-id="syn-block-reverse"]',
@@ -19,7 +20,7 @@ const marks = {
     '[data-feature-id="sg4"]',
     "[data-highlight]",
   ],
-  dotplot: ['[data-layer="points"] path[data-orientation="reverse"]'],
+  dotplot: ['[data-layer="points"] circle[data-orientation="reverse"]'],
 };
 
 // Compare coverage in 8 CSS px cells. Allow adjacent cells to account for
@@ -87,6 +88,13 @@ try {
         const file = resolve(root, `after-${width}-${backend}-${view}`);
         const svg = await readFile(`${file}.svg`, "utf8");
         const png = await readFile(`${file}.png`, "base64");
+        if (baseline && width === 1440) {
+          const original = resolve(baseline, `before-${width}-${backend}-${view}`);
+          const painted = (text) =>
+            text.replace(/ aria-label="[^"]*"| data-orientation="[^"]*"/g, "");
+          assert.equal(painted(svg), painted(await readFile(`${original}.svg`, "utf8")), file);
+          assert(png === (await readFile(`${original}.png`, "base64")), `${file}: PNG changed`);
+        }
         const row = records.find(
           (r) => r.width === width && r.backend === backend && r.view === view,
         );
@@ -98,6 +106,8 @@ try {
         if (view === "dotplot") {
           const [x0, x1, y0, y1] = row.bounds;
           assert(svg.includes(`X query [${x0},${x1}) · Y subject [${y0},${y1})`));
+          assert.doesNotMatch(svg, /<path\b/);
+          assert(svg.includes(">Query Chr 1</text>") && svg.includes(">Subject Chr 1</text>"));
         }
         const report = await page.evaluate(inspect, { svg, png, selectors });
         console.log(width, backend, view, JSON.stringify(report));

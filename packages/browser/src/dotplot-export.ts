@@ -17,7 +17,6 @@ import type {
   DotplotChartSvgExportResult,
 } from "./dotplot-types.js";
 import {
-  fitLabel,
   renderOffscreenPng,
   resolveChartSequenceLabels,
   validatePngExportOptions,
@@ -329,22 +328,6 @@ export async function exportDotplotPng(params: {
           }
         }
 
-        if (scene.colorBy === "orientation") {
-          const d = r + 2;
-          ctx.strokeStyle = typedOpts?.font?.color ?? colors.labelColor;
-          ctx.beginPath();
-          for (let i = 0; i < n; i++) {
-            if (buckets[i] !== 1) {
-              ctx.moveTo(sx[i]!, sy[i]! - d);
-              ctx.lineTo(sx[i]!, sy[i]! + d);
-            }
-            if (buckets[i] !== 0) {
-              ctx.moveTo(sx[i]! - d, sy[i]!);
-              ctx.lineTo(sx[i]! + d, sy[i]!);
-            }
-          }
-          ctx.stroke();
-        }
         ctx.restore();
       }
 
@@ -372,11 +355,7 @@ export async function exportDotplotPng(params: {
         for (const seq of scene.querySequences) {
           if (!seq.labelVisible) continue;
           ctx.fillText(
-            fitLabel(
-              `${resolveDisplaySequenceName(seq, resolvedLabels)} (${seq.extentBasis === "full-length" ? "full" : "data"})`,
-              Math.abs(seq.clippedEndPx - seq.clippedStartPx),
-              opts.fontSize,
-            ),
+            resolveDisplaySequenceName(seq, resolvedLabels),
             seq.labelPositionPx,
             xLabelY,
           );
@@ -387,15 +366,7 @@ export async function exportDotplotPng(params: {
           ctx.save();
           ctx.translate(yLabelX, seq.labelPositionPx);
           ctx.rotate(-Math.PI / 2);
-          ctx.fillText(
-            fitLabel(
-              `${resolveDisplaySequenceName(seq, resolvedLabels)} (${seq.extentBasis === "full-length" ? "full" : "data"})`,
-              Math.abs(seq.clippedEndPx - seq.clippedStartPx),
-              opts.fontSize,
-            ),
-            0,
-            0,
-          );
+          ctx.fillText(resolveDisplaySequenceName(seq, resolvedLabels), 0, 0);
           ctx.restore();
         }
         ctx.restore();

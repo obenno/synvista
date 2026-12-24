@@ -429,7 +429,11 @@ export function mountHostViewport(
       const baseName = mappedLabel ?? track.sequence.sequenceId;
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
       span.textContent =
-        track.width >= 90 ? `${baseName} (${basisTag})` : track.sequence.sequenceId;
+        track.width >= 90
+          ? `${baseName} (${basisTag})`
+          : track.width < 60
+            ? track.sequence.sequenceId
+            : baseName;
       span.style.position = "absolute";
       span.style.left = `${track.x}px`;
       span.style.width = `${track.width}px`;

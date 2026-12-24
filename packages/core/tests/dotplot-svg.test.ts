@@ -184,7 +184,10 @@ describe("serializeDotplotSvg", () => {
     expect(orientSvg.ok).toBe(true);
     if (orientSvg.ok) {
       expect(orientSvg.value.svg).not.toContain("− reverse");
-      expect(orientSvg.value.svg).toContain('data-orientation="reverse"');
+      // Orientation changes the fill, never the shape or the sequence label.
+      expect(orientSvg.value.svg).toMatch(/<circle [^>]*data-orientation="reverse"/);
+      expect(orientSvg.value.svg).not.toContain("<path");
+      expect(orientSvg.value.svg).toContain(">Q2 &apos;Prime&apos;</text>");
       expect(orientSvg.value.svg).toContain('fill="#11aa22"');
       expect(orientSvg.value.svg).toContain('fill="#dd2233"');
       expect(orientSvg.value.svg).toContain('fill="#7755cc"');
