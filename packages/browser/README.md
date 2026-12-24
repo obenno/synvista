@@ -18,6 +18,8 @@ All five views are independent typed factories sharing uniform ADR 0007 renderin
 
 ### Common Lifecycle & Options
 
+Put `colors` alongside `dataset` and `label` on creation. For a mounted chart use `await chart.update({ options: { colors: { forwardFill: "#2962aa" } } })` on either macro view. Inspect `result.ok` and `result.diagnostics` before acting on a change. See [chart options, five worked examples and recovery](../../docs/chart-options.md).
+
 - Every factory validates `container`, `dataset` (`SyntenyDataset | PreparedDataset`), and `options` before modifying the DOM, returning `Promise<BrowserResult<*Chart>>`.
 - `backend`: `"auto"` (default: PixiJS WebGL2 with permanent Canvas 2D fallback on init failure or `webglcontextlost`) or `"canvas"` (forced Canvas 2D). Dual-backend failure enters `state: "render-error"` while preserving accessible semantic controls.
 - `autoSize` (default `true`): observes container resize via `ResizeObserver` and DPR changes via deferred `matchMedia`; zero-sized hosts transition cleanly to `state: "suspended"` and resume when positive dimensions return.

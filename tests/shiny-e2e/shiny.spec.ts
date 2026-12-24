@@ -255,6 +255,107 @@ test.afterAll(async () => {
 });
 
 test.describe("Live Shiny Playwright E2E (r/ synvista package)", () => {
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 1000 },
+  ]) {
+    for (const backend of ["auto", "canvas"]) {
+      test(`UX06: report rejection and retain linked selection on retry (${size.width}px, ${backend})`, async ({
+        page,
+      }) => {
+        if (!shinyServer) throw new Error("Shiny server was not initialized");
+        await page.setViewportSize(size);
+        await page.goto(shinyServer.url + (backend === "canvas" ? "?canvas" : ""));
+        const initial = await waitForJsonOutput(
+          page,
+          "out_parallel_status",
+          (s) => s.state === "ready",
+        );
+        expect(initial.requestedBackend).toBe(backend);
+        if (backend === "canvas") expect(initial.activeBackend).toBe("canvas2d");
+        await page.click("#btn_select_blk1");
+        await waitForJsonOutput(page, "out_parallel_select", (s) => s.blockId === "blk-1");
+        const alert = page.locator("#parallel_plot").getByRole("alert");
+        for (const [button, reason, remedy] of [
+          ["misplaced_color", "update-failed", /options\.options\.colors.*Use options\.colors/],
+          ["bad_dataset", "invalid-dataset", /features\.0\.end.*start < end/],
+          ["conflict", "update-failed", /dataset\.revision.*new revision/],
+        ] as const) {
+          await page.click(`#${button}`);
+          await expect(alert).toContainText(remedy);
+          await waitForJsonOutput(page, "out_parallel_status", (s) => s.reason === reason);
+          await expect(page.locator("#parallel_plot select")).toHaveValue("blk-1");
+        }
+        await page.click("#bad_color");
+        const failed = await waitForJsonOutput(
+          page,
+          "out_parallel_status",
+          (s) =>
+            s.reason === "update-failed" && JSON.stringify(s.diagnostics).includes("invalid-style"),
+        );
+        expect(failed.diagnostics).toMatchObject([
+          { code: "invalid-style", path: ["colors", "forwardFill"] },
+        ]);
+        await expect(alert).toBeVisible();
+        await expect(alert).toContainText(/colors\.forwardFill.*#RRGGBB/);
+        await page.click("#retry_color");
+        await waitForJsonOutput(
+          page,
+          "out_parallel_status",
+          (s) =>
+            s.reason === "update" && s.revision === initial.revision && s.width === initial.width,
+        );
+        await expect(alert).toHaveCount(0);
+        await expect(page.locator("#parallel_plot select")).toHaveValue("blk-1");
+        await page.click("#missing_block");
+        await expect(alert).toContainText(/blockId.*missing.*Choose/);
+        await waitForJsonOutput(
+          page,
+          "out_parallel_status",
+          (s) => s.reason === "selectBlock-failed",
+        );
+        await expect(page.locator("#parallel_plot select")).toHaveValue("blk-1");
+        await page.click("#next_block");
+        await waitForJsonOutput(page, "out_parallel_select", (s) => s.blockId === "blk-2");
+        await waitForJsonOutput(page, "out_parallel_status", (s) => s.state === "ready");
+        await expect(alert).toHaveCount(0);
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const { SynVistaShiny } = window as unknown as {
+                SynVistaShiny: {
+                  getWidget(id: string): {
+                    getStatus(): { queryRegion: { sequence: { sequenceId: string } } };
+                  };
+                };
+              };
+              return SynVistaShiny.getWidget("micro_plot").getStatus().queryRegion.sequence
+                .sequenceId;
+            }),
+          )
+          .toBe("Q2");
+      });
+    }
+  }
+  test("UX06: retry a dotplot that exceeds its SVG limit as PNG", async ({ page }) => {
+    if (!shinyServer) throw new Error("Shiny server was not initialized");
+    await page.goto(shinyServer.url);
+    await waitForJsonOutput(page, "out_dotplot_status", (s) => s.state === "ready");
+    await page.click("#overflow");
+    const overflow = page.locator("#dotplot_plot").getByRole("alert");
+    await expect(overflow).toContainText(/points.*PNG/);
+    const failedExport = await waitForJsonOutput(
+      page,
+      "out_dotplot_status",
+      (s) => s.reason === "export-failed",
+    );
+    expect(failedExport.diagnostics).toMatchObject([{ code: "resource-limit" }]);
+    const download = page.waitForEvent("download");
+    await page.click("#btn_export_png");
+    expect((await download).suggestedFilename()).toBe("e2e-dotplot.png");
+    await waitForJsonOutput(page, "out_dotplot_status", (s) => s.reason === "export-png");
+    await expect(overflow).toHaveCount(0);
+  });
   test("reactive rebuilds propagate automatic revisions to linked views", async ({ page }) => {
     if (!shinyServer) throw new Error("Shiny server was not initialized");
     await page.goto(shinyServer.url, { waitUntil: "domcontentloaded" });

@@ -133,6 +133,14 @@ ui <- fluidPage(
   div(
     id = "proxy-controls",
     actionButton("btn_select_blk1", "Select blk-1"),
+    actionButton("bad_color", "Use invalid color"),
+    actionButton("misplaced_color", "Send nested options"),
+    actionButton("bad_dataset", "Send empty feature interval"),
+    actionButton("conflict", "Reuse revision on changed data"),
+    actionButton("overflow", "Exceed vector limit"),
+    actionButton("retry_color", "Use hex color"),
+    actionButton("missing_block", "Select missing block"),
+    actionButton("next_block", "Select blk-2"),
     actionButton("btn_clear_blk", "Clear block"),
     actionButton("btn_refresh", "Change query length"),
     actionButton("btn_update_circular", "Update circular to r2"),
@@ -147,7 +155,7 @@ ui <- fluidPage(
   div(
     id = "widgets-grid",
     h3("Parallel (columnar + macro-density-micro link)"),
-    synvistaOutput("parallel_plot", width = "720px", height = "260px"),
+    synvistaOutput("parallel_plot", width = "100%", height = "300px"),
     h3("Circular (canonical 0.1.0 JSON pass-through)"),
     synvistaOutput("circular_plot", width = "420px", height = "320px"),
     h3("Density (columnar + linked)"),
@@ -155,7 +163,7 @@ ui <- fluidPage(
     h3("Micro (columnar + linked)"),
     synvistaOutput("micro_plot", width = "720px", height = "260px"),
     h3("Dotplot (columnar + score color)"),
-    synvistaOutput("dotplot_plot", width = "420px", height = "320px")
+    synvistaOutput("dotplot_plot", width = "100%", height = "300px")
   ),
   div(
     id = "reactive-outputs",
@@ -172,6 +180,9 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
+  backend <- reactive({
+    if (identical(session$clientData$url_search, "?canvas")) "canvas" else "auto"
+  })
   output$parallel_plot <- renderSynvista({
     dataset <- if (isTRUE(input$btn_refresh %% 2L == 1L)) {
       build_columnar_dataset(query_length = 999L)
@@ -180,6 +191,7 @@ server <- function(input, output, session) {
     }
     synvista_parallel(
       dataset,
+      backend = backend(),
       links = synvista_link_macro_density_micro(
         macro_id = "parallel_plot",
         density_id = "density_plot",
@@ -206,6 +218,7 @@ server <- function(input, output, session) {
   output$dotplot_plot <- renderSynvista({
     synvista_dotplot(
       ds_columnar,
+      backend = backend(),
       colorBy = "score",
       scoreDefinitionId = "bitscore"
     )
@@ -214,6 +227,42 @@ server <- function(input, output, session) {
   observeEvent(input$btn_select_blk1, {
     synvistaProxy("parallel_plot", session) |>
       synvista_select_block("blk-1")
+  })
+
+  observeEvent(input$bad_color, {
+    synvistaProxy("parallel_plot", session) |>
+      synvista_update(options = list(colors = list(forwardFill = "red")))
+  })
+  observeEvent(input$misplaced_color, {
+    synvistaProxy("parallel_plot", session) |>
+      synvista_update(options = list(options = list(colors = list(forwardFill = "#abc"))))
+  })
+  observeEvent(input$bad_dataset, {
+    invalid <- ds_columnar
+    invalid$features$end[1] <- invalid$features$start[1]
+    synvistaProxy("parallel_plot", session) |>
+      synvista_update(dataset = invalid, options = list(width = 123L))
+  })
+  observeEvent(input$conflict, {
+    changed <- build_columnar_dataset(ds_columnar$revision, query_length = 1010L)
+    synvistaProxy("parallel_plot", session) |>
+      synvista_update(dataset = changed)
+  })
+  observeEvent(input$overflow, {
+    synvistaProxy("dotplot_plot", session) |>
+      synvista_export("svg", options = list(maxVectorPoints = 1L))
+  })
+  observeEvent(input$missing_block, {
+    synvistaProxy("parallel_plot", session) |>
+      synvista_select_block("missing")
+  })
+  observeEvent(input$next_block, {
+    synvistaProxy("parallel_plot", session) |>
+      synvista_select_block("blk-2")
+  })
+  observeEvent(input$retry_color, {
+    synvistaProxy("parallel_plot", session) |>
+      synvista_update(options = list(colors = list(forwardFill = "#2962aa")))
   })
 
   observeEvent(input$btn_clear_blk, {

@@ -22,7 +22,9 @@ synvista_export(
 \item{download}{Logical; trigger browser download via \verb{@synvista/browser}
 \code{downloadBlob()} (default \code{TRUE}).}
 
-\item{options}{Optional named list of view-specific export options.}
+\item{options}{Named list of view-specific export options. The default
+dotplot SVG limit is 25000 visible points. On a \code{resource-limit} error,
+zoom to fewer points or retry with \code{format = "png"}.}
 }
 \value{
 \code{proxy}, invisibly, for piping.
