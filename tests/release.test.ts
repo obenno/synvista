@@ -7,6 +7,7 @@ test("the private workspace targets six public packages and one matching R widge
   const root = JSON.parse(read("package.json"));
   expect(root.private).toBe(true);
   const version = "0.1.0";
+  expect(root.version).toBe(version);
   const packages = ["core", "browser", "mcscan", "shiny", "cli", "mcp"];
   expect(root.workspaces).toEqual(packages.map((name) => `packages/${name}`));
   const lock = JSON.parse(read("package-lock.json")).packages;

@@ -14,7 +14,7 @@
 
 ## STATE
 
-- M5-T06 (#76): local `0.1.0` npm + R-universe [rehearsal](docs/release.md); private root, six public-target workspaces, `synvista` from `r/` at a simulated immutable tag. No freeze or publication. Confirm scope access, researcher follow-up, CI, native qualification and #77 approval.
+- M5-T06 (#76): local `0.1.0` npm + R-universe [rehearsal](docs/release.md); private root, six public-target workspaces, `synvista` from `r/` at a simulated immutable tag. Rebuild twice and compare using `scripts/rehearse.py`. No freeze or publication. Confirm scope access, researcher follow-up, CI, native qualification and #77 approval.
 
 - M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [revised comparison gallery](docs/verification/m5-figures/README.md). Original dotplot points and labels, keyboard bounds, focus handling, brush controls and responsive layout. Keep [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes outside charts and exports. Visual review pending.
 - M5-T03 (#73): [Chart options, examples and recovery](docs/chart-options.md). Reject misplaced options before commit. Widgets display validation and export diagnostics locally and via Shiny status. UX06 verified locally; R asset rebuilt with #72.
@@ -36,6 +36,8 @@
 - History: [M3 implementation and sign-off](docs/dev-log/m3-integration.md) · [A0 T04–T13](docs/dev-log/alpha-a0-t04-t13.md) · [alpha foundation](docs/dev-log/alpha-foundation.md) · [T01–T03 evidence](docs/dev-log/alpha-evidence.md) · [CO-A/CO-D](docs/dev-log/co-a-co-d.md) · [CO-B/CO-C](docs/dev-log/co-b-co-c.md) · [pre-S1 through T01](docs/dev-log/archive-2026-11-t01.md) · [T03 verbatim](docs/dev-log/archive-2026-11-t03.md) · [pre-AOCI original](docs/dev-log/archive-2026-12-pre-aoci.md).
 
 ## LOG
+
+2026-12-24T08:15Z M5-T06[WTG]: D:Bind registry, channel, simulated tag and bundle to the local manifest. Record manual approval and retry steps. | C:Fail on changed source, local paths or unaccounted differences. | F:scripts/rehearse.py, docs/release.md, tests/release.test.ts | V:Six retained npm consumers and Chromium live Shiny smoke @c79f0cd #76 | L:Rebuild after integration.
 
 2026-12-24T08:11Z M5-T06[WMT]: D:Test retained packages from clean source with exact sibling versions and notices in standalone widget. | C:Private root, independent schema 0.1.0, simulated tag only. | F:packages/, r/, scripts/, tests/, docs/release.md | V:Version, license, type and missing-archive checks #76 | L:Rehearse on integration; rights and approval pending.
 

@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/obenno/synvista"
 UNIVERSE = "https://obenno.r-universe.dev"
+NPM = {"registry": "https://registry.npmjs.org/", "access": "public", "tag": "latest"}
 WIDGET = "inst/htmlwidgets/lib/synvista/synvista-shiny.js"
 WORKSPACES = ("core", "browser", "mcscan", "shiny", "cli", "mcp")
 
@@ -51,6 +52,8 @@ def inspect(path, prefix):
             if item.isdir():
                 continue
             data = tar.extractfile(item).read()
+            require(all(str(p).encode() not in data for p in (ROOT, path.parent, Path.home())),
+                    f"Local path in {name}")
             if prefix == "package":
                 require(re.fullmatch(
                     r"LICENSE|README\.md|package\.json|src/(?!schema/).+\.ts|"
@@ -94,7 +97,8 @@ def inventory(folder, version):
                 pkg = json.load(tar.extractfile("package/package.json"))
             require(pkg == read(ROOT / "packages" / short / "package.json")
                     and pkg["name"] == name and pkg["version"] == version
-                    and not pkg.get("private") and {"README.md", "LICENSE"} <= files.keys(),
+                    and pkg["publishConfig"] == NPM and not pkg.get("private")
+                    and {"README.md", "LICENSE"} <= files.keys(),
                     f"Unexpected package metadata: {name}")
         records[name] = {"filename": filename, "version": version, **digest(path.read_bytes()),
                          "files": list(files.values())}
@@ -135,7 +139,7 @@ def build(folder, commit, version):
     manifest = {
         "status": "local rehearsal only; scope and approval pending",
         "commit": commit, "version": version, "schemaVersion": "0.1.0",
-        "npm": {"registry": "https://registry.npmjs.org/", "access": "public", "tag": "latest"},
+        "npm": NPM,
         "universe": UNIVERSE, "simulatedRefs": {"v" + version: commit},
         "environment": {"platform": platform.platform(), "python": platform.python_version(),
                         "node": output("node", "-v"), "npm": output("npm", "-v"),
@@ -156,12 +160,14 @@ def build(folder, commit, version):
 def verify(folder, commit, version):
     manifest = read(folder / "manifest.json")
     config = folder / "packages.json"
+    require(manifest["npm"] == NPM and manifest["schemaVersion"] == "0.1.0",
+            "Wrong npm destination or schema")
     require(manifest["commit"] == commit and manifest["version"] == version
             and manifest["universe"] == UNIVERSE and read(config) == mapping(version)
             and manifest["registry"] == digest(config.read_bytes()), "Wrong source or registry")
     entry, = read(config)
+    require(manifest["simulatedRefs"] == {entry["branch"]: commit}, "Wrong simulated tag target")
     pin = manifest["simulatedRefs"][entry["branch"]]
-    require(pin == commit, "Wrong simulated tag target")
     source = f"{pin}:{entry['subdir']}/"
     require(f"Version: {version}" in output("git", "show", source + "DESCRIPTION").splitlines(),
             "Wrong registry package version")
@@ -211,6 +217,8 @@ def main():
     require(root["private"] and re.fullmatch(r"\d+\.\d+\.\d+", version), "Unexpected root metadata")
     if args.action == "build":
         build(folder, commit, version)
+        require(output("git", "rev-parse", "HEAD") == commit and not output("git", "status", "--porcelain"),
+                "Source changed during build")
     packages = verify(folder, commit, version)
     if args.other:
         compare(folder, args.other, packages, verify(args.other, commit, version))
