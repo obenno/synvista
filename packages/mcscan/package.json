@@ -1,7 +1,21 @@
 {
   "name": "@synvista/mcscan",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/obenno/synvista.git",
+    "directory": "packages/mcscan"
+  },
+  "homepage": "https://github.com/obenno/synvista#readme",
+  "bugs": "https://github.com/obenno/synvista/issues",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest",
+    "registry": "https://registry.npmjs.org/"
+  },
   "description": "Host-neutral MCscan BED, anchors, and sequence-length parsers with canonical 0.1.0 dataset derivation and optional Node file loader",
   "type": "module",
   "license": "MIT",
@@ -30,6 +44,6 @@
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "@synvista/core": "0.0.0"
+    "@synvista/core": "0.1.0"
   }
 }

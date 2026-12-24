@@ -3,12 +3,13 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(THIS_DIR, "../..");
 const R_PKG_DIR = join(REPO_ROOT, "r");
+const R_ARCHIVE = process.env.SYNVISTA_R_ARCHIVE;
 const APP_DIR = THIS_DIR;
 
 interface RLauncher {
@@ -139,16 +140,21 @@ async function startShinyFixtureServer(): Promise<ShinyServerHandle> {
   const tempLib = await mkdtemp(join(tmpdir(), "synvista-shiny-e2e-lib-"));
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    R_LIBS_USER: process.env.R_LIBS_USER ? `${tempLib}:${process.env.R_LIBS_USER}` : tempLib,
+    R_LIBS_USER: process.env.R_LIBS_USER
+      ? `${tempLib}${delimiter}${process.env.R_LIBS_USER}`
+      : tempLib,
   };
 
   try {
-    // Install the in-repo r/ synvista package cleanly into the disposable temp library.
+    // With an explicit archive, never fall back to a source install.
+    const source = R_ARCHIVE === undefined ? R_PKG_DIR : resolve(R_ARCHIVE);
     const installExpr = [
       `lib <- ${JSON.stringify(tempLib)}`,
-      `pkg <- ${JSON.stringify(R_PKG_DIR)}`,
-      `rc <- system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-multiarch", paste0("--library=", lib), pkg))`,
+      `pkg <- ${JSON.stringify(source)}`,
+      ...(R_ARCHIVE === undefined ? [] : ["stopifnot(file.exists(pkg), !dir.exists(pkg))"]),
+      `rc <- system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-multiarch", shQuote(paste0("--library=", lib)), shQuote(pkg)))`,
       `if (!identical(rc, 0L)) quit(status = if (is.numeric(rc) && rc != 0L) rc else 1L)`,
+      `stopifnot(dir.exists(file.path(lib, "synvista")))`,
     ].join("; ");
 
     execFileSync(launcher.command, [...launcher.prefixArgs, "-e", installExpr], {
@@ -161,6 +167,7 @@ async function startShinyFixtureServer(): Promise<ShinyServerHandle> {
     const port = await allocateFreePort();
     const runExpr = [
       `.libPaths(c(${JSON.stringify(tempLib)}, .libPaths()))`,
+      `stopifnot(identical(normalizePath(find.package("synvista")), normalizePath(file.path(${JSON.stringify(tempLib)}, "synvista"))))`,
       `options(shiny.launch.browser = FALSE)`,
       `shiny::runApp(${JSON.stringify(APP_DIR)}, host = "127.0.0.1", port = ${port}L, launch.browser = FALSE)`,
     ].join("; ");
