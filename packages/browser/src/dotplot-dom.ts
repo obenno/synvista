@@ -170,7 +170,7 @@ export function mountDotplotViewport(
       apply.textContent = "Apply bounds";
       apply.setAttribute("data-synvista-focusable", "1");
       const feedback = doc.createElement("span");
-      feedback.setAttribute("role", "alert");
+      feedback.setAttribute("aria-live", "polite");
       const commit = () => {
         if (destroyed || callbacks.isInNotification() || apply.disabled) return;
         const [x0, x1, y0, y1] = fields.map((input) =>

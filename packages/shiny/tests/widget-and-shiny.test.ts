@@ -19,6 +19,31 @@ import {
 import { createFakeShiny, createHostElement, makeTestDataset } from "./helpers/test-env.js";
 
 describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", () => {
+  it("rejects a widget or proxy color outside options and supports standalone retry and disposal", async () => {
+    const host = createHostElement("standalone");
+    const widget = createSynvistaWidget(host.el, { id: "standalone" });
+    const dataset = makeTestDataset();
+    const payload = { view: "parallel" as const, dataset, options: { backend: "canvas" } };
+    const colors = { forwardFill: "#abc" };
+    const error = {
+      ok: false,
+      diagnostics: [{ path: ["colors"], message: expect.stringContaining("options.colors") }],
+    };
+    expect(await widget.renderValue({ ...payload, ...{ colors } })).toMatchObject(error);
+    expect(widget.getChart()).toBeNull();
+    expect((await widget.renderValue(payload)).ok).toBe(true);
+    const update = { action: "update" as const, id: widget.id };
+    const status = widget.getStatus();
+    expect(await widget.handleProxy({ ...update, ...{ colors } })).toMatchObject(error);
+    expect(widget.getStatus()).toEqual(status);
+    expect((await widget.handleProxy({ ...update, options: { colors } })).ok).toBe(true);
+    expect((await widget.resize(540, 350)).ok).toBe(true);
+    expect(
+      (await widget.handleProxy({ id: widget.id, action: "selectBlock", blockId: "absent" })).ok,
+    ).toBe(false);
+    widget.dispose();
+    expect(host.raw.children).toHaveLength(0);
+  });
   it("mounts all 5 views via real @synvista/browser charts, emits _status, handles resize, and disposes idempotently", async () => {
     const shiny = createFakeShiny();
     const bridge = createSynvistaBridge({ shiny: shiny.runtime });
@@ -323,8 +348,8 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
     });
     expect(failed.ok).toBe(false);
     expect(widget.getChart()).toBe(chart);
-    expect(host.raw.children).toHaveLength(1);
-    expect(host.raw.children[0]).toBe(root);
+    expect(host.raw.children).toHaveLength(2);
+    expect(host.raw.children).toContain(root);
     expect(widget.getDataset()?.revision).toBe("r1");
     expect(bridge.getLinkStatus("owned")).toBe("pending");
     const failedUpdate = await widget.handleProxy({

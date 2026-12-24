@@ -30,6 +30,7 @@ import {
   type ParallelChartUpdateOptions,
 } from "@synvista/browser";
 import { prepareSynvistaPayload } from "./columnar.js";
+import { createWidgetAlert } from "./widget-alert.js";
 import { validateLinkDeclarations, type SynvistaLinkRegistry } from "./linking-registry.js";
 import {
   fromCoreOrBrowserDiagnostic,
@@ -137,8 +138,35 @@ function stripUndefinedEntries(
   return out;
 }
 
-function validateOptionsAndLinks(rawOptions: unknown, rawLinks: unknown): ShinyDiagnostic[] {
+function validateOptionsAndLinks(envelope: {
+  options?: unknown;
+  links?: unknown;
+}): ShinyDiagnostic[] {
+  const { options: rawOptions, links: rawLinks } = envelope;
   const diags: ShinyDiagnostic[] = [];
+  // These fields would otherwise be discarded before the browser sees them.
+  for (const key of [
+    "colors",
+    "label",
+    "backend",
+    "opacity",
+    "arcAllocation",
+    "displayMode",
+    "queryRegion",
+    "scaleMode",
+    "colorBy",
+  ]) {
+    if (Object.hasOwn(envelope, key)) {
+      diags.push(
+        makeShinyDiagnostic(
+          "invalid-option",
+          "error",
+          [key],
+          `Move ${key} to options.${key} in the widget payload.`,
+        ),
+      );
+    }
+  }
   if (rawOptions !== undefined && !isPlainRecord(rawOptions)) {
     diags.push(
       makeShinyDiagnostic(
@@ -188,6 +216,12 @@ export function createSynvistaWidget(
     ...(options.factories ?? {}),
   };
   const getShiny = options.getShiny ?? (() => null);
+  const alert = createWidgetAlert(container);
+  let failureReason: string | null = null;
+  function clearFailure() {
+    failureReason = null;
+    alert.clear();
+  }
 
   let outputId = options.id;
   let pendingOutput: { generation: number; id: string } | null = null;
@@ -240,6 +274,8 @@ export function createSynvistaWidget(
     reason: string,
     diagnostics: readonly ShinyDiagnostic[],
   ): void => {
+    failureReason = reason;
+    alert.show(diagnostics);
     emitShiny(
       "status",
       {
@@ -263,6 +299,21 @@ export function createSynvistaWidget(
       }
     }
   };
+
+  // Synchronous chart actions return failures to their caller. Shiny's custom
+  // message handler cannot use that return value, so also notify the host.
+  function finishAction(action: string, result: BrowserResult<unknown>): ShinyResult<unknown> {
+    const diagnostics = result.diagnostics.map(fromCoreOrBrowserDiagnostic);
+    if (!result.ok) {
+      emitErrorStatus(currentView, `${action}-failed`, diagnostics);
+      return shinyFail(diagnostics);
+    }
+    if (failureReason === `${action}-failed` && currentView && currentChart) {
+      clearFailure();
+      emitShiny("status", toStatusPayload(outputId, currentView, currentChart.getStatus(), action));
+    }
+    return shinyOk(result.value, diagnostics);
+  }
 
   const teardownChart = (): void => {
     clearSubscriptions();
@@ -671,6 +722,7 @@ export function createSynvistaWidget(
           return linkRes;
         }
       }
+      clearFailure();
       return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
     }
 
@@ -741,6 +793,7 @@ export function createSynvistaWidget(
     }
 
     const status = mounted.value.getStatus();
+    clearFailure();
     emitShiny("status", toStatusPayload(outputId, view, status, "mount"));
     return shinyOk(status, mounted.diagnostics.map(fromCoreOrBrowserDiagnostic));
   };
@@ -794,7 +847,7 @@ export function createSynvistaWidget(
         return shinyFail(diags);
       }
 
-      const payloadFieldErrors = validateOptionsAndLinks(payload.options, payload.links);
+      const payloadFieldErrors = validateOptionsAndLinks(payload);
       if (payloadFieldErrors.length > 0) {
         emitErrorStatus(currentView, "invalid-payload", payloadFieldErrors);
         return shinyFail(payloadFieldErrors);
@@ -905,7 +958,7 @@ export function createSynvistaWidget(
           ]);
         }
 
-        const proxyFieldErrors = validateOptionsAndLinks(message.options, message.links);
+        const proxyFieldErrors = validateOptionsAndLinks(message);
         if (proxyFieldErrors.length > 0) {
           emitErrorStatus(nextView, "invalid-payload", proxyFieldErrors);
           return shinyFail(proxyFieldErrors);
@@ -984,6 +1037,7 @@ export function createSynvistaWidget(
             return linkRes;
           }
         }
+        clearFailure();
         return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
       }
 
@@ -1013,9 +1067,7 @@ export function createSynvistaWidget(
           const macro = currentChart as ParallelChart | CircularChart;
           const res =
             message.blockId === null ? macro.clearSelection() : macro.selectBlock(message.blockId);
-          return res.ok
-            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
-            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          return finishAction(message.action, res);
         }
 
         case "setBrushWindow": {
@@ -1034,9 +1086,7 @@ export function createSynvistaWidget(
             message.window,
             message.silent !== undefined ? { silent: message.silent } : undefined,
           );
-          return res.ok
-            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
-            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          return finishAction(message.action, res);
         }
 
         case "clearBrush": {
@@ -1054,9 +1104,7 @@ export function createSynvistaWidget(
           const res = density.clearBrush(
             message.silent !== undefined ? { silent: message.silent } : undefined,
           );
-          return res.ok
-            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
-            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          return finishAction(message.action, res);
         }
 
         case "centerOnFeature": {
@@ -1072,9 +1120,7 @@ export function createSynvistaWidget(
           }
           const micro = currentChart as MicroChart;
           const res = micro.centerOnFeature(message.feature, message.options);
-          return res.ok
-            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
-            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          return finishAction(message.action, res);
         }
 
         case "setViewport": {
@@ -1090,23 +1136,17 @@ export function createSynvistaWidget(
           }
           const dotplot = currentChart as DotplotChart;
           const res = dotplot.setViewport(message.viewport);
-          return res.ok
-            ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
-            : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          return finishAction(message.action, res);
         }
 
         case "resetZoom": {
           if (currentView === "micro") {
             const res = (currentChart as MicroChart).resetZoom();
-            return res.ok
-              ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
-              : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+            return finishAction(message.action, res);
           }
           if (currentView === "dotplot") {
             const res = (currentChart as DotplotChart).resetZoom();
-            return res.ok
-              ? shinyOk(res.value, res.diagnostics.map(fromCoreOrBrowserDiagnostic))
-              : shinyFail(res.diagnostics.map(fromCoreOrBrowserDiagnostic));
+            return finishAction(message.action, res);
           }
           return shinyFail([
             makeShinyDiagnostic(
@@ -1149,6 +1189,7 @@ export function createSynvistaWidget(
             }
             downloaded = true;
           }
+          if (failureReason === "export-failed") clearFailure();
           emitShiny(
             "status",
             toStatusPayload(outputId, currentView, currentChart.getStatus(), "export-svg", {
@@ -1212,6 +1253,7 @@ export function createSynvistaWidget(
             }
             downloaded = true;
           }
+          if (failureReason === "export-failed") clearFailure();
           emitShiny(
             "status",
             toStatusPayload(outputId, viewRef, chartRef.getStatus(), "export-png", {
@@ -1262,6 +1304,7 @@ export function createSynvistaWidget(
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      alert.clear();
       mountGeneration += 1;
       options.linkRegistry?.unregisterWidget(options.id);
       teardownChart();

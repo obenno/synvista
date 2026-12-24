@@ -19,6 +19,7 @@ import type {
 } from "./dom.js";
 import { exportParallelPng, exportParallelSvg } from "./export.js";
 import { createRibbonHitIndex, type RibbonHitIndex } from "./geometry-math.js";
+import { misplacedCreation, misplacedUpdate } from "./option-placement.js";
 import type {
   BackendStatePort,
   CandidateResourceHandle,
@@ -67,6 +68,7 @@ import {
   fromCoreDiagnostic,
   isValidHexColor,
   makeDiagnostic,
+  revisionConflict,
   okResult,
   sameSurfaceMetrics,
   type ResolvedChartStyle,
@@ -631,6 +633,8 @@ export function createSemanticEngine(
     return failResult(preErrors);
   }
 
+  const misplaced = misplacedCreation("parallel", options);
+  if (misplaced) return failResult([...preErrors, misplaced]);
   const requestedBackend: BackendPreference = options.backend ?? "auto";
   if (!validateBackendPreference(requestedBackend)) {
     preErrors.push(
@@ -884,7 +888,7 @@ export function createSemanticEngine(
           "ineligible-block",
           "error",
           ["blockId"],
-          `Block "${String(blockId)}" is not currently eligible in this chart.`,
+          `Block "${String(blockId)}" is not currently eligible. Choose a block ID from this chart's list.`,
         ),
       ]);
     }
@@ -1102,6 +1106,8 @@ export function createSemanticEngine(
         ]);
       }
 
+      const misplaced = misplacedUpdate("parallel", input);
+      if (misplaced) return failResult([misplaced]);
       const opts = input.options;
       const resolvedUpdate = resolveAndValidateChartOptions(opts, config, false);
       if (resolvedUpdate.diagnostics.length > 0) {
@@ -1119,14 +1125,7 @@ export function createSemanticEngine(
         const regKey = datasetRevisionKey(nextPrepared.datasetId, nextPrepared.revision);
         const existingFp = revisionRegistry.get(regKey);
         if (existingFp !== undefined && existingFp !== nextPrepared.fingerprint) {
-          return failResult([
-            makeDiagnostic(
-              "revision-fingerprint-mismatch",
-              "error",
-              ["dataset", "revision"],
-              `Revision (${nextPrepared.datasetId}, ${nextPrepared.revision}) fingerprint mismatch.`,
-            ),
-          ]);
+          return failResult([revisionConflict(nextPrepared)]);
         }
       }
 
