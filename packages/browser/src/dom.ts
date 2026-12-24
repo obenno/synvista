@@ -26,11 +26,11 @@ import {
 
 export { validateHostContainer, type HostContainerValidation, type ValidatedHostContainer };
 
-function resolveSequenceDisplayLabel(
+export function resolveSequenceDisplayLabel(
   assemblyId: string,
   sequenceId: string,
   overrideLabels: Readonly<Record<string, string>>,
-  datasetLabel?: string,
+  datasetLabel?: string | null,
 ): string | undefined {
   const qualKey = qualifiedSequenceKey(assemblyId, sequenceId);
   const rawOverride = Object.hasOwn(overrideLabels, qualKey)
@@ -44,7 +44,16 @@ function resolveSequenceDisplayLabel(
   return typeof datasetLabel === "string" && datasetLabel.length > 0 ? datasetLabel : undefined;
 }
 
-function formatExtentSummary(
+export function styleMacroControls(select: HTMLSelectElement, summary: HTMLElement): void {
+  select.style.width = "100%";
+  select.style.boxSizing = "border-box";
+  select.style.display = "block";
+  select.style.fontSize = "14px";
+  summary.style.whiteSpace = "pre-line";
+  summary.style.overflowWrap = "anywhere";
+}
+
+export function formatExtentSummary(
   seq: SequenceSummary,
   overrideLabels: Readonly<Record<string, string>>,
 ): string {
@@ -212,12 +221,7 @@ export function mountHostViewport(
       selectEl.setAttribute("data-role", "block-list");
       selectEl.setAttribute("aria-label", `${initialLabel} block list`);
       selectEl.size = 6;
-      selectEl.style.width = "100%";
-      selectEl.style.boxSizing = "border-box";
-      selectEl.style.display = "block";
-      selectEl.style.fontSize = "14px";
-      summaryEl.style.whiteSpace = "pre-line";
-      summaryEl.style.overflowWrap = "anywhere";
+      styleMacroControls(selectEl, summaryEl);
 
       clearBtn = ownerDoc.createElement("button") as HTMLButtonElement;
       clearBtn.id = `${instanceId}-clear`;

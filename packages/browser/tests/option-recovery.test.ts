@@ -59,6 +59,27 @@ it("rejects a misplaced color before committing a revision and preserves the pre
 });
 
 const base = { dataset, label: "Comparison", backend: "canvas" as const };
+it("gives a usable creation or brush remedy for double-wrapped mount-only settings", async () => {
+  const result = await createDensityChart(host(), base);
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  const chart = result.value;
+  const initialBrush = { start: dataset.blocks[0]!.query.start, end: dataset.blocks[0]!.query.end };
+  for (const [key, value, remedy] of [
+    ["backend", "canvas", /creation/],
+    ["initialBrush", initialBrush, /setBrushWindow/],
+  ] as const) {
+    const input: object = { options: { options: { [key]: value } } };
+    expect(await chart.update({ ...input })).toMatchObject({
+      ok: false,
+      diagnostics: [{ path: ["options", "options", key], message: expect.stringMatching(remedy) }],
+    });
+  }
+  expect(chart.setBrushWindow(initialBrush).ok).toBe(true);
+  chart.dispose();
+  const retry = await createDensityChart(host(), { ...base, initialBrush });
+  expect(retry.ok).toBe(true);
+  if (retry.ok) retry.value.dispose();
+});
 it("gives an actionable block, interval and revision error without changing selection", async () => {
   for (const create of [createParallelChart, createCircularChart]) {
     const result = await create(host(), base);

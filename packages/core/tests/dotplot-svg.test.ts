@@ -166,7 +166,7 @@ describe("serializeDotplotSvg", () => {
     expect(svg).toContain("Q2 &apos;Prime&apos;");
     expect(svg).toContain('data-layer="plot-frame"');
     expect(svg).not.toMatch(/figure-key|Uniform ·|scale\(/);
-    expect(svg).toContain('aria-label="X query [0,2000) · Y subject [0,2400) accumulated bp');
+    expect(svg).toContain('aria-label="X query [0,2000] · Y subject [0,2400] accumulated bp');
     expect(svg).toContain('data-layer="gridlines"');
     expect(svg).toContain("stroke-dasharray=");
     expect(svg).toContain('data-layer="points"');

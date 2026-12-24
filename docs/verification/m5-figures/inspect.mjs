@@ -105,7 +105,7 @@ try {
         if (view === "density") assert(svg.includes(`Brush ${row.state.split("brush=")[1]} bp`));
         if (view === "dotplot") {
           const [x0, x1, y0, y1] = row.bounds;
-          assert(svg.includes(`X query [${x0},${x1}) · Y subject [${y0},${y1})`));
+          assert(svg.includes(`X query [${x0},${x1}] · Y subject [${y0},${y1}]`));
           assert.doesNotMatch(svg, /<path\b/);
           assert(svg.includes(">Query Chr 1</text>") && svg.includes(">Subject Chr 1</text>"));
         }

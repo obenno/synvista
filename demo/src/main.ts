@@ -488,16 +488,16 @@ export class DemoWorkspace {
     const brush = this.densityChart.getBrushWindow();
     this.densityStatusEl.textContent = formatDensityStatusLine(status, brush);
     const focused = this.microChart?.getFocusedFeature();
-    const q = this.microChart?.getStatus().queryRegion;
+    const focusRegion = this.microChart?.getStatus().queryRegion;
     if (
       focused &&
-      q &&
+      focusRegion &&
       brush &&
-      status.sequence?.assemblyId === q.sequence.assemblyId &&
-      status.sequence.sequenceId === q.sequence.sequenceId &&
-      (q.start < brush.start || q.end > brush.end)
+      status.sequence?.assemblyId === focusRegion.sequence.assemblyId &&
+      status.sequence.sequenceId === focusRegion.sequence.sequenceId &&
+      (focusRegion.start < brush.start || focusRegion.end > brush.end)
     ) {
-      this.densityStatusEl.textContent += ` · clipped from [${q.start},${q.end}) to the density domain. Micro retains the full focus.`;
+      this.densityStatusEl.textContent += ` · clipped from [${focusRegion.start},${focusRegion.end}) to the density domain. Micro retains the full focus.`;
     }
     setBackendBadge(this.densityBadgeEl, status.activeBackend);
   }

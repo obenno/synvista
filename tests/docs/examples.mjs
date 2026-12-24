@@ -2,19 +2,18 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { copyFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { withConsumer, read } from "../../docs/site/consumer.mjs";
+import { withConsumer, read, packages, version } from "../../docs/site/consumer.mjs";
 
-const dist = `docs/site/dist/synvista/v${process.env.SYNVISTA_DOCS_VERSION ?? "0.1.0"}`;
+const dist = `docs/site/dist/synvista/v${version}`;
 await withConsumer(async (cwd) => {
   if (process.env.SYNVISTA_DOCS_ARCHIVES) {
-    const expected = process.env.SYNVISTA_DOCS_VERSION ?? "0.1.0";
-    for (const pkg of ["core", "browser", "cli", "shiny", "mcscan", "mcp"]) {
+    for (const pkg of packages) {
       assert.equal(
         JSON.parse(read(join(cwd, "node_modules/@synvista", pkg, "package.json"))).version,
-        expected,
+        version,
       );
     }
-    console.log(`PASS all six installed ${expected} rehearsal archives`);
+    console.log(`PASS all six installed ${version} rehearsal archives`);
   }
   const run = (command, args) =>
     execFileSync(command, args, { cwd, encoding: "utf8", timeout: 30000 });

@@ -77,9 +77,9 @@ export function formatCoreDetailReport(
     subjectMode: "contained",
   });
   if (region.ok) {
-    const r = region.value;
+    const containedSelection = region.value;
     lines.push(
-      `Contained: ${r.pairs.length} pairs, ${r.observations.length} observations within both block intervals before brushing or reduction. All ${r.queryFeatures.length} query and ${r.subjectFeatures.length} subject features count, including unmatched ones.`,
+      `Contained: ${containedSelection.pairs.length} pairs, ${containedSelection.observations.length} observations within both block intervals before brushing or reduction. All ${containedSelection.queryFeatures.length} query and ${containedSelection.subjectFeatures.length} subject features count, including unmatched ones.`,
     );
     const outside = detail.relations.filter(
       (row) => row.query !== "contained" || row.subject !== "contained",
@@ -93,11 +93,13 @@ export function formatCoreDetailReport(
         for (const side of ["query", "subject"] as const) {
           if (row[side] === "contained") continue;
           const ref = pair[side];
-          const f = detail[`${side}Features`].find(
+          const endpointFeature = detail[`${side}Features`].find(
             (feature) =>
               feature.annotationSetId === ref.annotationSetId && feature.id === ref.featureId,
           )!;
-          lines.push(`${side}: ${f.annotationSetId}:${f.id} [${f.start},${f.end}) · ${row[side]}`);
+          lines.push(
+            `${side}: ${endpointFeature.annotationSetId}:${endpointFeature.id} [${endpointFeature.start},${endpointFeature.end}) · ${row[side]}`,
+          );
         }
       }
       if (outside.length > 4) lines.push(`${outside.length - 4} more pairs outside containment.`);

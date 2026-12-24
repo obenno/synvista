@@ -261,7 +261,45 @@ test.afterAll(async () => {
   }
 });
 
+function microSequence(page: Page) {
+  return page.evaluate(() => {
+    const api = (
+      window as Window & {
+        SynVistaShiny?: {
+          getWidget(id: string): import("@synvista/shiny").SynvistaWidgetController | null;
+        };
+      }
+    ).SynVistaShiny;
+    const status = api?.getWidget("micro_plot")?.getStatus();
+    return status && "queryRegion" in status ? status.queryRegion?.sequence.sequenceId : null;
+  });
+}
+
 test.describe("Live Shiny Playwright E2E (r/ synvista package)", () => {
+  test("wrong-view proxy reports to the targeted output, retaining the selection until a valid action", async ({
+    page,
+  }) => {
+    if (!shinyServer) throw new Error("Shiny server was not initialized");
+    await page.goto(shinyServer.url);
+    await waitForJsonOutput(page, "out_parallel_status", (s) => s.state === "ready");
+    await page.click("#btn_select_blk1");
+    await waitForJsonOutput(page, "out_parallel_select", (s) => s.blockId === "blk-1");
+    await page.click("#wrong_view");
+    const alert = page.locator("#parallel_plot").getByRole("alert");
+    await expect(alert).toContainText(/action.*resetZoom.*micro.*dotplot/i);
+    const status = await waitForJsonOutput(page, "out_parallel_status", (s) => s.state === "error");
+    expect(status).toMatchObject({
+      outputId: "parallel_plot",
+      view: "parallel",
+      diagnostics: [{ code: "unsupported-action", path: ["action"] }],
+    });
+    await expect(page.locator("#parallel_plot select")).toHaveValue("blk-1");
+    await page.click("#next_block");
+    await waitForJsonOutput(page, "out_parallel_select", (s) => s.blockId === "blk-2");
+    await waitForJsonOutput(page, "out_parallel_status", (s) => s.state === "ready");
+    await expect(alert).toHaveCount(0);
+    await expect.poll(() => microSequence(page)).toBe("Q2");
+  });
   for (const size of [
     { width: 390, height: 844 },
     { width: 1440, height: 1000 },
@@ -326,21 +364,7 @@ test.describe("Live Shiny Playwright E2E (r/ synvista package)", () => {
         await waitForJsonOutput(page, "out_parallel_select", (s) => s.blockId === "blk-2");
         await waitForJsonOutput(page, "out_parallel_status", (s) => s.state === "ready");
         await expect(alert).toHaveCount(0);
-        await expect
-          .poll(() =>
-            page.evaluate(() => {
-              const { SynVistaShiny } = window as unknown as {
-                SynVistaShiny: {
-                  getWidget(id: string): {
-                    getStatus(): { queryRegion: { sequence: { sequenceId: string } } };
-                  };
-                };
-              };
-              return SynVistaShiny.getWidget("micro_plot").getStatus().queryRegion.sequence
-                .sequenceId;
-            }),
-          )
-          .toBe("Q2");
+        await expect.poll(() => microSequence(page)).toBe("Q2");
       });
     }
   }

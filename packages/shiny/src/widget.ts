@@ -31,6 +31,7 @@ import {
 } from "@synvista/browser";
 import { prepareSynvistaPayload } from "./columnar.js";
 import { createWidgetAlert } from "./widget-alert.js";
+import { widgetFields } from "./widget-fields.js";
 import { validateLinkDeclarations, type SynvistaLinkRegistry } from "./linking-registry.js";
 import {
   fromCoreOrBrowserDiagnostic,
@@ -55,6 +56,9 @@ const VALID_VIEWS = new Set<SynvistaViewType>([
   "micro",
   "dotplot",
 ]);
+
+type ChartAction = Exclude<SynvistaProxyMessage["action"], "update" | "exportPng" | "exportSvg">;
+type FailureFamily = ChartAction | "render" | "proxy" | "export";
 
 export interface SynvistaChartFactories {
   readonly createParallelChart: typeof createParallelChart;
@@ -138,24 +142,17 @@ function stripUndefinedEntries(
   return out;
 }
 
-function validateOptionsAndLinks(envelope: {
-  options?: unknown;
-  links?: unknown;
-}): ShinyDiagnostic[] {
+function validateOptionsAndLinks(
+  view: SynvistaViewType,
+  envelope: {
+    options?: unknown;
+    links?: unknown;
+  },
+): ShinyDiagnostic[] {
   const { options: rawOptions, links: rawLinks } = envelope;
   const diags: ShinyDiagnostic[] = [];
   // These fields would otherwise be discarded before the browser sees them.
-  for (const key of [
-    "colors",
-    "label",
-    "backend",
-    "opacity",
-    "arcAllocation",
-    "displayMode",
-    "queryRegion",
-    "scaleMode",
-    "colorBy",
-  ]) {
+  for (const key of widgetFields[view]) {
     if (Object.hasOwn(envelope, key)) {
       diags.push(
         makeShinyDiagnostic(
@@ -176,6 +173,30 @@ function validateOptionsAndLinks(envelope: {
         "Widget options must be a plain object when provided.",
       ),
     );
+  } else if (isPlainRecord(rawOptions)) {
+    if (Object.hasOwn(rawOptions, "dataset")) {
+      diags.push(
+        makeShinyDiagnostic(
+          "invalid-option",
+          "error",
+          ["options", "dataset"],
+          "Move dataset to the top level of the widget payload, alongside options.",
+        ),
+      );
+    }
+    if (isPlainRecord(rawOptions.options)) {
+      for (const key of Object.keys(rawOptions.options)) {
+        if (widgetFields[view].has(key))
+          diags.push(
+            makeShinyDiagnostic(
+              "invalid-option",
+              "error",
+              ["options", "options", key],
+              `Remove the extra options wrapper. Use options.${key} in the widget payload.`,
+            ),
+          );
+      }
+    }
   }
   if (rawLinks !== undefined) diags.push(...validateLinkDeclarations(rawLinks));
   return diags;
@@ -217,9 +238,10 @@ export function createSynvistaWidget(
   };
   const getShiny = options.getShiny ?? (() => null);
   const alert = createWidgetAlert(container);
-  let failureReason: string | null = null;
+  let failure: FailureFamily | null = null;
+  let exportSequence = 0;
   function clearFailure() {
-    failureReason = null;
+    failure = null;
     alert.clear();
   }
 
@@ -230,6 +252,13 @@ export function createSynvistaWidget(
   let currentView: SynvistaViewType | null = null;
   let currentChart: AnySynvistaChart | null = null;
   let currentDataset: PreparedDataset | null = null;
+  // Charts own their own registries. Keep only fingerprints across view changes.
+  const revisions = new Map<string, string>();
+  const revisionKey = (ds: PreparedDataset) => JSON.stringify([ds.datasetId, ds.revision]);
+  function commitDataset(dataset: PreparedDataset) {
+    currentDataset = dataset;
+    revisions.set(revisionKey(dataset), dataset.fingerprint);
+  }
   let pendingDataset: PreparedDataset | null = null;
   let unsubscribers: Array<() => void> = [];
   let boxHeight: number | undefined = isPositiveFinite(options.height) ? options.height : undefined;
@@ -273,8 +302,9 @@ export function createSynvistaWidget(
     view: SynvistaViewType | null,
     reason: string,
     diagnostics: readonly ShinyDiagnostic[],
-  ): void => {
-    failureReason = reason;
+    family: FailureFamily = "render",
+  ): ShinyResult<never> => {
+    failure = family;
     alert.show(diagnostics);
     emitShiny(
       "status",
@@ -287,7 +317,12 @@ export function createSynvistaWidget(
       },
       "event",
     );
+    return shinyFail(diagnostics);
   };
+
+  function rejectProxy(diagnostics: readonly ShinyDiagnostic[]) {
+    return emitErrorStatus(currentView, "proxy-failed", diagnostics, "proxy");
+  }
 
   const clearSubscriptions = (): void => {
     while (unsubscribers.length > 0) {
@@ -302,13 +337,12 @@ export function createSynvistaWidget(
 
   // Synchronous chart actions return failures to their caller. Shiny's custom
   // message handler cannot use that return value, so also notify the host.
-  function finishAction(action: string, result: BrowserResult<unknown>): ShinyResult<unknown> {
+  function finishAction(action: ChartAction, result: BrowserResult<unknown>): ShinyResult<unknown> {
     const diagnostics = result.diagnostics.map(fromCoreOrBrowserDiagnostic);
     if (!result.ok) {
-      emitErrorStatus(currentView, `${action}-failed`, diagnostics);
-      return shinyFail(diagnostics);
+      return emitErrorStatus(currentView, `${action}-failed`, diagnostics, action);
     }
-    if (failureReason === `${action}-failed` && currentView && currentChart) {
+    if ((failure === action || failure === "proxy") && currentView && currentChart) {
       clearFailure();
       emitShiny("status", toStatusPayload(outputId, currentView, currentChart.getStatus(), action));
     }
@@ -672,12 +706,27 @@ export function createSynvistaWidget(
 
   const applyRender = async (
     view: SynvistaViewType,
-    prepared: PreparedDataset,
+    prepared: PreparedDataset | undefined,
     rawOptions: Readonly<Record<string, unknown>> | undefined,
     links: readonly SynvistaLinkDeclaration[] | undefined,
     preserveOwnedLinks: boolean = false,
     nextOutputId: string = outputId,
   ): Promise<ShinyResult<AnySynvistaChartStatus>> => {
+    if (prepared) {
+      const previous = revisions.get(revisionKey(prepared));
+      if (previous !== undefined && previous !== prepared.fingerprint) {
+        const diagnostics = [
+          makeShinyDiagnostic(
+            "revision-fingerprint-mismatch",
+            "error",
+            ["dataset", "revision"],
+            `Dataset "${prepared.datasetId}" already uses revision "${prepared.revision}" for different data. Supply a new revision for changed data.`,
+          ),
+        ];
+        emitErrorStatus(currentView, "update-failed", diagnostics);
+        return shinyFail(diagnostics);
+      }
+    }
     const myGen = ++mountGeneration;
     const width = rawOptions?.width;
 
@@ -710,11 +759,13 @@ export function createSynvistaWidget(
       }
       outputId = nextOutputId;
       if (width !== undefined) explicitOptionWidth = isPositiveFinite(width);
-      currentDataset = prepared;
       if (nextMicroAutoDerived !== undefined) {
         microQueryRegionAutoDerived = nextMicroAutoDerived;
       }
-      options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
+      if (prepared) {
+        commitDataset(prepared);
+        options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
+      }
       if (options.linkRegistry && (!preserveOwnedLinks || links !== undefined)) {
         const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, links ?? []);
         if (!linkRes.ok) {
@@ -727,7 +778,24 @@ export function createSynvistaWidget(
     }
 
     // Each viewport owns its root. Keep the committed chart live until its replacement is ready.
-    const { result: mounted, microAutoDerived } = await mountNewChart(view, prepared, rawOptions);
+    const targetDataset = prepared ?? currentDataset;
+    if (!targetDataset) {
+      const diagnostics = [
+        makeShinyDiagnostic(
+          "invalid-payload",
+          "error",
+          ["dataset"],
+          `Widget "${options.id}" has no mounted dataset; supply "dataset" for initial or cross-view update.`,
+        ),
+      ];
+      emitErrorStatus(view, "invalid-payload", diagnostics);
+      return shinyFail(diagnostics);
+    }
+    const { result: mounted, microAutoDerived } = await mountNewChart(
+      view,
+      targetDataset,
+      rawOptions,
+    );
     if (disposed || myGen !== mountGeneration) {
       if (mounted.ok) {
         try {
@@ -762,7 +830,7 @@ export function createSynvistaWidget(
     explicitOptionWidth = isPositiveFinite(width);
     currentChart = mounted.value;
     currentView = view;
-    currentDataset = prepared;
+    commitDataset(targetDataset);
     microQueryRegionAutoDerived = view === "micro" ? microAutoDerived : false;
     subscribeChart(view, mounted.value);
 
@@ -770,7 +838,7 @@ export function createSynvistaWidget(
       id: options.id,
       view,
       chart: mounted.value,
-      dataset: prepared,
+      dataset: targetDataset,
       getDataset: () => {
         if (pendingDataset && currentChart) {
           const st = currentChart.getStatus();
@@ -781,7 +849,7 @@ export function createSynvistaWidget(
             return pendingDataset;
           }
         }
-        return currentDataset ?? prepared;
+        return currentDataset ?? targetDataset;
       },
     });
     if (links !== undefined && options.linkRegistry) {
@@ -847,7 +915,7 @@ export function createSynvistaWidget(
         return shinyFail(diags);
       }
 
-      const payloadFieldErrors = validateOptionsAndLinks(payload);
+      const payloadFieldErrors = validateOptionsAndLinks(payload.view, payload);
       if (payloadFieldErrors.length > 0) {
         emitErrorStatus(currentView, "invalid-payload", payloadFieldErrors);
         return shinyFail(payloadFieldErrors);
@@ -948,20 +1016,26 @@ export function createSynvistaWidget(
       if (message.action === "update") {
         const nextView = message.view ?? currentView;
         if (!nextView || !VALID_VIEWS.has(nextView)) {
-          return shinyFail([
+          return rejectProxy([
             makeShinyDiagnostic(
               "unsupported-view",
               "error",
               ["view"],
-              `Cannot update widget "${options.id}" without a valid active or requested view.`,
+              `Choose a valid view for widget "${options.id}": ${[...VALID_VIEWS].join(", ")}.`,
             ),
           ]);
         }
 
-        const proxyFieldErrors = validateOptionsAndLinks(message);
+        const proxyFieldErrors = validateOptionsAndLinks(nextView, message);
         if (proxyFieldErrors.length > 0) {
-          emitErrorStatus(nextView, "invalid-payload", proxyFieldErrors);
-          return shinyFail(proxyFieldErrors);
+          const nestedOption = proxyFieldErrors.some(
+            (d) => d.code === "invalid-option" && d.path[0] === "options",
+          );
+          return emitErrorStatus(
+            nextView,
+            nestedOption ? "update-failed" : "invalid-payload",
+            proxyFieldErrors,
+          );
         }
 
         let prepared: PreparedDataset | undefined;
@@ -974,80 +1048,22 @@ export function createSynvistaWidget(
           prepared = prep.value;
         }
 
-        // Cross-view switch or initial mount via proxy
-        if (!currentChart || currentView !== nextView) {
-          const targetDataset = prepared ?? currentDataset;
-          if (!targetDataset) {
-            return shinyFail([
-              makeShinyDiagnostic(
-                "invalid-payload",
-                "error",
-                ["dataset"],
-                `Widget "${options.id}" has no mounted dataset; supply "dataset" for initial or cross-view update.`,
-              ),
-            ]);
-          }
-          return applyRender(
-            nextView,
-            targetDataset,
-            message.options,
-            message.links,
-            message.links === undefined,
-          );
-        }
-
-        // Same-view atomic update (dataset and/or options)
-        const myGen = ++mountGeneration;
-        const width = message.options?.width;
-        const { result: updated, nextMicroAutoDerived } = await updateExistingChart(
+        return applyRender(
           nextView,
-          currentChart,
           prepared,
           message.options,
+          message.links,
+          message.links === undefined,
         );
-        if (disposed || myGen !== mountGeneration) {
-          return shinyFail([
-            makeShinyDiagnostic(
-              disposed ? "disposed-instance" : "superseded-update",
-              "warning",
-              [],
-              disposed
-                ? "Widget was disposed before proxy update completed."
-                : "Proxy update superseded by a newer update or renderValue call.",
-            ),
-          ]);
-        }
-        if (!updated.ok) {
-          const diags = updated.diagnostics.map(fromCoreOrBrowserDiagnostic);
-          emitErrorStatus(nextView, "update-failed", diags);
-          return shinyFail(diags);
-        }
-        if (width !== undefined) explicitOptionWidth = isPositiveFinite(width);
-        if (nextMicroAutoDerived !== undefined) {
-          microQueryRegionAutoDerived = nextMicroAutoDerived;
-        }
-        if (prepared) {
-          currentDataset = prepared;
-          options.linkRegistry?.notifyWidgetDatasetUpdated(options.id, prepared);
-        }
-        if (message.links !== undefined && options.linkRegistry) {
-          const linkRes = options.linkRegistry.replaceOwnedLinks(options.id, message.links);
-          if (!linkRes.ok) {
-            emitErrorStatus(nextView, "link-failed", linkRes.diagnostics);
-            return linkRes;
-          }
-        }
-        clearFailure();
-        return shinyOk(updated.value, updated.diagnostics.map(fromCoreOrBrowserDiagnostic));
       }
 
       if (!currentChart || !currentView) {
-        return shinyFail([
+        return rejectProxy([
           makeShinyDiagnostic(
             "invalid-proxy-message",
             "error",
             ["action"],
-            `Widget "${options.id}" is not mounted yet; cannot execute "${message.action}".`,
+            `Widget "${options.id}" is not mounted yet. Supply view and dataset before "${message.action}".`,
           ),
         ]);
       }
@@ -1055,7 +1071,7 @@ export function createSynvistaWidget(
       switch (message.action) {
         case "selectBlock": {
           if (currentView !== "parallel" && currentView !== "circular") {
-            return shinyFail([
+            return rejectProxy([
               makeShinyDiagnostic(
                 "unsupported-action",
                 "error",
@@ -1072,7 +1088,7 @@ export function createSynvistaWidget(
 
         case "setBrushWindow": {
           if (currentView !== "density") {
-            return shinyFail([
+            return rejectProxy([
               makeShinyDiagnostic(
                 "unsupported-action",
                 "error",
@@ -1091,7 +1107,7 @@ export function createSynvistaWidget(
 
         case "clearBrush": {
           if (currentView !== "density") {
-            return shinyFail([
+            return rejectProxy([
               makeShinyDiagnostic(
                 "unsupported-action",
                 "error",
@@ -1109,7 +1125,7 @@ export function createSynvistaWidget(
 
         case "centerOnFeature": {
           if (currentView !== "micro") {
-            return shinyFail([
+            return rejectProxy([
               makeShinyDiagnostic(
                 "unsupported-action",
                 "error",
@@ -1125,7 +1141,7 @@ export function createSynvistaWidget(
 
         case "setViewport": {
           if (currentView !== "dotplot") {
-            return shinyFail([
+            return rejectProxy([
               makeShinyDiagnostic(
                 "unsupported-action",
                 "error",
@@ -1148,7 +1164,7 @@ export function createSynvistaWidget(
             const res = (currentChart as DotplotChart).resetZoom();
             return finishAction(message.action, res);
           }
-          return shinyFail([
+          return rejectProxy([
             makeShinyDiagnostic(
               "unsupported-action",
               "error",
@@ -1159,6 +1175,7 @@ export function createSynvistaWidget(
         }
 
         case "exportSvg": {
+          ++exportSequence;
           const svgRes =
             currentView === "dotplot"
               ? (currentChart as DotplotChart).exportSvg(
@@ -1174,8 +1191,7 @@ export function createSynvistaWidget(
 
           if (!svgRes.ok) {
             const diags = svgRes.diagnostics.map(fromCoreOrBrowserDiagnostic);
-            emitErrorStatus(currentView, "export-failed", diags);
-            return shinyFail(diags);
+            return emitErrorStatus(currentView, "export-failed", diags, "export");
           }
 
           const filename = message.filename ?? `${outputId}-${currentView}.svg`;
@@ -1184,12 +1200,11 @@ export function createSynvistaWidget(
             const dl = factories.downloadBlob(svgRes.value.svg, filename, "image/svg+xml");
             if (!dl.ok) {
               const diags = dl.diagnostics.map(fromCoreOrBrowserDiagnostic);
-              emitErrorStatus(currentView, "export-failed", diags);
-              return shinyFail(diags);
+              return emitErrorStatus(currentView, "export-failed", diags, "export");
             }
             downloaded = true;
           }
-          if (failureReason === "export-failed") clearFailure();
+          if (failure === "export") clearFailure();
           emitShiny(
             "status",
             toStatusPayload(outputId, currentView, currentChart.getStatus(), "export-svg", {
@@ -1208,6 +1223,7 @@ export function createSynvistaWidget(
         }
 
         case "exportPng": {
+          const request = ++exportSequence;
           const chartRef = currentChart;
           const viewRef = currentView;
           const pngRes =
@@ -1238,8 +1254,8 @@ export function createSynvistaWidget(
 
           if (!pngRes.ok) {
             const diags = pngRes.diagnostics.map(fromCoreOrBrowserDiagnostic);
-            emitErrorStatus(viewRef, "export-failed", diags);
-            return shinyFail(diags);
+            if (request !== exportSequence) return shinyFail(diags);
+            return emitErrorStatus(viewRef, "export-failed", diags, "export");
           }
 
           const filename = message.filename ?? `${outputId}-${viewRef}.png`;
@@ -1248,12 +1264,15 @@ export function createSynvistaWidget(
             const dl = factories.downloadBlob(pngRes.value.blob, filename, "image/png");
             if (!dl.ok) {
               const diags = dl.diagnostics.map(fromCoreOrBrowserDiagnostic);
-              emitErrorStatus(viewRef, "export-failed", diags);
-              return shinyFail(diags);
+              if (request !== exportSequence) return shinyFail(diags);
+              return emitErrorStatus(viewRef, "export-failed", diags, "export");
             }
             downloaded = true;
           }
-          if (failureReason === "export-failed") clearFailure();
+          // Deliver each requested file, but only the latest export owns the feedback.
+          const result = shinyOk(pngRes.value, pngRes.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          if (request !== exportSequence) return result;
+          if (failure === "export") clearFailure();
           emitShiny(
             "status",
             toStatusPayload(outputId, viewRef, chartRef.getStatus(), "export-png", {
@@ -1269,16 +1288,16 @@ export function createSynvistaWidget(
             }),
             "event",
           );
-          return shinyOk(pngRes.value, pngRes.diagnostics.map(fromCoreOrBrowserDiagnostic));
+          return result;
         }
 
         default: {
-          return shinyFail([
+          return rejectProxy([
             makeShinyDiagnostic(
               "unsupported-action",
               "error",
               ["action"],
-              `Unsupported proxy action "${String((message as { action?: unknown }).action)}".`,
+              `Unsupported proxy action "${String((message as { action?: unknown }).action)}". Use update or a supported action for ${currentView}.`,
             ),
           ]);
         }
@@ -1309,6 +1328,7 @@ export function createSynvistaWidget(
       options.linkRegistry?.unregisterWidget(options.id);
       teardownChart();
       currentDataset = null;
+      revisions.clear();
       options.onDispose?.(options.id);
     },
   };

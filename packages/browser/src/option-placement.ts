@@ -117,6 +117,12 @@ function creationOnly(view: View, key: string) {
   return key === "backend" || (view === "density" && key === "initialBrush");
 }
 
+function creationRemedy(key: string) {
+  return key === "initialBrush"
+    ? "Set initialBrush at chart creation. Call chart.setBrushWindow() to change the brush."
+    : `Set ${key} at chart creation. Omit it from chart.update().`;
+}
+
 // Check only known fields. Extra application metadata is still ignored.
 function knownOption(view: View, input: unknown) {
   if (!input || typeof input !== "object") return;
@@ -146,7 +152,7 @@ export function misplacedUpdate(view: View, input: object) {
       "error",
       [key],
       creationOnly(view, key)
-        ? `Set ${key} at chart creation. Omit it from chart.update().`
+        ? creationRemedy(key)
         : `Move ${key} to options.${key} in chart.update().`,
     );
   if (!options || typeof options !== "object") return null;
@@ -163,15 +169,12 @@ export function misplacedUpdate(view: View, input: object) {
       "invalid-option",
       "error",
       ["options", "options", nested],
-      `Remove the extra options wrapper. Use options.${nested}.`,
+      creationOnly(view, nested)
+        ? creationRemedy(nested)
+        : `Remove the extra options wrapper. Use options.${nested}.`,
     );
   const fixed = Object.keys(options).find((name) => creationOnly(view, name));
   if (fixed)
-    return makeDiagnostic(
-      "invalid-option",
-      "error",
-      ["options", fixed],
-      `Set ${fixed} at chart creation. Omit it from chart.update().`,
-    );
+    return makeDiagnostic("invalid-option", "error", ["options", fixed], creationRemedy(fixed));
   return null;
 }

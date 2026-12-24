@@ -14,6 +14,7 @@
 
 ## STATE
 
+- M5 review (#70): widget revisions span view changes. Validate the target view's settings and report failed proxies via alert and status. Dotplot visual bounds include both edges; genomic intervals remain half-open. Test delayed guide restores and local archive drift. Repeat artifact and pixel checks after integration.
 - M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [accepted](https://github.com/obenno/synvista/issues/72#issuecomment-8025742786) [revised comparison gallery](docs/verification/m5-figures/README.md). Original dotplot points and labels, keyboard bounds, focus handling, brush controls and responsive layout. Keep [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes outside charts and exports.
 - M5-T04 (#74): [Research guide](docs/site/README.md) preview under `/synvista/`, version `0.1.0`. UX07/08, local examples, API index, five-view gallery and linked workflow. `npm run test:docs` also supports retained archives. Recheck against the final candidate before #77.
 - M5-T06 (#76): local `0.1.0` npm + R-universe [rehearsal](docs/release.md); private root, six public-target workspaces, `synvista` from `r/` at a simulated immutable tag. Rebuild twice and compare using `scripts/rehearse.py`. No freeze or publication. Confirm scope access, researcher follow-up, CI, native qualification and #77 approval.
@@ -38,11 +39,17 @@
 
 ## LOG
 
+2026-12-24T12:53Z M5-review[RMB]: D:Bind fingerprints across widget remounts. Reject misplaced view settings and report proxy errors before changing data or links. | C:One options level, indexed filter remedies, latest export owns feedback. | F:packages/{core,browser,shiny}, r/, tests/shiny-e2e | V:648 Vitest, 24 live Shiny, 280 R, check OK #70 | L:Recheck integrated archives.
+
+2026-12-24T12:53Z M5-review[RBB]: D:Sync exact dotplot bounds independently of the rounded summary. Distinguish inclusive clipping from half-open spans. | C:Preserve drafts on redraw, marks and external captions. | F:packages/{core,browser}, demo, docs/verification/m5-figures | V:87 browser, Unicode export parity and edge IDs #70 | L:Pixel replay after integration.
+
+2026-12-24T12:53Z M5-review[RTG]: D:Discard stale guide mounts after page restores. Exercise simulated ref, retained archive and R timestamp checks offline. | C:Dispose links first. Preserve new controls on late failure. | F:docs/site, tests/docs, tests/release.test.ts, tests/test_rehearsal.py | V:18 guide, 4 release including 2 Python cases, six packed consumers #70 | L:Clean rehearsal after integration.
+
 2026-12-24T08:24Z M5-T04[WMF]: D:Use packed APIs for the versioned guide and verify downloads and retries as external consumers. | C:Public examples, external captions, approval before deployment. | F:docs/site, tests/docs, demo, CI | V:14 Chromium including standalone and live Shiny; 89 JS and 20 R entries; seven retained archives @8bf831e #74 | L:Hosted CI and #77.
 
 2026-12-24T08:15Z M5-T06[WTG]: D:Bind registry, channel, simulated tag and bundle to the local manifest. Record manual approval and retry steps. | C:Fail on changed source, local paths or unaccounted differences. | F:scripts/rehearse.py, docs/release.md, tests/release.test.ts | V:Six retained npm consumers and Chromium live Shiny smoke @c79f0cd #76 | L:Rebuild after integration.
 
-2026-12-24T08:11Z M5-T06[WMT]: D:Test retained packages from clean source with exact sibling versions and notices in standalone widget. | C:Private root, independent schema 0.1.0, simulated tag only. | F:packages/, r/, scripts/, tests/, docs/release.md | V:Version, license, type and missing-archive checks #76 | L:Rehearse on integration; rights and approval pending.
+2026-12-24T08:11Z M5-T06[WMG]: D:Test retained packages from clean source with exact sibling versions and notices in standalone widget. | C:Private root, independent schema 0.1.0, simulated tag only. | F:packages/, r/, scripts/, tests/, docs/release.md | V:Version, license, type and missing-archive checks #76 | L:Rehearse on integration; rights and approval pending.
 
 2026-12-24T07:57Z M5-T02[AMG]: D:Record maintainer acceptance of restored plots and keyboard fixes. | C:Legends remain in accompanying text. | F:docs/verification | V:Visual review and CI @faed37f #72 | L:Researcher follow-up; native matrix #75.
 

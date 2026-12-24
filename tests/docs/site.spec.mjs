@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const version = process.env.SYNVISTA_DOCS_VERSION ?? "0.1.0";
+import { version } from "../../docs/site/consumer.mjs";
 const home = `v${version}/`;
 
 test("all published links, fragments, assets and API headings resolve under the project base", async ({
@@ -102,6 +102,7 @@ test("all five views support keyboard exploration and genuine SVG and PNG downlo
         await page.getByLabel(label, { exact: true }).fill(String(value));
       await page.getByRole("button", { name: "Apply bounds" }).press("Enter");
       await expect(output).toContainText("2 pairs: pair-rev-1, pair-rev-2");
+      await expect(output).toContainText("X [588,1030] · Y [580,1462]");
       await page.getByRole("button", { name: "Reset zoom" }).first().press("Enter");
       await expect(output).toContainText("5 pairs");
     }
@@ -158,6 +159,62 @@ test("reverse block links to both tracks, can be cleared and unmounted", async (
   await page.getByRole("button", { name: "Open example" }).press("Enter");
   await expect(page.locator("canvas")).toHaveCount(3);
 });
+
+for (const [example, count] of [
+  ["browser", 1],
+  ["linked", 3],
+]) {
+  test(`${example}: a delayed load cannot reclaim a restored page`, async ({ page }) => {
+    if (example === "browser") await page.goto(home + "browser.html");
+    else {
+      await page.goto(home);
+      await page.getByText("Explore live examples").press("Enter");
+    }
+    const ready = example === "browser" ? page.locator("#result") : page.locator("#toggle");
+    await expect(ready).toContainText(example === "browser" ? "Retained" : "Close example");
+    const hide = () =>
+      page.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    const show = () =>
+      page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    await hide();
+    await expect(page.locator("canvas")).toHaveCount(0);
+    // Hold the next two responses until a third restore is fully interactive.
+    await page.evaluate(async () => {
+      const fetchNow = window.fetch.bind(window);
+      const comparison = await (await fetchNow("comparison.json")).json();
+      const pending = [];
+      window.fetch = (url, ...args) => {
+        if (!String(url).endsWith("comparison.json") || pending.length === 2)
+          return fetchNow(url, ...args);
+        return new Promise((resolve, reject) => pending.push({ resolve, reject }));
+      };
+      window.finishOldLoads = () => {
+        pending[0].resolve(Response.json(comparison));
+        pending[1].reject(new Error("outdated request"));
+      };
+    });
+    await show();
+    await hide();
+    await show();
+    await hide();
+    await show();
+    await expect(page.locator("canvas")).toHaveCount(count);
+    await expect(ready).toContainText(example === "browser" ? "Retained" : "Close example");
+    await page.evaluate(() => window.finishOldLoads());
+    if (example === "linked") {
+      await expect(page.locator("#problem")).toBeEmpty();
+      await page.getByRole("button", { name: "Select reverse" }).click();
+      await expect(page.getByText("Brush: [560,1080) bp")).toBeVisible();
+    } else {
+      await page.getByRole("button", { name: "Retry with hex" }).click();
+      await expect(ready).toContainText("Applied #2962aa");
+      await expect(page.locator("#error")).toBeEmpty();
+    }
+    await expect(page.locator("canvas")).toHaveCount(count);
+    await hide();
+    await expect(page.locator("canvas")).toHaveCount(0);
+  });
+}
 
 test("Project Pages opens the versioned research guide with skip navigation", async ({ page }) => {
   await page.goto("./");

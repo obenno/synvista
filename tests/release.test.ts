@@ -1,7 +1,44 @@
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 
 const read = (path: string) => readFileSync(path, "utf8");
+
+test("the local rehearsal binds the simulated ref and limits R tar differences to Packaged time", () => {
+  execFileSync(
+    "python3",
+    ["-B", "-m", "unittest", "discover", "-s", "tests", "-p", "test_rehearsal.py"],
+    { stdio: "pipe" },
+  );
+});
+
+test("a retained consumer rejects missing and changed tarballs before installation", () => {
+  const dir = mkdtempSync(join(tmpdir(), "synvista-retained-"));
+  try {
+    const filename = "synvista-core-0.1.0.tgz";
+    const pack = { filename, sha256: "0".repeat(64) };
+    writeFileSync(
+      join(dir, "manifest.json"),
+      JSON.stringify({ version: "0.1.0", packages: { "@synvista/core": pack } }),
+    );
+    function rejected(message: RegExp) {
+      const result = spawnSync(
+        process.execPath,
+        ["scripts/check-packed.mjs", "--core-only", "--tarballs", dir],
+        { encoding: "utf8", env: { ...process.env, npm_config_offline: "true" } },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(message);
+    }
+    rejected(/ENOENT.*synvista-core-0\.1\.0\.tgz/);
+    writeFileSync(join(dir, filename), "changed");
+    rejected(/@synvista\/core: retained archive changed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test("the private workspace targets six public packages and one matching R widget", () => {
   const root = JSON.parse(read("package.json"));
