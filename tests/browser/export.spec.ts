@@ -397,10 +397,12 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
       expect(report.parallel.svg.viewBox).toBe("0 0 640 320");
       expect(report.parallel.svg.layers).toEqual([
         "background",
+        "figure",
         "ribbons",
         "selection",
         "tracks",
         "labels",
+        "figure-key",
       ]);
       expect(report.parallel.svg.texts.some((t) => t.includes(`Chr & <Q1> "A" 'B'`))).toBe(true);
       expect(report.parallel.svg.texts.some((t) => t.includes(`Subj <S1>`))).toBe(true);
@@ -433,11 +435,13 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
       expect(report.circular.svg.viewBox).toBe("0 0 520 520");
       expect(report.circular.svg.layers).toEqual([
         "background",
+        "figure",
         "chords",
         "selection",
         "arcs",
         "ticks",
         "labels",
+        "figure-key",
       ]);
       expect(report.circular.svg.texts.some((t) => t.includes(`Chr & <Q1> "A" 'B'`))).toBe(true);
       expect(report.circular.svg.texts.some((t) => t.includes(`Subj <S1>`))).toBe(true);

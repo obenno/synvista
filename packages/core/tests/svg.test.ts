@@ -378,6 +378,9 @@ describe("serializeParallelSvg (pure Node, zero DOM)", () => {
     expect(res.value.svg).toContain(`<g data-layer="ribbons">`);
     expect(res.value.svg).toContain(`<g data-layer="selection">`);
     expect(res.value.svg).toContain(`<g data-layer="tracks">`);
+    expect(res.value.svg).toContain('data-layer="figure-key"');
+    expect(res.value.svg).toContain("Shared bp");
+    expect(res.value.svg).toContain("Selected:");
     expect(res.value.svg).toContain(`<g data-layer="labels">`);
 
     // Escaping of special characters in title, labels, and block IDs

@@ -140,6 +140,25 @@ export async function exportMicroPng(
   };
   const mergedLabels = resolveChartSequenceLabels(context.prepared, context.sequenceLabels);
   const { plotLeft } = microPlotFrame(geometry);
+  const visible: string[] = [];
+  const zoom = context.zoom;
+  if (zoom.scale !== 1 || zoom.translateX !== 0) {
+    for (const track of [geometry.queryTrack, geometry.subjectTrack]) {
+      if (!track) continue;
+      const x0 = microLayoutToScreenX(track.x, plotLeft, zoom);
+      const start = Math.max(
+        track.domainStart,
+        Math.floor(track.domainStart - x0 / (track.scale * zoom.scale)),
+      );
+      const end = Math.min(
+        track.domainEnd,
+        Math.ceil(track.domainStart + (geometry.width - x0) / (track.scale * zoom.scale)),
+      );
+      visible.push(
+        `Visible bp · ${track.side} ${start < end ? `[${start},${end})` : "off screen"}`,
+      );
+    }
+  }
   const tracks = [geometry.queryTrack, geometry.subjectTrack].filter(
     (t): t is MicroTrack => t !== null,
   );
@@ -151,6 +170,22 @@ export async function exportMicroPng(
     scale: norm.scale,
     background: norm.background,
     draw(ctx) {
+      if (norm.includeLabels)
+        drawFigureKey(
+          ctx,
+          geometry,
+          [
+            `${geometry.scaleMode} bp · ${geometry.regionMode} · ${context.zoom.scale}×`,
+            ...visible,
+            `${geometry.glyph === "arrow" ? "Arrows: strand" : "Boxes: strand hidden"} · dashed: unknown`,
+            `Twist: reverse${context.focusedFeature ? ` · Focus: ${context.focusedFeature.featureId}` : ""}`,
+            ...(frameState.selectedPairId || frameState.selectedFeature
+              ? [`Selected: ${frameState.selectedPairId ?? frameState.selectedFeature?.featureId}`]
+              : []),
+          ],
+          norm.labelColor,
+          norm.fontFamily,
+        );
       drawMicroSceneToCanvas2D(ctx, geometry, frameState, {
         background: null,
         includeTicks: norm.includeTicks,
@@ -160,13 +195,16 @@ export async function exportMicroPng(
       for (const track of tracks) {
         if (norm.includeTicks && norm.includeTickLabels) {
           ctx.save();
-          ctx.font = `400 ${Math.max(9, norm.fontSize - 2)}px ${norm.fontFamily}`;
+          ctx.font = `400 ${Math.max(13, norm.fontSize - 1)}px ${norm.fontFamily}`;
           ctx.fillStyle = context.style.colors.tickLabelColor;
           ctx.textAlign = "center";
           ctx.textBaseline = track.side === "query" ? "bottom" : "top";
+          let lastRight = -Infinity;
           for (const tick of track.ticks) {
             const tx = microLayoutToScreenX(tick.x, plotLeft, context.zoom);
-            if (tx < -40 || tx > geometry.width + 40) continue;
+            const half = tick.label.length * Math.max(4, norm.fontSize * 0.34);
+            if (tx - half < Math.max(lastRight + 6, 0) || tx + half > geometry.width) continue;
+            lastRight = tx + half;
             ctx.fillText(tick.label, tx, tick.labelY);
           }
           ctx.restore();
@@ -174,7 +212,11 @@ export async function exportMicroPng(
 
         if (norm.includeLabels) {
           const seqLabel = resolveTrackLabel(track, mergedLabels);
-          const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
+          const labelText = fitLabel(
+            `${track.side}: ${seqLabel} [${track.region.start},${track.region.end})`,
+            geometry.width - track.x - 8,
+            norm.fontSize,
+          );
           const labelY =
             track.side === "query"
               ? Math.max(14, track.axisY - 34)
@@ -201,3 +243,4 @@ export async function exportMicroPng(
     },
   });
 }
+import { drawFigureKey, fitLabel } from "./figure-key.js";

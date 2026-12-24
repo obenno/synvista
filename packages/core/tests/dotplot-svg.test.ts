@@ -165,6 +165,8 @@ describe("serializeDotplotSvg", () => {
     expect(svg).toContain("Q1 &lt;A &amp; &quot;B&quot;&gt;");
     expect(svg).toContain("Q2 &apos;Prime&apos;");
     expect(svg).toContain('data-layer="plot-frame"');
+    expect(svg).toContain("X query [");
+    expect(svg).toContain("Y subject [");
     expect(svg).toContain('data-layer="gridlines"');
     expect(svg).toContain("stroke-dasharray=");
     expect(svg).toContain('data-layer="points"');

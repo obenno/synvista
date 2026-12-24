@@ -160,6 +160,7 @@ export class FakeElement {
       save: noop,
       restore: noop,
       translate: noop,
+      scale: noop,
       rotate: noop,
       beginPath: noop,
       rect: noop,

@@ -1490,7 +1490,7 @@ export function createMicroEngine(
 
         if (
           focusedFeature !== null &&
-          (prepared.datasetId !== prevDatasetId || !lookupFeature(prepared, focusedFeature).ok)
+          (prepared.datasetId !== prevDatasetId || !findFeatureGlyph(focusedFeature))
         ) {
           focusedFeature = null;
         }

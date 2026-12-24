@@ -746,6 +746,7 @@ export interface DotplotEngine {
   handleBrushCommit(x0Px: number, y0Px: number, x1Px: number, y1Px: number): void;
   handleDoubleClick(): void;
   handleResetZoomClick(): void;
+  applyBounds(x: DotplotDomain, y: DotplotDomain): string;
   handleViewportResize(reason: "resize-observer" | "dpr-change"): void;
   boot(
     viewport: DotplotViewportPort,
@@ -1657,6 +1658,7 @@ export function createDotplotEngine(
         ]);
       }
       return exportDotplotPng({
+        scoreRange: cache.scoreRange,
         ownerDocument: validatedHost.getOwnerDocument(),
         prepared,
         scene,
@@ -1880,6 +1882,11 @@ export function createDotplotEngine(
       if (backendPhase !== "ready" || inNotification) return;
       if (!scene.isZoomed) return;
       applyViewportChange(cache.fullXDomain, cache.fullYDomain, "double-click");
+    },
+
+    applyBounds(xDomain, yDomain) {
+      const result = chartApi.setViewport({ xDomain, yDomain });
+      return result.ok ? "" : result.diagnostics.map((d) => d.message).join(" ");
     },
 
     handleResetZoomClick(): void {

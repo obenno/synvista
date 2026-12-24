@@ -6,6 +6,8 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
+  keyedLayers,
+  fitLabel,
   svgText,
   type SvgExportArtifact,
   type SvgSerializeBaseOptions,
@@ -503,8 +505,13 @@ export function serializeDensitySvg(
         }),
       );
       if (includeTickLabels) {
-        const approxHalfW = tick.label.length * 3.2;
-        const leftEdge = tick.x - approxHalfW;
+        const labelWidth = tick.label.length * 9;
+        const leftEdge =
+          tick.x <= plot.x + 8
+            ? tick.x
+            : tick.x >= plot.x + plot.width - 8
+              ? tick.x - labelWidth
+              : tick.x - labelWidth / 2;
         if (leftEdge >= lastLabelRight + 6) {
           const anchor =
             tick.x <= plot.x + 8 ? "start" : tick.x >= plot.x + plot.width - 8 ? "end" : "middle";
@@ -513,12 +520,12 @@ export function serializeDensitySvg(
               x: tick.x,
               y: geometry.axisY + 15,
               fill: resolvedColors.tickLabelColor,
-              "font-size": 9,
+              "font-size": 15,
               "font-weight": 400,
               "text-anchor": anchor,
             }),
           );
-          lastLabelRight = tick.x + approxHalfW;
+          lastLabelRight = leftEdge + labelWidth;
         }
       }
     }
@@ -529,26 +536,41 @@ export function serializeDensitySvg(
   if (includeLabels && geometry.domain !== null) {
     const labelEls: string[] = [];
     const seqName = resolveSequenceLabel(geometry, seqLabels);
-    const metricLabel = geometry.metric === "feature-count" ? "Features" : "Anchors";
-    const headerText = `${seqName} · ${formatInteger(geometry.domain.start)}–${formatInteger(geometry.domain.end)} · ${metricLabel}: ${formatInteger(geometry.totalCount)}`;
+    const headerText = `${geometry.side}: ${seqName} · [${geometry.domain.start},${geometry.domain.end}) bp`;
     labelEls.push(
-      svgText(headerText, {
-        x: plot.x,
-        y: Math.max(12, plot.y - 6),
-        fill: labelColor,
-        "font-size": fontSize,
-        "font-weight": fontWeight,
-        "text-anchor": "start",
-      }),
+      svgText(
+        fitLabel(headerText, plot.width - (geometry.displayMode === "bars" ? 70 : 0), fontSize),
+        {
+          "aria-label": headerText,
+          x: plot.x,
+          y: Math.max(12, plot.y - 6),
+          fill: labelColor,
+          "font-size": fontSize * 1.22,
+          "font-weight": fontWeight,
+          "text-anchor": "start",
+        },
+      ),
     );
 
+    for (const bin of geometry.bins) {
+      if (bin.count === 0 && bin.width >= 14 && plot.height >= 18)
+        labelEls.push(
+          svgText("0", {
+            x: bin.x + bin.width / 2,
+            y: plot.y + plot.height / 2 + 4,
+            "text-anchor": "middle",
+            "font-size": 15,
+            fill: labelColor,
+          }),
+        );
+    }
     if (geometry.displayMode === "bars") {
       labelEls.push(
         svgText(`max ${formatInteger(geometry.maxCount)}`, {
           x: plot.x + plot.width,
           y: Math.max(12, plot.y - 6),
           fill: resolvedColors.tickLabelColor,
-          "font-size": 9,
+          "font-size": 14,
           "font-weight": 400,
           "text-anchor": "end",
         }),
@@ -582,7 +604,17 @@ export function serializeDensitySvg(
     ...(descStr !== undefined ? { description: descStr } : {}),
     background,
     fontFamily,
-    layers,
+    layers: keyedLayers(
+      geometry,
+      layers,
+      includeLabels && geometry.domain
+        ? [
+            `${geometry.metric === "feature-count" ? "Features" : "Anchors"}: ${geometry.totalCount} · 0–${geometry.maxCount} per bin`,
+            `${geometry.extentBasis}${includeBrush && validBrush ? ` · Brush [${validBrush.start},${validBrush.end}) bp` : ""}`,
+          ]
+        : [],
+      labelColor,
+    ),
   });
 
   return success<SvgExportArtifact>({

@@ -733,6 +733,14 @@ export async function exportParallelPng(params: {
     scale: opts.scale,
     background: opts.background,
     draw(ctx) {
+      if (opts.includeLabels)
+        drawFigureKey(
+          ctx,
+          geometry,
+          macroKey(geometry, effectiveSelectedId),
+          opts.labelColor,
+          opts.fontFamily,
+        );
       // 1. Ribbons
       for (const ribbon of geometry.ribbons) {
         const isSelected = ribbon.blockId === effectiveSelectedId;
@@ -822,7 +830,10 @@ export async function exportParallelPng(params: {
             mergedLabels,
           );
           const basisTag = track.extentBasis === "full-length" ? "full" : "data";
-          const text = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
+          const text =
+            track.width < 90
+              ? fitLabel(track.sequence.sequenceId, track.width + 4, opts.fontSize * 0.86)
+              : fitLabel(`${baseName} (${basisTag})`, track.width, opts.fontSize);
           const cx = track.x + track.width / 2;
           const cy =
             track.side === "query"
@@ -934,6 +945,15 @@ export async function exportCircularPng(params: {
     scale: opts.scale,
     background: opts.background,
     draw(ctx) {
+      if (opts.includeLabels)
+        drawFigureKey(
+          ctx,
+          geometry,
+          macroKey(geometry, effectiveSelectedId),
+          opts.labelColor,
+          opts.fontFamily,
+          true,
+        );
       // 1. Chords
       for (const chord of geometry.chords) {
         const isSelected = chord.blockId === effectiveSelectedId;
@@ -1023,9 +1043,9 @@ export async function exportCircularPng(params: {
 
           if (opts.includeTickLabels) {
             let lastPlacedAngle = Number.NEGATIVE_INFINITY;
-            const minTickAngleSpacing = arc.outerRadius > 0 ? 12 / arc.outerRadius : 0;
+            const minTickAngleSpacing = arc.outerRadius > 0 ? 18 / arc.outerRadius : 0;
             ctx.globalAlpha = 1;
-            ctx.font = `400 9px ${opts.fontFamily}`;
+            ctx.font = `400 12px ${opts.fontFamily}`;
             ctx.fillStyle = DEFAULT_TICK_LABEL_COLOR;
             ctx.textBaseline = "middle";
 
@@ -1051,7 +1071,10 @@ export async function exportCircularPng(params: {
             arc.label,
           );
           const basisTag = arc.extentBasis === "full-length" ? "full" : "data";
-          const text = arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
+          const text =
+            arcLengthPx < 85
+              ? fitLabel(arc.sequence.sequenceId, arcLengthPx, opts.fontSize)
+              : fitLabel(`${baseName} (${basisTag})`, arcLengthPx, opts.fontSize);
 
           ctx.save();
           ctx.globalAlpha = 1;
@@ -1224,3 +1247,4 @@ export function downloadBlob(
     ]);
   }
 }
+import { drawFigureKey, fitLabel, macroKey } from "./figure-key.js";
