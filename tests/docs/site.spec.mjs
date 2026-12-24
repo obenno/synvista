@@ -75,11 +75,61 @@ test("density counts anchor pairs, including zero across a gap with annotated ge
     (g) => g.sequence.sequenceId === "Q" && g.start >= 2_000_000 && g.start < 2_700_000,
   );
   expect(genes.length).toBeGreaterThan(0);
-  expect(data.anchorPairs.length).toBeGreaterThan(0);
+  expect(data.anchorPairs).toHaveLength(257);
   expect(data.anchorPairs.some((pair) => genes.some((g) => g.id === pair.query.featureId))).toBe(
     false,
   );
   await expect(page.locator(".plot")).toContainText(`${data.anchorPairs.length} anchors`);
+});
+
+test("density exports one continuous heatmap band and the current brush", async ({ page }) => {
+  await page.goto(home + "density.html");
+  const output = page.locator(".sheet>output");
+  await expect(output).toContainText("Brush: none");
+  const { x, y, width, height } = await page.locator("canvas").boundingBox();
+  await page.mouse.move(x + width / 4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.up();
+  await expect(output).toContainText("Brush: [");
+  const control = page.getByRole("group", { name: /brush controls/i });
+  await control.press("Escape");
+  await expect(output).toContainText("Brush: none");
+  await page.getByRole("button", { name: "Brush gap" }).click();
+  await control.press("Shift+ArrowRight");
+  await expect(output).toContainText("[2000000,2748000)");
+
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save SVG" }).click();
+  const download = await pending;
+  const svg = await readFile(await download.path(), "utf8");
+  const { bins, brush } = await page.evaluate((text) => {
+    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+    const bins = Array.from(doc.querySelectorAll("rect[data-count]"), (rect) => ({
+      x: Number(rect.getAttribute("x")),
+      y: Number(rect.getAttribute("y")),
+      width: Number(rect.getAttribute("width")),
+      height: Number(rect.getAttribute("height")),
+      fill: rect.getAttribute("fill"),
+      count: Number(rect.dataset.count),
+    }));
+    const brush = doc
+      .querySelector('rect[data-role="brush-selection"]')
+      ?.getAttribute("aria-label");
+    return { bins, brush };
+  }, svg);
+  expect(bins).toHaveLength(48);
+  expect(bins.filter((bin) => bin.count === 0)).toHaveLength(7);
+  expect(bins.reduce((sum, bin) => sum + bin.count, 0)).toBe(257);
+  expect(new Set(bins.map((bin) => bin.fill)).size).toBeGreaterThan(2);
+  expect(bins[0].height).toBeGreaterThan(0);
+  for (const [i, bin] of bins.entries()) {
+    expect(bin.width).toBeGreaterThan(0);
+    expect(bin.y).toBe(bins[0].y);
+    expect(bin.height).toBe(bins[0].height);
+    if (i) expect(bin.x).toBeCloseTo(bins[i - 1].x + bins[i - 1].width);
+  }
+  expect(brush).toBe("Brush [2000000,2748000) bp");
 });
 
 test("browser quick start retains the selected block through invalid color and retry", async ({
