@@ -27,14 +27,19 @@ Open the original 2× downloads from the 1440 px WebGL workspace at full size. T
 
 ### Dimensions and intentional differences
 
-At 390×844 the chart width is now 330 px instead of overflowing the page. At 1440×1000 it remains 639 px for macro and dotplot, 1344 px for density and micro. Heights in gallery order: 360, 580, 135, 300, 360 px. SVG uses chart dimensions; PNG rounds each scaled dimension. The same fractional pointer movement can select different bounds after reflow. Subpixel page placement and rounding to screen pixels can also move an endpoint. The following captions describe the revised downloads. Use the exact edit fields to repeat a viewport independently of the page.
+At 390×844 all five charts now fit at 330 px. Before #72 the dotplot overflowed at 1046 px (WebGL) or 1009 px (Canvas, rounded). At 1440×1000 the chart width remains 639 px for macro and dotplot, 1344 px for density and micro. Heights in gallery order: 360, 580, 135, 300, 360 px. SVG uses chart dimensions; PNG rounds each scaled dimension. Only the wide downloads match the pre-#72 dimensions and domains.
 
-| Workspace | Density: two query features, five bins, 0–1 per bin | Dotplot X (bp)                           | Dotplot Y (bp)           |
-| --------- | --------------------------------------------------- | ---------------------------------------- | ------------------------ |
-| 390       | QChr1 `[560,1080)`, brush `[576,755)`               | `[520.9302325581396,1020.1550387596899]` | `[579.46875,1461.46875]` |
-| 1440      | QChr1 `[560,1080)`, brush `[594,761)`               | `[587.6543209876543,1029.6296296296296]` | `[580.40625,1462.40625]` |
+The table gives the exact download bounds from `after.json`. WebGL and Canvas agreed within each capture. To repeat a viewport, enter all four values in the dotplot fields. Reflow, subpixel page placement and rounding to screen pixels can shift the endpoints of the same fractional drag.
 
-At 1440 px the revised page’s drag gave Y `[575.8125,1463.8125]`. The replay checks that drag and its keyboard equivalent, then enters the exact original bounds above before taking the wide dotplot screenshot and downloads. The 390 px comparison shows the actual reflow: the old dotplot overflowed at 1046 px (WebGL) or 1009 px (Canvas, rounded). The new chart fits at 330 px. Only the wide exports have matching dimensions and domains.
+| Workspace (px), capture | Density: two query features, five bins, 0–1 per bin | Dotplot X (bp)                           | Dotplot Y (bp)               |
+| ----------------------- | --------------------------------------------------- | ---------------------------------------- | ---------------------------- |
+| 390, #72                | QChr1 `[560,1080)`, brush `[576,755)`               | `[520.9302325581396,1020.1550387596899]` | `[579.46875,1461.46875]`     |
+| 390, `e1b2cc5`          | QChr1 `[560,1080)`, brush `[576,755)`               | `[520.9302325581396,1020.1550387596899]` | `[580.5000000000002,1462.5]` |
+| 1440, both              | QChr1 `[560,1080)`, brush `[594,761)`               | `[587.6543209876543,1029.6296296296296]` | `[580.40625,1462.40625]`     |
+
+At 390 px each capture kept its measured drag bounds. With different Y ranges, the two captures differed by 31 pixels in the rendered SVG and 78 in the PNG per backend. Replaying either set of exact bounds at 330×360 on `b73feef` and `e1b2cc5` gave zero pixel differences across builds in the plot, rendered SVG and PNG on both backends.
+
+At 1440 px the drag at `e1b2cc5` gave Y `[575.8125,1463.8125]`. The capture script checks that drag and its keyboard equivalent, then restores the original bounds in the 1440 px row before saving the screenshot and downloads.
 
 Library plots have no legend or reserved footer. The demo’s reading guides follow the chart hosts and remain outside all downloads. SVG retains native layer order, accessible labels, selection IDs and brush bounds. PNG renders offscreen with the same mark coordinates. Keep these captions with detached figures, especially PNGs. The selection and brush switches still apply. Check label fit at publication size. Narrow tracks may use short IDs, ticks may thin and labels may shorten or disappear. Copy qualified IDs and extents from the live summary.
 
