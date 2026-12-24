@@ -158,7 +158,6 @@ async function capture(width, backend) {
   await anchors.filter({ hasText: "2 of 2" }).waitFor();
   const text = await anchors.innerText();
   for (const id of ["pair-rev-1", "pair-rev-2"]) assert(text.includes(id));
-  await save("dotplot");
   const reset = async () => {
     await control("dotplot-reset-zoom").press("Enter");
     await anchors.filter({ hasText: "5 of 5" }).waitFor();
@@ -166,16 +165,26 @@ async function capture(width, backend) {
   if (after) {
     const fields = panel("dotplot").locator("[data-role=dotplot-controls] input");
     const bounds = await fields.evaluateAll((inputs) => inputs.map((i) => i.value));
-    await reset();
-    for (const [i, value] of bounds.entries()) {
-      const input = fields.nth(i);
-      await input.press("Control+a");
-      await input.pressSequentially(value);
-      await input.press("Tab");
-    }
-    await page.keyboard.press("Enter");
-    assert.equal(await anchors.innerText(), text);
+    const replay = async (values) => {
+      await reset();
+      for (const [i, value] of values.entries()) {
+        const input = fields.nth(i);
+        await input.press("Control+a");
+        await input.pressSequentially(value);
+        await input.press("Tab");
+      }
+      await page.keyboard.press("Enter");
+      assert.equal(await anchors.innerText(), text);
+      assert.deepEqual(await fields.evaluateAll((inputs) => inputs.map((i) => i.value)), values);
+    };
+    await replay(bounds);
+    // Reflow shifts the drag by a fraction of a CSS pixel. Match the original
+    // 639 × 360 viewport exactly for both wide downloads and screenshots.
+    if (!narrow)
+      await replay(["587.6543209876543", "1029.6296296296296", "580.40625", "1462.40625"]);
+    console.log(stem, "drag bounds", bounds);
   }
+  await save("dotplot");
   await reset();
   assert.deepEqual(errors, []);
   await page.close();

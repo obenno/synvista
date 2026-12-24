@@ -14,7 +14,7 @@
 
 ## STATE
 
-- M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [revised comparison gallery](docs/verification/m5-figures/README.md), UX01–05 and UX07 in-view cues. Keep legends outside charts and exports; [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes only. Renewed visual review pending.
+- M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [revised comparison gallery](docs/verification/m5-figures/README.md). Original dotplot points and labels, keyboard bounds, focus handling, brush controls and responsive layout. Keep [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes outside charts and exports. Visual review pending.
 - M5-T03 (#73): [Chart options, examples and recovery](docs/chart-options.md). Reject misplaced options before commit. Widgets display validation and export diagnostics locally and via Shiny status. UX06 verified locally; R asset rebuilt with #72.
 - Shiny 100k-pair columnar test: 30 s for the whole test, including fixture setup. `prepareSynvistaPayload` must still finish in under 10 s.
 - Integration: `dev` (`7fe53fe`, PR `#68`) holds signed-off **A0 (`#1`)**, **S4 (`#5`)**, **T13 (`#19`)**, and **M3 (`#46`, [M3 report](docs/verification/m3-verification.md))**. [M4 verification](docs/verification/m4-verification.md) covers `#60` and `#61`–`#67`: six TypeScript packages + `r/`, canonical schema `0.1.0`, unchanged `packages/{core,browser}`, `fixtures/`, and root `pixi.toml`/`pixi.lock`. `synvista_dataset()` derives omitted or `NULL` revisions from the normalized R envelope and preserves explicit revisions. CO-A (#34) and CO-D (#38) closed; [ADR 0006](docs/adr/0006-select-row-optimized-core-storage-for-v1.md) selects row-owned `TS-row-optimized` for v1.
@@ -35,7 +35,9 @@
 
 ## LOG
 
-2026-12-24T06:31Z M5-T02[RMB]: D:Maintainer rejected embedded legends. Remove live keys and export footers; provide demo notes and caption guidance. | C:Native geometry, marks, accessible bounds, keyboard, brush, recovery; no new options. | F:packages/{core,browser}, demo/, docs/, tests/, r/inst | V:20 SVG/PNG pairs, 629 Vitest, 84 browser, packed, sync, 21 Shiny, 280 R, check OK #72 | L:Renewed visual review.
+2026-12-24T07:19Z M5-T02[RMB]: D:Restore pre-#72 plot appearance at maintainer request. Remove dotplot strokes and label clipping. | C:Keep keyboard zoom, focus, responsive layout, brush, SVG metadata, external guidance and #73 recovery. | F:packages/{core,browser}, demo/, docs/, tests/, r/inst | V:10 wide PNGs match @1d684c0; 20 SVG/PNG pairs, 629 Vitest, 84 browser, packed, sync, 21 Shiny, 280 R, check OK #72 | L:Visual review.
+
+2026-12-24T06:31Z M5-T02[XMB]: D:Maintainer rejected embedded legends. Remove live keys and export footers; provide demo notes and caption guidance. | C:Native geometry, marks, accessible bounds, keyboard, brush, recovery; no new options. | F:packages/{core,browser}, demo/, docs/, tests/, r/inst | V:20 SVG/PNG pairs, 629 Vitest, 84 browser, packed, sync, 21 Shiny, 280 R, check OK #72 | L:Renewed visual review.
 
 2026-12-24T04:27Z M5-T02+T03[WMB]: D:Announce viewport feedback politely so widget export errors retain the only alert; rebuild merged asset. | C:Preserve UX06 retry. | F:packages/browser/src/dotplot-dom.ts, r/inst/ | V:629 Vitest, 81 browser, 21 live Shiny, 280 R, check OK, packed, sync @76c982e + 0d25ad5 #72 #73 | L:Visual review pending.
 

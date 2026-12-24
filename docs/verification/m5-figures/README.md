@@ -1,6 +1,6 @@
 # Five-view comparison · #72
 
-**Revised for maintainer inspection, December 24, 2026.** After the maintainer rejected the embedded legends, #72 moved the reading guidance to the demo and documentation. All five views now keep their full plot area on screen and in exports.
+**For maintainer review, December 24, 2026.** This revision restores the original plotted marks, colors and labels while keeping keyboard zoom, focus handling, responsive layout and clipping feedback. The five wide PNG downloads match the pre-#72 originals byte for byte on both backends. Reading guides stay outside the charts and exports.
 
 The [original measurements](../m5-ux-audit.md) describe #71. The replay uses the public `synthetic-mixed` scene (`demo-synthetic-mixed`, revision `r1`), all blocks, ShinySyn style, shared macro scale, independent micro tracks, arrows, feature heatmap without snapping, orientation dotplot and no reduction. Local expert and automated checks only. No researcher sessions, visual sign-off, hosted CI or release approval are claimed here.
 
@@ -8,19 +8,19 @@ The [original measurements](../m5-ux-audit.md) describe #71. The replay uses the
 
 Open the original 2× downloads from the 1440 px WebGL workspace at full size. The replay below produces both widths, both renderers, chart controls, all detached SVG and PNG files, and the unknown-strand follow-up in one local gallery. Use the [caption guide](../../chart-options.md#writing-a-figure-caption) when sharing an image.
 
-| View         | Before                                                                                       | After                                                                                                           |
-| ------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Parallel     | ![Selected twist with a short track missing its extent basis](before-1440-auto-parallel.png) | ![Outlined reverse block between the two full-length tracks](after-1440-auto-parallel.png)                      |
-| Circular     | ![Shared circle with unlabeled selection](before-1440-auto-circular.png)                     | ![Selected twisted chord, dashed unknown chord and larger tick labels](after-1440-auto-circular.png)            |
-| Density      | ![Heatmap without brush bounds](before-1440-auto-density.png)                                | ![Five bins, three explicit zeros and a brush across part of the first two bins](after-1440-auto-density.png)   |
-| Microsynteny | ![Two features and a ribbon without a focus ID](before-1440-auto-micro.png)                  | ![Outlined qg3 above sg4 with both arrows pointing left and labeled regional bounds](after-1440-auto-micro.png) |
-| Dotplot      | ![Two points without axis bounds](before-1440-auto-dotplot.png)                              | ![Two horizontal reverse marks on the query and subject axes](after-1440-auto-dotplot.png)                      |
+| View         | Before                                                              | After                                                                                    |
+| ------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Parallel     | ![Selected reverse block](before-1440-auto-parallel.png)            | ![Same outlined twist between the two full-length tracks](after-1440-auto-parallel.png)  |
+| Circular     | ![Shared circle with selected chord](before-1440-auto-circular.png) | ![Same selected twist and dashed unknown chord](after-1440-auto-circular.png)            |
+| Density      | ![Heatmap with an outlined brush](before-1440-auto-density.png)     | ![Same five bins, two features and brush](after-1440-auto-density.png)                   |
+| Microsynteny | ![Two features and a ribbon](before-1440-auto-micro.png)            | ![Same outlined qg3 above sg4 with both arrows pointing left](after-1440-auto-micro.png) |
+| Dotplot      | ![Two red reverse points](before-1440-auto-dotplot.png)             | ![Same two red dots and original query and subject labels](after-1440-auto-dotplot.png)  |
 
 ### Companion key and retest results
 
 - **UX01.** Press Enter on `qg3 ↔ sg4` after selecting `syn-block-reverse`. The button keeps focus. Press End in the block list: `syn-block-unknown` moves to QChr2 `[40,240)` with `focus=none` and qg5 ↔ sg5 (both strands unknown). The former stale qg3 readout and highlight no longer follow a different sequence.
-- **UX02.** Drag in the dotplot at the [audit fractions](../m5-ux-audit.md#five-view-walkthrough-and-results). Reset, enter the four exact bounds with the keyboard and press Apply bounds. Both paths produce `pair-rev-1` and `pair-rev-2`. Reset restores five. The summary rounds to bp. The edit fields, SVG points layer’s accessible label and `after.json` preserve fractional values for replay. The regression also enters the original wide audit bounds `[588,1030)` × `[580,1462)` directly. X increases rightwards along the accumulated query and Y upwards along the accumulated subject. One point represents one pair of feature midpoints. Vertical, horizontal and crossed marks indicate forward, reverse and unknown block orientation when using orientation colors. The interactive overlay limits these marks to 256 visible pairs; zoom to inspect a crowded field.
-- **UX03.** Query `syn-query` above subject `syn-subject` in parallel, with the same roles in the circular labels. QChr1 `[0,1200)` and SChr1 `[0,1500)` use full sequence length; QChr2 `[40,240)` and SChr2 `[100,400)` use data extents. Unplaced sequences lack drawable extents. Untwisted solid ribbons are forward, twists reverse, dashes unknown. A stronger outline and named selection distinguish `syn-block-reverse`, QChr1 `[560,1080)` to SChr1 `[820,1360)`. The selected span lengths differ by 20 bp. In micro, arrows point along feature strand, independently of block orientation. The regional pair qg3 ↔ sg4 has two reverse-strand features, so its ribbon is untwisted. Rectangular glyphs suppress direction. Dashed gray glyphs denote unknown strands. In density, pale to saturated is low to high; bars encode count by height. Sufficiently wide empty bins carry a zero. Positions throughout use zero-based half-open bp.
+- **UX02.** Drag in the dotplot at the [audit fractions](../m5-ux-audit.md#five-view-walkthrough-and-results). Reset, enter the four exact bounds with the keyboard and press Apply bounds. Both paths produce `pair-rev-1` and `pair-rev-2`. Reset restores five. The summary rounds to bp. The edit fields, SVG points layer’s accessible label and `after.json` preserve fractional values for replay. The regression also enters `[588,1030)` × `[580,1462)` directly. X increases rightwards along the accumulated query and Y upwards along the accumulated subject. Each point pairs two feature midpoints. Blue means forward, red reverse and purple unknown. The SVG records orientation on each circle. Color is the only visual orientation cue, so include the meaning of the points in the caption.
+- **UX03.** Query `syn-query` above subject `syn-subject` in parallel, with the same roles in the circular labels. QChr1 `[0,1200)` and SChr1 `[0,1500)` use full sequence length; QChr2 `[40,240)` and SChr2 `[100,400)` use data extents. Unplaced sequences lack drawable extents. Untwisted solid ribbons are forward, twists reverse, dashes unknown. A stronger outline marks `syn-block-reverse`, QChr1 `[560,1080)` to SChr1 `[820,1360)`. The selected span lengths differ by 20 bp. In micro, arrows point along feature strand, independently of block orientation. The regional pair qg3 ↔ sg4 has two reverse-strand features, so its ribbon is untwisted. Rectangular glyphs suppress direction. Dashed gray glyphs denote unknown strands. In density, pale to saturated is low to high; bars encode count by height. Three bins are empty. Positions throughout use zero-based half-open bp.
 - **UX04.** The narrow workspace now fits 390 px. The native list fits its host, including the 639 px wide case. Full qualified sequence names and extents remain available below the macro plot. On `overlap-500`, click `(0.45,0.23)` for topmost `copy-499` (unavailable), then Home, ↓, ↓, Enter for the original reverse block (complete). Both backends agree at 330 and 960 px. The same list accepts a pointer. Use its wrapping details for clipped text and coverage. Ellipses, short IDs, omission notices and bounded pair previews signal space limits.
 - **UX05.** Drag directly inside a full brush to replace it. Partial brushes move; handles resize. Shift+Right extends the end and Escape restores both regional pairs. Centering qg3 retains `[420,940)` in micro while density announces clipping to `[560,940)`. The viewport returns to 1× on Reset Zoom.
 - **UX07.** In `reference-scores`, the selection report compares 8 declared pairs and 11 observations with 7 contained pairs and 10 observations. qTiny `[40,41)` and sTiny `[80,81)` start at the exclusive ends. The report uses the original two block intervals and retains unmatched features before any brush or reduction. `block-only` distinguishes unavailable membership from complete zero. UX06 belongs to #73; the UX07 tutorial and UX08 capability update belong to #74.
@@ -32,23 +32,25 @@ At 390×844 the chart width is now 330 px instead of overflowing the page. At 14
 | Workspace | Density: two query features, five bins, 0–1 per bin | Dotplot X (bp)                           | Dotplot Y (bp)           |
 | --------- | --------------------------------------------------- | ---------------------------------------- | ------------------------ |
 | 390       | QChr1 `[560,1080)`, brush `[576,755)`               | `[520.9302325581396,1020.1550387596899)` | `[579.46875,1461.46875)` |
-| 1440      | QChr1 `[560,1080)`, brush `[594,761)`               | `[587.6543209876543,1029.6296296296296)` | `[575.8125,1463.8125)`   |
+| 1440      | QChr1 `[560,1080)`, brush `[594,761)`               | `[587.6543209876543,1029.6296296296296)` | `[580.40625,1462.40625)` |
+
+At 1440 px the revised page’s drag gave Y `[575.8125,1463.8125)`. The replay checks that drag and its keyboard equivalent, then enters the exact original bounds above before taking the wide dotplot screenshot and downloads. The 390 px comparison shows the actual reflow: the old dotplot overflowed at 1046 px (WebGL) or 1009 px (Canvas, rounded). The new chart fits at 330 px. Only the wide exports have matching dimensions and domains.
 
 Library plots have no legend or reserved footer. The demo’s reading guides follow the chart hosts and remain outside all downloads. SVG retains native layer order, accessible labels, selection IDs and brush bounds. PNG renders offscreen with the same mark coordinates. Keep these captions with detached figures, especially PNGs. The selection and brush switches still apply. Check label fit at publication size. Narrow tracks may use short IDs, ticks may thin and labels may shorten or disappear. Copy qualified IDs and extents from the live summary.
 
 ## Reproduce
 
-Use Node 24 and the [locked Playwright engines](../../../tests/README.md). Run from the repository root; choose unused sibling paths. The baseline is the integrated #71 report at `92f4f35` (demo code from `b73feef`). Keep the capture scripts in the current checkout. Only public examples are used.
+Use Node 24 and the [locked Playwright engines](../../../tests/README.md). Run from the repository root; choose unused sibling paths. The baseline is `1d684c0`, the last integration commit before #72, including #71 and #73. Keep the capture scripts in the current checkout. Only public examples are used.
 
 ```sh
-git worktree add --detach ../synvista-before-72 92f4f35
+git worktree add --detach ../synvista-before-72 1d684c0
 npm ci --prefix ../synvista-before-72
 npm run demo:build --prefix ../synvista-before-72
 npm ci
 npm run demo:build
 node docs/verification/m5-figures/capture.mjs before ../synvista-before-72/demo/dist ../figures-72
 node docs/verification/m5-figures/capture.mjs after demo/dist ../figures-72
-node docs/verification/m5-figures/inspect.mjs ../figures-72
+node docs/verification/m5-figures/inspect.mjs ../figures-72 ../figures-72
 node docs/verification/m5-figures/stress.mjs
 ```
 
@@ -56,7 +58,7 @@ Open `../figures-72/index.html` locally. Switch among SVG, PNG and interactive c
 
 ### Local verification
 
-`inspect.mjs` checked all 20 revised SVGs for native marks, text inside the frame, no legend or rescaling, and exact brush and viewport bounds where applicable. It decoded the 20 paired PNGs and compared ink in 8 px cells at chart size. Every occupied cell had an occupied counterpart in the same or a neighboring cell. WebGL and Canvas downloads matched byte for byte. Inspect glyph quality and meaning visually.
+`inspect.mjs` checked all 20 revised SVGs for native marks, text inside the frame, no legend or rescaling, and exact brush and viewport bounds where applicable. It decoded the 20 paired PNGs and compared ink in 8 px cells at chart size. Every occupied cell had an occupied counterpart in the same or a neighboring cell. WebGL and Canvas downloads matched byte for byte. The second argument points to the baseline files. All ten wide PNGs matched those originals exactly, as did the ten wide SVGs after excluding `aria-label` and `data-orientation` attributes. Browser tests checked the original axis text and sampled blue and red point centers. Inspect glyph quality and meaning visually.
 
 Browser tests compare the central quarter of each macro PNG with labels enabled and disabled. The former footer displaced 61,025 of 204,800 pixels in the parallel test. WebKit varied by 165 pixels after removal. The new check permits less than 0.5% variation for rasterization. Existing color, text and selection checks remain in place.
 
@@ -68,9 +70,9 @@ Median ms of three local runs using [the #71 probe](../m5-ux/probe.ts) through t
 
 | Size    | Backend |  500 overlaps |   100k points | Viewport update |
 | ------- | ------- | ------------: | ------------: | --------------: |
-| 960×360 | WebGL   | 220.5 → 221.6 | 169.0 → 174.3 |     27.7 → 23.9 |
-| 960×360 | Canvas  |   32.6 → 32.7 |   66.6 → 82.6 |     23.2 → 22.2 |
-| 330×360 | WebGL   | 128.2 → 127.1 | 152.0 → 154.3 |     23.6 → 20.8 |
-| 330×360 | Canvas  |   16.9 → 18.1 |   83.1 → 82.7 |     13.2 → 25.7 |
+| 960×360 | WebGL   | 220.5 → 234.3 | 169.0 → 159.7 |     27.7 → 27.5 |
+| 960×360 | Canvas  |   32.6 → 26.2 |   66.6 → 82.5 |     23.2 → 14.5 |
+| 330×360 | WebGL   | 128.2 → 136.6 | 152.0 → 149.5 |     23.6 → 21.3 |
+| 330×360 | Canvas  |   16.9 → 20.1 |   83.1 → 83.0 |     13.2 → 26.6 |
 
 **Review gate.** Inspect both widths, both rendering paths and the detached downloads at intended size. Review the companion guidance, full-size marks, abbreviated labels, density replacement and keyboard flow before closing #72. Native qualification remains with #75. The [researcher follow-up](../m5-ux-audit.md#agreed-priorities) remains open.

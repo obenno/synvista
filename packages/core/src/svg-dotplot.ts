@@ -6,7 +6,6 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
-  fitLabel,
   svgText,
   type SvgExportArtifact,
   type SvgSerializeBaseOptions,
@@ -529,32 +528,14 @@ export function serializeDotplotSvg(
   const pointEls: string[] = new Array(emitCount);
   for (let i = 0; i < emitCount; i++) {
     const pt = geometry.points[i]!;
-    const point = svgElement("circle", {
+    pointEls[i] = svgElement("circle", {
       cx: pt.x,
       cy: pt.y,
       r,
       fill: resolveDotplotPointFill(pt, geometry.colorBy, colors),
       "fill-opacity": opacity,
+      "data-orientation": geometry.colorBy === "orientation" ? pt.orientation : undefined,
     });
-    if (geometry.colorBy === "orientation") {
-      const d = r + 2;
-      const vertical = `M${formatSvgNumber(pt.x)} ${formatSvgNumber(pt.y - d)} v${formatSvgNumber(2 * d)}`;
-      const horizontal = `M${formatSvgNumber(pt.x - d)} ${formatSvgNumber(pt.y)} h${formatSvgNumber(2 * d)}`;
-      pointEls[i] =
-        point +
-        svgElement("path", {
-          d:
-            pt.orientation === "reverse"
-              ? horizontal
-              : pt.orientation === "forward"
-                ? vertical
-                : vertical + horizontal,
-          stroke: labelColor,
-          "stroke-opacity": opacity,
-          fill: "none",
-          "data-orientation": pt.orientation,
-        });
-    } else pointEls[i] = point;
   }
   const { xDomain, yDomain } = geometry;
   layers.push(
@@ -594,24 +575,17 @@ export function serializeDotplotSvg(
         sequenceLabels,
       );
       labelEls.push(
-        svgText(
-          fitLabel(
-            `${text} (${seq.extentBasis === "full-length" ? "full" : "data"})`,
-            Math.abs(seq.clippedEndPx - seq.clippedStartPx),
-            fontSize,
-          ),
-          {
-            "aria-label": text,
-            x: seq.labelPositionPx,
-            y: xLabelY,
-            "text-anchor": "middle",
-            "font-size": fontSize,
-            "font-weight": fontWeight,
-            fill: labelColor,
-            "data-side": "query",
-            "data-sequence-id": seq.sequence.sequenceId,
-          },
-        ),
+        svgText(text, {
+          "aria-label": text,
+          x: seq.labelPositionPx,
+          y: xLabelY,
+          "text-anchor": "middle",
+          "font-size": fontSize,
+          "font-weight": fontWeight,
+          fill: labelColor,
+          "data-side": "query",
+          "data-sequence-id": seq.sequence.sequenceId,
+        }),
       );
     }
 
@@ -624,25 +598,18 @@ export function serializeDotplotSvg(
         sequenceLabels,
       );
       labelEls.push(
-        svgText(
-          fitLabel(
-            `${text} (${seq.extentBasis === "full-length" ? "full" : "data"})`,
-            Math.abs(seq.clippedEndPx - seq.clippedStartPx),
-            fontSize,
-          ),
-          {
-            "aria-label": text,
-            x: 0,
-            y: 0,
-            transform: `translate(${formatSvgNumber(yLabelX)}, ${formatSvgNumber(seq.labelPositionPx)}) rotate(-90)`,
-            "text-anchor": "middle",
-            "font-size": fontSize,
-            "font-weight": fontWeight,
-            fill: labelColor,
-            "data-side": "subject",
-            "data-sequence-id": seq.sequence.sequenceId,
-          },
-        ),
+        svgText(text, {
+          "aria-label": text,
+          x: 0,
+          y: 0,
+          transform: `translate(${formatSvgNumber(yLabelX)}, ${formatSvgNumber(seq.labelPositionPx)}) rotate(-90)`,
+          "text-anchor": "middle",
+          "font-size": fontSize,
+          "font-weight": fontWeight,
+          fill: labelColor,
+          "data-side": "subject",
+          "data-sequence-id": seq.sequence.sequenceId,
+        }),
       );
     }
 

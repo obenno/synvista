@@ -369,8 +369,7 @@ export function mountCircularViewport(
         );
         const baseName = mappedLabel ?? arc.sequence.sequenceId;
         const basisTag = arc.extentBasis === "full-length" ? "full" : "data";
-        span.textContent =
-          arcLengthPx >= 85 ? `${baseName} (${basisTag})` : arc.sequence.sequenceId;
+        span.textContent = arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
         span.style.position = "absolute";
         span.style.left = `${arc.labelAnchor.x}px`;
         span.style.top = `${arc.labelAnchor.y}px`;
@@ -387,7 +386,7 @@ export function mountCircularViewport(
 
       // Radial base-pair tick labels (decimate if ticks are closer than 12px along outer rim)
       let lastPlacedAngle = Number.NEGATIVE_INFINITY;
-      const minTickAngleSpacing = arc.outerRadius > 0 ? 18 / arc.outerRadius : 0;
+      const minTickAngleSpacing = arc.outerRadius > 0 ? 12 / arc.outerRadius : 0;
       for (const tick of arc.ticks) {
         if (tick.angle - lastPlacedAngle < minTickAngleSpacing) continue;
         lastPlacedAngle = tick.angle;
@@ -402,7 +401,7 @@ export function mountCircularViewport(
             ? `translate(-100%, -50%) rotate(${tick.rotationDeg.toFixed(2)}deg)`
             : `translate(0%, -50%) rotate(${tick.rotationDeg.toFixed(2)}deg)`;
         tickEl.style.transformOrigin = tick.textAnchor === "end" ? "right center" : "left center";
-        tickEl.style.fontSize = "11px";
+        tickEl.style.fontSize = "9px";
         tickEl.style.lineHeight = "10px";
         tickEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
         tickEl.style.color = "#475569";

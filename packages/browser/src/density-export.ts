@@ -12,8 +12,8 @@ import type {
   ResolvedDensityStyle,
 } from "./density-types.js";
 import {
-  fitLabel,
   renderOffscreenPng,
+  fitLabel,
   resolveChartSequenceLabels,
   validatePngExportOptions,
   validateSvgExportOptions,
@@ -270,19 +270,13 @@ export async function exportDensityPng(params: {
           ctx.stroke();
 
           if (opts.includeTickLabels) {
-            ctx.font = `400 15px ${opts.fontFamily}`;
+            ctx.font = `400 9px ${opts.fontFamily}`;
             ctx.fillStyle = colors.tickLabelColor;
             ctx.textBaseline = "top";
             let lastRight = Number.NEGATIVE_INFINITY;
             for (const tick of geometry.ticks) {
-              const labelWidth = tick.label.length * 9;
-              const leftEdge =
-                tick.x <= plot.x + 8
-                  ? tick.x
-                  : tick.x >= plot.x + plot.width - 8
-                    ? tick.x - labelWidth
-                    : tick.x - labelWidth / 2;
-              if (leftEdge < lastRight + 6) continue;
+              const approxHalfW = tick.label.length * 3.2;
+              if (tick.x - approxHalfW < lastRight + 6) continue;
               ctx.textAlign =
                 tick.x <= plot.x + 8
                   ? "left"
@@ -290,7 +284,7 @@ export async function exportDensityPng(params: {
                     ? "right"
                     : "center";
               ctx.fillText(tick.label, tick.x, geometry.axisY + 6);
-              lastRight = leftEdge + labelWidth;
+              lastRight = tick.x + approxHalfW;
             }
           }
         }
@@ -298,25 +292,25 @@ export async function exportDensityPng(params: {
         // 4. Header & Y-max labels
         if (opts.includeLabels) {
           const seqName = resolveDensityDisplayName(geometry, mergedLabels);
-          const headerText = fitLabel(
-            `${geometry.side}: ${seqName} · [${geometry.domain.start},${geometry.domain.end}) bp`,
-            plot.width - (geometry.displayMode === "bars" ? 70 : 0),
-            opts.fontSize,
-          );
+          const metricLabel = geometry.metric === "feature-count" ? "Features" : "Anchors";
+          const headerText = `${seqName} · ${formatInteger(geometry.domain.start)}–${formatInteger(geometry.domain.end)} · ${metricLabel}: ${formatInteger(geometry.totalCount)}`;
           ctx.globalAlpha = 1;
-          ctx.font = `${opts.fontWeight} ${opts.fontSize * 1.22}px ${opts.fontFamily}`;
+          ctx.font = `${opts.fontWeight} ${opts.fontSize}px ${opts.fontFamily}`;
           ctx.fillStyle = opts.labelColor;
           ctx.textAlign = "left";
           ctx.textBaseline = "alphabetic";
-          ctx.fillText(headerText, plot.x, Math.max(12, plot.y - 6));
-          ctx.font = `400 15px ${opts.fontFamily}`;
-          ctx.textAlign = "center";
-          for (const bin of geometry.bins)
-            if (bin.count === 0 && bin.width >= 14 && plot.height >= 18)
-              ctx.fillText("0", bin.x + bin.width / 2, plot.y + plot.height / 2 + 4);
+          ctx.fillText(
+            fitLabel(
+              headerText,
+              plot.width - (geometry.displayMode === "bars" ? 70 : 0),
+              opts.fontSize,
+            ),
+            plot.x,
+            Math.max(12, plot.y - 6),
+          );
 
           if (geometry.displayMode === "bars") {
-            ctx.font = `400 14px ${opts.fontFamily}`;
+            ctx.font = `400 9px ${opts.fontFamily}`;
             ctx.fillStyle = colors.tickLabelColor;
             ctx.textAlign = "right";
             ctx.fillText(

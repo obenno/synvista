@@ -384,7 +384,6 @@ export function mountDotplotViewport(
     const yLabelX = Math.max(12, pb.x - 16);
 
     const keyParts: string[] = [
-      String(scene.sceneKey),
       String(scene.width),
       String(scene.height),
       labelColor,
@@ -407,22 +406,6 @@ export function mountDotplotViewport(
     lastLabelsKey = key;
 
     const nodes: HTMLElement[] = [];
-    // Keep the batched dense path; sparse points can also carry direction strokes.
-    if (scene.colorBy === "orientation" && scene.visibleCount <= 256) {
-      for (let i = 0; i < scene.visibleCount; i++) {
-        const marker = doc.createElement("span");
-        const bucket = scene.visibleColorBuckets[i];
-        marker.style.position = "absolute";
-        marker.style.color = labelColor;
-        marker.style.left = `${scene.screenX[i]}px`;
-        marker.style.top = `${scene.screenY[i]}px`;
-        marker.style.transform = "translate(-50%,-50%)";
-        marker.style.lineHeight = "12px";
-        marker.style.fontSize = "13px";
-        marker.textContent = bucket === 0 ? "|" : bucket === 1 ? "−" : "+";
-        nodes.push(marker);
-      }
-    }
     for (const seq of scene.querySequences) {
       if (!seq.labelVisible) continue;
       const span = doc.createElement("span");
@@ -437,9 +420,6 @@ export function mountDotplotViewport(
       span.style.fontWeight = "600";
       span.style.color = labelColor;
       span.style.whiteSpace = "nowrap";
-      span.style.maxWidth = `${Math.abs(seq.clippedEndPx - seq.clippedStartPx)}px`;
-      span.style.overflow = "hidden";
-      span.style.textOverflow = "ellipsis";
       span.textContent = resolveSequenceLabel(seq, sequenceLabels);
       nodes.push(span);
     }
@@ -458,9 +438,6 @@ export function mountDotplotViewport(
       span.style.fontWeight = "600";
       span.style.color = labelColor;
       span.style.whiteSpace = "nowrap";
-      span.style.maxWidth = `${Math.abs(seq.clippedEndPx - seq.clippedStartPx)}px`;
-      span.style.overflow = "hidden";
-      span.style.textOverflow = "ellipsis";
       span.textContent = resolveSequenceLabel(seq, sequenceLabels);
       nodes.push(span);
     }
@@ -499,7 +476,7 @@ export function mountDotplotViewport(
         const s = projection.scene;
         const summaryText =
           s.status === "ready"
-            ? `${s.visibleCount.toLocaleString("en-US")} / ${s.totalFilteredPoints.toLocaleString("en-US")} pairs visible · X ${formatDomainRange(s.xDomain)} · Y ${formatDomainRange(s.yDomain)} · accumulated bp (rounded). X query, Y subject. Enter exact bounds below.${s.colorBy === "orientation" && s.visibleCount > 256 ? " Zoom to ≤256 pairs for orientation marks." : ""}`
+            ? `${s.visibleCount.toLocaleString("en-US")} / ${s.totalFilteredPoints.toLocaleString("en-US")} pairs visible · X ${formatDomainRange(s.xDomain)} · Y ${formatDomainRange(s.yDomain)} · accumulated bp (rounded). X query, Y subject. Enter exact bounds below.`
             : "Dotplot suspended (insufficient size).";
         if (summaryText !== lastSummaryText) {
           syncBounds(s);

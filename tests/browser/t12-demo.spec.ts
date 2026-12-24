@@ -68,9 +68,9 @@ test.describe("M3-T10 multi-view linked Vite demo (built demo/dist)", () => {
     for (const [panel, view, cue] of [
       ["macro", "parallel", "twist"],
       ["macro", "circular", "twist"],
-      ["density", "density", "empty bin"],
+      ["density", "density", "Empty bin"],
       ["micro", "micro", "strand"],
-      ["dotplot", "dotplot", "horizontal"],
+      ["dotplot", "dotplot", "red reverse"],
     ] as const) {
       const area = page.locator(`[data-demo-panel="${panel}"]`);
       if (view === "circular") await page.locator('[data-control="macro-mode"]').selectOption(view);

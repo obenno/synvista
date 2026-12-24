@@ -516,6 +516,7 @@ describe("serializeCircularSvg (pure Node, zero DOM)", () => {
     expect(res.value.svg).not.toMatch(/figure-key|Twist:|Selected:|scale\(/);
     expect(res.value.svg).toContain('aria-label="subject:');
     expect(res.value.svg).toContain(`<g data-layer="ticks">`);
+    expect(res.value.svg).toMatch(/<text [^>]*font-size="9"[^>]*>0<\/text>/);
     expect(res.value.svg).toContain(`<g data-layer="labels">`);
 
     // Dataset arc.label and override sequenceLabels escaped cleanly

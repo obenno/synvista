@@ -345,6 +345,23 @@ test.describe("M3-T08 Dotplot end-to-end (2D brush zoom, hover, colorBy, recover
         const updOrient = await (chart.update as (i: unknown) => Promise<{ ok: boolean }>)({
           options: { colorBy: "orientation" },
         });
+        const axisText = document.querySelector(
+          '#chart-a [data-role="dotplot-labels"]',
+        )?.textContent;
+        // At 2×, p_fwd_10 and p_rev_5 are centered on (264.8,734.8) and (609,278.8).
+        // A direction stroke through the center would obscure the original blue/red fills.
+        const oriented = await (
+          chart.exportPng as (o: unknown) => Promise<{ value: { blob: Blob } }>
+        )({ scale: 2, background: "#ffffff" });
+        const points = await createImageBitmap(oriented.value.blob);
+        const surface = document.createElement("canvas");
+        surface.width = points.width;
+        surface.height = points.height;
+        const ctx = surface.getContext("2d")!;
+        ctx.drawImage(points, 0, 0);
+        points.close();
+        const blue = ctx.getImageData(264, 734, 1, 1).data[2];
+        const red = ctx.getImageData(609, 278, 1, 1).data[0];
         const updScore = await (chart.update as (i: unknown) => Promise<{ ok: boolean }>)({
           options: { colorBy: "score", scoreDefinitionId: "score" },
         });
@@ -409,6 +426,9 @@ test.describe("M3-T08 Dotplot end-to-end (2D brush zoom, hover, colorBy, recover
         (chart.dispose as () => void)();
         return {
           updOrientOk: updOrient.ok,
+          axisText,
+          blue,
+          red,
           updScoreOk: updScore.ok,
           svgOk: svgOk.ok,
           svgHasForeignObject: svgOk.value?.svg.includes("foreignObject") ?? true,
@@ -425,6 +445,9 @@ test.describe("M3-T08 Dotplot end-to-end (2D brush zoom, hover, colorBy, recover
       });
 
       expect(exportCheck.updOrientOk).toBe(true);
+      expect(exportCheck.axisText).toBe("Query 1Query 2Subject 1Subject 2");
+      expect(exportCheck.blue).toBeGreaterThan(235);
+      expect(exportCheck.red).toBeGreaterThan(230);
       expect(exportCheck.updScoreOk).toBe(true);
       expect(exportCheck.svgOk).toBe(true);
       expect(exportCheck.svgHasForeignObject).toBe(false);

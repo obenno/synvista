@@ -823,9 +823,11 @@ export async function exportParallelPng(params: {
           );
           const basisTag = track.extentBasis === "full-length" ? "full" : "data";
           const text =
-            track.width < 90
-              ? fitLabel(track.sequence.sequenceId, track.width + 4, opts.fontSize * 0.86)
-              : fitLabel(`${baseName} (${basisTag})`, track.width, opts.fontSize);
+            track.width >= 90
+              ? `${baseName} (${basisTag})`
+              : track.width < 5 * opts.fontSize
+                ? fitLabel(track.sequence.sequenceId, track.width + 4, opts.fontSize * 0.86)
+                : baseName;
           const cx = track.x + track.width / 2;
           const cy =
             track.side === "query"
@@ -1026,9 +1028,9 @@ export async function exportCircularPng(params: {
 
           if (opts.includeTickLabels) {
             let lastPlacedAngle = Number.NEGATIVE_INFINITY;
-            const minTickAngleSpacing = arc.outerRadius > 0 ? 18 / arc.outerRadius : 0;
+            const minTickAngleSpacing = arc.outerRadius > 0 ? 12 / arc.outerRadius : 0;
             ctx.globalAlpha = 1;
-            ctx.font = `400 12px ${opts.fontFamily}`;
+            ctx.font = `400 9px ${opts.fontFamily}`;
             ctx.fillStyle = DEFAULT_TICK_LABEL_COLOR;
             ctx.textBaseline = "middle";
 
@@ -1054,10 +1056,7 @@ export async function exportCircularPng(params: {
             arc.label,
           );
           const basisTag = arc.extentBasis === "full-length" ? "full" : "data";
-          const text =
-            arcLengthPx < 85
-              ? fitLabel(arc.sequence.sequenceId, arcLengthPx, opts.fontSize)
-              : fitLabel(`${baseName} (${basisTag})`, arcLengthPx, opts.fontSize);
+          const text = arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
 
           ctx.save();
           ctx.globalAlpha = 1;

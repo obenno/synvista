@@ -434,7 +434,7 @@ export function mountMicroViewport(
               : `${Math.round(tick.labelY)}px`;
           tickEl.style.transform = "translateX(-50%)";
           tickEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
-          tickEl.style.fontSize = "12px";
+          tickEl.style.fontSize = "10px";
           tickEl.style.lineHeight = "12px";
           tickEl.style.color = style.colors.tickLabelColor;
           tickEl.style.whiteSpace = "nowrap";

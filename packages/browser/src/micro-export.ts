@@ -161,7 +161,7 @@ export async function exportMicroPng(
       for (const track of tracks) {
         if (norm.includeTicks && norm.includeTickLabels) {
           ctx.save();
-          ctx.font = `400 ${Math.max(13, norm.fontSize - 1)}px ${norm.fontFamily}`;
+          ctx.font = `400 ${Math.max(9, norm.fontSize - 2)}px ${norm.fontFamily}`;
           ctx.fillStyle = context.style.colors.tickLabelColor;
           ctx.textAlign = "center";
           ctx.textBaseline = track.side === "query" ? "bottom" : "top";
@@ -179,7 +179,7 @@ export async function exportMicroPng(
         if (norm.includeLabels) {
           const seqLabel = resolveTrackLabel(track, mergedLabels);
           const labelText = fitLabel(
-            `${track.side}: ${seqLabel} [${track.region.start},${track.region.end})`,
+            `${seqLabel}: ${track.region.start}–${track.region.end}`,
             geometry.width - track.x - 8,
             norm.fontSize,
           );

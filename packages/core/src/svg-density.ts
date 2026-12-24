@@ -505,13 +505,8 @@ export function serializeDensitySvg(
         }),
       );
       if (includeTickLabels) {
-        const labelWidth = tick.label.length * 9;
-        const leftEdge =
-          tick.x <= plot.x + 8
-            ? tick.x
-            : tick.x >= plot.x + plot.width - 8
-              ? tick.x - labelWidth
-              : tick.x - labelWidth / 2;
+        const approxHalfW = tick.label.length * 3.2;
+        const leftEdge = tick.x - approxHalfW;
         if (leftEdge >= lastLabelRight + 6) {
           const anchor =
             tick.x <= plot.x + 8 ? "start" : tick.x >= plot.x + plot.width - 8 ? "end" : "middle";
@@ -520,12 +515,12 @@ export function serializeDensitySvg(
               x: tick.x,
               y: geometry.axisY + 15,
               fill: resolvedColors.tickLabelColor,
-              "font-size": 15,
+              "font-size": 9,
               "font-weight": 400,
               "text-anchor": anchor,
             }),
           );
-          lastLabelRight = leftEdge + labelWidth;
+          lastLabelRight = tick.x + approxHalfW;
         }
       }
     }
@@ -536,41 +531,30 @@ export function serializeDensitySvg(
   if (includeLabels && geometry.domain !== null) {
     const labelEls: string[] = [];
     const seqName = resolveSequenceLabel(geometry, seqLabels);
-    const headerText = `${geometry.side}: ${seqName} · [${geometry.domain.start},${geometry.domain.end}) bp`;
+    const metricLabel = geometry.metric === "feature-count" ? "Features" : "Anchors";
+    const headerText = `${seqName} · ${formatInteger(geometry.domain.start)}–${formatInteger(geometry.domain.end)} · ${metricLabel}: ${formatInteger(geometry.totalCount)}`;
     labelEls.push(
       svgText(
         fitLabel(headerText, plot.width - (geometry.displayMode === "bars" ? 70 : 0), fontSize),
         {
-          "aria-label": headerText,
+          "aria-label": `${geometry.side}: ${seqName} · [${geometry.domain.start},${geometry.domain.end}) bp · ${metricLabel}: ${formatInteger(geometry.totalCount)}`,
           x: plot.x,
           y: Math.max(12, plot.y - 6),
           fill: labelColor,
-          "font-size": fontSize * 1.22,
+          "font-size": fontSize,
           "font-weight": fontWeight,
           "text-anchor": "start",
         },
       ),
     );
 
-    for (const bin of geometry.bins) {
-      if (bin.count === 0 && bin.width >= 14 && plot.height >= 18)
-        labelEls.push(
-          svgText("0", {
-            x: bin.x + bin.width / 2,
-            y: plot.y + plot.height / 2 + 4,
-            "text-anchor": "middle",
-            "font-size": 15,
-            fill: labelColor,
-          }),
-        );
-    }
     if (geometry.displayMode === "bars") {
       labelEls.push(
         svgText(`max ${formatInteger(geometry.maxCount)}`, {
           x: plot.x + plot.width,
           y: Math.max(12, plot.y - 6),
           fill: resolvedColors.tickLabelColor,
-          "font-size": 14,
+          "font-size": 9,
           "font-weight": 400,
           "text-anchor": "end",
         }),
