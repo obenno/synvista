@@ -5,85 +5,83 @@ import {
   createDensityChart,
   createMicroChart,
   createDotplotChart,
-  linkMacroDensityMicro,
   downloadBlob,
 } from "@synvista/browser";
 
-const toggle = document.querySelector("#toggle");
-const plots = document.querySelector("#plots");
-const problem = document.querySelector("#problem");
+const panel = document.querySelector(".plate");
+const tools = panel.querySelector(".tools");
+const plot = panel.querySelector(".plot");
+const output = panel.querySelector("output");
+const problem = panel.querySelector("#problem");
+const key = panel.id;
 const span = ({ start, end }) => `[${start},${end})`;
-const bounds = ({ start, end }) => `[${start},${end}]`;
-const region = (r) => (r ? `${r.sequence.sequenceId} ${span(r)}` : "No region");
 function check(result) {
   if (!result.ok)
     throw new Error(result.diagnostics.map((d) => `${d.path.join(".")}: ${d.message}`).join(" · "));
   return result.value;
 }
 
-const queryRegion = {
-  sequence: { assemblyId: "syn-query", sequenceId: "QChr1" },
-  start: 0,
-  end: 1200,
-};
-
-function macroControls(chart, button, report) {
-  button("Select reverse", () => chart.selectBlock("syn-block-reverse"));
-  report(() => `Selected: ${chart.getSelection()?.blockId ?? "none"}`, "selectionchange");
+function macro(create, title, id) {
+  return {
+    create,
+    controls(chart, button, report) {
+      button(title, () => chart.selectBlock(id));
+      report(() => `Selected: ${chart.getSelection()?.blockId ?? "none"}`, "selectionchange");
+    },
+  };
 }
 
 const views = {
-  parallel: { create: createParallelChart, controls: macroControls },
-  circular: { create: createCircularChart, controls: macroControls },
+  parallel: macro(createParallelChart, "Select reverse", "inversion"),
+  circular: macro(createCircularChart, "Trace Q1 → S2", "Q1-S2"),
   density: {
     create: createDensityChart,
-    options: { region: queryRegion },
     controls(chart, button, report) {
-      if (plots.dataset.example === "density")
-        button("Brush reverse span", () => chart.setBrushWindow({ start: 560, end: 1080 }));
-      report(
-        () => {
-          const brush = chart.getBrushWindow();
-          const s = chart.getStatus();
-          return `Brush: ${brush ? span(brush) + " bp" : "none"} · ${s.binCount} bins · peak ${s.maxCount}`;
-        },
-        "brushchange",
-        "statuschange",
-      );
+      button("Brush gap", () => chart.setBrushWindow({ start: 2_000_000, end: 2_700_000 }));
+      report(() => {
+        const brush = chart.getBrushWindow();
+        const { binCount, maxCount } = chart.getStatus();
+        return `Brush: ${brush ? span(brush) + " bp" : "none"} · ${binCount} bins · peak ${maxCount}`;
+      }, "brushchange");
     },
   },
   micro: {
     create: createMicroChart,
-    options: { queryRegion },
-    controls(chart, _button, report) {
+    controls(chart, button, report) {
+      button("Select D", () =>
+        chart.selectFeature({ annotationSetId: "micro-query-genes", featureId: "D" }),
+      );
       report(
         () => {
-          const s = chart.getStatus();
-          return `${region(s.queryRegion)} · ${region(s.subjectRegion)} bp · ${s.ribbonCount} ribbons · ${s.zoom.scale}×`;
+          const { ribbonCount, zoom } = chart.getStatus();
+          const selected = chart.getSelection();
+          const id = selected?.kind === "feature" ? selected.feature.featureId : selected?.pairId;
+          return `Selected: ${id ?? "none"} · ${ribbonCount} ribbons · ${zoom.scale}×`;
         },
+        "selectionchange",
         "zoomchange",
-        "statuschange",
       );
     },
   },
   dotplot: {
     create: createDotplotChart,
-    options: { colorBy: "orientation" },
     controls(chart, button, report) {
-      button("Reset zoom", () => chart.resetZoom());
+      const bounds = ({ start, end }) => `[${start},${end}]`;
+      const domain = { start: 4_000_000, end: 5_000_000 };
+      button("Isolate reverse", () => chart.setViewport({ xDomain: domain, yDomain: domain }));
       report(() => {
-        const { xDomain, yDomain } = chart.getViewport();
-        const { pairIds } = check(chart.getVisiblePairIds());
-        return `X ${bounds(xDomain)} · Y ${bounds(yDomain)} bp · ${pairIds.length} pairs: ${pairIds.join(", ")}`;
+        const { xDomain, yDomain, visiblePairCount } = chart.getViewport();
+        const ids =
+          visiblePairCount && visiblePairCount <= 5
+            ? `: ${check(chart.getVisiblePairIds()).pairIds.join(", ")}`
+            : "";
+        return `X ${bounds(xDomain)} · Y ${bounds(yDomain)} bp · ${visiblePairCount} pairs${ids}`;
       }, "viewportchange");
     },
   },
 };
 
-function setup(panel, chart, controls, run) {
-  const tools = panel.querySelector(".tools");
-  const output = panel.querySelector("output");
-  let refresh;
+function setup(chart, run) {
   function button(title, action) {
     const control = document.createElement("button");
     control.textContent = title;
@@ -98,90 +96,66 @@ function setup(panel, chart, controls, run) {
     tools.append(control);
   }
   function report(text, ...events) {
-    refresh = () => {
-      if (run === generation) output.textContent = text();
+    const refresh = () => {
+      if (run !== generation) return;
+      const { state, activeBackend } = chart.getStatus();
+      output.textContent = `${text()} · ${state} (${activeBackend ?? "none"})`;
     };
-    for (const event of events) chart.on(event, refresh);
+    for (const event of [...events, "statuschange"]) chart.on(event, refresh);
     refresh();
   }
-  controls(chart, button, report);
+  views[key].controls(chart, button, report);
   button("Save SVG", () =>
-    downloadBlob(check(chart.exportSvg()).svg, `${panel.id}.svg`, "image/svg+xml"),
+    downloadBlob(check(chart.exportSvg()).svg, `${key}.svg`, "image/svg+xml"),
   );
-  button("Save PNG", async () =>
-    downloadBlob(check(await chart.exportPng()).blob, `${panel.id}.png`),
-  );
-  return refresh;
+  button("Save PNG", async () => {
+    const { blob } = check(await chart.exportPng());
+    if (run !== generation) return { ok: true };
+    return downloadBlob(blob, `${key}.png`);
+  });
 }
 
-const owners = [];
+let owner;
 let generation = 0;
-function close() {
+function dispose() {
   ++generation;
-  for (const owner of owners.reverse()) owner.dispose();
-  owners.length = 0;
-  for (const tools of plots.querySelectorAll(".tools, output")) tools.replaceChildren();
-  plots.hidden = true;
-  toggle.disabled = false;
-  toggle.textContent = "Open example";
+  owner?.dispose();
+  owner = undefined;
+  plot.replaceChildren();
+  tools.replaceChildren();
+  output.replaceChildren();
 }
 
-async function open() {
-  close();
+async function mount() {
+  dispose();
   const run = generation;
-  toggle.disabled = true;
-  plots.hidden = false;
   problem.textContent = "";
+  output.textContent = "Loading plot…";
   try {
-    const input = await (await fetch("comparison.json")).json();
+    const response = await fetch(`${key}.json`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const input = await response.json();
     if (run !== generation) return;
     const dataset = check(prepareDataset(input));
-    const charts = {};
-    const refresh = {};
-    for (const panel of plots.querySelectorAll(".plate")) {
-      const key = panel.id;
-      const view = views[key];
-      const options = { dataset, label: `${key} · synthetic comparison`, ...view.options };
-      const chart = check(await view.create(panel.querySelector(".plot"), options));
-      if (run !== generation) {
-        chart.dispose();
-        return;
-      }
-      owners.push(chart);
-      charts[key] = chart;
-      refresh[key] = setup(panel, chart, view.controls, run);
+    // Give each asynchronous mount a separate host so a late renderer cannot replace its successor.
+    const host = document.createElement("div");
+    plot.append(host);
+    const options = JSON.parse(panel.querySelector("#settings").textContent);
+    const chart = check(await views[key].create(host, { dataset, ...options }));
+    if (run !== generation) {
+      chart.dispose();
+      return;
     }
-    if (plots.dataset.example === "linked") {
-      // Link-applied brushes suppress brushchange to avoid a feedback loop.
-      charts.micro.on("statuschange", refresh.density);
-      charts.micro.on("focuschange", refresh.density);
-      owners.push(
-        linkMacroDensityMicro({
-          macro: charts.parallel,
-          density: charts.density,
-          micro: charts.micro,
-          dataset,
-          initialBrush: { kind: "full" },
-          selectionMode: "block",
-          constrainSubjectToBlock: true,
-          onMacroDeselect: "reset-domain",
-          onDiagnostic: (d) => {
-            if (run === generation) problem.textContent = d.message;
-          },
-        }),
-      );
-    }
-    toggle.textContent = "Close example";
-    toggle.disabled = false;
+    owner = chart;
+    setup(chart, run);
   } catch (error) {
     if (run !== generation) return;
-    close();
-    problem.textContent = error.message;
+    dispose();
+    problem.textContent = `Could not load ${key}.json: ${error.message}. Reload to retry.`;
   }
 }
-toggle.onclick = () => (plots.hidden ? open() : close());
-window.addEventListener("pagehide", close);
+window.addEventListener("pagehide", dispose);
 window.addEventListener("pageshow", (event) => {
-  if (event.persisted) open();
+  if (event.persisted) mount();
 });
-open();
+mount();

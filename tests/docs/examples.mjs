@@ -23,6 +23,15 @@ await withConsumer(async (cwd) => {
   assert.match(receipts, /"ok":\s*true/);
   assert.match(read(join(cwd, "figure.svg")), /<svg/);
   console.log("PASS CLI pipeline and SVG");
+  for (const name of ["query.bed", "subject.bed", "seed.anchors", "plot.sh"]) {
+    copyFileSync(join(dist, name), join(cwd, name));
+  }
+  run("sh", ["plot.sh"]);
+  const converted = JSON.parse(read(join(cwd, "blocks.json")));
+  assert.deepEqual(converted.blocks.map((b) => b.orientation).sort(), ["forward", "reverse"]);
+  assert.equal(converted.anchorPairs.length, 6);
+  assert.match(read(join(cwd, "blocks.svg")), /<svg/);
+  console.log("PASS prepared MCscan inputs to canonical JSON and SVG");
   copyFileSync(join(dist, "client.mjs"), join(cwd, "client.mjs"));
   assert.match(run(process.execPath, ["client.mjs"]), /3 blocks/);
   console.log("PASS local stdio MCP tools");

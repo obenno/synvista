@@ -2,7 +2,7 @@
 
 **Synteny visualization for humans and agents.**
 
-[Preview the research guide](docs/site/README.md) · [Open the local site](http://127.0.0.1:4178/synvista/) after `npm ci`, `npm run docs:build` and `npm run docs:preview`. Explore five live views, trace a reverse block, compare declared and regional support, or run the TypeScript, CLI, MCP and R/Shiny examples.
+[Preview the research guide](docs/site/README.md) · [Open the local site](http://127.0.0.1:4178/synvista/) after `npm ci`, `npm run docs:build` and `npm run docs:preview`. Visualize prepared results from MCscan or a compatible tool. Explore five independent [gallery examples](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html), compare declared and regional support, or try the TypeScript, CLI, MCP and R/Shiny examples.
 
 SynVista is the standalone TypeScript and R/Shiny extraction of ShinySyn's synteny visualization workflows. Its architecture centers on a shared, host-neutral canonical `0.1.0` data model (`@synvista/core`) feeding six TypeScript workspace packages (`core`, `browser`, `mcscan`, `shiny`, `cli`, `mcp`) and an in-repo R package (`r/` `synvista`) with an acyclic dependency graph (`core <- mcscan <- cli / mcp`; `core + browser <- shiny -> r/`).
 

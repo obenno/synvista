@@ -1,6 +1,6 @@
 # SynVista research guide preview
 
-Run the versioned guide locally to follow a reverse block through five views. The field guide explains why eight declared anchor pairs can yield seven contained pairs. The quick starts include downloadable inputs and code for TypeScript, CLI, local stdio MCP, standalone HTML and Shiny. The API index covers the six package entry points, the Node file loader and the R namespace.
+Use the versioned guide to visualize prepared MCscan results or compatible inputs. The field guide explains how to read a reverse block, why eight declared anchor pairs can yield seven contained pairs and how an application can link plots. The quick starts include downloadable files for TypeScript, CLI, local stdio MCP, standalone HTML and Shiny. The API index covers the six package entry points, the Node file loader and the R namespace.
 
 ## Build and preview
 
@@ -12,9 +12,11 @@ SYNVISTA_DOCS_VERSION=0.1.0 npm run docs:build
 npm run docs:preview
 ```
 
-Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the linked gallery](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html). Stop with Ctrl+C before testing. A static HTTP server is required for ES modules and JSON. The local preview binds to loopback. The version setting accepts `x.y.z`, defaults to `0.1.0` and labels the guide independently of package and schema versions.
+Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the plot gallery](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html). Stop with Ctrl+C before testing. A static HTTP server is required for ES modules and JSON. The local preview binds to loopback. The version setting accepts `x.y.z`, defaults to `0.1.0` and labels the guide independently of package and schema versions.
 
-The build creates and installs six local archives in a temporary external directory. The CLI renders the cover. Vite bundles the gallery and TypeScript retry example against the installed packages. Only two public demo datasets are selected: `synthetic-mixed` and `reference-scores`. See [figure captions](../chart-options.md#writing-a-figure-caption) and the [approved gallery](../verification/m5-figures/README.md). Keep legends outside the charts and exported graphics.
+The gallery starts with [Parallel](http://127.0.0.1:4178/synvista/v0.1.0/parallel.html). [Circular](http://127.0.0.1:4178/synvista/v0.1.0/circular.html), [Density](http://127.0.0.1:4178/synvista/v0.1.0/density.html), [Microsynteny](http://127.0.0.1:4178/synvista/v0.1.0/micro.html) and [Dotplot](http://127.0.0.1:4178/synvista/v0.1.0/dotplot.html) each load a separate [synthetic dataset](datasets.mjs). Density counts anchor pairs. The whole-genome dotplot draws one point per pair. [Optional linking](http://127.0.0.1:4178/synvista/v0.1.0/guide.html#linking) belongs to applications that share a dataset across charts.
+
+The build creates and installs six local archives in a temporary external directory. The CLI renders the cover. Vite bundles the gallery and TypeScript retry example against the installed packages. The guide also uses two public demo datasets (`synthetic-mixed` and `reference-scores`) and [synthetic BED and anchor files](examples/). See [figure captions](../chart-options.md#writing-a-figure-caption) and the [approved demo figures](../verification/m5-figures/README.md). Keep legends outside the charts and exported graphics.
 
 ## Check the built guide
 
@@ -29,7 +31,7 @@ With the R tools on PATH run `npm run test:docs` directly. The [docs job](../../
 
 To replay a trusted local rehearsal, set `SYNVISTA_DOCS_ARCHIVES` to the absolute directory containing the six npm tarballs, R source archive and `SHA256SUMS`. Use the matching `SYNVISTA_DOCS_VERSION`. The check verifies the seven archives against the supplied checksum list, installs those files and checks installed versions. Verify the list against the approved record independently before release.
 
-The [checks](../../tests/docs/) rebuild the guide, typecheck the browser example, execute the shell and stdio examples, reproduce the two support totals, and compare indexed names with installed JavaScript exports and R's NAMESPACE. Chromium at 390×844 and 1440×1000 checks the project base, links and fragments, chart interactions, SVG and PNG downloads, teardown, standalone HTML and a real Shiny session using a disposable R library. Browser automation provides functional evidence only. Researcher sessions and native qualification remain separate.
+The [checks](../../tests/docs/) rebuild the guide, typecheck the browser example, convert the example BED and anchor files, execute the shell and stdio examples, reproduce the two support totals, and compare indexed names with installed JavaScript exports and R's NAMESPACE. Chromium at 390×844 and 1440×1000 checks the project base, favicon, links and fragments, visible charts and active renderers, keyboard controls, SVG and PNG downloads, teardown, standalone HTML and a real Shiny session using a disposable R library. Browser automation provides functional evidence only. Researcher sessions and native qualification remain separate.
 
 ## Project Pages handoff
 

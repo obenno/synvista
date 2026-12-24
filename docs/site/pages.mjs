@@ -3,18 +3,19 @@ import { guide, quickStarts } from "./guide.mjs";
 import { reference } from "./reference.mjs";
 const home = `<div class="hero">
 <div><p class="eyebrow">Research guide &nbsp; / &nbsp; Comparative genomics</p>
-<h1>Follow a block<br> from genome<br> to <em>gene.</em></h1>
-<p class="intro">SynVista compares two genome assemblies. Trace a stretch of conserved gene order across five interactive views, then export a figure you can explain.</p>
+<h1>Visualize<br> <em>synteny.</em></h1>
+<p class="intro">Plot results from MCscan or a compatible tool. See macrosynteny in parallel or circular layouts, inspect gene order with microsynteny, or draw a whole-genome dotplot with one dot per anchor pair.</p>
 <div class="actions"><a class="button" href="guide.html">Start the field guide →</a>
 <a href="gallery.html">Explore live examples</a></div></div>
 <figure><img width="560" height="560" src="cover.svg" alt="Circular comparison: one red reverse twist, a forward blue chord and a dashed chord of unknown orientation."/>
-<figcaption><span>01 / 05</span> Circular · mixed comparison r1 · shared bp scale</figcaption></figure>
-</div><section class="routes"><h2>Run the same comparison</h2>
+<figcaption>Circular macrosynteny · synthetic mixed data r1 · shared bp scale</figcaption></figure>
+</div><section class="routes"><h2>Plot your results</h2>
 <a href="quick-starts.html#browser">TypeScript <span>Browser ↗</span></a>
 <a href="quick-starts.html#r">R / Shiny <span>HTML &amp; app ↗</span></a>
 <a href="quick-starts.html#cli">CLI <span>SVG pipeline ↗</span></a>
 <a href="quick-starts.html#mcp">MCP <span>Local stdio ↗</span></a></section>
-<p class="scope">Research preview · Local packages only. Examples use synthetic comparisons. Native desktop qualification and public distribution remain pending.</p>`;
+<p>Start with <a href="quick-starts.html#inputs">BED and anchor files</a> or prepared SynVista JSON. To explore a block in detail, <a href="guide.html#linking">link macrosynteny, anchor-pair density and microsynteny</a> in your application.</p>
+<p class="scope">Research preview · Local packages only. Examples use synthetic data. Native desktop qualification and public distribution remain pending.</p>`;
 
 export function render(version) {
   const pages = {
@@ -33,19 +34,20 @@ export function render(version) {
   <p role="alert" id="error"></p><output id="result"></output><button id="retry">Retry with hex</button></div>
   <script type="module" src="browser.js"></script>`,
   ];
-  for (const key of views) pages[`${key}.html`] = [`${key} gallery`, gallery(key)];
+  for (const key of views)
+    pages[`${key}.html`] = [`${key === "micro" ? "Microsynteny" : key} gallery`, gallery(key)];
   return Object.fromEntries(
     Object.entries(pages).map(([filename, [title, body]]) => [
       filename,
       `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · SynVista research guide · ${version}</title>
-<link rel="stylesheet" href="style.css"><link rel="icon" href="data:,"></head>
+<link rel="stylesheet" href="style.css"><link rel="icon" type="image/svg+xml" href="mark.svg"></head>
 <body><a class="skip" href="#main">Skip to content</a>
-<header><div class="wrap mast"><a class="brand" href="./"><svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38"><path d="M2 2H36L6 38H40L28 27H16L34 2Z" fill="#ac4624"/><path d="M2 38V12L14 23M38 2V28L26 17" fill="#135047"/></svg>SynVista</a>
+<header><div class="wrap mast"><a class="brand" href="./"><img alt="" src="mark.svg" width="40" height="40">SynVista</a>
 <nav aria-label="Main">${nav.map(([url, [label]]) => `<a href="${url}" ${url === filename || (url === "gallery.html" && title.endsWith(" gallery")) ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
 <span class="version">Preview ${version}</span></div></header>
-<main class="wrap" tabindex="-1" id="main">${body}</main>
+<main class="wrap${title === "Gallery" || title.endsWith(" gallery") ? " gallery" : ""}" tabindex="-1" id="main">${body}</main>
 <footer class="wrap"><span>SynVista · © 2026 obenno</span><a href="guide.html#caption">Cite SynVista</a><a href="license.txt">MIT license</a><a href="third-party.md">Dependency credits</a>
 <a href="https://github.com/obenno/synvista">Source on GitHub ↗</a></footer></body></html>`,
     ]),

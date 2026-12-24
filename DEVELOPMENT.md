@@ -16,7 +16,7 @@
 
 - M5 review (#70): widget revisions span view changes. Validate the target view's settings and report failed proxies via alert and status. Dotplot visual bounds include both edges; genomic intervals remain half-open. At `e1b2cc5` dotplot pixels matched `b73feef` for both 390 px captures at fixed plot size and exact bounds. Test delayed guide restores and local archive drift. Repeat artifact checks after integration.
 - M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [accepted](https://github.com/obenno/synvista/issues/72#issuecomment-8025742786) [revised comparison gallery](docs/verification/m5-figures/README.md). Original dotplot points and labels, keyboard bounds, focus handling, brush controls and responsive layout. Keep [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes outside charts and exports.
-- M5-T04 (#74): [Research guide](docs/site/README.md) preview under `/synvista/`, version `0.1.0`. UX07/08, local examples, API index, five-view gallery and linked workflow. `npm run test:docs` also supports retained archives. Recheck against the final candidate before #77.
+- M5-T04 (#74): [Research guide](docs/site/README.md) preview under `/synvista/`, version `0.1.0`. UX07/08, local examples, API index and five independent plots. Visualize prepared MCscan or compatible results. Optional linking belongs in the field guide. Recheck `npm run test:docs` with final archives before #77.
 - M5-T06 (#76): local `0.1.0` npm + R-universe [rehearsal](docs/release.md); private root, six public-target workspaces, `synvista` from `r/` at a simulated immutable tag. Rebuild twice and compare using `scripts/rehearse.py`. No freeze or publication. Confirm scope access, researcher follow-up, CI, native qualification and #77 approval.
 
 - M5-T03 (#73): [Chart options, examples and recovery](docs/chart-options.md). Reject misplaced options before commit. Widgets display validation and export diagnostics locally and via Shiny status. UX06 verified locally; R asset rebuilt with #72.
@@ -38,6 +38,8 @@
 - History: [M3 implementation and sign-off](docs/dev-log/m3-integration.md) · [A0 T04–T13](docs/dev-log/alpha-a0-t04-t13.md) · [alpha foundation](docs/dev-log/alpha-foundation.md) · [T01–T03 evidence](docs/dev-log/alpha-evidence.md) · [CO-A/CO-D](docs/dev-log/co-a-co-d.md) · [CO-B/CO-C](docs/dev-log/co-b-co-c.md) · [pre-S1 through T01](docs/dev-log/archive-2026-11-t01.md) · [T03 verbatim](docs/dev-log/archive-2026-11-t03.md) · [pre-AOCI original](docs/dev-log/archive-2026-12-pre-aoci.md).
 
 ## LOG
+
+2026-12-24T15:40Z M5-T04[RBF]: D:Show one interactive plot per gallery URL with dedicated synthetic data. Share the circular header mark and favicon. | C:Parallel default, anchor-count density, one dot per pair, external captions. Link only by opt-in. | F:docs/site, tests/docs, README.md | V:24 retained guide checks, BED and anchors to SVG, five plots across Chromium, Firefox and WebKit #74 | L:Local preview only. Recheck before #77.
 
 2026-12-24T13:23Z M5-T02[RQB]: D:Record both 390 px dotplot captures because page placement can shift drag endpoints. | C:Match plot size and exact bounds for pixel comparisons. Wide exports restore the original viewport. | F:docs/verification/m5-figures/README.md | V:Both backends, two capture records and matched replays @e1b2cc5 #72 | L:Native qualification #75.
 
