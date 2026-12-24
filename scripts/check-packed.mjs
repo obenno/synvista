@@ -6,6 +6,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/prom
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { chromium, firefox } from "@playwright/test";
 import { build as viteBuild } from "vite";
 
@@ -504,7 +505,29 @@ async function verifyBrowserConsumerInPlaywright(url) {
 }
 
 async function main(argv) {
-  const coreOnly = argv.includes("--core-only");
+  const { values } = parseArgs({
+    args: argv,
+    options: { "core-only": { type: "boolean" }, tarballs: { type: "string" } },
+  });
+  const coreOnly = values["core-only"];
+  const retained = values.tarballs === undefined ? null : resolve(values.tarballs);
+  const manifest = retained
+    ? JSON.parse(await readFile(join(retained, "manifest.json"), "utf8"))
+    : null;
+  async function acquire(name, inspect) {
+    if (!retained) return packWorkspace(name, tarballsDir, inspect);
+    const pack = manifest.packages[name];
+    assert.equal(
+      pack.filename,
+      `${name.replace("@synvista/", "synvista-")}-${manifest.version}.tgz`,
+    );
+    assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+    const tgz = join(retained, pack.filename);
+    const hash = await sha256File(tgz);
+    assert.equal(hash.sha256, pack.sha256, `${name}: retained archive changed`);
+    inspect(pack);
+    return { pack, tgz, hash };
+  }
   const workRoot = await mkdtemp(
     join(tmpdir(), coreOnly ? "synvista-packed-core-" : "synvista-packed-all-"),
   );
@@ -518,21 +541,19 @@ async function main(argv) {
     ]);
 
     const npmVersion = runNpm(["--version"], root).trim();
-    if (coreOnly) {
+    if (retained) {
+      console.log(`Testing retained archives from ${manifest.commit}`);
+    } else if (coreOnly) {
       runNpm(["run", "build", "--workspace=@synvista/core", "--silent"], root);
     } else {
       runNpm(["run", "build", "--silent"], root);
     }
 
-    const [corePack] = JSON.parse(
-      runNpm(
-        ["pack", "--workspace=@synvista/core", "--pack-destination", tarballsDir, "--json"],
-        root,
-      ),
-    );
-    assertCorePackInventory(corePack);
-    const coreTgz = join(tarballsDir, corePack.filename);
-    const coreHash = await sha256File(coreTgz);
+    const {
+      pack: corePack,
+      tgz: coreTgz,
+      hash: coreHash,
+    } = await acquire("@synvista/core", assertCorePackInventory);
 
     console.log(
       `Environment: Node ${process.version}, npm ${npmVersion}, ${process.platform}/${process.arch}`,
@@ -580,23 +601,11 @@ async function main(argv) {
       return;
     }
 
-    const packedBrowser = await packWorkspace(
-      "@synvista/browser",
-      tarballsDir,
-      assertBrowserPackInventory,
-    );
-    const packedMcscan = await packWorkspace(
-      "@synvista/mcscan",
-      tarballsDir,
-      assertMcscanPackInventory,
-    );
-    const packedShiny = await packWorkspace(
-      "@synvista/shiny",
-      tarballsDir,
-      assertShinyPackInventory,
-    );
-    const packedCli = await packWorkspace("@synvista/cli", tarballsDir, assertCliPackInventory);
-    const packedMcp = await packWorkspace("@synvista/mcp", tarballsDir, assertMcpPackInventory);
+    const packedBrowser = await acquire("@synvista/browser", assertBrowserPackInventory);
+    const packedMcscan = await acquire("@synvista/mcscan", assertMcscanPackInventory);
+    const packedShiny = await acquire("@synvista/shiny", assertShinyPackInventory);
+    const packedCli = await acquire("@synvista/cli", assertCliPackInventory);
+    const packedMcp = await acquire("@synvista/mcp", assertMcpPackInventory);
 
     for (const [label, entry] of [
       ["@synvista/browser", packedBrowser],

@@ -63,7 +63,7 @@ describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subproces
 
     const verRes = await execFileAsync(process.execPath, [binPath, "--version"]);
     expect(verRes.stdout).toBe("");
-    expect(verRes.stderr).toContain("synvista-mcp 0.0.0");
+    expect(verRes.stderr.trim()).toBe("synvista-mcp 0.1.0");
 
     let exitCode: number | undefined;
     let stderrText = "";

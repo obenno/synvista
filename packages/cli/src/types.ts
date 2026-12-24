@@ -1,7 +1,7 @@
 import type { Diagnostic } from "@synvista/core";
 import type { McscanDiagnostic } from "@synvista/mcscan";
 
-export const CLI_VERSION = "0.0.0";
+export const CLI_VERSION = "0.1.0";
 
 export const EXIT_OK = 0;
 export const EXIT_DOMAIN_ERROR = 1;

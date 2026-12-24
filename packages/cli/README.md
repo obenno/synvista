@@ -6,6 +6,8 @@ Built solely on `@synvista/core`, `@synvista/mcscan`, and Node built-ins (`node:
 
 ## Installation & Usage
 
+After publication, run `npm install @synvista/cli@0.1.0` and `npx --no-install synvista --version`. In a checkout, `npm run test:packed` tests the local archive.
+
 ```bash
 synvista <command> [options]
 ```
