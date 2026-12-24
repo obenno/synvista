@@ -26,6 +26,7 @@ import {
   type MicroViewport,
 } from "./micro-dom.js";
 import { exportMicroPng, exportMicroSvg } from "./micro-export.js";
+import { misplacedCreation, misplacedUpdate } from "./option-placement.js";
 import {
   clampMicroZoom,
   microPlotFrame,
@@ -82,6 +83,7 @@ import {
   fromCoreDiagnostic,
   isValidHexColor,
   makeDiagnostic,
+  revisionConflict,
   okResult,
   qualifiedSequenceKey,
   sameSurfaceMetrics,
@@ -366,6 +368,8 @@ function validateInitialOptions(options: unknown): BrowserResult<NormalizedMicro
       makeDiagnostic("invalid-option", "error", ["options"], "Chart options must be an object."),
     ]);
   }
+  const misplaced = misplacedCreation("micro", options);
+  if (misplaced) return failResult([misplaced]);
   const errors: BrowserDiagnostic[] = [];
 
   let label = "";
@@ -1321,6 +1325,8 @@ export function createMicroEngine(
           ]);
         }
 
+        const misplaced = misplacedUpdate("micro", input);
+        if (misplaced) return failResult([misplaced]);
         const nextDatasetRes =
           input.dataset !== undefined ? normalizeDataset(input.dataset) : okResult(prepared);
         if (!nextDatasetRes.ok) return nextDatasetRes;
@@ -1329,14 +1335,7 @@ export function createMicroEngine(
         const revKey = `${candPrepared.datasetId}\0${candPrepared.revision}`;
         const existingFp = revisionRegistry.get(revKey);
         if (existingFp !== undefined && existingFp !== candPrepared.fingerprint) {
-          return failResult([
-            makeDiagnostic(
-              "revision-fingerprint-mismatch",
-              "error",
-              ["dataset", "revision"],
-              `Dataset "${candPrepared.datasetId}" revision "${candPrepared.revision}" already registered with a different content fingerprint.`,
-            ),
-          ]);
+          return failResult([revisionConflict(candPrepared)]);
         }
 
         const nextConfigRes = mergeUpdateOptions(config, input.options);

@@ -92,15 +92,18 @@ create_synvista_widget <- function(
 #' @param dataset A dataset produced by [synvista_dataset()], a raw JSON object
 #'   from [read_synvista_json()], a raw canonical `0.1.0` JSON string, or a
 #'   canonical `0.1.0` R list.
-#' @param options Optional named list of chart options forwarded to
-#'   `@synvista/browser` (`ParallelChartOptions`).
+#' @param options Named list of browser chart options for this view. For
+#'   example, `list(backend = "canvas")` forces Canvas at creation. Use
+#'   `#RGB` or `#RRGGBB` strings for color values. Invalid options display a
+#'   message in the widget. See [synvista_update()] for Shiny recovery.
 #' @param links Optional [synvista_link_density_micro()] or
 #'   [synvista_link_macro_density_micro()] declaration, or a list of link
 #'   declarations.
 #' @param width Optional widget width (CSS unit or pixels).
 #' @param height Optional widget height (CSS unit or pixels).
 #' @param elementId Optional explicit DOM element ID.
-#' @param ... Additional named chart options merged into `options`.
+#' @param ... Named options override `options` by name. Passing `colors` here
+#'   replaces the entire `options$colors` list. Merge individual keys first.
 #'
 #' @return An `htmlwidget` of class `c("synvista", "htmlwidget")`.
 #' @export
@@ -110,6 +113,7 @@ create_synvista_widget <- function(
 #'   sequences = data.frame(assembly_id = c("asm-q", "asm-s"), id = c("chrQ1", "chrS1"))
 #' )
 #' synvista_parallel(ds)
+#' synvista_parallel(ds, colors = list(forwardFill = "#2962aa"))
 synvista_parallel <- function(
   dataset,
   options = list(),
@@ -146,6 +150,7 @@ synvista_parallel <- function(
 #'   sequences = data.frame(assembly_id = c("asm-q", "asm-s"), id = c("chrQ1", "chrS1"))
 #' )
 #' synvista_circular(ds)
+#' synvista_circular(ds, arcAllocation = "half-circle")
 synvista_circular <- function(
   dataset,
   options = list(),
@@ -182,6 +187,7 @@ synvista_circular <- function(
 #'   sequences = data.frame(assembly_id = c("asm-q", "asm-s"), id = c("chrQ1", "chrS1"))
 #' )
 #' synvista_density(ds)
+#' synvista_density(ds, displayMode = "bars", metric = "anchor-count")
 synvista_density <- function(
   dataset,
   options = list(),
@@ -210,15 +216,24 @@ synvista_density <- function(
 #' feature/pair selection, and focus centering backed by `@synvista/shiny` and
 #' `@synvista/browser`.
 #'
+#' The default query spans the first query sequence with a display domain.
+#' To compare bases on the same scale, pass `scaleMode = "shared"`. The
+#' default `"independent"` fits each track separately.
+#'
 #' @inheritParams synvista_parallel
 #' @return An `htmlwidget` of class `c("synvista", "htmlwidget")`.
 #' @export
 #' @examples
 #' ds <- synvista_dataset(
 #'   assemblies = data.frame(id = c("asm-q", "asm-s")),
-#'   sequences = data.frame(assembly_id = c("asm-q", "asm-s"), id = c("chrQ1", "chrS1"))
+#'   sequences = data.frame(
+#'     assembly_id = c("asm-q", "asm-s"),
+#'     id = c("chrQ1", "chrS1"),
+#'     length = c(1000L, 1200L)
+#'   )
 #' )
 #' synvista_micro(ds)
+#' synvista_micro(ds, scaleMode = "shared", glyph = "rect")
 synvista_micro <- function(
   dataset,
   options = list(),
@@ -255,6 +270,7 @@ synvista_micro <- function(
 #'   sequences = data.frame(assembly_id = c("asm-q", "asm-s"), id = c("chrQ1", "chrS1"))
 #' )
 #' synvista_dotplot(ds)
+#' synvista_dotplot(ds, colorBy = "orientation")
 synvista_dotplot <- function(
   dataset,
   options = list(),

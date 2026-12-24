@@ -36,6 +36,14 @@ If you supply `revision = "release-1"`, use a new value for each changed
 snapshot. The browser rejects conflicting revisions and keeps the previous
 chart. Canonical JSON retains its supplied revision.
 
+## Chart options and recovery
+
+Use `synvista_parallel(ds, colors = list(forwardFill = "#2962aa"))` at creation.
+For an existing Shiny proxy use `synvista_update(proxy, options = list(colors = list(forwardFill = "#2962aa")))`.
+The widget displays invalid fields and Shiny reports them in `<outputId>_status`.
+See [defaults and custom settings for five views](../docs/chart-options.md) and
+the [runnable R examples](../docs/examples/five-views.R).
+
 ## Quick Shiny Example
 
 ```r

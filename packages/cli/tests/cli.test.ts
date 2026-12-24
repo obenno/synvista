@@ -640,6 +640,7 @@ describe("@synvista/cli — query commands (summarize, blocks, lookup, select, r
     );
     expect(missing.code).toBe(1);
     expect(missing.stdout).toBe("");
+    expect(missing.stderr).toMatch(/annotationSetId.*featureId/);
 
     const badUsage = await execCli(["lookup", "-", "--feature", "q1"], datasetJson);
     expect(badUsage.code).toBe(2);
@@ -696,6 +697,7 @@ describe("@synvista/cli — query commands (summarize, blocks, lookup, select, r
 
     const missingBlock = await execCli(["select", "block", "-", "--block", "nope"], datasetJson);
     expect(missingBlock.code).toBe(1);
+    expect(missingBlock.stderr).toMatch(/blockId.*list/i);
 
     const regionRes = await execCli(
       [

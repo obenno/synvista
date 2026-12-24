@@ -416,6 +416,7 @@ describe("@synvista/mcp Slice 3: list_blocks, lookup_feature, select_block, sele
     });
     expect(featMiss.isError).toBe(true);
     expect(parseErrorPayload(featMiss).error.code).toBe("unresolved-reference");
+    expect(parseErrorPayload(featMiss).error.message).toMatch(/annotationSetId.*featureId/);
 
     // select_block paginated + summaryOnly + missing
     const selBlock = await conn.client.callTool({
@@ -451,6 +452,7 @@ describe("@synvista/mcp Slice 3: list_blocks, lookup_feature, select_block, sele
       arguments: { datasetPath, blockId: "missing_block" },
     });
     expect(selBlockMiss.isError).toBe(true);
+    expect(parseErrorPayload(selBlockMiss).error.message).toMatch(/blockId.*list/i);
 
     // select_regions contained vs overlap on compact fixture
     const regContained = await conn.client.callTool({

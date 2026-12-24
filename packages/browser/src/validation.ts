@@ -188,6 +188,18 @@ export function fromCoreDiagnostic(diag: CoreDiagnostic): BrowserDiagnostic {
   return Object.freeze(base);
 }
 
+export function revisionConflict(dataset: {
+  datasetId: string;
+  revision: string;
+}): BrowserDiagnostic {
+  return makeDiagnostic(
+    "revision-fingerprint-mismatch",
+    "error",
+    ["dataset", "revision"],
+    `Dataset "${dataset.datasetId}" already uses revision "${dataset.revision}" for different data. Supply a new revision for changed data.`,
+  );
+}
+
 export function okResult<T>(
   value: T,
   diagnostics: readonly BrowserDiagnostic[] = [],
