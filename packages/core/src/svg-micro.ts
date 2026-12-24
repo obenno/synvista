@@ -7,7 +7,6 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
-  keyedLayers,
   fitLabel,
   svgText,
   type SvgExportArtifact,
@@ -809,13 +808,23 @@ export function serializeMicroSvg(
     if (style.includeLabels) {
       const seqLabel = resolveSequenceLabel(track, style.sequenceLabels);
       const labelText = `${track.side}: ${seqLabel} [${track.region.start},${track.region.end})`;
+      let accessibleLabel = `${track.side}: ${seqLabel} ${track.region.start}–${track.region.end} bp`;
+      if (zoom && (zoom.scale !== 1 || zoom.translateX !== 0)) {
+        const pixelsPerBp = track.scale * zoom.scale;
+        const start = Math.max(track.domainStart, Math.floor(track.domainStart - x0 / pixelsPerBp));
+        const end = Math.min(
+          track.domainEnd,
+          Math.ceil(track.domainStart + (geometry.width - x0) / pixelsPerBp),
+        );
+        accessibleLabel += ` · Visible bp ${start < end ? `[${start},${end})` : "off screen"}`;
+      }
       const labelY =
         track.side === "query"
           ? Math.max(14, track.axisY - 34)
           : Math.min(geometry.height - 8, track.axisY + 40);
       labelNodes.push(
         svgText(fitLabel(labelText, geometry.width - track.x - 8, style.fontSize), {
-          "aria-label": `${track.side}: ${seqLabel} ${track.region.start}–${track.region.end} bp`,
+          "aria-label": accessibleLabel,
           x: track.x,
           y: labelY,
           fill: style.labelColor,
@@ -902,24 +911,6 @@ export function serializeMicroSvg(
     ]),
   ]);
   const clipAttrs = { "clip-path": "url(#micro-viewport-clip)" };
-  const visible: string[] = [];
-  if (zoom && (zoom.scale !== 1 || zoom.translateX !== 0)) {
-    for (const track of [geometry.queryTrack, geometry.subjectTrack]) {
-      if (!track) continue;
-      const x0 = mapX(track.x, plotLeft, zoom);
-      const start = Math.max(
-        track.domainStart,
-        Math.floor(track.domainStart - x0 / (track.scale * zoom.scale)),
-      );
-      const end = Math.min(
-        track.domainEnd,
-        Math.ceil(track.domainStart + (geometry.width - x0) / (track.scale * zoom.scale)),
-      );
-      visible.push(
-        `Visible bp · ${track.side} ${start < end ? `[${start},${end})` : "off screen"}`,
-      );
-    }
-  }
 
   const svg = svgDocument({
     width: geometry.width,
@@ -928,29 +919,14 @@ export function serializeMicroSvg(
     ...(style.description !== undefined ? { description: style.description } : {}),
     background: style.background,
     fontFamily: style.fontFamily,
-    layers: keyedLayers(
-      geometry,
-      [
-        defsClip,
-        svgLayer("ribbons", ribbonNodes, clipAttrs),
-        svgLayer("axes", axisNodes, clipAttrs),
-        svgLayer("features", featureNodes, clipAttrs),
-        svgLayer("highlights", highlightNodes, clipAttrs),
-        svgLayer("labels", labelNodes),
-      ],
-      style.includeLabels
-        ? [
-            `${geometry.scaleMode} bp · ${geometry.regionMode} · ${zoom?.scale ?? 1}×`,
-            ...visible,
-            `${geometry.glyph === "arrow" ? "Arrows: strand" : "Boxes: strand hidden"} · dashed: unknown`,
-            `Twist: reverse${style.focusedFeatureRef ? ` · Focus: ${style.focusedFeatureRef.featureId}` : ""}`,
-            ...(style.selectedPairId || style.selectedFeatureRef
-              ? [`Selected: ${style.selectedPairId ?? style.selectedFeatureRef?.featureId}`]
-              : []),
-          ]
-        : [],
-      style.labelColor,
-    ),
+    layers: [
+      defsClip,
+      svgLayer("ribbons", ribbonNodes, clipAttrs),
+      svgLayer("axes", axisNodes, clipAttrs),
+      svgLayer("features", featureNodes, clipAttrs),
+      svgLayer("highlights", highlightNodes, clipAttrs),
+      svgLayer("labels", labelNodes),
+    ],
   });
 
   return success<SvgExportArtifact>({

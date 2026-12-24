@@ -91,6 +91,7 @@ function formatDensityStatusLine(
     `seq=${seq}${domain}`,
     `bins=${status.binCount}`,
     `total=${status.totalCount}`,
+    `max per bin=${status.maxCount}`,
     `brush=${brushText}`,
   ].join(" | ");
 }
@@ -104,6 +105,7 @@ function formatMicroStatusLine(status: MicroChartStatus, focusedFeatureId: strin
     `scale=${status.scaleMode}`,
     `glyph=${status.glyph}`,
     `query=${qText}`,
+    `subject=${status.subjectRegion ? `${status.subjectRegion.sequence.sequenceId}[${status.subjectRegion.start},${status.subjectRegion.end})` : "none"}`,
     `features=${status.queryFeatureCount}/${status.subjectFeatureCount}`,
     `ribbons=${status.ribbonCount}`,
     `zoom=${status.zoom.scale.toFixed(2)}x`,

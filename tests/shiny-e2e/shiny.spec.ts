@@ -461,6 +461,9 @@ test.describe("Live Shiny Playwright E2E (r/ synvista package)", () => {
       "micro_plot",
       "dotplot_plot",
     ]) {
+      await expect(page.locator(`#${widgetId}`)).not.toContainText(
+        /Twists indicate|dashed envelope|− reverse|Reading guide/,
+      );
       const canvasMetrics = await page
         .locator(`#${widgetId} canvas`)
         .first()

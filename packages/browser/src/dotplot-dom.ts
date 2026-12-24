@@ -499,7 +499,7 @@ export function mountDotplotViewport(
         const s = projection.scene;
         const summaryText =
           s.status === "ready"
-            ? `${s.visibleCount.toLocaleString("en-US")} / ${s.totalFilteredPoints.toLocaleString("en-US")} pairs visible · X ${formatDomainRange(s.xDomain)} · Y ${formatDomainRange(s.yDomain)} · accumulated bp (rounded). X query, Y subject. Enter exact bounds below.${s.colorBy === "orientation" ? (s.visibleCount <= 256 ? " | forward, − reverse, + unknown." : " Zoom to ≤256 pairs for orientation marks.") : ""}`
+            ? `${s.visibleCount.toLocaleString("en-US")} / ${s.totalFilteredPoints.toLocaleString("en-US")} pairs visible · X ${formatDomainRange(s.xDomain)} · Y ${formatDomainRange(s.yDomain)} · accumulated bp (rounded). X query, Y subject. Enter exact bounds below.${s.colorBy === "orientation" && s.visibleCount > 256 ? " Zoom to ≤256 pairs for orientation marks." : ""}`
             : "Dotplot suspended (insufficient size).";
         if (summaryText !== lastSummaryText) {
           syncBounds(s);

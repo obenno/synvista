@@ -250,6 +250,18 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
           const pDecodedNoLabels = await decodePng(pPngNoLabels.value.blob);
           const pDecodedTrans = await decodePng(pPngTransparent.value.blob);
           const pStats = countPixelStats(pDecoded.data);
+          // Compare the central quarter, clear of labels. Allow minor WebKit
+          // raster differences; the former footer displaced 30% of this crop.
+          function markDifference(a: typeof pDecoded, b: typeof pDecoded) {
+            const { width, height } = a;
+            let changed = 0;
+            for (let y = height / 4; y < (3 * height) / 4; y++) {
+              const start = 4 * y * width + width;
+              const end = start + 2 * width;
+              changed += diffPixelCount(a.data.subarray(start, end), b.data.subarray(start, end));
+            }
+            return changed / ((width * height) / 4);
+          }
           const pLabelDiffPixels = diffPixelCount(pDecoded.data, pDecodedNoLabels.data);
           const pCornerAlpha = pDecodedTrans.data[3]!;
 
@@ -338,6 +350,7 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
               decodedHeight: pDecoded.height,
               stats: pStats,
               labelDiffPixels: pLabelDiffPixels,
+              markDifference: markDifference(pDecoded, pDecodedNoLabels),
               cornerAlpha: pCornerAlpha,
               disposedSvgOk: pDisposedSvg.ok,
               disposedSvgCode: pDisposedSvg.ok ? null : pDisposedSvg.diagnostics[0]?.code,
@@ -357,6 +370,7 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
               decodedHeight: cDecoded.height,
               stats: cStats,
               labelDiffPixels: cLabelDiffPixels,
+              markDifference: markDifference(cDecoded, cDecodedNoLabels),
               cornerAlpha: cCornerAlpha,
               disposedSvgOk: cDisposedSvg.ok,
               disposedSvgCode: cDisposedSvg.ok ? null : cDisposedSvg.diagnostics[0]?.code,
@@ -397,12 +411,10 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
       expect(report.parallel.svg.viewBox).toBe("0 0 640 320");
       expect(report.parallel.svg.layers).toEqual([
         "background",
-        "figure",
         "ribbons",
         "selection",
         "tracks",
         "labels",
-        "figure-key",
       ]);
       expect(report.parallel.svg.texts.some((t) => t.includes(`Chr & <Q1> "A" 'B'`))).toBe(true);
       expect(report.parallel.svg.texts.some((t) => t.includes(`Subj <S1>`))).toBe(true);
@@ -419,6 +431,7 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
       expect(report.parallel.stats.blueDominant).toBeGreaterThan(1000);
       expect(report.parallel.stats.redDominant).toBeGreaterThan(1000);
       expect(report.parallel.labelDiffPixels).toBeGreaterThan(200);
+      expect(report.parallel.markDifference).toBeLessThan(0.005);
       expect(report.parallel.cornerAlpha).toBe(0);
       expect(report.parallel.disposedSvgOk).toBe(false);
       expect(report.parallel.disposedSvgCode).toBe("disposed-instance");
@@ -435,13 +448,11 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
       expect(report.circular.svg.viewBox).toBe("0 0 520 520");
       expect(report.circular.svg.layers).toEqual([
         "background",
-        "figure",
         "chords",
         "selection",
         "arcs",
         "ticks",
         "labels",
-        "figure-key",
       ]);
       expect(report.circular.svg.texts.some((t) => t.includes(`Chr & <Q1> "A" 'B'`))).toBe(true);
       expect(report.circular.svg.texts.some((t) => t.includes(`Subj <S1>`))).toBe(true);
@@ -458,6 +469,7 @@ test.describe("M3-T05 Publication SVG & offscreen Canvas 2D PNG export", () => {
       expect(report.circular.stats.blueDominant).toBeGreaterThan(1000);
       expect(report.circular.stats.redDominant).toBeGreaterThan(1000);
       expect(report.circular.labelDiffPixels).toBeGreaterThan(200);
+      expect(report.circular.markDifference).toBeLessThan(0.005);
       expect(report.circular.cornerAlpha).toBe(0);
       expect(report.circular.disposedSvgOk).toBe(false);
       expect(report.circular.disposedSvgCode).toBe("disposed-instance");

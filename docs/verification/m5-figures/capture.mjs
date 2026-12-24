@@ -55,6 +55,18 @@ async function capture(width, backend) {
     await page.mouse.move(0, 0);
     await host.screenshot({ path: file(`${view}-screen.png`) });
     const record = { view, width, backend, state };
+    if (after) {
+      const guide = panel(name).getByRole("note");
+      record.guide = await guide.innerText();
+      assert.match(record.guide, /Reading guide/);
+      assert.doesNotMatch(await host.innerText(), /Reading guide|Twists indicate|− reverse/);
+      if (view === "dotplot") {
+        record.bounds = await host
+          .locator("input")
+          .evaluateAll((inputs) => inputs.map((i) => i.value));
+        assert.equal(record.bounds.length, 4);
+      }
+    }
     for (const type of ["svg", "png"]) {
       const [dl] = await Promise.all([
         page.waitForEvent("download"),
@@ -83,7 +95,10 @@ async function capture(width, backend) {
       record[type] = info;
       if (type === "svg") {
         assert.doesNotMatch(buf.toString(), /<(?:foreignObject|image)\b/i);
-        if (after) assert.match(buf.toString(), /data-layer="figure-key"/);
+        if (after) {
+          assert.doesNotMatch(buf.toString(), /figure-key|Reading guide|scale\(/);
+          assert.match(buf.toString(), /data-layer="labels"/);
+        }
       }
       await writeFile(file(`${view}.${type}`), buf);
     }

@@ -17,6 +17,7 @@ import type {
   DotplotChartSvgExportResult,
 } from "./dotplot-types.js";
 import {
+  fitLabel,
   renderOffscreenPng,
   resolveChartSequenceLabels,
   validatePngExportOptions,
@@ -179,7 +180,6 @@ export function exportDotplotSvg(params: {
 }
 
 export async function exportDotplotPng(params: {
-  readonly scoreRange: DotplotFilteredCache["scoreRange"];
   readonly ownerDocument: Document | null;
   readonly prepared: PreparedDataset;
   readonly scene: DotplotRenderScene;
@@ -231,28 +231,6 @@ export async function exportDotplotPng(params: {
     scale: opts.scale,
     background: opts.background,
     draw: (ctx) => {
-      if (opts.includeLabels)
-        drawFigureKey(
-          ctx,
-          scene,
-          [
-            `X query [${Math.round(scene.xDomain.start)},${Math.round(scene.xDomain.end)}) · Y subject [${Math.round(scene.yDomain.start)},${Math.round(scene.yDomain.end)})`,
-            `Accumulated bp (rounded) · ${scene.visibleCount}/${scene.totalFilteredPoints} pairs`,
-            scene.colorBy === "orientation"
-              ? "| forward   − reverse   + unknown"
-              : scene.colorBy === "score"
-                ? `Score ${params.scoreRange?.min ?? "?"}–${params.scoreRange?.max ?? "?"}`
-                : "Uniform · one point per pair",
-            ...([...scene.querySequences, ...scene.subjectSequences].some(
-              (s) => s.visible && !s.labelVisible,
-            )
-              ? ["Small spans: labels omitted"]
-              : []),
-          ],
-          typedOpts?.font?.color ?? colors.labelColor,
-          opts.fontFamily,
-          true,
-        );
       const pb = scene.plotBounds;
 
       // Dashed sequence boundary gridlines
@@ -436,4 +414,3 @@ export async function exportDotplotPng(params: {
     },
   });
 }
-import { drawFigureKey, fitLabel } from "./figure-key.js";

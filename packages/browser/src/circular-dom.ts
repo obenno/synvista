@@ -72,15 +72,13 @@ function formatCircularSummaryText(
 
   const lines: string[] = [
     `Coordinates: zero-based half-open [start, end). Arc allocation: ${geometry.arcAllocation}.`,
-    "Twists indicate reverse blocks. A click picks the top block. Use the list for overlaps. Short labels and omitted arcs: see sequence extents below (bp).",
+    "A click picks the top block. Use the list for overlaps. Short labels and omitted arcs: see sequence extents below (bp).",
     `Query sequences (${summary.query.length}): ${queryParts.length > 0 ? queryParts.join("; ") : "none"}`,
     `Subject sequences (${summary.subject.length}): ${subjectParts.length > 0 ? subjectParts.join("; ") : "none"}`,
   ];
 
   if (summary.orientationCounts.unknown > 0) {
-    lines.push(
-      `Unknown-orientation blocks (${summary.orientationCounts.unknown}): orientation unknown (dashed envelope connects spans without claiming forward correspondence).`,
-    );
+    lines.push(`Blocks with orientation unknown: ${summary.orientationCounts.unknown}.`);
   }
   if (geometry.emptyLabel !== null) {
     lines.push(`Empty state: ${geometry.emptyLabel}`);

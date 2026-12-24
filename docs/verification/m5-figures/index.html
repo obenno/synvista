@@ -84,8 +84,8 @@
   <body>
     <h1>SynVista · Five-view comparison</h1>
     <p>
-      Public synthetic comparison, revision r1. Choose an output and open any image for the
-      original. Values are zero-based; right bounds are excluded.
+      Public synthetic comparison, revision r1. Open any image for the original. The captions stay
+      in this viewer. All intervals use zero-based bp and exclude the right bound.
     </p>
     <form>
       <label
@@ -112,15 +112,15 @@
     <script>
       const views = {
         parallel:
-          "Selected syn-block-reverse. Query above subject. Check the short data extents on the right.",
+          "Shared scale. Query above subject. The outlined twist selects syn-block-reverse. Solid untwisted links are forward and dashes mean unknown. QChr2 and SChr2 show data extents.",
         circular:
-          "Same selection on the shared bp scale. Follow the twist, then find the dashed unknown chord.",
+          "Shared scale. The same twist connects QChr1 [560,1080) to SChr1 [820,1360). The dashed chord has unknown orientation.",
         density:
-          "Two query features, five bins. The outlined brush follows a drag and one keyboard extension.",
+          "Two query features, five bins. Purple means one feature. The other bins are empty. The outline shows the brush after one keyboard extension.",
         micro:
-          "Focus and selection: qg3. The two tracks fit independently. The query focus extends beyond the density domain.",
+          "Independent scales. The outlined query feature qg3 and its subject partner sg4 both point left (reverse strand). The query focus extends beyond the density domain.",
         dotplot:
-          "Only pair-rev-1 and pair-rev-2. Check both bounds and the horizontal reverse marks.",
+          "Accumulated query X increases rightward and subject Y upward. Only pair-rev-1 and pair-rev-2 remain. In the revised plot, horizontal strokes mean reverse, vertical forward and crosses unknown.",
         unknown:
           "After switching to QChr2: compare focus status with the visible qg5 and sg5 pair.",
       };
@@ -143,7 +143,7 @@
             const link = document.createElement("a");
             const ext = view === "unknown" ? ".png" : document.querySelector("#output").value;
             const path = `${phase}-${document.querySelector("#size").value}-${document.querySelector("#renderer").value}-${view}${ext}`;
-            const title = phase === "before" ? "Before · #71" : "After · #72";
+            const title = phase === "before" ? "Before · #71" : "Revised · #72";
             caption.textContent = title;
             image.alt = `${title}. ${note}`;
             image.onload = () => {
