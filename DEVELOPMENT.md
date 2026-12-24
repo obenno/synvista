@@ -16,6 +16,8 @@
 
 - M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [accepted](https://github.com/obenno/synvista/issues/72#issuecomment-8025742786) [revised comparison gallery](docs/verification/m5-figures/README.md). Original dotplot points and labels, keyboard bounds, focus handling, brush controls and responsive layout. Keep [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes outside charts and exports.
 - M5-T04 (#74): [Research guide](docs/site/README.md) preview under `/synvista/`, version `0.1.0`. UX07/08, local examples, API index, five-view gallery and linked workflow. `npm run test:docs` also supports retained archives. Recheck against the final candidate before #77.
+- M5-T06 (#76): local `0.1.0` npm + R-universe [rehearsal](docs/release.md); private root, six public-target workspaces, `synvista` from `r/` at a simulated immutable tag. Rebuild twice and compare using `scripts/rehearse.py`. No freeze or publication. Confirm scope access, researcher follow-up, CI, native qualification and #77 approval.
+
 - M5-T03 (#73): [Chart options, examples and recovery](docs/chart-options.md). Reject misplaced options before commit. Widgets display validation and export diagnostics locally and via Shiny status. UX06 verified locally; R asset rebuilt with #72.
 - Shiny 100k-pair columnar test: 30 s for the whole test, including fixture setup. `prepareSynvistaPayload` must still finish in under 10 s.
 - Integration: `dev` (`7fe53fe`, PR `#68`) holds signed-off **A0 (`#1`)**, **S4 (`#5`)**, **T13 (`#19`)**, and **M3 (`#46`, [M3 report](docs/verification/m3-verification.md))**. [M4 verification](docs/verification/m4-verification.md) covers `#60` and `#61`–`#67`: six TypeScript packages + `r/`, canonical schema `0.1.0`, unchanged `packages/{core,browser}`, `fixtures/`, and root `pixi.toml`/`pixi.lock`. `synvista_dataset()` derives omitted or `NULL` revisions from the normalized R envelope and preserves explicit revisions. CO-A (#34) and CO-D (#38) closed; [ADR 0006](docs/adr/0006-select-row-optimized-core-storage-for-v1.md) selects row-owned `TS-row-optimized` for v1.
@@ -37,6 +39,10 @@
 ## LOG
 
 2026-12-24T08:24Z M5-T04[WMF]: D:Use packed APIs for the versioned guide and verify downloads and retries as external consumers. | C:Public examples, external captions, approval before deployment. | F:docs/site, tests/docs, demo, CI | V:14 Chromium including standalone and live Shiny; 89 JS and 20 R entries; seven retained archives @8bf831e #74 | L:Hosted CI and #77.
+
+2026-12-24T08:15Z M5-T06[WTG]: D:Bind registry, channel, simulated tag and bundle to the local manifest. Record manual approval and retry steps. | C:Fail on changed source, local paths or unaccounted differences. | F:scripts/rehearse.py, docs/release.md, tests/release.test.ts | V:Six retained npm consumers and Chromium live Shiny smoke @c79f0cd #76 | L:Rebuild after integration.
+
+2026-12-24T08:11Z M5-T06[WMT]: D:Test retained packages from clean source with exact sibling versions and notices in standalone widget. | C:Private root, independent schema 0.1.0, simulated tag only. | F:packages/, r/, scripts/, tests/, docs/release.md | V:Version, license, type and missing-archive checks #76 | L:Rehearse on integration; rights and approval pending.
 
 2026-12-24T07:57Z M5-T02[AMG]: D:Record maintainer acceptance of restored plots and keyboard fixes. | C:Legends remain in accompanying text. | F:docs/verification | V:Visual review and CI @faed37f #72 | L:Researcher follow-up; native matrix #75.
 

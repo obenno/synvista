@@ -166,6 +166,10 @@ const mcscanNode = await import("@synvista/mcscan/node");
 const shiny = await import("@synvista/shiny");
 const cli = await import("@synvista/cli");
 const mcp = await import("@synvista/mcp");
+const version = JSON.parse(await readFile(join(pkgDir("@synvista/core"), "package.json"))).version;
+assert.equal(mcscan.MCSCAN_CONVERTER_VERSION, version);
+assert.equal(cli.CLI_VERSION, version);
+assert.equal(mcp.SERVER_VERSION, version);
 
 assert.deepEqual(Object.keys(core).sort(), [
   "DEFAULT_DENSITY_SVG_COLORS",
@@ -338,6 +342,10 @@ try {
 
   // 7. Execute installed `synvista` CLI binary across convert, validate, summarize, and render!
   const synvistaBin = join(consumerDir, "node_modules/.bin/synvista");
+  assert.equal(
+    execFileSync(synvistaBin, ["--version"], { encoding: "utf8" }).trim(),
+    `synvista ${version}`,
+  );
   const cliDatasetPath = join(outDir, "cli-dataset.json");
   const convertReceipt = JSON.parse(
     execFileSync(
@@ -456,6 +464,7 @@ async function verifyMcpStdioBinary(binPath, cwd, allowRoot, outputDir, datasetP
     });
     assert.equal(initRes.error, undefined, `initialize error: ${JSON.stringify(initRes.error)}`);
     assert.equal(initRes.result.serverInfo.name, "synvista-mcp");
+    assert.equal(initRes.result.serverInfo.version, version);
 
     sendNotification("notifications/initialized", {});
 

@@ -1,5 +1,8 @@
 # @synvista/shiny
 
+Target version: `0.1.0` (ESM). After publication, install with `npm install @synvista/shiny@0.1.0`. For local verification from the repository, run `npm run test:packed`.
+Keep the license notices at the end of `dist/bundle/synvista-shiny.js` when redistributing the standalone widget.
+
 Standard `htmlwidgets` and Shiny JavaScript bridge for SynVista ([M4](https://github.com/obenno/synvista/issues/60), [M4-T04](https://github.com/obenno/synvista/issues/64), [ADR 0008](../../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)).
 
 `@synvista/shiny` distributes two artifacts:

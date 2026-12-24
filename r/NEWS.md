@@ -1,4 +1,8 @@
-# synvista 0.0.0
+# synvista 0.1.0
+
+- Explore parallel, circular, density, microsynteny and dotplot views with
+  `htmlwidgets`. Link views and change the selection, brush or zoom in Shiny.
+  Export SVG and PNG from the browser (#65).
 
 - Widgets now show the field and correction for failed updates, missing
   identifiers and dotplot export overflow. A successful retry clears the
