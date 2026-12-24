@@ -541,7 +541,7 @@ export function serializeDotplotSvg(
   layers.push(
     svgLayer("points", pointEls, {
       "clip-path": "url(#dotplot-plot-clip)",
-      "aria-label": `X query [${xDomain.start},${xDomain.end}) · Y subject [${yDomain.start},${yDomain.end}) accumulated bp · ${emitCount} of ${totalPoints} visible pairs${truncated ? " (truncated)" : ""}`,
+      "aria-label": `X query [${xDomain.start},${xDomain.end}] · Y subject [${yDomain.start},${yDomain.end}] accumulated bp · viewport edges included · ${emitCount} of ${totalPoints} visible pairs${truncated ? " (truncated)" : ""}`,
     }),
   );
 

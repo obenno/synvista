@@ -34,6 +34,19 @@ export function diagnostic(
   return { code, severity, path: [...path], message };
 }
 
+export function missingFilterId(
+  field: "visibleBlockIds" | "blockIds" | "pairIds",
+  index: number,
+  id: string,
+): Diagnostic {
+  const kind = field === "pairIds" ? "anchor pair" : "block";
+  return diagnostic(
+    "unresolved-reference",
+    [field, index],
+    `Unknown ${kind} ID "${id}". Choose an existing ${kind} ID from the current revision or remove this entry.`,
+  );
+}
+
 /** Diagnostic for canonical dataset ingress/semantics, attaching `{ collection, index, id? }` when applicable. */
 export function datasetDiagnostic(
   input: unknown,

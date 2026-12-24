@@ -1,6 +1,6 @@
 import { reduceOneBestHit } from "./operations.js";
 import { checkPreparedOperation, type PreparedDataset } from "./prepare.js";
-import { diagnostic, failure, operationError, success } from "./results.js";
+import { diagnostic, failure, missingFilterId, operationError, success } from "./results.js";
 import type {
   Diagnostic,
   DotplotAxisSequence,
@@ -314,7 +314,7 @@ export function layoutDotplot(
       } else {
         blockIdSet.add(blockId);
         if (!index.hasBlock(blockId)) {
-          errors.push(diagnostic("unresolved-reference", ["blockIds", i], "Block does not exist."));
+          errors.push(missingFilterId("blockIds", i, blockId));
         }
       }
     }

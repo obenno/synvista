@@ -134,6 +134,7 @@ ui <- fluidPage(
     id = "proxy-controls",
     actionButton("btn_select_blk1", "Select blk-1"),
     actionButton("bad_color", "Use invalid color"),
+    actionButton("wrong_view", "Try zoom reset on parallel"),
     actionButton("misplaced_color", "Send nested options"),
     actionButton("bad_dataset", "Send empty feature interval"),
     actionButton("conflict", "Reuse revision on changed data"),
@@ -232,6 +233,10 @@ server <- function(input, output, session) {
   observeEvent(input$bad_color, {
     synvistaProxy("parallel_plot", session) |>
       synvista_update(options = list(colors = list(forwardFill = "red")))
+  })
+  observeEvent(input$wrong_view, {
+    synvistaProxy("parallel_plot", session) |>
+      synvista_reset_zoom()
   })
   observeEvent(input$misplaced_color, {
     synvistaProxy("parallel_plot", session) |>

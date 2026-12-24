@@ -21,7 +21,7 @@ const plates = {
   ],
   dotplot: [
     "Dotplot",
-    "Each point joins two feature midpoints. Query X increases rightward and subject Y upward in accumulated bp. Blue marks forward, red reverse, purple unknown.",
+    "Each point joins two feature midpoints. Query X increases rightward and subject Y upward in accumulated bp. The viewport includes both edges [start,end]. Genomic intervals exclude the end [start,end). Blue marks forward, red reverse, purple unknown.",
     "Drag a rectangle or type X 588 to 1030, Y 580 to 1462. Tab to Apply bounds and press Enter. Only the two reverse IDs remain. Reset zoom restores five.",
   ],
 };

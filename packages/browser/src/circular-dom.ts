@@ -5,61 +5,20 @@ import {
   type CircularGeometry,
   type PreparedDataset,
   type ReadonlyBlock,
-  type SequenceSummary,
 } from "@synvista/core";
 import {
   formatBlockDetailsText,
   formatBlockOptionLabel,
+  formatExtentSummary,
+  resolveSequenceDisplayLabel,
+  styleMacroControls,
   type DomSyncOptions,
   type HostViewportCallbacks,
 } from "./dom.js";
 import type { SurfaceMetrics } from "./renderer-types.js";
 import { formatBlockTooltip } from "./tooltip.js";
 import type { ActiveBackend, BrowserDiagnostic, ChartLifecycleState } from "./types.js";
-import { qualifiedSequenceKey } from "./validation.js";
 import { mountViewportHost, type ValidatedHostContainer } from "./viewport-host.js";
-
-function resolveSequenceDisplayLabel(
-  assemblyId: string,
-  sequenceId: string,
-  overrideLabels: Readonly<Record<string, string>>,
-  datasetLabel?: string | null,
-): string | undefined {
-  const qualKey = qualifiedSequenceKey(assemblyId, sequenceId);
-  const rawOverride = Object.hasOwn(overrideLabels, qualKey)
-    ? overrideLabels[qualKey]
-    : Object.hasOwn(overrideLabels, sequenceId)
-      ? overrideLabels[sequenceId]
-      : undefined;
-  if (typeof rawOverride === "string" && rawOverride.length > 0) {
-    return rawOverride;
-  }
-  return typeof datasetLabel === "string" && datasetLabel.length > 0 ? datasetLabel : undefined;
-}
-
-function formatExtentSummary(
-  seq: SequenceSummary,
-  overrideLabels: Readonly<Record<string, string>>,
-): string {
-  const mapped = resolveSequenceDisplayLabel(
-    seq.sequence.assemblyId,
-    seq.sequence.sequenceId,
-    overrideLabels,
-    seq.label,
-  );
-  const displayName =
-    mapped && mapped !== seq.sequence.sequenceId
-      ? `${mapped} (${seq.sequence.sequenceId}) · ${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`
-      : `${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`;
-
-  if (seq.extentBasis === "full-length" && seq.displayDomain !== null) {
-    return `${displayName}: full-length [${seq.displayDomain.start}, ${seq.displayDomain.end})`;
-  }
-  if (seq.extentBasis === "data-extent" && seq.displayDomain !== null) {
-    return `${displayName}: data-extent [${seq.displayDomain.start}, ${seq.displayDomain.end})`;
-  }
-  return `${displayName}: unavailable extent`;
-}
 
 function formatCircularSummaryText(
   prepared: PreparedDataset,
@@ -154,12 +113,7 @@ export function mountCircularViewport(
       selectEl.setAttribute("data-role", "block-list");
       selectEl.setAttribute("aria-label", `${initialLabel} block list`);
       selectEl.size = 6;
-      selectEl.style.width = "100%";
-      selectEl.style.boxSizing = "border-box";
-      selectEl.style.display = "block";
-      selectEl.style.fontSize = "14px";
-      summaryEl.style.whiteSpace = "pre-line";
-      summaryEl.style.overflowWrap = "anywhere";
+      styleMacroControls(selectEl, summaryEl);
 
       clearBtn = ownerDoc.createElement("button") as HTMLButtonElement;
       clearBtn.id = `${instanceId}-clear`;

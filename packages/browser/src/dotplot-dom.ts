@@ -76,7 +76,7 @@ function resolveSequenceLabel(
 }
 
 function formatDomainRange(domain: DotplotDomain): string {
-  return `[${Math.round(domain.start).toLocaleString("en-US")}, ${Math.round(domain.end).toLocaleString("en-US")})`;
+  return `[${Math.round(domain.start).toLocaleString("en-US")}, ${Math.round(domain.end).toLocaleString("en-US")}]`;
 }
 
 export function mountDotplotViewport(
@@ -141,7 +141,7 @@ export function mountDotplotViewport(
       controls.appendChild(summary);
       const editor = doc.createElement("div");
       editor.setAttribute("role", "group");
-      editor.setAttribute("aria-label", "Zoom by accumulated bp · zero-based, end excluded");
+      editor.setAttribute("aria-label", "Zoom by accumulated bp · inclusive viewport edges");
       editor.style.display = "flex";
       editor.style.flexWrap = "wrap";
       editor.style.alignItems = "end";
@@ -186,9 +186,13 @@ export function mountDotplotViewport(
             commit();
           }
         });
+      let committed: number[] = [];
       syncBounds = (scene) => {
         const { xDomain: x, yDomain: y } = scene;
-        [x.start, x.end, y.start, y.end].forEach((n, i) => {
+        const bounds = [x.start, x.end, y.start, y.end];
+        if (bounds.every((n, i) => committed[i] === n)) return;
+        committed = bounds;
+        bounds.forEach((n, i) => {
           fields[i]!.value = String(n);
         });
         feedback.textContent = "";
@@ -474,12 +478,12 @@ export function mountDotplotViewport(
 
       if (summaryEl) {
         const s = projection.scene;
+        syncBounds(s);
         const summaryText =
           s.status === "ready"
-            ? `${s.visibleCount.toLocaleString("en-US")} / ${s.totalFilteredPoints.toLocaleString("en-US")} pairs visible · X ${formatDomainRange(s.xDomain)} · Y ${formatDomainRange(s.yDomain)} · accumulated bp (rounded). X query, Y subject. Enter exact bounds below.`
+            ? `${s.visibleCount.toLocaleString("en-US")} / ${s.totalFilteredPoints.toLocaleString("en-US")} pairs visible · X ${formatDomainRange(s.xDomain)} · Y ${formatDomainRange(s.yDomain)} · accumulated bp (rounded). X query, Y subject. Edges included. Enter exact bounds below.`
             : "Dotplot suspended (insufficient size).";
         if (summaryText !== lastSummaryText) {
-          syncBounds(s);
           summaryEl.textContent = summaryText;
           lastSummaryText = summaryText;
         }

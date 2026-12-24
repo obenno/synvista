@@ -18,7 +18,7 @@ test("R quick starts render standalone HTML and recover selection and export in 
     ...process.env,
     R_LIBS_USER: [lib, process.env.R_LIBS_USER].filter(Boolean).join(delimiter),
   };
-  const dist = `docs/site/dist/synvista/v${process.env.SYNVISTA_DOCS_VERSION ?? "0.1.0"}`;
+  const dist = `docs/site/dist/synvista/v${version}`;
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (entry) => {

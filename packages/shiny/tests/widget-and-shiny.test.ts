@@ -19,6 +19,214 @@ import {
 import { createFakeShiny, createHostElement, makeTestDataset } from "./helpers/test-env.js";
 
 describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", () => {
+  it.each([
+    ["parallel", "visibleBlockIds", "blk-1"],
+    ["circular", "visibleBlockIds", "blk-1"],
+    ["dotplot", "blockIds", "blk-1"],
+    ["density", "pairIds", "p1"],
+    ["micro", "pairIds", "p1"],
+  ] as const)(
+    "%s gives an indexed filter remedy and accepts a corrected retry",
+    async (view, field, id) => {
+      const widget = createSynvistaWidget(createHostElement(view).el, { id: view });
+      const dataset = makeTestDataset();
+      const options =
+        view === "density" ? { backend: "canvas", metric: "anchor-count" } : { backend: "canvas" };
+      expect((await widget.renderValue({ view, dataset, options })).ok).toBe(true);
+      const update = (ids: string[]) =>
+        widget.handleProxy({
+          id: view,
+          action: "update",
+          dataset: { ...dataset, revision: "next" },
+          options: { [field]: ids },
+        });
+      expect(await update([id, "missing"])).toMatchObject({
+        ok: false,
+        diagnostics: [
+          {
+            code: "unresolved-reference",
+            path: [field, 1],
+            message: expect.stringMatching(/missing.*(Choose|Remove).*revision/i),
+          },
+        ],
+      });
+      expect(widget.getStatus()?.revision).toBe("r1");
+      expect(await update([id])).toMatchObject({ ok: true, value: { revision: "next" } });
+      widget.dispose();
+    },
+  );
+  it("keeps a newer SVG failure visible when an earlier PNG completes", async () => {
+    const shiny = createFakeShiny();
+    const host = createHostElement("dot");
+    const id = "dot";
+    const widget = createSynvistaWidget(host.el, { id, getShiny: () => shiny.runtime });
+    await widget.renderValue({
+      view: "dotplot",
+      dataset: makeTestDataset(),
+      options: { backend: "canvas" },
+    });
+    const png = { id, action: "exportPng" as const, download: false };
+    const pending = widget.handleProxy(png);
+    const failed = await widget.handleProxy({
+      id,
+      action: "exportSvg",
+      download: false,
+      options: { maxVectorPoints: 1 },
+    });
+    expect(failed).toMatchObject({ ok: false, diagnostics: [{ code: "resource-limit" }] });
+    await pending;
+    expect(host.raw.children).toHaveLength(2);
+    expect(shiny.inputs.at(-1)?.value).toMatchObject({ reason: "export-failed" });
+    expect((await widget.handleProxy(png)).ok).toBe(true);
+    expect(host.raw.children).toHaveLength(1);
+    widget.dispose();
+  });
+  it("reports proxy validation failures on the widget's status channel and stays silent after disposal", async () => {
+    const shiny = createFakeShiny();
+    const bridge = createSynvistaBridge({ shiny: shiny.runtime });
+    const host = createHostElement("module-plot");
+    const widget = bridge.createWidget(host.el);
+    const id = widget.id;
+    for (const message of [
+      { action: "update", view: "parallel" },
+      { action: "resetZoom" },
+    ] as const) {
+      const res = await bridge.handleProxyMessage({ id, ...message });
+      expect(res.ok).toBe(false);
+      expect(shiny.inputs.at(-1)).toMatchObject({
+        name: `${id}_status`,
+        value: { state: "error", diagnostics: res.diagnostics },
+      });
+    }
+    await widget.renderValue({
+      view: "parallel",
+      dataset: makeTestDataset(),
+      options: { backend: "canvas" },
+    });
+    const before = widget.getStatus();
+    for (const message of [
+      { action: "update", view: "unknown" },
+      { action: "resetZoom" },
+      { action: "clearBrush" },
+      { action: "setBrushWindow" },
+      { action: "centerOnFeature" },
+      { action: "setViewport" },
+      { action: "unknown" },
+    ] as const) {
+      const res = await bridge.handleProxyMessage({ id, ...message });
+      expect(res.ok).toBe(false);
+      expect(shiny.inputs.at(-1)).toMatchObject({
+        name: `${id}_status`,
+        value: { state: "error", diagnostics: res.diagnostics },
+      });
+      expect(widget.getStatus()).toEqual(before);
+    }
+    bridge.dispose();
+    const count = shiny.inputs.length;
+    await widget.handleProxy({ id, action: "resetZoom" });
+    expect(shiny.inputs).toHaveLength(count);
+  });
+  it("directs widget callers to exactly one options wrapper on mount and retry", async () => {
+    const widget = createSynvistaWidget(createHostElement("macro").el, { id: "macro" });
+    const view = "parallel";
+    const dataset = makeTestDataset();
+    const options = { colors: { forwardFill: "#abc" } };
+    const error = {
+      ok: false,
+      diagnostics: [
+        {
+          path: ["options", "options", "colors"],
+          message: expect.stringContaining("Use options.colors"),
+        },
+      ],
+    };
+    expect(await widget.renderValue({ view, dataset, options: { options } })).toMatchObject(error);
+    expect(
+      (await widget.renderValue({ view, dataset, options: { backend: "canvas", ...options } })).ok,
+    ).toBe(true);
+    const proxy = { id: widget.id, action: "update" as const };
+    expect(await widget.handleProxy({ ...proxy, options: { options } })).toMatchObject(error);
+    expect((await widget.handleProxy({ ...proxy, options })).ok).toBe(true);
+    widget.dispose();
+  });
+  it.each(["renderValue", "proxy"])(
+    "%s keeps committed revision identities across view changes",
+    async (entry) => {
+      const shiny = createFakeShiny();
+      const bridge = createSynvistaBridge({ shiny: shiny.runtime });
+      const host = createHostElement("macro");
+      const widget = bridge.createWidget(host.el);
+      const dataset = makeTestDataset();
+      const changed = {
+        ...dataset,
+        sequences: dataset.sequences.map((s) => (s.id === "Q1" ? { ...s, length: 21000 } : s)),
+      };
+      const options = { backend: "canvas" };
+      const change = (dataset: SyntenyDataset) =>
+        entry === "proxy"
+          ? widget.handleProxy({
+              id: widget.id,
+              action: "update",
+              view: "circular",
+              dataset,
+              options,
+            })
+          : widget.renderValue({ view: "circular", dataset, options, outputId: "other" });
+      await widget.renderValue({
+        view: "parallel",
+        dataset,
+        options,
+        links: [
+          {
+            kind: "macro-density-micro",
+            id: "owned",
+            macroId: widget.id,
+            densityId: "d",
+            microId: "m",
+          },
+        ],
+      });
+      await widget.handleProxy({ id: widget.id, action: "selectBlock", blockId: "blk-1" });
+      const chart = widget.getChart() as ParallelChart;
+      const original = widget.getDataset();
+      const conflict = {
+        ok: false,
+        diagnostics: [
+          {
+            code: "revision-fingerprint-mismatch",
+            path: ["dataset", "revision"],
+            message: expect.stringContaining("new revision"),
+          },
+        ],
+      };
+      expect(await change(changed)).toMatchObject(conflict);
+      expect(widget.getChart()).toBe(chart);
+      expect(widget.getDataset()).toBe(original);
+      expect(chart.getSelection()).toMatchObject({ blockId: "blk-1" });
+      expect(bridge.getLinkStatus("owned")).toBe("pending");
+      expect(shiny.inputs.at(-1)).toMatchObject({
+        name: "macro_status",
+        value: { state: "error", diagnostics: conflict.diagnostics },
+      });
+      expect(host.raw.children).toHaveLength(2);
+      const fresh = { ...changed, revision: "r2" };
+      expect(
+        (
+          await widget.renderValue({
+            view: "circular",
+            dataset: { ...dataset, revision: "r2" },
+            options: { height: -1 },
+          })
+        ).ok,
+      ).toBe(false);
+      expect(await change(fresh)).toMatchObject({ ok: true, value: { revision: "r2" } });
+      expect(host.raw.children).toHaveLength(1);
+      expect(await change(changed)).toMatchObject(conflict);
+      expect(widget.getDataset()?.revision).toBe("r2");
+      expect((await change({ ...changed, datasetId: "other" })).ok).toBe(true);
+      bridge.dispose();
+    },
+  );
   it("rejects a widget or proxy color outside options and supports standalone retry and disposal", async () => {
     const host = createHostElement("standalone");
     const widget = createSynvistaWidget(host.el, { id: "standalone" });
@@ -43,6 +251,68 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
     ).toBe(false);
     widget.dispose();
     expect(host.raw.children).toHaveLength(0);
+  });
+  it("checks settings for the target view before replacing data, selection or owned links", async () => {
+    const bridge = createSynvistaBridge();
+    const widget = bridge.createWidget(createHostElement("macro").el);
+    const dataset = makeTestDataset();
+    const next = makeTestDataset({ revision: "r2" });
+    const options = { backend: "canvas" };
+    const view = "parallel";
+    const links = [
+      {
+        kind: "macro-density-micro" as const,
+        id: "owned",
+        macroId: widget.id,
+        densityId: "d",
+        microId: "m",
+      },
+    ];
+    await widget.renderValue({ view, dataset, options, links });
+    await widget.handleProxy({ id: widget.id, action: "selectBlock", blockId: "blk-1" });
+    const chart = widget.getChart() as ParallelChart;
+    const proxy = { id: widget.id, action: "update" as const, dataset: next };
+    const error = (key: string) => ({
+      ok: false,
+      diagnostics: [{ path: [key], message: expect.stringContaining(`options.${key}`) }],
+    });
+    const filter = { visibleBlockIds: ["blk-1"] };
+    expect(await widget.renderValue({ view, dataset: next, ...filter })).toMatchObject(
+      error("visibleBlockIds"),
+    );
+    expect(await widget.handleProxy({ ...proxy, ...filter })).toMatchObject(
+      error("visibleBlockIds"),
+    );
+    for (const [view, key] of [
+      ["dotplot", "pointRadius"],
+      ["density", "binning"],
+      ["micro", "glyph"],
+      ["circular", "ringThickness"],
+      ["parallel", "sequenceLabels"],
+    ] as const) {
+      expect(await widget.handleProxy({ ...proxy, view, [key]: -42, links: [] })).toMatchObject(
+        error(key),
+      );
+    }
+    expect(widget.getChart()).toBe(chart);
+    expect(chart.getSelection()).toMatchObject({ blockId: "blk-1", revision: "r1" });
+    expect(widget.getDataset()?.revision).toBe("r1");
+    expect(bridge.getLinkStatus("owned")).toBe("pending");
+    expect(
+      (await widget.handleProxy({ ...proxy, options: filter, ...{ hostMetadata: true } })).ok,
+    ).toBe(true);
+    expect(chart.getSelection()).toMatchObject({ blockId: "blk-1", revision: "r2" });
+    expect(bridge.getLinkStatus("owned")).toBe("pending");
+    expect(
+      (
+        await widget.renderValue({
+          view: "dotplot",
+          dataset: next,
+          options: { ...options, pointRadius: 2 },
+        })
+      ).ok,
+    ).toBe(true);
+    bridge.dispose();
   });
   it("mounts all 5 views via real @synvista/browser charts, emits _status, handles resize, and disposes idempotently", async () => {
     const shiny = createFakeShiny();
