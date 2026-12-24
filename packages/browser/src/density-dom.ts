@@ -234,6 +234,11 @@ export function mountDensityViewport(
 
       controls.appendChild(brushControlEl);
       controls.appendChild(clearBrushBtn);
+      const hint = doc.createElement("span");
+      hint.textContent =
+        "Drag to replace a full brush. For a smaller brush, drag inside to move or drag an edge to resize. Shift + arrow adjusts the end, Alt + arrow the start. Escape clears.";
+      controls.style.flexWrap = "wrap";
+      controls.appendChild(hint);
       root.appendChild(controls);
     },
     callbacks: {
@@ -349,7 +354,11 @@ export function mountDensityViewport(
             startCssX: coords.cssX,
             moved: false,
           };
-        } else if (coords.cssX > bx0 && coords.cssX < bx1) {
+        } else if (
+          coords.cssX > bx0 &&
+          coords.cssX < bx1 &&
+          (active.start !== geometry.domain?.start || active.end !== geometry.domain.end)
+        ) {
           dragState = {
             mode: "move",
             startCssX: coords.cssX,
@@ -594,13 +603,28 @@ export function mountDensityViewport(
       headerEl.style.left = `${plot.x}px`;
       headerEl.style.top = `${Math.max(2, plot.y - 18)}px`;
       headerEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
-      headerEl.style.fontSize = "11px";
+      headerEl.style.fontSize = "12px";
+      headerEl.style.maxWidth = `${Math.max(0, plot.width - (geometry.displayMode === "bars" ? 64 : 0))}px`;
+      headerEl.style.overflow = "hidden";
+      headerEl.style.textOverflow = "ellipsis";
       headerEl.style.fontWeight = "600";
       headerEl.style.color = labelColor;
       headerEl.style.whiteSpace = "nowrap";
       const metricLabel = geometry.metric === "feature-count" ? "Features" : "Anchors";
-      headerEl.textContent = `${seqName} · ${formatInteger(geometry.domain.start)}–${formatInteger(geometry.domain.end)} · ${metricLabel}: ${formatInteger(geometry.totalCount)}`;
+      headerEl.textContent = `${geometry.side}: ${seqName} · [${geometry.domain.start},${geometry.domain.end}) bp · ${metricLabel}: ${formatInteger(geometry.totalCount)}`;
       nodes.push(headerEl);
+      for (const bin of geometry.bins) {
+        if (bin.count !== 0 || bin.width < 14 || plot.height < 18) continue;
+        const zero = doc.createElement("span");
+        zero.textContent = "0";
+        zero.style.position = "absolute";
+        zero.style.left = `${bin.x + bin.width / 2}px`;
+        zero.style.top = `${plot.y + plot.height / 2}px`;
+        zero.style.transform = "translate(-50%,-50%)";
+        zero.style.color = labelColor;
+        zero.style.fontSize = "12px";
+        nodes.push(zero);
+      }
 
       if (geometry.displayMode === "bars") {
         const maxEl = doc.createElement("div");
@@ -609,7 +633,7 @@ export function mountDensityViewport(
         maxEl.style.right = `${Math.max(0, geometry.width - (plot.x + plot.width))}px`;
         maxEl.style.top = `${Math.max(3, plot.y - 16)}px`;
         maxEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
-        maxEl.style.fontSize = "9px";
+        maxEl.style.fontSize = "11px";
         maxEl.style.color = tickLabelColor;
         maxEl.style.whiteSpace = "nowrap";
         maxEl.textContent = `max ${formatInteger(geometry.maxCount)}`;
@@ -618,14 +642,20 @@ export function mountDensityViewport(
 
       let lastRight = Number.NEGATIVE_INFINITY;
       for (const tick of geometry.ticks) {
-        const approxHalfW = tick.label.length * 3.2;
-        if (tick.x - approxHalfW < lastRight + 6) continue;
+        const labelWidth = tick.label.length * 7.5;
+        const left =
+          tick.x <= plot.x + 8
+            ? tick.x
+            : tick.x >= plot.x + plot.width - 8
+              ? tick.x - labelWidth
+              : tick.x - labelWidth / 2;
+        if (left < lastRight + 6) continue;
         const tickEl = doc.createElement("div");
         tickEl.setAttribute("data-role", "density-tick");
         tickEl.style.position = "absolute";
         tickEl.style.top = `${geometry.axisY + 5}px`;
         tickEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
-        tickEl.style.fontSize = "9px";
+        tickEl.style.fontSize = "12px";
         tickEl.style.color = tickLabelColor;
         tickEl.style.whiteSpace = "nowrap";
         if (tick.x <= plot.x + 8) {
@@ -639,7 +669,7 @@ export function mountDensityViewport(
         }
         tickEl.textContent = tick.label;
         nodes.push(tickEl);
-        lastRight = tick.x + approxHalfW;
+        lastRight = left + labelWidth;
       }
     }
 

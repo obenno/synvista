@@ -56,8 +56,8 @@ function formatExtentSummary(
   );
   const displayName =
     mapped && mapped !== seq.sequence.sequenceId
-      ? `${mapped} (${seq.sequence.sequenceId})`
-      : seq.sequence.sequenceId;
+      ? `${mapped} (${seq.sequence.sequenceId}) · ${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`
+      : `${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`;
 
   if (seq.extentBasis === "full-length" && seq.displayDomain !== null) {
     return `${displayName}: full-length [${seq.displayDomain.start}, ${seq.displayDomain.end})`;
@@ -78,7 +78,7 @@ function formatSemanticSummaryText(
   const subjectParts = summary.subject.map((s) => formatExtentSummary(s, sequenceLabels));
 
   const lines: string[] = [
-    "Coordinates: zero-based half-open [start, end).",
+    "Shared bp scale · zero-based half-open [start, end). Twists indicate reverse blocks. A click picks the top block. Use the list for overlaps. Abbreviated or omitted labels: see sequence extents below.",
     `Query sequences (${summary.query.length}): ${queryParts.length > 0 ? queryParts.join("; ") : "none"}`,
     `Subject sequences (${summary.subject.length}): ${subjectParts.length > 0 ? subjectParts.join("; ") : "none"}`,
   ];
@@ -118,7 +118,9 @@ export function formatBlockDetailsText(detail: BlockSelection | null, isSubpixel
     `Subject (zero-based half-open): ${b.subject.sequence.assemblyId}:${b.subject.sequence.sequenceId} [${b.subject.start}, ${b.subject.end})`,
     `Orientation: ${orientText}`,
     `Membership coverage: ${detail.membershipCoverage}`,
-    `Memberships: ${detail.memberships.length}, Pairs: ${detail.pairs.length}, Observations: ${detail.observations.length}`,
+    detail.membershipCoverage === "unavailable"
+      ? "Supporting pair and observation counts unavailable."
+      : `Memberships: ${detail.memberships.length}, Pairs: ${detail.pairs.length}, Observations: ${detail.observations.length}`,
     `Features: ${detail.queryFeatures.length} query, ${detail.subjectFeatures.length} subject`,
   ];
   if (isSubpixel) {
@@ -212,6 +214,12 @@ export function mountHostViewport(
       selectEl.setAttribute("data-role", "block-list");
       selectEl.setAttribute("aria-label", `${initialLabel} block list`);
       selectEl.size = 6;
+      selectEl.style.width = "100%";
+      selectEl.style.boxSizing = "border-box";
+      selectEl.style.display = "block";
+      selectEl.style.fontSize = "14px";
+      summaryEl.style.whiteSpace = "pre-line";
+      summaryEl.style.overflowWrap = "anywhere";
 
       clearBtn = ownerDoc.createElement("button") as HTMLButtonElement;
       clearBtn.id = `${instanceId}-clear`;
@@ -422,7 +430,8 @@ export function mountHostViewport(
       );
       const baseName = mappedLabel ?? track.sequence.sequenceId;
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
-      span.textContent = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
+      span.textContent =
+        track.width >= 90 ? `${baseName} (${basisTag})` : track.sequence.sequenceId;
       span.style.position = "absolute";
       span.style.left = `${track.x}px`;
       span.style.width = `${track.width}px`;

@@ -207,6 +207,8 @@ describe("serializeDensitySvg", () => {
     const { svg } = res.value;
     expect(svg).toContain('data-layer="brush"');
     expect(svg).toContain('data-role="brush-selection"');
+    expect(svg).toContain("Brush [");
+    expect(svg).toContain("per bin");
     const expectedX = densityBpToX(geo, 200)!;
     expect(svg).toContain(`x="${Number(expectedX.toFixed(3))}"`);
     assertStrictXmlWellFormed(svg);

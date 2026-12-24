@@ -229,6 +229,7 @@ export function mountMicroViewport(
       detailsEl.setAttribute("aria-live", "polite");
       detailsEl.textContent = "No selection";
 
+      selectEl.style.maxWidth = "100%";
       controls.appendChild(selectEl);
       controls.appendChild(clearBtn);
       controls.appendChild(zoomOutBtn);
@@ -410,12 +411,18 @@ export function mountMicroViewport(
         titleEl.style.fontWeight = "600";
         titleEl.style.color = style.colors.labelColor;
         titleEl.style.whiteSpace = "nowrap";
+        titleEl.style.maxWidth = `${Math.max(0, geometry.width - track.x - 8)}px`;
+        titleEl.style.overflow = "hidden";
+        titleEl.style.textOverflow = "ellipsis";
         titleEl.textContent = `${seqLabel}: ${track.region.start}–${track.region.end}`;
         nodes.push(titleEl);
 
+        let lastRight = -Infinity;
         for (const tick of track.ticks) {
           const tx = microLayoutToScreenX(tick.x, plotLeft, zoom);
-          if (tx < -40 || tx > geometry.width + 40) continue;
+          const half = tick.label.length * 4;
+          if (tx - half < Math.max(lastRight + 6, 0) || tx + half > geometry.width) continue;
+          lastRight = tx + half;
           const tickEl = doc.createElement("div");
           tickEl.setAttribute("data-tick-side", track.side);
           tickEl.setAttribute("data-tick-position", String(tick.position));
@@ -427,7 +434,7 @@ export function mountMicroViewport(
               : `${Math.round(tick.labelY)}px`;
           tickEl.style.transform = "translateX(-50%)";
           tickEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
-          tickEl.style.fontSize = "10px";
+          tickEl.style.fontSize = "12px";
           tickEl.style.lineHeight = "12px";
           tickEl.style.color = style.colors.tickLabelColor;
           tickEl.style.whiteSpace = "nowrap";

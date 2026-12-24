@@ -7,6 +7,8 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
+  keyedLayers,
+  fitLabel,
   svgText,
   type SvgExportArtifact,
   type SvgSerializeBaseOptions,
@@ -770,6 +772,7 @@ export function serializeMicroSvg(
     );
 
     if (style.includeTicks) {
+      let lastRight = -Infinity;
       for (const tick of track.ticks) {
         const tx = mapX(tick.x, plotLeft, zoom);
         axisNodes.push(
@@ -782,13 +785,19 @@ export function serializeMicroSvg(
             "stroke-width": 1,
           }),
         );
-        if (style.includeTickLabels) {
+        const half = tick.label.length * Math.max(4, style.fontSize * 0.34);
+        if (
+          style.includeTickLabels &&
+          tx - half >= Math.max(lastRight + 6, 0) &&
+          tx + half <= geometry.width
+        ) {
+          lastRight = tx + half;
           axisNodes.push(
             svgText(tick.label, {
               x: tx,
               y: tick.labelY,
               fill: colors.tickLabelColor,
-              "font-size": Math.max(9, style.fontSize - 2),
+              "font-size": Math.max(13, style.fontSize - 1),
               "text-anchor": "middle",
               "dominant-baseline": track.side === "query" ? "auto" : "hanging",
             }),
@@ -799,13 +808,14 @@ export function serializeMicroSvg(
 
     if (style.includeLabels) {
       const seqLabel = resolveSequenceLabel(track, style.sequenceLabels);
-      const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
+      const labelText = `${track.side}: ${seqLabel} [${track.region.start},${track.region.end})`;
       const labelY =
         track.side === "query"
           ? Math.max(14, track.axisY - 34)
           : Math.min(geometry.height - 8, track.axisY + 40);
       labelNodes.push(
-        svgText(labelText, {
+        svgText(fitLabel(labelText, geometry.width - track.x - 8, style.fontSize), {
+          "aria-label": `${track.side}: ${seqLabel} ${track.region.start}–${track.region.end} bp`,
           x: track.x,
           y: labelY,
           fill: style.labelColor,
@@ -892,6 +902,24 @@ export function serializeMicroSvg(
     ]),
   ]);
   const clipAttrs = { "clip-path": "url(#micro-viewport-clip)" };
+  const visible: string[] = [];
+  if (zoom && (zoom.scale !== 1 || zoom.translateX !== 0)) {
+    for (const track of [geometry.queryTrack, geometry.subjectTrack]) {
+      if (!track) continue;
+      const x0 = mapX(track.x, plotLeft, zoom);
+      const start = Math.max(
+        track.domainStart,
+        Math.floor(track.domainStart - x0 / (track.scale * zoom.scale)),
+      );
+      const end = Math.min(
+        track.domainEnd,
+        Math.ceil(track.domainStart + (geometry.width - x0) / (track.scale * zoom.scale)),
+      );
+      visible.push(
+        `Visible bp · ${track.side} ${start < end ? `[${start},${end})` : "off screen"}`,
+      );
+    }
+  }
 
   const svg = svgDocument({
     width: geometry.width,
@@ -900,14 +928,29 @@ export function serializeMicroSvg(
     ...(style.description !== undefined ? { description: style.description } : {}),
     background: style.background,
     fontFamily: style.fontFamily,
-    layers: [
-      defsClip,
-      svgLayer("ribbons", ribbonNodes, clipAttrs),
-      svgLayer("axes", axisNodes, clipAttrs),
-      svgLayer("features", featureNodes, clipAttrs),
-      svgLayer("highlights", highlightNodes, clipAttrs),
-      svgLayer("labels", labelNodes),
-    ],
+    layers: keyedLayers(
+      geometry,
+      [
+        defsClip,
+        svgLayer("ribbons", ribbonNodes, clipAttrs),
+        svgLayer("axes", axisNodes, clipAttrs),
+        svgLayer("features", featureNodes, clipAttrs),
+        svgLayer("highlights", highlightNodes, clipAttrs),
+        svgLayer("labels", labelNodes),
+      ],
+      style.includeLabels
+        ? [
+            `${geometry.scaleMode} bp · ${geometry.regionMode} · ${zoom?.scale ?? 1}×`,
+            ...visible,
+            `${geometry.glyph === "arrow" ? "Arrows: strand" : "Boxes: strand hidden"} · dashed: unknown`,
+            `Twist: reverse${style.focusedFeatureRef ? ` · Focus: ${style.focusedFeatureRef.featureId}` : ""}`,
+            ...(style.selectedPairId || style.selectedFeatureRef
+              ? [`Selected: ${style.selectedPairId ?? style.selectedFeatureRef?.featureId}`]
+              : []),
+          ]
+        : [],
+      style.labelColor,
+    ),
   });
 
   return success<SvgExportArtifact>({

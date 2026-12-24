@@ -22,6 +22,7 @@ export interface DotplotDomCallbacks {
   readonly onBrushCommit: (x0Px: number, y0Px: number, x1Px: number, y1Px: number) => void;
   readonly onDoubleClick: () => void;
   readonly onResetZoomClick: () => void;
+  readonly onBounds: (x: DotplotDomain, y: DotplotDomain) => string;
   readonly onResizeObserved: () => void;
   readonly onDprChanged: () => void;
 }
@@ -99,6 +100,7 @@ export function mountDotplotViewport(
   let brushStrokeColor = "#1d4ed8";
   let lastLabelsKey = "";
   let lastSummaryText = "";
+  let syncBounds: (scene: DotplotRenderScene) => void;
 
   const host = mountViewportHost(validatedHost, {
     instanceId,
@@ -110,6 +112,7 @@ export function mountDotplotViewport(
       const controls = doc.createElement("div");
       controls.setAttribute("data-role", "dotplot-controls");
       controls.style.display = "flex";
+      controls.style.flexWrap = "wrap";
       controls.style.alignItems = "center";
       controls.style.gap = "8px";
       controls.style.marginTop = "6px";
@@ -131,11 +134,69 @@ export function mountDotplotViewport(
 
       const summary = doc.createElement("span");
       summary.setAttribute("data-role", "viewport-summary");
+      summary.setAttribute("aria-live", "polite");
       summary.style.color = "#475569";
       summaryEl = summary;
 
-      controls.appendChild(btn);
       controls.appendChild(summary);
+      const editor = doc.createElement("div");
+      editor.setAttribute("role", "group");
+      editor.setAttribute("aria-label", "Zoom by accumulated bp · zero-based, end excluded");
+      editor.style.display = "flex";
+      editor.style.flexWrap = "wrap";
+      editor.style.alignItems = "end";
+      editor.style.gap = "6px";
+      const fields = ["X start", "X end", "Y start", "Y end"].map((name) => {
+        const label = doc.createElement("label");
+        label.textContent = name;
+        const input = doc.createElement("input");
+        input.type = "text";
+        input.inputMode = "decimal";
+        input.setAttribute("aria-label", name);
+        input.setAttribute("data-synvista-focusable", "1");
+        input.style.display = "block";
+        input.style.boxSizing = "border-box";
+        input.style.width = "100%";
+        label.style.flex = "1 1 140px";
+        input.style.minWidth = "0";
+        input.style.fontVariantNumeric = "tabular-nums";
+        input.style.padding = "5px";
+        label.appendChild(input);
+        editor.appendChild(label);
+        return input;
+      });
+      const apply = doc.createElement("button");
+      apply.type = "button";
+      apply.textContent = "Apply bounds";
+      apply.setAttribute("data-synvista-focusable", "1");
+      const feedback = doc.createElement("span");
+      feedback.setAttribute("role", "alert");
+      const commit = () => {
+        if (destroyed || callbacks.isInNotification() || apply.disabled) return;
+        const [x0, x1, y0, y1] = fields.map((input) =>
+          /^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(input.value.trim()) ? Number(input.value) : NaN,
+        ) as [number, number, number, number];
+        feedback.textContent = callbacks.onBounds({ start: x0, end: x1 }, { start: y0, end: y1 });
+      };
+      apply.addEventListener("click", commit);
+      for (const input of fields)
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          }
+        });
+      syncBounds = (scene) => {
+        const { xDomain: x, yDomain: y } = scene;
+        [x.start, x.end, y.start, y.end].forEach((n, i) => {
+          fields[i]!.value = String(n);
+        });
+        feedback.textContent = "";
+      };
+      editor.appendChild(apply);
+      editor.appendChild(btn);
+      editor.appendChild(feedback);
+      controls.appendChild(editor);
       root.appendChild(controls);
     },
     callbacks: {
@@ -323,6 +384,7 @@ export function mountDotplotViewport(
     const yLabelX = Math.max(12, pb.x - 16);
 
     const keyParts: string[] = [
+      String(scene.sceneKey),
       String(scene.width),
       String(scene.height),
       labelColor,
@@ -345,6 +407,22 @@ export function mountDotplotViewport(
     lastLabelsKey = key;
 
     const nodes: HTMLElement[] = [];
+    // Keep the batched dense path; sparse points can also carry direction strokes.
+    if (scene.colorBy === "orientation" && scene.visibleCount <= 256) {
+      for (let i = 0; i < scene.visibleCount; i++) {
+        const marker = doc.createElement("span");
+        const bucket = scene.visibleColorBuckets[i];
+        marker.style.position = "absolute";
+        marker.style.color = labelColor;
+        marker.style.left = `${scene.screenX[i]}px`;
+        marker.style.top = `${scene.screenY[i]}px`;
+        marker.style.transform = "translate(-50%,-50%)";
+        marker.style.lineHeight = "12px";
+        marker.style.fontSize = "13px";
+        marker.textContent = bucket === 0 ? "|" : bucket === 1 ? "−" : "+";
+        nodes.push(marker);
+      }
+    }
     for (const seq of scene.querySequences) {
       if (!seq.labelVisible) continue;
       const span = doc.createElement("span");
@@ -359,6 +437,9 @@ export function mountDotplotViewport(
       span.style.fontWeight = "600";
       span.style.color = labelColor;
       span.style.whiteSpace = "nowrap";
+      span.style.maxWidth = `${Math.abs(seq.clippedEndPx - seq.clippedStartPx)}px`;
+      span.style.overflow = "hidden";
+      span.style.textOverflow = "ellipsis";
       span.textContent = resolveSequenceLabel(seq, sequenceLabels);
       nodes.push(span);
     }
@@ -377,6 +458,9 @@ export function mountDotplotViewport(
       span.style.fontWeight = "600";
       span.style.color = labelColor;
       span.style.whiteSpace = "nowrap";
+      span.style.maxWidth = `${Math.abs(seq.clippedEndPx - seq.clippedStartPx)}px`;
+      span.style.overflow = "hidden";
+      span.style.textOverflow = "ellipsis";
       span.textContent = resolveSequenceLabel(seq, sequenceLabels);
       nodes.push(span);
     }
@@ -415,9 +499,10 @@ export function mountDotplotViewport(
         const s = projection.scene;
         const summaryText =
           s.status === "ready"
-            ? `${s.visibleCount.toLocaleString("en-US")} / ${s.totalFilteredPoints.toLocaleString("en-US")} pairs visible · X ${formatDomainRange(s.xDomain)} · Y ${formatDomainRange(s.yDomain)}`
+            ? `${s.visibleCount.toLocaleString("en-US")} / ${s.totalFilteredPoints.toLocaleString("en-US")} pairs visible · X ${formatDomainRange(s.xDomain)} · Y ${formatDomainRange(s.yDomain)} · accumulated bp (rounded). X query, Y subject. Enter exact bounds below.${s.colorBy === "orientation" ? (s.visibleCount <= 256 ? " | forward, − reverse, + unknown." : " Zoom to ≤256 pairs for orientation marks.") : ""}`
             : "Dotplot suspended (insufficient size).";
         if (summaryText !== lastSummaryText) {
+          syncBounds(s);
           summaryEl.textContent = summaryText;
           lastSummaryText = summaryText;
         }

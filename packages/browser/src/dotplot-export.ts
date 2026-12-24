@@ -179,6 +179,7 @@ export function exportDotplotSvg(params: {
 }
 
 export async function exportDotplotPng(params: {
+  readonly scoreRange: DotplotFilteredCache["scoreRange"];
   readonly ownerDocument: Document | null;
   readonly prepared: PreparedDataset;
   readonly scene: DotplotRenderScene;
@@ -230,6 +231,28 @@ export async function exportDotplotPng(params: {
     scale: opts.scale,
     background: opts.background,
     draw: (ctx) => {
+      if (opts.includeLabels)
+        drawFigureKey(
+          ctx,
+          scene,
+          [
+            `X query [${Math.round(scene.xDomain.start)},${Math.round(scene.xDomain.end)}) · Y subject [${Math.round(scene.yDomain.start)},${Math.round(scene.yDomain.end)})`,
+            `Accumulated bp (rounded) · ${scene.visibleCount}/${scene.totalFilteredPoints} pairs`,
+            scene.colorBy === "orientation"
+              ? "| forward   − reverse   + unknown"
+              : scene.colorBy === "score"
+                ? `Score ${params.scoreRange?.min ?? "?"}–${params.scoreRange?.max ?? "?"}`
+                : "Uniform · one point per pair",
+            ...([...scene.querySequences, ...scene.subjectSequences].some(
+              (s) => s.visible && !s.labelVisible,
+            )
+              ? ["Small spans: labels omitted"]
+              : []),
+          ],
+          typedOpts?.font?.color ?? colors.labelColor,
+          opts.fontFamily,
+          true,
+        );
       const pb = scene.plotBounds;
 
       // Dashed sequence boundary gridlines
@@ -328,6 +351,22 @@ export async function exportDotplotPng(params: {
           }
         }
 
+        if (scene.colorBy === "orientation") {
+          const d = r + 2;
+          ctx.strokeStyle = typedOpts?.font?.color ?? colors.labelColor;
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) {
+            if (buckets[i] !== 1) {
+              ctx.moveTo(sx[i]!, sy[i]! - d);
+              ctx.lineTo(sx[i]!, sy[i]! + d);
+            }
+            if (buckets[i] !== 0) {
+              ctx.moveTo(sx[i]! - d, sy[i]!);
+              ctx.lineTo(sx[i]! + d, sy[i]!);
+            }
+          }
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -355,7 +394,11 @@ export async function exportDotplotPng(params: {
         for (const seq of scene.querySequences) {
           if (!seq.labelVisible) continue;
           ctx.fillText(
-            resolveDisplaySequenceName(seq, resolvedLabels),
+            fitLabel(
+              `${resolveDisplaySequenceName(seq, resolvedLabels)} (${seq.extentBasis === "full-length" ? "full" : "data"})`,
+              Math.abs(seq.clippedEndPx - seq.clippedStartPx),
+              opts.fontSize,
+            ),
             seq.labelPositionPx,
             xLabelY,
           );
@@ -366,7 +409,15 @@ export async function exportDotplotPng(params: {
           ctx.save();
           ctx.translate(yLabelX, seq.labelPositionPx);
           ctx.rotate(-Math.PI / 2);
-          ctx.fillText(resolveDisplaySequenceName(seq, resolvedLabels), 0, 0);
+          ctx.fillText(
+            fitLabel(
+              `${resolveDisplaySequenceName(seq, resolvedLabels)} (${seq.extentBasis === "full-length" ? "full" : "data"})`,
+              Math.abs(seq.clippedEndPx - seq.clippedStartPx),
+              opts.fontSize,
+            ),
+            0,
+            0,
+          );
           ctx.restore();
         }
         ctx.restore();
@@ -385,3 +436,4 @@ export async function exportDotplotPng(params: {
     },
   });
 }
+import { drawFigureKey, fitLabel } from "./figure-key.js";

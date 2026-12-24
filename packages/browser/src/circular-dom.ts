@@ -49,8 +49,8 @@ function formatExtentSummary(
   );
   const displayName =
     mapped && mapped !== seq.sequence.sequenceId
-      ? `${mapped} (${seq.sequence.sequenceId})`
-      : seq.sequence.sequenceId;
+      ? `${mapped} (${seq.sequence.sequenceId}) · ${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`
+      : `${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`;
 
   if (seq.extentBasis === "full-length" && seq.displayDomain !== null) {
     return `${displayName}: full-length [${seq.displayDomain.start}, ${seq.displayDomain.end})`;
@@ -72,6 +72,7 @@ function formatCircularSummaryText(
 
   const lines: string[] = [
     `Coordinates: zero-based half-open [start, end). Arc allocation: ${geometry.arcAllocation}.`,
+    "Twists indicate reverse blocks. A click picks the top block. Use the list for overlaps. Short labels and omitted arcs: see sequence extents below (bp).",
     `Query sequences (${summary.query.length}): ${queryParts.length > 0 ? queryParts.join("; ") : "none"}`,
     `Subject sequences (${summary.subject.length}): ${subjectParts.length > 0 ? subjectParts.join("; ") : "none"}`,
   ];
@@ -155,6 +156,12 @@ export function mountCircularViewport(
       selectEl.setAttribute("data-role", "block-list");
       selectEl.setAttribute("aria-label", `${initialLabel} block list`);
       selectEl.size = 6;
+      selectEl.style.width = "100%";
+      selectEl.style.boxSizing = "border-box";
+      selectEl.style.display = "block";
+      selectEl.style.fontSize = "14px";
+      summaryEl.style.whiteSpace = "pre-line";
+      summaryEl.style.overflowWrap = "anywhere";
 
       clearBtn = ownerDoc.createElement("button") as HTMLButtonElement;
       clearBtn.id = `${instanceId}-clear`;
@@ -364,7 +371,8 @@ export function mountCircularViewport(
         );
         const baseName = mappedLabel ?? arc.sequence.sequenceId;
         const basisTag = arc.extentBasis === "full-length" ? "full" : "data";
-        span.textContent = arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
+        span.textContent =
+          arcLengthPx >= 85 ? `${baseName} (${basisTag})` : arc.sequence.sequenceId;
         span.style.position = "absolute";
         span.style.left = `${arc.labelAnchor.x}px`;
         span.style.top = `${arc.labelAnchor.y}px`;
@@ -381,7 +389,7 @@ export function mountCircularViewport(
 
       // Radial base-pair tick labels (decimate if ticks are closer than 12px along outer rim)
       let lastPlacedAngle = Number.NEGATIVE_INFINITY;
-      const minTickAngleSpacing = arc.outerRadius > 0 ? 12 / arc.outerRadius : 0;
+      const minTickAngleSpacing = arc.outerRadius > 0 ? 18 / arc.outerRadius : 0;
       for (const tick of arc.ticks) {
         if (tick.angle - lastPlacedAngle < minTickAngleSpacing) continue;
         lastPlacedAngle = tick.angle;
@@ -396,7 +404,7 @@ export function mountCircularViewport(
             ? `translate(-100%, -50%) rotate(${tick.rotationDeg.toFixed(2)}deg)`
             : `translate(0%, -50%) rotate(${tick.rotationDeg.toFixed(2)}deg)`;
         tickEl.style.transformOrigin = tick.textAnchor === "end" ? "right center" : "left center";
-        tickEl.style.fontSize = "9px";
+        tickEl.style.fontSize = "11px";
         tickEl.style.lineHeight = "10px";
         tickEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
         tickEl.style.color = "#475569";

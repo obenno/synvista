@@ -6,6 +6,8 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
+  keyedLayers,
+  fitLabel,
   svgText,
   type SvgExportArtifact,
   type SvgSerializeBaseOptions,
@@ -528,13 +530,32 @@ export function serializeDotplotSvg(
   const pointEls: string[] = new Array(emitCount);
   for (let i = 0; i < emitCount; i++) {
     const pt = geometry.points[i]!;
-    pointEls[i] = svgElement("circle", {
+    const point = svgElement("circle", {
       cx: pt.x,
       cy: pt.y,
       r,
       fill: resolveDotplotPointFill(pt, geometry.colorBy, colors),
       "fill-opacity": opacity,
     });
+    if (geometry.colorBy === "orientation") {
+      const d = r + 2;
+      const vertical = `M${formatSvgNumber(pt.x)} ${formatSvgNumber(pt.y - d)} v${formatSvgNumber(2 * d)}`;
+      const horizontal = `M${formatSvgNumber(pt.x - d)} ${formatSvgNumber(pt.y)} h${formatSvgNumber(2 * d)}`;
+      pointEls[i] =
+        point +
+        svgElement("path", {
+          d:
+            pt.orientation === "reverse"
+              ? horizontal
+              : pt.orientation === "forward"
+                ? vertical
+                : vertical + horizontal,
+          stroke: labelColor,
+          "stroke-opacity": opacity,
+          fill: "none",
+          "data-orientation": pt.orientation,
+        });
+    } else pointEls[i] = point;
   }
   layers.push(svgLayer("points", pointEls, { "clip-path": "url(#dotplot-plot-clip)" }));
 
@@ -568,16 +589,24 @@ export function serializeDotplotSvg(
         sequenceLabels,
       );
       labelEls.push(
-        svgText(text, {
-          x: seq.labelPositionPx,
-          y: xLabelY,
-          "text-anchor": "middle",
-          "font-size": fontSize,
-          "font-weight": fontWeight,
-          fill: labelColor,
-          "data-side": "query",
-          "data-sequence-id": seq.sequence.sequenceId,
-        }),
+        svgText(
+          fitLabel(
+            `${text} (${seq.extentBasis === "full-length" ? "full" : "data"})`,
+            Math.abs(seq.clippedEndPx - seq.clippedStartPx),
+            fontSize,
+          ),
+          {
+            "aria-label": text,
+            x: seq.labelPositionPx,
+            y: xLabelY,
+            "text-anchor": "middle",
+            "font-size": fontSize,
+            "font-weight": fontWeight,
+            fill: labelColor,
+            "data-side": "query",
+            "data-sequence-id": seq.sequence.sequenceId,
+          },
+        ),
       );
     }
 
@@ -590,17 +619,25 @@ export function serializeDotplotSvg(
         sequenceLabels,
       );
       labelEls.push(
-        svgText(text, {
-          x: 0,
-          y: 0,
-          transform: `translate(${formatSvgNumber(yLabelX)}, ${formatSvgNumber(seq.labelPositionPx)}) rotate(-90)`,
-          "text-anchor": "middle",
-          "font-size": fontSize,
-          "font-weight": fontWeight,
-          fill: labelColor,
-          "data-side": "subject",
-          "data-sequence-id": seq.sequence.sequenceId,
-        }),
+        svgText(
+          fitLabel(
+            `${text} (${seq.extentBasis === "full-length" ? "full" : "data"})`,
+            Math.abs(seq.clippedEndPx - seq.clippedStartPx),
+            fontSize,
+          ),
+          {
+            "aria-label": text,
+            x: 0,
+            y: 0,
+            transform: `translate(${formatSvgNumber(yLabelX)}, ${formatSvgNumber(seq.labelPositionPx)}) rotate(-90)`,
+            "text-anchor": "middle",
+            "font-size": fontSize,
+            "font-weight": fontWeight,
+            fill: labelColor,
+            "data-side": "subject",
+            "data-sequence-id": seq.sequence.sequenceId,
+          },
+        ),
       );
     }
 
@@ -633,7 +670,31 @@ export function serializeDotplotSvg(
     ...(description !== undefined ? { description } : {}),
     background,
     fontFamily,
-    layers,
+    layers: keyedLayers(
+      geometry,
+      layers,
+      opts.includeLabels === false
+        ? []
+        : [
+            `X query [${Math.round(geometry.xDomain.start)},${Math.round(geometry.xDomain.end)}) · Y subject [${Math.round(geometry.yDomain.start)},${Math.round(geometry.yDomain.end)})`,
+            `Accumulated bp (rounded) · ${emitCount}/${geometry.totalFilteredPoints} pairs`,
+            ...(emitCount < geometry.points.length
+              ? [`Truncated to ${emitCount} of ${geometry.points.length} visible pairs`]
+              : []),
+            geometry.colorBy === "orientation"
+              ? "| forward   − reverse   + unknown"
+              : geometry.colorBy === "score"
+                ? `Score ${geometry.scoreRange?.min ?? "?"}–${geometry.scoreRange?.max ?? "?"}`
+                : "Uniform · one point per pair",
+            ...([...geometry.querySequences, ...geometry.subjectSequences].some(
+              (s) => s.visible && !s.labelVisible,
+            )
+              ? ["Small spans: labels omitted"]
+              : []),
+          ],
+      labelColor,
+      true,
+    ),
   });
 
   return success(

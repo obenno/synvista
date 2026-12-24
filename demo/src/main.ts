@@ -485,6 +485,18 @@ export class DemoWorkspace {
     const status = this.densityChart.getStatus();
     const brush = this.densityChart.getBrushWindow();
     this.densityStatusEl.textContent = formatDensityStatusLine(status, brush);
+    const focused = this.microChart?.getFocusedFeature();
+    const q = this.microChart?.getStatus().queryRegion;
+    if (
+      focused &&
+      q &&
+      brush &&
+      status.sequence?.assemblyId === q.sequence.assemblyId &&
+      status.sequence.sequenceId === q.sequence.sequenceId &&
+      (q.start < brush.start || q.end > brush.end)
+    ) {
+      this.densityStatusEl.textContent += ` · clipped from [${q.start},${q.end}) to the density domain. Micro retains the full focus.`;
+    }
     setBackendBadge(this.densityBadgeEl, status.activeBackend);
   }
 
@@ -503,6 +515,9 @@ export class DemoWorkspace {
   }
 
   private refreshMicroAnchorList(status: MicroChartStatus): void {
+    const prior = this.microAnchorListEl.contains(document.activeElement)
+      ? document.activeElement?.getAttribute("data-pair-id")
+      : null;
     this.microAnchorListEl.replaceChildren();
     if (!this.currentPrepared || !status.queryRegion || !status.subjectRegion) {
       const empty = document.createElement("span");
@@ -540,6 +555,8 @@ export class DemoWorkspace {
     }
 
     const bounded = pairs.slice(0, 24);
+    if (pairs.length > bounded.length)
+      this.microAnchorListEl.append(`First ${bounded.length} of ${pairs.length} pairs`);
     for (const pair of bounded) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -565,6 +582,7 @@ export class DemoWorkspace {
         this.refreshDensityDisplay();
       });
       this.microAnchorListEl.appendChild(btn);
+      if (prior === pair.id) btn.focus({ preventScroll: true });
     }
   }
 
