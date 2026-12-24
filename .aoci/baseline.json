@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-12-24T13:03:59Z",
+  "updated_at": "2026-12-24T13:28:54Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -49,9 +49,9 @@
       "normalized_sha256": "047e1e9c4a3d0276601e9bffae2668886d71464f417ce08df3959ba911e58785"
     },
     "DEVELOPMENT.md": {
-      "sha256": "49eed9e79e9c5cc093332fb25a072d04c02166fc8a59c58043c486074bd9ec4a",
-      "size": 35376,
-      "normalized_sha256": "49eed9e79e9c5cc093332fb25a072d04c02166fc8a59c58043c486074bd9ec4a"
+      "sha256": "5178c71bf3b6ca41a2e012c58ffb1449a9e19f9678fc0db27408ebef01877092",
+      "size": 35842,
+      "normalized_sha256": "5178c71bf3b6ca41a2e012c58ffb1449a9e19f9678fc0db27408ebef01877092"
     },
     "GLOSSARY.md": {
       "sha256": "83738db6919eeaa0f291e52b452b8f3ec563a637c214d9a4cc0616989d2811c0",
@@ -69,9 +69,9 @@
       "normalized_sha256": "cdf015738386efb157b14e59fc591382c8aed67191197563b3b4000eec917b31"
     },
     "aoci.code.txt": {
-      "sha256": "23c0af12f163fbceb49f10d47437e5d18513b61501c0e30ec6c8e5e23df9695d",
-      "size": 537559,
-      "normalized_sha256": "23c0af12f163fbceb49f10d47437e5d18513b61501c0e30ec6c8e5e23df9695d"
+      "sha256": "0dfa98bf4f323dcd9d6850f94e9f4b5cf520fa1093314f4563ac5ac444d181d4",
+      "size": 537558,
+      "normalized_sha256": "0dfa98bf4f323dcd9d6850f94e9f4b5cf520fa1093314f4563ac5ac444d181d4"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
@@ -469,9 +469,9 @@
       "normalized_sha256": "df724f209cda4909a7339cd5477aa9e291256755c223507d2680a5fbf2519839"
     },
     "docs/verification/m5-figures/README.md": {
-      "sha256": "90f6fc81a6091df387ecd2a2bf124fa3ddc7ff2b0088de50352835f21aa992a2",
-      "size": 12374,
-      "normalized_sha256": "90f6fc81a6091df387ecd2a2bf124fa3ddc7ff2b0088de50352835f21aa992a2"
+      "sha256": "27a142f53151dc70c8e4e6fab7437b9b7dc87bbb3db0d932ee5acf74e2bcdb1a",
+      "size": 12863,
+      "normalized_sha256": "27a142f53151dc70c8e4e6fab7437b9b7dc87bbb3db0d932ee5acf74e2bcdb1a"
     },
     "docs/verification/m5-figures/capture.mjs": {
       "sha256": "de3f94c5e41f90f812dbe6a262b8057368a1a108d54880b24e74060149e205db",
