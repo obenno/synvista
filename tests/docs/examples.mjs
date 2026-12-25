@@ -1,11 +1,53 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { copyFileSync } from "node:fs";
+import { copyFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import { withConsumer, read, packages, version } from "../../docs/site/consumer.mjs";
 import { guide } from "../../docs/site/paths.mjs";
 
 const dist = `docs/site/dist${guide}`;
+const release = JSON.parse(read("packages/browser/package.json")).version;
+const label = `v${process.env.SYNVISTA_DOCS_VERSION ?? release}`;
+const redirect = read(join(dist, "..", "index.html"));
+assert(redirect.includes(`href="${label}/"`));
+assert(redirect.includes(`SynVista ${label}`));
+// Keep artwork URLs such as brush-preview.svg and the interactive brush API.
+const temporary =
+  /\b(?:preview(?!\.svg)|pre[- ]?release|staging|rehearsal|approval|pending|unpublished|release candidate|internal build|local builds?)\b/i;
+for (const file of ["../index.html", ...readdirSync(dist)]) {
+  if (!/\.(html|md|txt)$/.test(file) || file === "third-party.md" || file === "license.txt")
+    continue;
+  const match = read(join(dist, file)).match(temporary);
+  assert(!match, `${file} contains temporary release wording: ${match?.[0]}`);
+}
+const index = read(join(dist, "llms.txt"));
+assert(index.startsWith(`# SynVista ${label}\n`));
+assert(index.includes(`(${guide}reference.md)`));
+assert(read(join(dist, "export.md")).includes(`version ${version}`));
+for (const file of readdirSync(dist).filter((name) => name.endsWith(".html"))) {
+  if (file === "starter.html") continue;
+  const page = read(join(dist, file));
+  assert(page.includes(`SynVista ${label}</title>`), file);
+  if (file === "404.html") continue;
+  const mirror = file.replace(/\.html$/, ".md");
+  assert(page.includes(`href="${guide}${mirror}"`), file);
+  assert(read(join(dist, mirror)).includes(`SynVista ${label}`), mirror);
+}
+console.log(`PASS ${label} redirect, metadata, Markdown and API index`);
+
+const setup = read(join(dist, "setup.md"));
+const pins = setup.match(/@synvista\/[a-z]+@[^\s]+/g) ?? [];
+const { workspaces } = JSON.parse(read("package.json"));
+const expected = workspaces.map((path) => JSON.parse(read(`${path}/package.json`)).name);
+assert.deepEqual(pins.sort(), expected.map((name) => `${name}@${version}`).sort());
+assert.match(setup, /npm install --save-exact/);
+assert.match(setup, /npm ls --depth=0/);
+const r = read(join(dist, "r.md"));
+assert(r.includes('"https://obenno.r-universe.dev"'));
+assert(r.includes(`packages["synvista", "Version"] == "${version}"`));
+assert(r.includes('install.packages("synvista", repos = repo, type = "source"'));
+assert(r.includes(`as.character(packageVersion("synvista")) == "${version}"`));
+
 await withConsumer(async (cwd) => {
   if (process.env.SYNVISTA_DOCS_ARCHIVES) {
     for (const pkg of packages) {
@@ -18,6 +60,16 @@ await withConsumer(async (cwd) => {
   }
   const run = (command, args) =>
     execFileSync(command, args, { cwd, encoding: "utf8", timeout: 30000 });
+  const installed = run("npm", ["ls", "--depth=0"]);
+  for (const name of expected) assert(installed.includes(`${name}@${release}`), name);
+  const schema = run(process.execPath, [
+    "--input-type=module",
+    "-e",
+    'import { schemaVersion } from "@synvista/core"; console.log(schemaVersion)',
+  ]).trim();
+  assert.equal(JSON.parse(read(join(dist, "comparison.json"))).schemaVersion, schema);
+  assert(read(join(dist, "inputs.md")).includes(`\`schemaVersion\` set to \`${schema}\``));
+  console.log("PASS npm install targets and local version check");
   for (const file of ["comparison.json", "pipeline.sh"])
     copyFileSync(join(dist, file), join(cwd, file));
   const receipts = run("sh", ["pipeline.sh"]);

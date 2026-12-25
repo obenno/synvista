@@ -1,4 +1,4 @@
-# SynVista research guide preview
+# Build the SynVista research guide
 
 Use the versioned guide to visualize prepared MCscan results or compatible inputs. The field guide explains how to read a reverse block, why eight declared anchor pairs can yield seven contained pairs and how an application can link plots. The quick starts include downloadable files for TypeScript, CLI, local stdio MCP, standalone HTML and Shiny. The API index covers the six package entry points, the Node file loader and the R namespace.
 
@@ -9,11 +9,13 @@ Use a checkout, a POSIX shell, Node 24 and npm 11. Use a populated npm cache or 
 ```sh
 npm ci
 npm ci --prefix docs/site
-SYNVISTA_DOCS_VERSION=0.1.0 npm run docs:build
+npm run docs:build
 npm run docs:preview
 ```
 
-Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the plot gallery](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html). Stop with Ctrl+C before testing. A static HTTP server is required for ES modules and JSON. The local preview binds to loopback. The version setting accepts `x.y.z`, defaults to `0.1.0` and labels the guide independently of package and schema versions.
+Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the plot gallery](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html). Stop with Ctrl+C before testing. A static HTTP server is required for ES modules and JSON. The local preview binds to loopback.
+
+The guide defaults to the release version in [package.json](../../package.json). The build checks all six workspace manifests and [r/DESCRIPTION](../../r/DESCRIPTION) against it. Use that version for the path, titles, install instructions, gallery citation and Markdown. The dataset schema has its own version. The rendered pages describe the release. Keep distribution status and approval steps in the [release runbook](../release.md). Until public installation is verified, use the source instructions or trusted local archives for testing.
 
 The cover links straight to the live examples. **Read the docs** opens [Choose a plot](http://127.0.0.1:4178/synvista/v0.1.0/choose-a-plot.html). The cover’s circular illustration uses `circular.json`. Each live module uses one [synthetic dataset](datasets.mjs). Enable JavaScript to explore the four examples:
 
@@ -43,7 +45,13 @@ pixi run --manifest-path r/pixi.toml npm run test:docs
 
 With the R tools on PATH run `npm run test:docs` directly. The [docs job](../../.github/workflows/ci.yml) runs that command on Ubuntu. Set `SYNVISTA_DOCS_SHOTS` to a directory outside the repository for screenshots. An offline run with a populated cache can also set `npm_config_offline=true`.
 
-To replay a trusted local rehearsal, set `SYNVISTA_DOCS_ARCHIVES` to the absolute directory containing the six npm tarballs, R source archive and `SHA256SUMS`. Use the matching `SYNVISTA_DOCS_VERSION`. The check verifies the seven archives against the supplied checksum list, installs those files and checks installed versions. Verify the list against the approved record independently before release.
+To replay a trusted local rehearsal, set `SYNVISTA_DOCS_ARCHIVES` to the absolute directory containing the six npm tarballs, R source archive and `SHA256SUMS`. The check verifies the seven archives against the supplied checksum list, installs those files and checks installed versions. Verify the list against the approved record independently before release. Leave `SYNVISTA_DOCS_VERSION` unset or match the release exactly.
+
+For a routing test with fresh packs, omit `SYNVISTA_DOCS_ARCHIVES` and set `SYNVISTA_DOCS_VERSION` to a test value in `x.y.z` format. This changes the guide and its install targets while the examples still run against local packages. Discard this output after the test:
+
+```sh
+SYNVISTA_DOCS_BASE=/projects/research/synvista/ SYNVISTA_DOCS_VERSION=2.3.4 npm run test:docs
+```
 
 The [checks](../../tests/docs/) rebuild the guide, typecheck the browser example, convert the example BED and anchor files, execute the shell and stdio examples, reproduce the two support totals, and compare indexed names with installed JavaScript exports and R's NAMESPACE. Chromium at 390×844 and 1440×1000 checks the project base, favicon, links and fragments, visible charts and active renderers, keyboard controls, SVG and PNG downloads, teardown, standalone HTML and a real Shiny session using a disposable R library. Browser automation provides functional evidence only. Researcher sessions and native qualification remain separate.
 
@@ -51,7 +59,7 @@ The [checks](../../tests/docs/) rebuild the guide, typecheck the browser example
 
 The build replaces `docs/site/dist/`. Keep `dist/synvista/` intact for review. Its top-level index routes to `v0.1.0/` by default. To review a copy independently, serve the directory containing `synvista/` and open `/synvista/`. For a different mount, set `SYNVISTA_DOCS_BASE` to an absolute path with a trailing slash, such as `/lab/plots/`, for the build and tests. The generated asset and search paths include this prefix and the version. Generated output stays out of Git.
 
-1. Before release, reconcile the guide with the exact approved candidate, archive digests and installation channels. Rebuild and rerun the checks. The preview makes no public availability claim. Future R distribution uses the `obenno` R-universe only.
+1. Before release, reconcile the guide with the exact approved candidate, archive digests and installation channels. Rebuild and rerun the checks. Confirm the npm pins and the `obenno` R-universe source separately under the [release gates](../release.md). Local checks do not establish public availability.
 2. Record the commit, configured version, output file inventory and digests. Obtain explicit #77 approval for the exact artifact and deployment. This CI job has read access only and never deploys.
 3. Once separately authorized, use the **contents** of `docs/site/dist/synvista/` as the Project Pages artifact root. Preserve approved older version directories if present. Pages supplies the `/synvista/` prefix. Serve `.js` modules with a JavaScript MIME type and retain dependency notices, SVG, JSON and sample files.
 4. Confirm both the base and version URL, rerun gallery and download checks on the live site, and record public consumer evidence and URLs for #77. Obtain renewed approval for any change.

@@ -94,6 +94,7 @@ test("all published links, fragments, assets and API headings resolve under the 
   expect(files).toContain("reference.html");
   for (const file of files.filter((file) => file.endsWith(".html") && file !== "starter.html")) {
     await page.goto(home + file, { waitUntil: "networkidle" });
+    await expect(page.getByRole("banner").getByText(`v${version}`, { exact: true })).toBeVisible();
     if (process.env.SYNVISTA_DOCS_SHOTS)
       await page.screenshot({
         path: join(process.env.SYNVISTA_DOCS_SHOTS, `${page.viewportSize().width}-${file}.png`),
@@ -534,7 +535,7 @@ test("root, guide and every downloadable HTML page resolve the same SVG favicon"
 test("Project Pages opens the versioned research guide with skip navigation", async ({ page }) => {
   await page.goto("./");
   await expect(page).toHaveURL(home);
-  await expect(page.getByRole("banner")).toContainText(`Preview ${version}`);
+  await expect(page.getByRole("banner").getByText(`v${version}`, { exact: true })).toBeVisible();
   const brand = page.getByRole("banner").getByRole("link", { name: "SynVista" });
   const icon = page.locator('link[rel="icon"]');
   await expect(icon).toHaveAttribute("href", /\.svg$/);

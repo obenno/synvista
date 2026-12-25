@@ -3,7 +3,7 @@ title: Troubleshoot a plot or export
 description: Resolve SynVista CLI exits, missing charts, rejected colors, dotplot export limits and local MCP path errors. Verify each fix with sample data.
 ---
 
-Start with the reported file, option or output ID. Use the matching local preview example to verify the fix before changing your own data.
+Start with the reported file, option or output ID. Test the fix with the matching example before changing your own data.
 
 ## CLI exits with status 1 or 2
 
@@ -11,7 +11,7 @@ For exit 1, inspect the data or option path. A zero-width BED feature fails vali
 
 ## Chart stays blank
 
-For a browser chart, enable JavaScript and check that its container has positive width. Serve the guide over HTTP so the browser can load modules and JSON. If a gallery reports a file error, restore the named file and reload. Check for a ready status. For a [standalone R widget](r.html), copy `plot_files` alongside `plot.html` and reopen the file.
+For a browser chart, enable JavaScript and check that its container has positive width. Serve the [TypeScript example](typescript.html) over HTTP so the browser can load modules and JSON. If a file fails to load, check its name and location, then reload the page. For a [standalone R widget](r.html), copy `plot_files` alongside `plot.html` and reopen the file.
 
 ## Color update fails
 

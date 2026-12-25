@@ -1,0 +1,57 @@
+---
+title: Install SynVista with npm
+description: Install the six SynVista packages for the CLI, TypeScript, Node and MCP examples, check their versions or build them from source.
+---
+
+import { version } from "../../../paths.mjs";
+
+Install SynVista v{version} in one project to run the CLI, TypeScript, Node and MCP examples. For R or Shiny, follow the [R installation guide](r.html#prerequisites).
+
+## Prerequisites
+
+Use Node 24, npm 11 and a POSIX shell with access to the npm registry. Start in a writable directory outside any existing project. Choose one installation method.
+
+## Install with npm
+
+Create a project and pin all six packages to the same version:
+
+<pre tabindex="0">
+  <code class="language-sh">{`mkdir synvista-example
+cd synvista-example
+npm init -y
+npm install --save-exact \\
+  @synvista/core@${version} @synvista/browser@${version} \\
+  @synvista/mcscan@${version} @synvista/cli@${version} \\
+  @synvista/mcp@${version} @synvista/shiny@${version}`}</code>
+</pre>
+
+Continue with the [version check](#check-the-installation).
+
+## Install from source (optional)
+
+To build the packages yourself, use a clean, writable [SynVista checkout](https://github.com/obenno/synvista) at v{version}. Start at the repository root. Use `mktemp` to create a separate project for the examples:
+
+```sh
+npm ci
+npm run build
+work=$(mktemp -d)
+npm pack --workspaces --pack-destination "$work"
+cd "$work"
+npm init -y
+npm install ./*.tgz
+pwd
+```
+
+## Check the installation
+
+In your example project, list the installed packages:
+
+```sh
+npm ls --depth=0
+```
+
+Check that each of the six `@synvista` packages shows version {version}. If a version differs or a package is missing, repeat the installation in an empty directory. Keep the shell open in the project directory and save the example files there.
+
+## Choose an example
+
+Run the [CLI pipeline](quick-starts.html), [draw a TypeScript chart](typescript.html), [count pairs in Node](counts.html) or [start a local MCP client](mcp.html).
