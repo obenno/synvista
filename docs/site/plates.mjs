@@ -1,3 +1,6 @@
+const parallelHeight = 320;
+const microHeight = 280;
+
 const inversion = {
   sequence: { assemblyId: "linked-query", sequenceId: "Q" },
   start: 5_000_000,
@@ -14,7 +17,7 @@ export const plates = {
       "Parallel places query (Q) above subject (S). Circular wraps the same chromosomes around a ring. Both share one bp scale. Blue runs forward. The red twist spans 4–8 Mb on Q1 and 4.8–8.8 Mb on S1. A crossing alone does not show a reversal.",
     keys: "Choose Select reverse or use the arrow keys in the block list. Tab to Parallel or Circular and press Space. Escape in the list clears the outline.",
     layouts: {
-      parallel: { label: "Parallel · synthetic", height: 320 },
+      parallel: { label: "Parallel · synthetic", height: parallelHeight },
       circular: {
         label: "Circular · synthetic",
         height: 380,
@@ -32,7 +35,7 @@ export const plates = {
       "Query Q and subject S share a 60 kb scale. Arrows show gene strand. Ribbons twist when strands differ. The missing match at D models a possible loss, but an unmatched gene alone cannot prove loss.",
     keys: "Select D to locate the gap. Use the feature list to inspect G and H. Tab to Zoom in and press Enter. Reset zoom restores both tracks.",
     options: {
-      height: 280,
+      height: microHeight,
       trackHeight: 22,
       scaleMode: "shared",
       tickTargetCount: 4,
@@ -57,10 +60,10 @@ export const plates = {
       "Query Q sits above subject S. Blue blocks run forward and the red block reverses order. The heatmap divides the selected query interval into 48 equal bins. Darker purple means a higher count. Gene arrows show strand. Microsynteny scales each track independently and fits the subject to the matched pairs.",
     keys: "Choose Inversion, then Brush middle to see 14 query genes and 12 ribbons. Try Gap, then Brush gap to find seven genes with no partners. A gap alone cannot establish a deletion. Tab to the brush and use the arrow keys to move it. Hold Shift to adjust the end or Alt to adjust the start. Escape clears the brush. Clear selection in Macrosynteny restores the whole sequence.",
     layouts: {
-      parallel: { label: "Block overview", height: 160 },
+      parallel: { label: "Block overview", height: parallelHeight },
       density: {
         label: "Query counts",
-        height: 135,
+        height: 90,
         metric: "feature-count",
         displayMode: "heatmap",
         binning: { mode: "fixed-count", count: 48 },
@@ -68,7 +71,7 @@ export const plates = {
       },
       micro: {
         label: "Gene tracks",
-        height: 210,
+        height: microHeight,
         trackHeight: 20,
         tickTargetCount: 4,
         queryRegion: inversion,

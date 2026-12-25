@@ -12,11 +12,13 @@ async function downloadPlot(page, scope, name, format) {
   const download = await pending;
   expect(download.suggestedFilename()).toBe(`${name}.${format.toLowerCase()}`);
   const bytes = await readFile(await download.path());
+  const { height } = await scope.locator("canvas").boundingBox();
   if (format === "PNG") {
     expect(bytes.toString("hex", 0, 8)).toBe("89504e470d0a1a0a");
-    expect(bytes.readUInt32BE(20)).toBe(2 * (await scope.locator("canvas").boundingBox()).height);
+    expect(bytes.readUInt32BE(20)).toBe(2 * height);
   } else {
     expect(bytes.toString()).toMatch(/<svg[\s\S]*<\/svg>/);
+    expect(bytes.toString()).toMatch(new RegExp(`<svg\\b[^>]* height="${height}"`));
     return bytes.toString();
   }
 }
@@ -144,6 +146,28 @@ test("reader can plot prepared MCscan output and distinguish optional linked exp
   await expect(page.getByText("synvista validate -", { exact: false })).toBeVisible();
 });
 
+test("linked plots keep the standalone Parallel and Microsynteny heights", async ({ page }) => {
+  const height = async (scope) => (await scope.locator("canvas").boundingBox()).height;
+  await page.goto(home + "gallery.html");
+  const parallel = await height(page);
+  await page.goto(home + "micro.html");
+  const micro = await height(page);
+  expect([parallel, micro]).toEqual([320, 280]);
+
+  for (const route of ["linked", "density"]) {
+    await page.goto(`${home}${route}.html`);
+    await page.getByText("Reproduce this plot").click();
+    for (const [name, expected] of [
+      ["Macrosynteny", parallel],
+      ["Density", 90],
+      ["Microsynteny", micro],
+    ]) {
+      expect(await height(page.getByRole("region", { name, exact: true }))).toBe(expected);
+      await expect(page.getByText(`"height": ${expected}`)).toBeVisible();
+    }
+  }
+});
+
 test("linked block selection changes the gene heatmap and brushing narrows microsynteny", async ({
   page,
 }) => {
@@ -241,7 +265,9 @@ test("density counts anchor pairs, including zero across a gap with annotated ge
   ).toContainText(`${data.anchorPairs.length} anchors`);
 });
 
-test("density exports one continuous heatmap band and the current brush", async ({ page }) => {
+test("the compact density band keeps its labels clear and exports the current brush", async ({
+  page,
+}) => {
   await page.goto(home + "density.html");
   const band = page.getByRole("region", { name: "Density", exact: true });
   const output = band.locator("output");
@@ -284,7 +310,14 @@ test("density exports one continuous heatmap band and the current brush", async 
   expect(bins.filter((bin) => bin.count === 0)).toHaveLength(7);
   expect(bins.reduce((sum, bin) => sum + bin.count, 0)).toBe(257);
   expect(new Set(bins.map((bin) => bin.fill)).size).toBeGreaterThan(2);
-  expect(bins[0].height).toBeGreaterThan(0);
+  expect(bins[0].height).toBe(36);
+  const canvas = await band.locator("canvas").boundingBox();
+  const title = await band.getByText(/Q · .*Anchors: 257/).boundingBox();
+  const tick = await band.getByText("4.8 Mb", { exact: true }).boundingBox();
+  expect(title.y).toBeGreaterThanOrEqual(canvas.y);
+  expect(title.y + title.height).toBeLessThanOrEqual(canvas.y + bins[0].y);
+  expect(tick.y).toBeGreaterThanOrEqual(canvas.y + bins[0].y + bins[0].height);
+  expect(tick.y + tick.height).toBeLessThanOrEqual(canvas.y + canvas.height);
   for (const [i, bin] of bins.entries()) {
     expect(bin.width).toBeGreaterThan(0);
     expect(bin.y).toBe(bins[0].y);
@@ -292,6 +325,7 @@ test("density exports one continuous heatmap band and the current brush", async 
     if (i) expect(bin.x).toBeCloseTo(bins[i - 1].x + bins[i - 1].width);
   }
   expect(brush).toBe("Brush [2000000,2748000) bp");
+  await downloadPlot(page, band, "density", "PNG");
 });
 
 test("browser quick start retains the selected block through invalid color and retry", async ({
