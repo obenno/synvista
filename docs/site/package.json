@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "astro build"
+    "build": "astro build --force"
   },
   "devDependencies": {
     "@astrojs/starlight": "0.43.4",

@@ -1,6 +1,6 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
-import { guide, title } from "./paths.mjs";
+import { guide, icon, title } from "./paths.mjs";
 import { finishGuide } from "./static-guide.mjs";
 import { plates } from "./plates.mjs";
 
@@ -12,10 +12,15 @@ export default defineConfig({
   integrations: [
     starlight({
       title,
-      favicon: "/mark.svg",
+      favicon: `/${icon}`,
       credits: false,
       pagination: false,
       customCss: ["./src/style.css"],
+      expressiveCode: {
+        themes: ["github-dark", "github-light"],
+        useStarlightUiThemeColors: true,
+        minSyntaxHighlightingColorContrast: 6,
+      },
       components: {
         Header: "./src/components/Header.astro",
         Hero: "./src/components/Cover.astro",

@@ -15,6 +15,7 @@
 ## STATE
 
 - M5-T04 (#74) documentation: version the guide and install examples from the package release. Verify the six workspaces and R against the root, keep the data schema independent and reserve custom versions for routing tests with fresh packs. Keep distribution status in [release notes for maintainers](docs/release.md).
+- M5-T04 (#74) color: `docs/site/src/theme.css` derives navigation and controls from the chart palette in both themes. Keep plot areas white. The demo, docs and browser example share `demo/mark.svg`. Rebuild the Astro content cache with the syntax theme.
 - M5-T04 (#74) landing: the project base, version root and brand open the illustrated cover. The article lives at `choose-a-plot.html`. Keep its old heading IDs on the cover, local search, Markdown mirrors and links to the four gallery destinations. Generate the cover artwork from public examples using the packed core.
 - M5 review (#70): widget revisions span view changes. Validate the target view's settings and report failed proxies via alert and status. Dotplot visual bounds include both edges; genomic intervals remain half-open. At `e1b2cc5` dotplot pixels matched `b73feef` for both 390 px captures at fixed plot size and exact bounds. Test delayed guide restores and local archive drift. Repeat artifact checks after integration.
 - M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [accepted](https://github.com/obenno/synvista/issues/72#issuecomment-8025742786) [revised comparison gallery](docs/verification/m5-figures/README.md). Original dotplot points and labels, keyboard bounds, focus handling, brush controls and responsive layout. Keep [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes outside charts and exports.
@@ -40,6 +41,8 @@
 - History: [M3 implementation and sign-off](docs/dev-log/m3-integration.md) · [A0 T04–T13](docs/dev-log/alpha-a0-t04-t13.md) · [alpha foundation](docs/dev-log/alpha-foundation.md) · [T01–T03 evidence](docs/dev-log/alpha-evidence.md) · [CO-A/CO-D](docs/dev-log/co-a-co-d.md) · [CO-B/CO-C](docs/dev-log/co-b-co-c.md) · [pre-S1 through T01](docs/dev-log/archive-2026-11-t01.md) · [T03 verbatim](docs/dev-log/archive-2026-11-t03.md) · [pre-AOCI original](docs/dev-log/archive-2026-12-pre-aoci.md).
 
 ## LOG
+
+2026-12-25T07:07Z M5-T04[RBF]: D:Match the guide and circular app icon to SynVista’s blue, red and violet plots. Force Astro to refresh cached Markdown after a syntax theme change left a stale CSS URL. | C:Preserve white canvases, scientific output and the mark.svg download. | F:docs/site, demo, tests/docs | V:Two themes, keyboard, contrast, tab icon and SVG checks #74 | L:Local browser verification.
 
 2026-12-25T07:03Z M5-T04[RMB]: D:Bind the guide to SynVista v0.1.0 so local review and release use the same pages. | C:Match package manifests. Pin npm and check the R-universe version before and after install. Keep source builds optional and distribution gates separate. | F:docs/site, tests/docs | V:Rendered HTML, search, mirrors, downloads and API at release and custom mounts #74 | L:Local archives only. Public checks require #77.
 

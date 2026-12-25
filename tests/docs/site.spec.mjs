@@ -118,7 +118,8 @@ test("all published links, fragments, assets and API headings resolve under the 
   for (const link of links) {
     expect(link).toMatch(new RegExp(`^${baseURL}${home}`));
     const [name, fragment] = link.slice(baseURL.length + home.length).split("#");
-    const file = name || "index.html";
+    // A favicon cache key belongs to the request, not the filename on disk.
+    const file = name.split("?")[0] || "index.html";
     expect(files, link).toContain(file);
     if (fragment) expect(ids.get(file), link).toContain(fragment);
   }
@@ -511,7 +512,7 @@ test("root, guide and every downloadable HTML page resolve the same SVG favicon"
   page,
   baseURL,
 }) => {
-  const icon = `${baseURL}${home}mark.svg`;
+  const icon = `${baseURL}${home}mark.svg?circular`;
   const response = await page.request.get(icon);
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("image/svg+xml");
@@ -538,7 +539,7 @@ test("Project Pages opens the versioned research guide with skip navigation", as
   await expect(page.getByRole("banner").getByText(`v${version}`, { exact: true })).toBeVisible();
   const brand = page.getByRole("banner").getByRole("link", { name: "SynVista" });
   const icon = page.locator('link[rel="icon"]');
-  await expect(icon).toHaveAttribute("href", /\.svg$/);
+  await expect(icon).toHaveAttribute("href", /\.svg\?circular$/);
   await expect(brand.locator("img")).toHaveAttribute("src", await icon.getAttribute("href"));
   expect(await brand.locator("img").evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await page.keyboard.press("Tab");

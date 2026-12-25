@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { base, title, version } from "./paths.mjs";
+import { base, icon, title, version } from "./paths.mjs";
 import { datasets } from "./datasets.mjs";
 import { build } from "vite";
 import { getDemoSceneById } from "../../demo/src/scenes.ts";
@@ -16,7 +16,7 @@ rmSync(dist, { recursive: true, force: true });
 rmSync(out, { recursive: true, force: true });
 mkdirSync(project, { recursive: true });
 mkdirSync(out, { recursive: true });
-copyFileSync("docs/site/mark.svg", join(out, "mark.svg"));
+copyFileSync("demo/mark.svg", join(out, "mark.svg"));
 copyFileSync("LICENSE", join(out, "license.txt"));
 copyFileSync("docs/site/gallery.js", join(out, "gallery-source.js"));
 for (const [view, generate] of Object.entries(datasets)) {
@@ -82,6 +82,6 @@ writeFileSync(
 <title>${title} research guide</title>
 <script>location.replace("v${version}/" + location.search + location.hash)</script>
 <noscript><meta http-equiv="refresh" content="0;url=v${version}/"></noscript>
-<link rel="icon" type="image/svg+xml" href="v${version}/mark.svg">
+<link rel="icon" type="image/svg+xml" href="v${version}/${icon}">
 <a href="v${version}/">${title} research guide</a></html>`,
 );

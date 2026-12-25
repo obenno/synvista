@@ -12,7 +12,11 @@ function checked(result) {
 // Use the same installed package and public teaching data as the live examples.
 // Only the layout and print palette differ. No chart runtime ships on the cover.
 export function renderCoverArt(root, out) {
-  const core = createRequire(join(root, "package.json"))("@synvista/core");
+  const load = createRequire(join(root, "package.json"));
+  const core = load("@synvista/core");
+  // Use the macro and dotplot defaults. Carry their orientation colors into
+  // the micro illustration only; live features keep the library strand palette.
+  const { forwardFill, reverseFill } = load("@synvista/browser").DEFAULT_CHART_COLORS;
   const prepared = (data) => checked(core.prepareDataset(data));
   const save = (file, result) => writeFileSync(join(out, `${file}.svg`), checked(result).svg);
   const circular = checked(
@@ -27,20 +31,18 @@ export function renderCoverArt(root, out) {
     }),
   );
   for (const dark of [false, true]) {
-    const ink = dark ? "#b9e3d3" : "#174d45";
+    const ink = dark ? "#dce9ff" : "#182f52";
     save(
       dark ? "circle-dark" : "circle",
       core.serializeCircularSvg(circular, {
         background: null,
         includeTickLabels: false,
-        opacity: 0.67,
+        opacity: dark ? 0.84 : 0.7,
         trackStrokeWidth: 0,
         font: { size: 18, weight: 500, family: "Georgia, serif", color: ink },
         colors: {
-          forwardFill: dark ? "#64c3a9" : "#419689",
-          reverseFill: dark ? "#ff9b6b" : "#cd5428",
-          trackQueryFill: dark ? "#96e3c6" : "#135047",
-          trackSubjectFill: dark ? "#ffa47f" : "#ac4c2a",
+          trackQueryFill: dark ? "#91beff" : "#174ea6",
+          trackSubjectFill: dark ? "#ff9597" : "#be3648",
           trackStroke: ink,
           tickLabelColor: ink,
         },
@@ -50,8 +52,6 @@ export function renderCoverArt(root, out) {
 
   const width = 360;
   const height = 164;
-  const green = "#308b7d";
-  const rust = "#cc6237";
   const print = { background: null, includeLabels: false, includeTicks: false };
   const data = datasets.parallel();
   const parallel = prepared(data);
@@ -69,12 +69,10 @@ export function renderCoverArt(root, out) {
     "macro-preview",
     core.serializeParallelSvg(macro, {
       ...print,
-      opacity: 0.75,
+      opacity: 0.82,
       colors: {
-        forwardFill: green,
-        reverseFill: rust,
-        trackQueryFill: green,
-        trackSubjectFill: rust,
+        trackQueryFill: forwardFill,
+        trackSubjectFill: reverseFill,
       },
       trackStrokeWidth: 0,
     }),
@@ -102,14 +100,12 @@ export function renderCoverArt(root, out) {
     "micro-preview",
     core.serializeMicroSvg(micro, {
       ...print,
-      opacity: 0.68,
+      opacity: 0.82,
       colors: {
-        forwardFeatureFill: green,
-        reverseFeatureFill: rust,
-        forwardRibbonFill: green,
-        reverseRibbonFill: rust,
-        axisStroke: green,
-        featureStroke: green,
+        forwardFeatureFill: forwardFill,
+        reverseFeatureFill: reverseFill,
+        forwardRibbonFill: forwardFill,
+        reverseRibbonFill: reverseFill,
       },
     }),
   );
@@ -136,13 +132,6 @@ export function renderCoverArt(root, out) {
     core.serializeDensitySvg(density, {
       ...print,
       brushWindow: { start: region.start + quarter, end: region.end - quarter },
-      colors: {
-        heatmapLow: "#d5ebe3",
-        heatmapHigh: green,
-        brushFill: rust,
-        brushStroke: rust,
-        emptyBinFill: "#eff4e9",
-      },
     }),
   );
   const dots = checked(
@@ -162,10 +151,8 @@ export function renderCoverArt(root, out) {
       ...print,
       pointRadius: 1.4,
       colors: {
-        forwardFill: green,
-        reverseFill: rust,
-        gridlineStroke: "#96aca3",
-        frameStroke: "#96aca3",
+        gridlineStroke: "#94a3b8",
+        frameStroke: "#64748b",
       },
     }),
   );

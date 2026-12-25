@@ -29,7 +29,7 @@ const examples = [
     text: "Follow the diagonal of anchor pairs and zoom in where the order changes.",
   },
 ];
-const alt = "Five blocks connect three query and three subject chromosomes. The rust chord from Q2 to S1 runs in reverse.";
+const alt = "Five blocks connect three query and three subject chromosomes. The red chord from Q2 to S1 runs in reverse.";
 ---
 
 <div class="cover">
@@ -113,7 +113,7 @@ const alt = "Five blocks connect three query and three subject chromosomes. The 
   h1 em {
     display: block;
     font-weight: 400;
-    color: var(--rust);
+    color: var(--sl-color-accent);
   }
   .intro {
     margin-top: clamp(1.25rem, 2.1vw, 2rem);
@@ -145,15 +145,15 @@ const alt = "Five blocks connect three query and three subject chromosomes. The 
   }
   .paths p:first-child a {
     background-color: var(--sl-color-accent);
-    color: var(--sl-color-bg);
+    color: var(--sl-color-text-invert);
     border-radius: 0.3rem;
     padding: 0.85rem 1.25rem;
     text-decoration: none;
   }
-  .paths a:hover, article:is(:hover, :focus-within) h3 { color: var(--rust); }
+  .paths a:hover, figcaption a:hover, article:is(:hover, :focus-within) h3 { color: var(--sl-color-accent-high); }
   .paths p:first-child a:hover {
-    background-color: var(--rust);
-    color: var(--sl-color-bg);
+    background-color: var(--sl-color-accent-high);
+    color: var(--sl-color-text-invert);
   }
   svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; }
   @media (prefers-reduced-motion: no-preference) {
@@ -164,7 +164,7 @@ const alt = "Five blocks connect three query and three subject chromosomes. The 
   img { width: 100%; height: auto; margin-inline: auto; }
   figure img { max-width: 37.5rem; }
   figcaption { margin-top: 1rem; font-size: 0.85rem; line-height: 1.5; }
-  figcaption strong { color: var(--rust); }
+  figcaption strong { color: var(--reverse); }
   figcaption a { white-space: nowrap; color: var(--sl-color-text-accent); }
   section {
     border-top: 2px solid var(--sl-color-accent);
@@ -184,14 +184,15 @@ const alt = "Five blocks connect three query and three subject chromosomes. The 
     color: inherit;
   }
   h3 a::after { content: ""; position: absolute; inset: 0; }
-  h3 a:focus-visible::after { outline: 2px solid var(--rust); outline-offset: 0.45rem; }
+  h3 a:focus-visible { outline: none; }
+  h3 a:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 0.45rem; }
   h3 {
     justify-content: space-between;
     gap: 0.3rem;
     font-size: clamp(1.32rem, 1.65vw, 1.52rem);
     margin-block: 1.5rem 0.65rem;
   }
-  h3 svg { color: var(--rust); }
+  h3 svg { color: var(--sl-color-accent); }
   @media (max-width: 72rem) {
     .examples { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
     .examples img { max-width: 23rem; }
