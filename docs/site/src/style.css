@@ -1,35 +1,11 @@
+@import "./theme.css";
+
 :root {
   --sl-font: Optima, "Trebuchet MS", "Liberation Sans", sans-serif;
   --sl-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --display: "Iowan Old Style", Georgia, "Liberation Serif", serif;
   --sl-content-width: 44rem;
   --sl-sidebar-width: 16.5rem;
-  --sl-color-accent-low: #164d44;
-  --sl-color-accent: #83d6bc;
-  --sl-color-accent-high: #a5e2cb;
-  --sl-color-bg: #101f20;
-  --sl-color-bg-nav: #162c2a;
-  --sl-color-bg-sidebar: #142625;
-  --sl-color-hairline-light: #35524d;
-  --sl-color-hairline: #3a5651;
-  --sl-color-text: #d0dfda;
-  --sl-color-text-accent: #8ddcc2;
-  --sl-color-white: #faf8ef;
-  --rust: #ffa67e;
-}
-:root[data-theme="light"] {
-  --sl-color-accent-low: #d4ece1;
-  --sl-color-accent: #135047;
-  --sl-color-accent-high: #0e5042;
-  --sl-color-bg: #fcfbf5;
-  --sl-color-bg-nav: #faf8ef;
-  --sl-color-bg-sidebar: #f4f5eb;
-  --sl-color-hairline-light: #ccd6cb;
-  --sl-color-hairline: #b8c6ba;
-  --sl-color-text: #213f3b;
-  --sl-color-white: #153d37;
-  --sl-color-text-accent: #0c6354;
-  --rust: #a23f20;
 }
 :root:has(.gallery, .landing, .retry) {
   --sl-content-width: 68rem;
@@ -61,13 +37,14 @@ nav[aria-label="Packages"] {
 .brand span {
   font-size: 0.825rem;
   white-space: nowrap;
-  color: var(--rust);
+  color: var(--sl-color-gray-3);
 }
 .sl-skip-link {
   position: fixed;
   inset: 0.5rem auto auto 0.5rem;
   z-index: 100;
-  background: var(--sl-color-bg);
+  background: var(--sl-color-accent);
+  color: var(--sl-color-text-invert);
   padding: 0.5rem;
 }
 .sl-skip-link:not(:focus) {
@@ -81,11 +58,13 @@ footer a,
   color: var(--sl-color-text-accent);
 }
 .sample summary {
+  color: var(--sl-color-text-accent);
   cursor: pointer;
 }
 .sl-markdown-content :not(.expressive-code, .frame) > pre {
   padding: 1rem;
-  background: var(--sl-color-bg-sidebar);
+  background: var(--code-surface);
+  color: var(--sl-color-gray-1);
   border: 1px solid var(--sl-color-hairline-light);
   font-size: 0.875rem;
 }
@@ -145,7 +124,7 @@ h1,
   margin: auto;
 }
 [data-theme="dark"] .landing img {
-  background: #fcfbf5;
+  background: var(--plot-paper);
   border-radius: 50%;
 }
 .landing figcaption {
@@ -159,11 +138,15 @@ h1,
 }
 .actions a:first-child {
   padding: 0.55rem 1rem;
-  color: var(--sl-color-bg);
+  color: var(--sl-color-text-invert);
   background: var(--sl-color-accent);
   text-decoration: none;
   font-weight: bold;
   border-radius: 0.3rem;
+}
+.actions a:first-child:hover {
+  background: var(--sl-color-accent-high);
+  color: var(--sl-color-text-invert);
 }
 
 /* Use the wide space normally reserved for the article's table of contents. */
@@ -195,7 +178,7 @@ main:has(.gallery) .content-panel + .content-panel {
   background: var(--sl-color-accent-low);
 }
 .tabs a[aria-current] {
-  color: var(--rust);
+  color: var(--sl-color-text-accent);
   border-color: currentColor;
 }
 .finding {
@@ -225,7 +208,10 @@ main:has(.gallery) .content-panel + .content-panel {
 }
 .sheet h2 span {
   font: 1rem var(--sl-font-mono);
-  color: var(--rust);
+  color: var(--sl-color-text-accent);
+}
+[data-sheet="density"] h2 span {
+  color: var(--density);
 }
 .sheet + .sheet {
   margin-top: 0.85rem;
@@ -261,7 +247,7 @@ main:has(.gallery) .content-panel + .content-panel {
 .plate:not([data-block]) .tools button:first-child,
 #retry {
   background: var(--sl-color-accent);
-  color: var(--sl-color-bg);
+  color: var(--sl-color-text-invert);
   border-color: transparent;
 }
 .plate:not([data-block]) .tools button:first-child {
@@ -271,17 +257,24 @@ main:has(.gallery) .content-panel + .content-panel {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.gallery .sheet-header button:hover,
-#retry:hover {
-  background: var(--rust);
-  color: var(--sl-color-bg);
+.gallery .sheet-header button:enabled:hover,
+#retry:enabled:hover {
+  background: var(--sl-color-accent-high);
+  color: var(--sl-color-text-invert);
   border-color: transparent;
+}
+.gallery .sheet-header button:disabled,
+#retry:disabled {
+  cursor: not-allowed;
+  color: var(--sl-color-gray-3);
+  border-color: var(--sl-color-gray-4);
+  background-color: var(--sl-color-gray-6);
 }
 /* Match the figure's labels, hit targets and exports even when the reader changes theme. */
 .plot {
   margin-top: 0.75rem;
-  background: white;
-  color: #153d37;
+  background: var(--plot-paper);
+  color: var(--sl-color-text);
   color-scheme: light;
   border: 1px solid var(--sl-color-hairline);
   padding: 0.5rem;
@@ -298,8 +291,8 @@ main:has(.gallery) .content-panel + .content-panel {
   font: 0.85rem/1.5 var(--sl-font-mono);
   overflow-wrap: anywhere;
 }
-.plate [role="alert"] {
-  color: var(--rust);
+:is(.plate, .retry) [role="alert"] {
+  color: var(--reverse);
   overflow-wrap: anywhere;
 }
 /* The linked overview has one button per block, Clear selection, and a live
@@ -318,17 +311,27 @@ main:has(.gallery) .content-panel + .content-panel {
   /* The native list has an inline display style. */
   display: none !important;
 }
-[data-block] .plot button,
-[data-block] .plot select {
+.plot :is(button, select) {
+  background: var(--sl-color-bg-nav);
+  color: var(--sl-color-text-accent);
+  border-color: var(--sl-color-gray-4);
+  cursor: pointer;
+}
+.plot :is(button, select):disabled {
+  color: var(--sl-color-gray-3);
+  background: var(--sl-color-gray-6);
+  cursor: not-allowed;
+}
+.plot :is(button, select):enabled:hover {
+  background: var(--sl-color-accent-low);
+  border-color: var(--sl-color-text-accent);
+}
+[data-block] .plot :is(button, select) {
   min-height: 2.15rem;
-  border: 1px solid #b8c6ba;
+  border-width: 1px;
+  border-style: solid;
   border-radius: 0.25rem;
   font: 0.85rem var(--sl-font);
-  background: #faf8ef;
-}
-[data-block] .plot button:enabled {
-  color: #135047;
-  cursor: pointer;
 }
 .notes {
   display: grid;
