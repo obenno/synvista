@@ -39,7 +39,7 @@
 
 ## LOG
 
-2026-12-25T03:50Z M5-T04[RBF]: D:Use Starlight for task navigation, themes, local search and MDX examples. | C:Keep versioned HTML and fragment IDs, independent galleries on light plot surfaces, license notices, validated exports and downloads. | F:docs/site, tests/docs, package.json, CI | V:Nested base, keyboard, mobile, Markdown and retained consumer checks #74 | L:Preview only. Keep separate docs lockfile.
+2026-12-25T03:50Z M5-T04[RBF]: D:Use Starlight for task navigation, themes, local search and MDX examples. | C:Keep versioned HTML and fragment IDs, independent galleries on light plot surfaces, license notices, validated exports and downloads. | F:docs/site, tests/docs, package.json, CI | V:Nested base, keyboard, 320 px brand and plot, Markdown and retained consumer checks #74 | L:Preview only. Keep separate docs lockfile.
 
 2026-12-24T16:08Z M5-T04[RBB]: D:Restore the demo’s 135 px heatmap in the density gallery so color shows anchor pair counts and all seven empty bins remain visible. | C:48 adjacent rectangles, 257 pairs, mouse and keyboard brush, external notes. | F:docs/site/{plates.mjs,README.md}, tests/docs/site.spec.mjs | V:26 retained guide checks, SVG and PNG downloads on Chromium, Firefox and WebKit #74 | L:Local preview only.
 

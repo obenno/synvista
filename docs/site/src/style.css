@@ -52,6 +52,7 @@ nav[aria-label="Packages"] {
   flex-wrap: nowrap;
 }
 .brand a {
+  flex-wrap: nowrap;
   color: var(--sl-color-white);
   font: bold 1.65rem var(--display);
   text-decoration: none;
@@ -337,6 +338,13 @@ main:has(.gallery) .content-panel + .content-panel {
   }
 }
 @media (max-width: 23rem) {
+  .brand a {
+    font-size: 1.2rem;
+  }
+  .brand img {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
   main:has(.gallery) .content-panel {
     padding-block: 0.5rem;
   }

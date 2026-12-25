@@ -25,6 +25,12 @@ test("native menu switches theme without replacing the selected figure", async (
     await expect(page.locator(".plot")).toHaveCSS("color-scheme", "light");
     await expect(page.locator(".sheet>output")).toContainText("[2000000,2700000)");
   }
+  if (phone) {
+    await page.setViewportSize({ width: 320, height: 720 });
+    const brand = page.getByRole("banner").getByRole("link", { name: "SynVista" });
+    await expect(brand).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("Markdown index exposes complete executable examples without navigation", async ({ page }) => {
