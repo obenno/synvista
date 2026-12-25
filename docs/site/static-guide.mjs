@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { NodeHtmlMarkdown } from "node-html-markdown";
 import { parse } from "node-html-parser";
-import { guide, version } from "./paths.mjs";
+import { guide, title as siteTitle } from "./paths.mjs";
 import { plates } from "./plates.mjs";
 
 // Translate only the rendered article. MDX imports never reach this stage; real
@@ -30,8 +30,8 @@ function markdown(article) {
 
 export function finishGuide({ dir }) {
   const index = [
-    `# SynVista · Preview ${version}`,
-    "> Visualize prepared synteny results with local packages and synthetic examples.",
+    `# ${siteTitle}`,
+    "> Visualize prepared synteny results with interactive plots and synthetic examples.",
     "## Research guide",
   ];
   const modules = Object.keys(plates).map((key) => `${key}.html`);
@@ -65,7 +65,7 @@ export function finishGuide({ dir }) {
       article.insertAdjacentHTML("afterbegin", cover.outerHTML);
     }
     const body = markdown(article);
-    writeFileSync(new URL(mirror, dir), `# ${title}\n\n${body}\n`);
+    writeFileSync(new URL(mirror, dir), `# ${title}\n\n${siteTitle}\n\n${body}\n`);
     if (file === modules[0]) index.push("## Live gallery");
     if (!["parallel.html", "circular.html", "density.html"].includes(file))
       index.push(`- [${title}](${guide}${mirror}): ${description}`);

@@ -3,6 +3,8 @@ title: Export and cite a figure
 description: Save an editable SVG or a 2× PNG, record the displayed bounds and color key, and credit SynVista and the original data sources.
 ---
 
+import { version } from "../../../paths.mjs";
+
 Use SVG for editing and PNG for a raster copy. The gallery keeps the legend and interpretation outside the exported figure. Headless exports support SVG only.
 
 ## Save the selected view
@@ -24,4 +26,6 @@ The [linked example](linked.html) has separate save buttons for each plot. For d
 
 ## Credit the software and data
 
-Credit obenno, [SynVista](https://github.com/obenno/synvista) (2026). Give the exact software version or preview commit, dataset ID, revision, input sources and settings. Use `git rev-parse HEAD` in a clean checkout or ask the preview provider for the commit. The header identifies the guide version. Cite the original data creators separately. The software and teaching examples use the [MIT license](license.txt).
+For a figure from this gallery, cite obenno, [SynVista](https://github.com/obenno/synvista) (2026), version {version}. For your own analysis, cite the version you used. Check it with `npm ls --depth=0` in your project or `packageVersion("synvista")` in R.
+
+Cite the original data creators separately. Include the dataset ID, revision, input sources and settings. The software and teaching examples use the [MIT license](license.txt).

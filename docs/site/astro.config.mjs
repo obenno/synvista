@@ -1,6 +1,6 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
-import { guide, icon } from "./paths.mjs";
+import { guide, icon, title } from "./paths.mjs";
 import { finishGuide } from "./static-guide.mjs";
 import { plates } from "./plates.mjs";
 
@@ -11,7 +11,7 @@ export default defineConfig({
   build: { format: "file" },
   integrations: [
     starlight({
-      title: "SynVista",
+      title,
       favicon: `/${icon}`,
       credits: false,
       pagination: false,

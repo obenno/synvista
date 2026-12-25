@@ -1,7 +1,46 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { version } from "../../docs/site/paths.mjs";
 
 const home = `v${version}/`;
+
+test("the versioned quick starts serve the original downloads and link to the R API", async ({
+  page,
+  baseURL,
+}) => {
+  for (const [slug, file, url] of [
+    ["typescript", "index.html", "starter.html"],
+    ["r", "standalone.R", "standalone.R"],
+  ]) {
+    await page.goto(home + slug + ".html");
+    const pending = page.waitForEvent("download");
+    await page.getByRole("link", { name: `Download ${file}` }).click();
+    const download = await pending;
+    expect(download.url()).toBe(baseURL + home + url);
+    expect(download.suggestedFilename()).toBe(file);
+    const source = await readFile(`docs/site/examples/${file}`, "utf8");
+    expect(await readFile(await download.path(), "utf8")).toBe(source);
+  }
+  await page.getByRole("link", { name: "R API index" }).click();
+  await expect(page).toHaveURL(home + "reference.html#R");
+  await expect(page.locator("#synvista_parallel")).toHaveText("synvista_parallel");
+});
+
+test("search indexes release instructions without obsolete publication notices", async ({
+  page,
+}) => {
+  await page.goto(home);
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog");
+  const field = dialog.locator('input[type="text"], input[type="search"]');
+  // An unquoted query also matches unrelated code through Pagefind's fuzzy search.
+  await field.fill('"preview"');
+  await expect(dialog).toContainText(/no results|zero results|0 results/i);
+  await field.fill("R-universe");
+  await dialog.locator('a[href*="/r.html"]').first().press("Enter");
+  await expect(page).toHaveURL((url) => url.pathname.endsWith(`/${home}r.html`));
+  await expect(page.getByRole("main")).toContainText(`packageVersion("synvista")) == "${version}"`);
+});
 
 test("native menu switches theme without replacing the selected figure", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });

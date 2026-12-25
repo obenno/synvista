@@ -4,7 +4,7 @@ import { copyFileSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { version } from "./paths.mjs";
+import { release, version } from "./paths.mjs";
 
 export const read = (path) => readFileSync(path, "utf8");
 export const packages = ["core", "mcscan", "cli", "browser", "shiny", "mcp"];
@@ -24,6 +24,17 @@ export function retained(name) {
 
 // Keep the gallery and the quick starts outside the monorepo's module resolution tree.
 export async function withConsumer(run) {
+  // A custom guide version can exercise routing with fresh packs. Retained
+  // artifacts must always describe the release in this checkout.
+  if (archives) assert.equal(version, release, "Retained archives must match package.json");
+  const rVersion = read("r/DESCRIPTION").match(/^Version: (\S+)\s*$/m)?.[1];
+  assert.equal(rVersion, release, "r/DESCRIPTION must match package.json");
+  for (const name of packages) {
+    const path = `packages/${name}/package.json`;
+    const manifest = JSON.parse(read(path));
+    assert.equal(manifest.name, `@synvista/${name}`, path);
+    assert.equal(manifest.version, release, `${path} must match package.json`);
+  }
   const cwd = mkdtempSync(join(tmpdir(), "synvista-guide-"));
   try {
     const packed = archives
@@ -40,15 +51,15 @@ export async function withConsumer(run) {
         );
     const dependencies = {};
     for (const name of packages) {
-      const manifest = JSON.parse(read(`packages/${name}/package.json`));
+      const id = `@synvista/${name}`;
       if (archives) {
         const file = `synvista-${name}-${version}.tgz`;
         copyFileSync(retained(file), join(cwd, file));
-        dependencies[manifest.name] = `file:${file}`;
+        dependencies[id] = `file:${file}`;
         continue;
       }
-      const entry = packed.find((p) => p.name === `@synvista/${name}`);
-      assert.equal(entry.version, manifest.version);
+      const entry = packed.find((p) => p.name === id);
+      assert.equal(entry.version, release);
       dependencies[entry.name] = `file:${entry.filename}`;
       console.log(`${entry.name}@${entry.version} ${entry.integrity}`);
     }

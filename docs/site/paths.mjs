@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import workspace from "../../package.json" with { type: "json" };
 
-export const version = process.env.SYNVISTA_DOCS_VERSION ?? "0.1.0";
+// Match the release manifest used by scripts/rehearse.py, independent of schemaVersion.
+export const release = workspace.version;
+export const version = process.env.SYNVISTA_DOCS_VERSION ?? release;
 assert.match(version, /^\d+\.\d+\.\d+$/, "Expected SYNVISTA_DOCS_VERSION=x.y.z");
+export const title = `SynVista v${version}`;
 export const base = process.env.SYNVISTA_DOCS_BASE ?? "/synvista/";
 assert.match(base, /^\/(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\/)*$/, "Expected a path like /synvista/");
 export const guide = `${base}v${version}/`;
