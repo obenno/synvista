@@ -14,6 +14,7 @@
 
 ## STATE
 
+- M5-T04 (#74) landing: the project base, version root and brand open the illustrated cover. The article lives at `choose-a-plot.html`. Keep its old heading IDs on the cover, local search, Markdown mirrors and links to the four gallery destinations. Generate the cover artwork from public examples using the packed core.
 - M5 review (#70): widget revisions span view changes. Validate the target view's settings and report failed proxies via alert and status. Dotplot visual bounds include both edges; genomic intervals remain half-open. At `e1b2cc5` dotplot pixels matched `b73feef` for both 390 px captures at fixed plot size and exact bounds. Test delayed guide restores and local archive drift. Repeat artifact checks after integration.
 - M5-T01 (#71): [Five-view baseline](docs/verification/m5-ux-audit.md) at `b73feef`, priorities and follow-up approved. Expert checks only; local T03 aggregates, public reproductions. M5-T02 (#72): [accepted](https://github.com/obenno/synvista/issues/72#issuecomment-8025742786) [revised comparison gallery](docs/verification/m5-figures/README.md). Original dotplot points and labels, keyboard bounds, focus handling, brush controls and responsive layout. Keep [caption guidance](docs/chart-options.md#writing-a-figure-caption) and demo notes outside charts and exports.
 - M5-T04 (#74): [Research guide](docs/site/README.md) under `/synvista/v0.1.0/`. Run `npm ci --prefix docs/site` for isolated Astro 7.5.3 + Starlight 0.43.4 on Node 24. UX07/08, local examples, Pagefind, Markdown, API index and five independent plots of prepared results. Density: one 135 px heatmap of 48 anchor-count bins. Linking stays optional. Recheck `npm run test:docs` with final archives before #77.
@@ -38,6 +39,8 @@
 - History: [M3 implementation and sign-off](docs/dev-log/m3-integration.md) · [A0 T04–T13](docs/dev-log/alpha-a0-t04-t13.md) · [alpha foundation](docs/dev-log/alpha-foundation.md) · [T01–T03 evidence](docs/dev-log/alpha-evidence.md) · [CO-A/CO-D](docs/dev-log/co-a-co-d.md) · [CO-B/CO-C](docs/dev-log/co-b-co-c.md) · [pre-S1 through T01](docs/dev-log/archive-2026-11-t01.md) · [T03 verbatim](docs/dev-log/archive-2026-11-t03.md) · [pre-AOCI original](docs/dev-log/archive-2026-12-pre-aoci.md).
 
 ## LOG
+
+2026-12-25T04:37Z M5-T04[RBF]: D:Give SynVista a full-width cover with four illustrated paths into the examples and a separate docs entry. | C:Preserve version mounts, search, brand, fragments and Markdown. Render public teaching data with the packed core. | F:docs/site, tests/docs | V:Nested mount, keyboard, theme, SVGs and mirrors #74 | L:Verify linked.html after gallery integration.
 
 2026-12-25T03:50Z M5-T04[RBF]: D:Use Starlight for task navigation, themes, local search and MDX examples. | C:Keep versioned HTML and fragment IDs, independent galleries on light plot surfaces, license notices, validated exports and downloads. | F:docs/site, tests/docs, package.json, CI | V:Nested base, keyboard, 320 px brand and plot, Markdown and retained consumer checks #74 | L:Preview only. Keep separate docs lockfile.
 

@@ -16,12 +16,14 @@ export default defineConfig({
       pagination: false,
       customCss: ["./src/style.css"],
       components: {
+        Header: "./src/components/Header.astro",
+        Hero: "./src/components/Cover.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
         Footer: "./src/components/Footer.astro",
         SkipLink: "./src/components/SkipLink.astro",
       },
       sidebar: [
-        { slug: "", label: "Choose a plot" },
+        { slug: "choose-a-plot", label: "Choose a plot" },
         { slug: "inputs", label: "Check your input" },
         {
           label: "Live gallery",
