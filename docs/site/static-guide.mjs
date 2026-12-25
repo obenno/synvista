@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { NodeHtmlMarkdown } from "node-html-markdown";
 import { parse } from "node-html-parser";
 import { guide, version } from "./paths.mjs";
+import { plates } from "./plates.mjs";
 
 // Translate only the rendered article. MDX imports never reach this stage; real
 // imports, chart settings and snippets inside code fences stay intact.
@@ -33,7 +34,11 @@ export function finishGuide({ dir }) {
     "> Visualize prepared synteny results with local packages and synthetic examples.",
     "## Research guide",
   ];
-  for (const file of readdirSync(dir).sort()) {
+  const modules = Object.keys(plates).map((key) => `${key}.html`);
+  const rest = readdirSync(dir)
+    .filter((file) => !modules.includes(file))
+    .sort();
+  for (const file of [...rest, ...modules]) {
     if (!file.endsWith(".html") || file === "starter.html") continue;
     const url = new URL(file, dir);
     const html = readFileSync(url, "utf8");
@@ -61,7 +66,9 @@ export function finishGuide({ dir }) {
     }
     const body = markdown(article);
     writeFileSync(new URL(mirror, dir), `# ${title}\n\n${body}\n`);
-    if (file !== "gallery.html") index.push(`- [${title}](${guide}${mirror}): ${description}`);
+    if (file === modules[0]) index.push("## Live gallery");
+    if (!["parallel.html", "circular.html", "density.html"].includes(file))
+      index.push(`- [${title}](${guide}${mirror}): ${description}`);
   }
   writeFileSync(new URL("llms.txt", dir), index.join("\n") + "\n");
 }

@@ -55,7 +55,7 @@ test("the cover and its four illustrated examples work at the current width", as
   for (const [i, [title, path]] of [
     ["Macrosynteny", "gallery"],
     ["Microsynteny", "micro"],
-    ["Linked", "linked"],
+    ["Linked plots", "linked"],
     ["Whole-genome dotplot", "dotplot"],
   ].entries()) {
     const entry = links.nth(i);
@@ -63,6 +63,11 @@ test("the cover and its four illustrated examples work at the current width", as
     await expect(entry).toHaveAttribute("href", `${path}.html`);
     await expect(examples.getByRole("article").nth(i).getByRole("img")).toBeVisible();
   }
+  const heatmap = await (await page.request.get(home + "brush-preview.svg")).text();
+  const counts = Array.from(heatmap.matchAll(/data-count="(\d+)"/g), ([, count]) => Number(count));
+  expect(counts).toHaveLength(48);
+  expect(counts.reduce((sum, n) => sum + n, 0)).toBe(28);
+  expect(heatmap).toContain("Brush [5300000,5900000) bp");
   for (const theme of ["dark", "light"]) {
     await page.getByRole("combobox").selectOption(theme);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

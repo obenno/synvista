@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { datasets } from "./datasets.mjs";
+import { plates } from "./plates.mjs";
 
 function checked(result) {
   if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
@@ -113,16 +114,17 @@ export function renderCoverArt(root, out) {
     }),
   );
 
-  // Brush the inversion on Q1. Use gene counts, including unpaired genes.
-  const inversion = data.blocks.find((block) => block.orientation === "reverse").query;
+  // Show the same counts and middle half as Brush middle in the linked example.
+  const { region, metric, displayMode, binning } = plates.linked.layouts.density;
+  const quarter = (region.end - region.start) / 4;
   const density = checked(
-    core.layoutDensity(parallel, {
+    core.layoutDensity(prepared(datasets.linked()), {
       width,
       height,
-      sequence: inversion.sequence,
-      metric: "feature-count",
-      displayMode: "heatmap",
-      binning: { mode: "fixed-count", count: 18 },
+      region,
+      metric,
+      displayMode,
+      binning,
       horizontalPadding: 4,
       topPadding: 35,
       bottomPadding: 35,
@@ -133,7 +135,7 @@ export function renderCoverArt(root, out) {
     "brush-preview",
     core.serializeDensitySvg(density, {
       ...print,
-      brushWindow: { start: inversion.start, end: inversion.end },
+      brushWindow: { start: region.start + quarter, end: region.end - quarter },
       colors: {
         heatmapLow: "#d5ebe3",
         heatmapHigh: green,

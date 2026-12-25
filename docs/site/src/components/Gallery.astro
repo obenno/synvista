@@ -1,9 +1,15 @@
 ---
 import { plates } from "../../plates.mjs";
-const { view } = Astro.props;
-const { title, insight, reading, keys, options } = plates[view];
-const factory = `create${view[0].toUpperCase()}${view.slice(1)}Chart`;
-const settings = JSON.stringify({ label: `${title} · synthetic`, ...options }, null, 2);
+const { view, entry = view } = Astro.props;
+const { title, insight, reading, keys, options, layouts, link } = plates[view];
+const source = view === "gallery" ? "parallel" : view;
+const settings = layouts ? { ...layouts } : { [view]: { label: `${title} · synthetic`, ...options } };
+const factory = (key) => `create${key[0].toUpperCase()}${key.slice(1)}Chart`;
+const gap = entry === "density";
+if (gap) settings.density = { ...settings.density, metric: "anchor-count" };
+const block = gap ? "gap" : "inversion";
+const sheets = link ? Object.keys(settings) : [source];
+const headings = {parallel: "Macrosynteny", density: "Density", micro: "Microsynteny"};
 ---
 
 <div class="not-content gallery">
@@ -15,34 +21,54 @@ const settings = JSON.stringify({ label: `${title} · synthetic`, ...options }, 
       </a>
     ))}
   </nav>
-  <section class="plate" id={view} aria-labelledby={`${view}-title`}>
-    <p id={`${view}-title`} class="finding">{insight}</p>
-    <div class="sheet" data-pagefind-ignore>
-      <div class="tools"></div>
-      <p role="alert" id="problem"></p>
-      <noscript>Enable JavaScript to interact with this chart.</noscript>
+  <section class="plate" id={entry} data-source={source} data-block={link && block} aria-labelledby={`${entry}-title`}>
+    <p id={`${entry}-title`} class="finding">{gap ? 'The darkest bin holds 18 anchor pairs. Choose Brush gap to see seven bins with genes but no pairs.' : insight}</p>
+    <p role="alert" id="problem"></p>
+    <noscript>Enable JavaScript to interact with the plots.</noscript>
+    {sheets.map((key,i) => <section class="sheet" data-sheet={key} aria-labelledby={link && `heading-${key}`} data-pagefind-ignore>
+      <div class="sheet-header">
+        {view === "gallery" && <div role="group" aria-label="Layout" class="switch">
+          <button data-layout="parallel" aria-pressed={entry !== 'circular'}>Parallel</button>
+          <button data-layout="circular" aria-pressed={entry === 'circular'}>Circular</button>
+        </div>}
+        {link && <h2 id={`heading-${key}`}><span aria-hidden="true">0{i+1}</span>{headings[key]}</h2>}
+        <div class="tools"></div>
+        {link && <div class="exports" data-title={headings[key]}></div>}
+      </div>
+      {key === 'density' && <p class="scope">Count query genes or anchor pairs by query gene start. Drag to narrow microsynteny.</p>}
       <div class="plot"></div>
       <output></output>
-    </div>
+    </section>)}
     <div class="notes">
       <section>
         <h2>Read the plot</h2>
         <p>{reading}</p>
+        {link && <p>Choose Genes (<code>feature-count</code>) to count all genes in the query interval, including unmatched genes. Choose Anchor pairs (<code>anchor-count</code>) to count the selected block’s declared pairs within both intervals. Both modes count by query gene start and use the whole query sequence when no block is selected.</p>}
         <p>In a JavaScript-enabled browser: {keys}</p>
       </section>
       <section>
         <h2>Example data</h2>
-        <p>Synthetic · gallery-{view} · r1</p>
-        <p><a href={`${view}.json`} download>{view}.json</a> · <a href="gallery-source.js" download>Gallery code</a></p>
+        <p>Synthetic · gallery-{source} · r1</p>
+        <p><a href={`${source}.json`} download>{source}.json</a> · <a href="gallery-source.js" download>Gallery code</a></p>
+        {entry === 'circular' && <p>Earlier exchange example: <a href="circular.json" download>circular.json</a></p>}
+        {gap && <p>Original gap data: <a href="density.json" download>density.json</a></p>}
         <p><a href="export.html">Export and caption a figure</a></p>
       </section>
     </div>
     <details>
       <summary>Reproduce this plot</summary>
       <p>Follow the <a href="typescript.html">TypeScript quick start</a>. Prepare the downloaded JSON with <a href="reference.html#prepareDataset"><code>prepareDataset</code></a>.
-      Pass its value as <code>dataset</code> alongside these settings to <a href={`reference.html#${factory}`}><code>{factory}</code></a>.
+      Pass its value as <code>dataset</code> alongside the settings for each chart you create.
       Width follows the container. No reduction applies. Genomic intervals use <a href="guide.html#coordinates">half-open coordinates</a>.</p>
-      <pre tabindex="0"><code class="language-json" id="settings">{settings}</code></pre>
+      {view === "gallery" && <p>To change layouts, save <code>chart.getSelection()?.blockId</code>, dispose of the chart and create the other layout. If a block was selected, call <code>chart.selectBlock(id)</code> on the new chart.</p>}
+      {Object.entries(settings).map(([key, options], i) => <>
+        <p><a href={`reference.html#${factory(key)}`}><code>{factory(key)}</code></a></p>
+        <pre tabindex="0"><code class="language-json" id={i === 0 ? 'settings' : undefined} data-settings={key}>{JSON.stringify(options, null, 2)}</code></pre>
+      </>)}
+      {link && <>
+        <p>Pass the same prepared dataset, the three charts (<code>macro</code>, <code>density</code> and <code>micro</code>) and these options to <a href="reference.html#linkMacroDensityMicro"><code>linkMacroDensityMicro</code></a>. Call <code>macro.selectBlock("{block}")</code> after linking. Dispose of the link before the charts. See <a href="linking.html">Link charts</a>.</p>
+        <pre tabindex="0"><code class="language-json" id="link-settings">{JSON.stringify(link, null, 2)}</code></pre>
+      </>}
     </details>
   </section>
 </div>

@@ -2,6 +2,7 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import { guide } from "./paths.mjs";
 import { finishGuide } from "./static-guide.mjs";
+import { plates } from "./plates.mjs";
 
 export default defineConfig({
   base: guide,
@@ -27,13 +28,7 @@ export default defineConfig({
         { slug: "inputs", label: "Check your input" },
         {
           label: "Live gallery",
-          items: [
-            { slug: "parallel", label: "Parallel blocks" },
-            { slug: "circular", label: "Circular comparison" },
-            { slug: "density", label: "Anchor density" },
-            { slug: "micro", label: "Gene neighborhoods" },
-            { slug: "dotplot", label: "Whole-genome dots" },
-          ],
+          items: Object.entries(plates).map(([slug, { title }]) => ({ slug, label: title })),
         },
         {
           label: "Quick starts",

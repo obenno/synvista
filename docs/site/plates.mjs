@@ -1,39 +1,26 @@
+const inversion = {
+  sequence: { assemblyId: "linked-query", sequenceId: "Q" },
+  start: 5_000_000,
+  end: 6_200_000,
+};
+
 export const plates = {
-  parallel: {
-    title: "Parallel",
+  gallery: {
+    title: "Macrosynteny",
     icon: '<path d="M1 4h30v3H1zm0 21h30v3H1zM3 9h9l3 14H6zm13 0h13L18 23h11Z"/>',
-    insight: "Eight gene pairs reverse order on Q1. Gene order on either side stays the same.",
-    reading:
-      "Read query (top) and subject (bottom) at the same bp scale. Blue ribbons run forward. The red twist spans 4–8 Mb on Q1 and 4.8–8.8 Mb on S1.",
-    keys: "Select the twist or use the arrow keys in the block list. Check the outlined block’s support, then press Escape in the list to clear it.",
-    options: { height: 320 },
-  },
-  circular: {
-    title: "Circular",
-    icon: '<path fill="none" stroke="currentColor" stroke-width="3" d="M14 3a13 13 0 0 0 0 26m4 0a13 13 0 0 0 0-26M6 8Q23 11 22 27M10 27Q10 13 26 9"/>',
-    insight: "Q1 and Q2 exchange ends. Q3 stays together on S3.",
-    reading:
-      "The three query arcs (Q) and three subject arcs (S) share one bp scale. Blue chords run forward. The red Q2–S1 chord reverses order. A crossing alone does not show a reversal.",
-    keys: "Trace Q1 to S2, then use the arrow keys in the block list to find Q2-S1. Escape clears the outline.",
-    options: { height: 380, padding: 36, tickTargetCount: 0, roleGapAngle: 0.16 },
-  },
-  density: {
-    title: "Density",
-    icon: '<path opacity=".35" d="M1 9h5v14H1zm15 0h5v14h-5z"/><path opacity=".65" d="M6 9h5v14H6zm20 0h5v14h-5z"/><path d="M11 9h5v14h-5zm10 0h5v14h-5z"/>',
     insight:
-      "The darkest bin holds 18 anchor pairs. Seven bins from 2 to 2.7 Mb have genes but no pairs.",
+      "Eight gene pairs reverse order on Q1. Select the twist, then switch layouts to follow the same block.",
     reading:
-      "Each rectangle in the heatmap spans 100 kb on query sequence Q. Darker purple means more anchor pairs, counted by the start of each query gene. The palest bins have no pairs. A gap alone cannot establish a deletion.",
-    keys: "Choose Brush gap or drag across the band to select an interval. Tab to the brush and use the left and right arrows to move it. Hold Shift to adjust the end or Alt to adjust the start. Escape clears the brush.",
-    options: {
-      height: 135,
-      metric: "anchor-count",
-      displayMode: "heatmap",
-      binning: { mode: "fixed-count", count: 48 },
-      region: {
-        sequence: { assemblyId: "density-query", sequenceId: "Q" },
-        start: 0,
-        end: 4_800_000,
+      "Parallel places query (Q) above subject (S). Circular wraps the same chromosomes around a ring. Both share one bp scale. Blue runs forward. The red twist spans 4–8 Mb on Q1 and 4.8–8.8 Mb on S1. A crossing alone does not show a reversal.",
+    keys: "Choose Select reverse or use the arrow keys in the block list. Tab to Parallel or Circular and press Space. Escape in the list clears the outline.",
+    layouts: {
+      parallel: { label: "Parallel · synthetic", height: 320 },
+      circular: {
+        label: "Circular · synthetic",
+        height: 380,
+        padding: 36,
+        tickTargetCount: 0,
+        roleGapAngle: 0.16,
       },
     },
   },
@@ -59,6 +46,40 @@ export const plates = {
         start: 0,
         end: 60_000,
       },
+    },
+  },
+  linked: {
+    title: "Linked plots",
+    icon: '<path d="M1 2h30v3H1zm1 25h8l3 2-3 2H2zm17 2 3-2h8v4h-8zM6 6h20l-5 6H11zM1 14h6v9H1zm12 0h6v9h-6zm12 0h6v9h-6z"/><path opacity=".4" d="M7 14h6v9H7zm12 0h6v9h-6z"/>',
+    insight:
+      "The inversion has 28 query genes and 24 anchor pairs. Choose a block, then brush the gene density band to inspect its genes.",
+    reading:
+      "Query Q sits above subject S. Blue blocks run forward and the red block reverses order. The heatmap divides the selected query interval into 48 equal bins. Darker purple means a higher count. Gene arrows show strand. Microsynteny scales each track independently and fits the subject to the matched pairs.",
+    keys: "Choose Inversion, then Brush middle to see 14 query genes and 12 ribbons. Try Gap, then Brush gap to find seven genes with no partners. A gap alone cannot establish a deletion. Tab to the brush and use the arrow keys to move it. Hold Shift to adjust the end or Alt to adjust the start. Escape clears the brush. Clear selection in Macrosynteny restores the whole sequence.",
+    layouts: {
+      parallel: { label: "Block overview", height: 160 },
+      density: {
+        label: "Query counts",
+        height: 135,
+        metric: "feature-count",
+        displayMode: "heatmap",
+        binning: { mode: "fixed-count", count: 48 },
+        region: inversion,
+      },
+      micro: {
+        label: "Gene tracks",
+        height: 210,
+        trackHeight: 20,
+        tickTargetCount: 4,
+        queryRegion: inversion,
+      },
+    },
+    link: {
+      selectionMode: "block",
+      densitySide: "query",
+      initialBrush: { kind: "none" },
+      onMacroDeselect: "reset-domain",
+      regionMode: "contained",
     },
   },
   dotplot: {
