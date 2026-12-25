@@ -1,0 +1,59 @@
+---
+import Header from "@astrojs/starlight/components/Header.astro";
+import Search from "@astrojs/starlight/components/Search.astro";
+import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
+import SiteTitle from "./SiteTitle.astro";
+---
+
+{Astro.locals.starlightRoute.entry.data.template === "splash" ? (
+  <div class="masthead">
+    <SiteTitle />
+    <nav aria-label="SynVista">
+      <a href="#choose-a-plot">Examples</a>
+      <a href="choose-a-plot.html">Docs</a>
+      <a href="reference.html">API</a>
+    </nav>
+    <Search />
+    <ThemeSelect />
+  </div>
+) : <Header />}
+
+<style>
+  .masthead, nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 2vw, 2rem);
+    height: 100%;
+  }
+  .masthead {
+    max-width: var(--sl-content-width);
+    margin-inline: auto;
+  }
+  .masthead :global(.brand) {
+    margin-inline-end: auto;
+  }
+  nav a {
+    font-weight: 600;
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  nav a:hover {
+    color: var(--rust);
+    text-decoration: underline;
+  }
+  @media (max-width: 55rem) {
+    nav { display: none; }
+    .masthead { gap: 0.45rem; }
+  }
+  @media (max-width: 24rem) {
+    .masthead :global(.brand) {
+      align-items: start;
+      flex-direction: column;
+      gap: 0;
+    }
+    .masthead :global(.brand span) {
+      padding-left: 1.9rem;
+      line-height: 1.15;
+    }
+  }
+</style>

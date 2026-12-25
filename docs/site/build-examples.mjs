@@ -6,6 +6,7 @@ import { datasets } from "./datasets.mjs";
 import { build } from "vite";
 import { getDemoSceneById } from "../../demo/src/scenes.ts";
 import { withConsumer, version } from "./consumer.mjs";
+import { renderCoverArt } from "./cover-art.mjs";
 
 // Stage the external consumer artifacts as Astro public files. Astro owns all guide pages.
 const dist = join(import.meta.dirname, "dist");
@@ -36,6 +37,7 @@ writeFileSync(
   JSON.stringify(getDemoSceneById("reference-scores").dataset),
 );
 await withConsumer(async (root) => {
+  renderCoverArt(root, out);
   copyFileSync(join(out, "comparison.json"), join(root, "comparison.json"));
   writeFileSync(
     join(out, "cover.svg"),
@@ -77,7 +79,9 @@ await withConsumer(async (root) => {
 writeFileSync(
   join(project, "index.html"),
   `<!doctype html><html lang="en"><meta charset="utf-8">
-<meta http-equiv="refresh" content="0;url=v${version}/"><title>SynVista research guide</title>
+<title>SynVista research guide</title>
+<script>location.replace("v${version}/" + location.search + location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0;url=v${version}/"></noscript>
 <link rel="icon" type="image/svg+xml" href="v${version}/mark.svg">
 <a href="v${version}/">SynVista research guide · Preview ${version}</a></html>`,
 );
