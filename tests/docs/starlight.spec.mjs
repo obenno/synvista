@@ -5,7 +5,7 @@ const home = `v${version}/`;
 
 test("native menu switches theme without replacing the selected figure", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto(home);
+  await page.goto(home + "choose-a-plot.html");
   const menu = page.getByRole("button", { name: /menu/i });
   const phone = page.viewportSize().width < 768;
   if (phone) await menu.press("Enter");

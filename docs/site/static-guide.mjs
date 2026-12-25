@@ -8,7 +8,7 @@ import { plates } from "./plates.mjs";
 // imports, chart settings and snippets inside code fences stay intact.
 function markdown(article) {
   for (const element of article.querySelectorAll(
-    ".sl-anchor-link, nav, .sheet, script, .sample summary",
+    ".sl-anchor-link, nav, .sheet, script, .sample summary, [data-md-ignore]",
   ))
     element.remove();
   const snippets = [];
@@ -56,7 +56,15 @@ export function finishGuide({ dir }) {
     const mirror = file.replace(/\.html$/, ".md");
     const alternate = `<link rel="alternate" type="text/markdown" href="${guide}${mirror}">`;
     writeFileSync(url, page.replace("</head>", `${alternate}</head>`));
-    const body = markdown(doc.querySelector(".sl-markdown-content"));
+    const article = doc.querySelector(".sl-markdown-content");
+    // Starlight puts the splash hero outside the article. Keep one title and
+    // one copy of its theme-specific figure in the Markdown alternate.
+    const cover = doc.querySelector(".cover");
+    if (cover) {
+      cover.querySelector("h1").remove();
+      article.insertAdjacentHTML("afterbegin", cover.outerHTML);
+    }
+    const body = markdown(article);
     writeFileSync(new URL(mirror, dir), `# ${title}\n\n${body}\n`);
     if (file === modules[0]) index.push("## Live gallery");
     if (!["parallel.html", "circular.html", "density.html"].includes(file))

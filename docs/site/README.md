@@ -15,7 +15,7 @@ npm run docs:preview
 
 Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the plot gallery](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html). Stop with Ctrl+C before testing. A static HTTP server is required for ES modules and JSON. The local preview binds to loopback. The version setting accepts `x.y.z`, defaults to `0.1.0` and labels the guide independently of package and schema versions.
 
-Each module uses one [synthetic dataset](datasets.mjs). Enable JavaScript to explore the four examples:
+The cover links straight to the live examples. **Read the docs** opens [Choose a plot](http://127.0.0.1:4178/synvista/v0.1.0/choose-a-plot.html). The cover’s circular illustration uses `circular.json`. Each live module uses one [synthetic dataset](datasets.mjs). Enable JavaScript to explore the four examples:
 
 1. [Macrosynteny](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html): switch between Parallel and Circular on `parallel.json`. The selected block follows the layout. Each switch disposes of the previous chart.
 2. [Microsynteny](http://127.0.0.1:4178/synvista/v0.1.0/micro.html): inspect the unmatched gene D and its neighbors independently.

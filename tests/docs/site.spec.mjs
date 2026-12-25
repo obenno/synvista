@@ -426,6 +426,8 @@ test("home and gallery present four destinations starting with one live Parallel
 }) => {
   await page.goto(home);
   const modules = ["Macrosynteny", "Microsynteny", "Linked plots", "Dotplot"];
+  await page.getByRole("link", { name: "Read the docs" }).press("Enter");
+  await expect(page).toHaveURL(home + "choose-a-plot.html");
   await expect(page.getByRole("table").getByRole("link")).toHaveText(modules);
   await page.getByText("Explore live examples").press("Enter");
   await expect(page).toHaveURL(home + "gallery.html");
