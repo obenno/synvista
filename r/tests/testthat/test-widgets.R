@@ -120,3 +120,15 @@ test_that("widget options = list() never serializes as JSON [] and merge_widget_
     '{"options":{}}'
   )
 })
+test_that("named chart arguments replace the corresponding option, including a palette", {
+  widget <- synvista_parallel(
+    '{"schemaVersion":"0.1.0","datasetId":"ds","revision":"1"}',
+    options = list(
+      colors = list(forwardFill = "#abc", reverseFill = "#def"),
+      opacity = 0.5
+    ),
+    colors = list(forwardFill = "#2962aa")
+  )
+  expect_identical(widget$x$options$colors, list(forwardFill = "#2962aa"))
+  expect_identical(widget$x$options$opacity, 0.5)
+})

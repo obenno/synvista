@@ -1,0 +1,38 @@
+---
+title: Visualize synteny
+description: Choose a SynVista plot for prepared MCscan results. Compare blocks, inspect local gene order or follow gene density in linked plots.
+tableOfContents: false
+---
+
+<div class="landing">
+  <div>
+    SynVista plots results from MCscan or a compatible tool using [BED and anchor files](inputs.html) or prepared SynVista JSON. SynVista does not align sequences or search for synteny.
+
+    <div class="actions">
+      <a href="gallery.html">Explore live examples</a>{" "}
+      <a href="guide.html">Start the field guide</a>
+    </div>
+
+  </div>
+  <figure>
+    <img width="560" height="560" src="cover.svg" alt="Circular comparison with a red reverse twist, a blue forward chord and a dashed chord of unknown orientation." />
+    <figcaption>Circular · synthetic mixed data r1 · shared bp scale</figcaption>
+  </figure>
+</div>
+
+## Choose a plot
+
+Each example opens with its own synthetic dataset. Use a browser with JavaScript to explore it.
+
+| Question                                                    | Live example                 |
+| ----------------------------------------------------------- | ---------------------------- |
+| How does a reversal look in parallel and circular layouts?  | [Macrosynteny](gallery.html) |
+| Which neighboring gene has no partner?                      | [Microsynteny](micro.html)   |
+| How does gene density compare with anchor pairs in a block? | [Linked plots](linked.html)  |
+| Where does the genome-wide diagonal break?                  | [Dotplot](dotplot.html)      |
+
+## Plot your own results
+
+**Researchers:** Make an [SVG from the command line](quick-starts.html), save an [interactive R widget](r.html) or [write a figure caption](export.html).
+
+**Developers:** Embed a plot in [TypeScript](typescript.html) or [Shiny](shiny.html), check [support counts in Node](counts.html) or ask a [local MCP server](mcp.html) for a summary.

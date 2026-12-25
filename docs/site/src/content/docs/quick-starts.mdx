@@ -1,0 +1,57 @@
+---
+title: Plot synteny from the command line
+description: Convert prepared BED and anchor files to SynVista JSON and SVG, or validate an existing dataset and outline a reverse block from the shell.
+---
+
+import Sample from "../../components/Sample.astro";
+
+Draw a parallel SVG from existing MCscan results or canonical JSON with the SynVista CLI. Both examples run locally without a graphics session.
+
+## Prerequisites
+
+<div id="inputs">
+  [Check your input files](inputs.html) or use the synthetic downloads for either example. Use an
+  SVG viewer to inspect the figure.
+</div>
+
+<div id="node">
+  Complete [Node setup](setup.html) first. Use the same POSIX shell and save the files in the
+  working directory with the installed packages.
+</div>
+
+<span id="cli" />
+
+## Convert BED and anchors to SVG
+
+1. Download <a download href="query.bed">query.bed</a>, <a download href="subject.bed">subject.bed</a>, <a download href="seed.anchors">seed.anchors</a> and the conversion script.
+
+   <Sample file="plot.sh" language="sh" open />
+
+2. Run `sh plot.sh`. Check `blocks.json` for two blocks and six anchor pairs. Open `blocks.svg` to see one forward ribbon and one reverse twist.
+
+## Validate and render JSON
+
+1. Save <a download href="comparison.json">comparison.json</a> alongside the pipeline script. For other data, replace `syn-block-reverse` with a block ID in your file or omit `--selected-block syn-block-reverse`.
+
+   <Sample file="pipeline.sh" language="sh" open />
+
+2. Run `sh pipeline.sh`. For the sample, expect successful validation, a summary with three blocks and a receipt with the digest of `figure.svg`. Open the figure and check that the reverse block has an outline.
+
+For a nonzero exit, [check the data or command](troubleshooting.html). For a report, [add a caption](export.html).
+
+## Other quick starts
+
+Choose an interactive plot or a programmatic summary:
+
+- <a id="browser" href="typescript.html">
+    Draw a chart in TypeScript
+  </a>
+- <a id="r" href="r.html">
+    Save standalone HTML from R
+  </a>
+- <a id="shiny" href="shiny.html">
+    Retry an update in Shiny
+  </a>
+- <a id="mcp" href="mcp.html">
+    Ask a local MCP server
+  </a>

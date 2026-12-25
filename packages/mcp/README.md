@@ -6,6 +6,8 @@ Built on exact-pinned `@modelcontextprotocol/sdk`, `zod`, `@synvista/core`, and 
 
 ## CLI Usage (`synvista-mcp`)
 
+After publication, run `npm install @synvista/mcp@0.1.0` and `npx --no-install synvista-mcp --version`. In a checkout, `npm run test:packed` tests the local archive.
+
 `synvista-mcp` speaks MCP JSON-RPC exclusively over `StdioServerTransport` (`process.stdin` / `process.stdout`). All CLI diagnostics, `--help`, and `--version` output go to `process.stderr` so `process.stdout` never carries non-protocol bytes.
 
 ```bash

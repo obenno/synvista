@@ -13,6 +13,7 @@ import type {
 } from "./density-types.js";
 import {
   renderOffscreenPng,
+  fitLabel,
   resolveChartSequenceLabels,
   validatePngExportOptions,
   validateSvgExportOptions,
@@ -298,7 +299,15 @@ export async function exportDensityPng(params: {
           ctx.fillStyle = opts.labelColor;
           ctx.textAlign = "left";
           ctx.textBaseline = "alphabetic";
-          ctx.fillText(headerText, plot.x, Math.max(12, plot.y - 6));
+          ctx.fillText(
+            fitLabel(
+              headerText,
+              plot.width - (geometry.displayMode === "bars" ? 70 : 0),
+              opts.fontSize,
+            ),
+            plot.x,
+            Math.max(12, plot.y - 6),
+          );
 
           if (geometry.displayMode === "bars") {
             ctx.font = `400 9px ${opts.fontFamily}`;

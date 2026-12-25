@@ -7,6 +7,7 @@ import {
 } from "@synvista/core";
 import { drawMicroSceneToCanvas2D } from "./backends/micro-canvas2d.js";
 import {
+  fitLabel,
   renderOffscreenPng,
   resolveChartSequenceLabels,
   validatePngExportOptions,
@@ -164,9 +165,12 @@ export async function exportMicroPng(
           ctx.fillStyle = context.style.colors.tickLabelColor;
           ctx.textAlign = "center";
           ctx.textBaseline = track.side === "query" ? "bottom" : "top";
+          let lastRight = -Infinity;
           for (const tick of track.ticks) {
             const tx = microLayoutToScreenX(tick.x, plotLeft, context.zoom);
-            if (tx < -40 || tx > geometry.width + 40) continue;
+            const half = tick.label.length * Math.max(4, norm.fontSize * 0.34);
+            if (tx - half < Math.max(lastRight + 6, 0) || tx + half > geometry.width) continue;
+            lastRight = tx + half;
             ctx.fillText(tick.label, tx, tick.labelY);
           }
           ctx.restore();
@@ -174,7 +178,11 @@ export async function exportMicroPng(
 
         if (norm.includeLabels) {
           const seqLabel = resolveTrackLabel(track, mergedLabels);
-          const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
+          const labelText = fitLabel(
+            `${seqLabel}: ${track.region.start}–${track.region.end}`,
+            geometry.width - track.x - 8,
+            norm.fontSize,
+          );
           const labelY =
             track.side === "query"
               ? Math.max(14, track.axisY - 34)

@@ -534,9 +534,16 @@ export function serializeDotplotSvg(
       r,
       fill: resolveDotplotPointFill(pt, geometry.colorBy, colors),
       "fill-opacity": opacity,
+      "data-orientation": geometry.colorBy === "orientation" ? pt.orientation : undefined,
     });
   }
-  layers.push(svgLayer("points", pointEls, { "clip-path": "url(#dotplot-plot-clip)" }));
+  const { xDomain, yDomain } = geometry;
+  layers.push(
+    svgLayer("points", pointEls, {
+      "clip-path": "url(#dotplot-plot-clip)",
+      "aria-label": `X query [${xDomain.start},${xDomain.end}] · Y subject [${yDomain.start},${yDomain.end}] accumulated bp · viewport edges included · ${emitCount} of ${totalPoints} visible pairs${truncated ? " (truncated)" : ""}`,
+    }),
+  );
 
   // Plot frame border
   layers.push(
@@ -569,6 +576,7 @@ export function serializeDotplotSvg(
       );
       labelEls.push(
         svgText(text, {
+          "aria-label": text,
           x: seq.labelPositionPx,
           y: xLabelY,
           "text-anchor": "middle",
@@ -591,6 +599,7 @@ export function serializeDotplotSvg(
       );
       labelEls.push(
         svgText(text, {
+          "aria-label": text,
           x: 0,
           y: 0,
           transform: `translate(${formatSvgNumber(yLabelX)}, ${formatSvgNumber(seq.labelPositionPx)}) rotate(-90)`,

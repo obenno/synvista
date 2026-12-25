@@ -26,11 +26,11 @@ import {
 
 export { validateHostContainer, type HostContainerValidation, type ValidatedHostContainer };
 
-function resolveSequenceDisplayLabel(
+export function resolveSequenceDisplayLabel(
   assemblyId: string,
   sequenceId: string,
   overrideLabels: Readonly<Record<string, string>>,
-  datasetLabel?: string,
+  datasetLabel?: string | null,
 ): string | undefined {
   const qualKey = qualifiedSequenceKey(assemblyId, sequenceId);
   const rawOverride = Object.hasOwn(overrideLabels, qualKey)
@@ -44,7 +44,16 @@ function resolveSequenceDisplayLabel(
   return typeof datasetLabel === "string" && datasetLabel.length > 0 ? datasetLabel : undefined;
 }
 
-function formatExtentSummary(
+export function styleMacroControls(select: HTMLSelectElement, summary: HTMLElement): void {
+  select.style.width = "100%";
+  select.style.boxSizing = "border-box";
+  select.style.display = "block";
+  select.style.fontSize = "14px";
+  summary.style.whiteSpace = "pre-line";
+  summary.style.overflowWrap = "anywhere";
+}
+
+export function formatExtentSummary(
   seq: SequenceSummary,
   overrideLabels: Readonly<Record<string, string>>,
 ): string {
@@ -56,8 +65,8 @@ function formatExtentSummary(
   );
   const displayName =
     mapped && mapped !== seq.sequence.sequenceId
-      ? `${mapped} (${seq.sequence.sequenceId})`
-      : seq.sequence.sequenceId;
+      ? `${mapped} (${seq.sequence.sequenceId}) · ${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`
+      : `${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`;
 
   if (seq.extentBasis === "full-length" && seq.displayDomain !== null) {
     return `${displayName}: full-length [${seq.displayDomain.start}, ${seq.displayDomain.end})`;
@@ -78,15 +87,13 @@ function formatSemanticSummaryText(
   const subjectParts = summary.subject.map((s) => formatExtentSummary(s, sequenceLabels));
 
   const lines: string[] = [
-    "Coordinates: zero-based half-open [start, end).",
+    "Shared bp scale · zero-based half-open [start, end). A click picks the top block. Use the list for overlaps. Abbreviated or omitted labels: see sequence extents below.",
     `Query sequences (${summary.query.length}): ${queryParts.length > 0 ? queryParts.join("; ") : "none"}`,
     `Subject sequences (${summary.subject.length}): ${subjectParts.length > 0 ? subjectParts.join("; ") : "none"}`,
   ];
 
   if (summary.orientationCounts.unknown > 0) {
-    lines.push(
-      `Unknown-orientation blocks (${summary.orientationCounts.unknown}): orientation unknown (dashed envelope connects spans without claiming forward correspondence).`,
-    );
+    lines.push(`Blocks with orientation unknown: ${summary.orientationCounts.unknown}.`);
   }
   if (geometry.emptyLabel !== null) {
     lines.push(`Empty state: ${geometry.emptyLabel}`);
@@ -118,7 +125,9 @@ export function formatBlockDetailsText(detail: BlockSelection | null, isSubpixel
     `Subject (zero-based half-open): ${b.subject.sequence.assemblyId}:${b.subject.sequence.sequenceId} [${b.subject.start}, ${b.subject.end})`,
     `Orientation: ${orientText}`,
     `Membership coverage: ${detail.membershipCoverage}`,
-    `Memberships: ${detail.memberships.length}, Pairs: ${detail.pairs.length}, Observations: ${detail.observations.length}`,
+    detail.membershipCoverage === "unavailable"
+      ? "Supporting pair and observation counts unavailable."
+      : `Memberships: ${detail.memberships.length}, Pairs: ${detail.pairs.length}, Observations: ${detail.observations.length}`,
     `Features: ${detail.queryFeatures.length} query, ${detail.subjectFeatures.length} subject`,
   ];
   if (isSubpixel) {
@@ -212,6 +221,7 @@ export function mountHostViewport(
       selectEl.setAttribute("data-role", "block-list");
       selectEl.setAttribute("aria-label", `${initialLabel} block list`);
       selectEl.size = 6;
+      styleMacroControls(selectEl, summaryEl);
 
       clearBtn = ownerDoc.createElement("button") as HTMLButtonElement;
       clearBtn.id = `${instanceId}-clear`;
@@ -422,7 +432,12 @@ export function mountHostViewport(
       );
       const baseName = mappedLabel ?? track.sequence.sequenceId;
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
-      span.textContent = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
+      span.textContent =
+        track.width >= 90
+          ? `${baseName} (${basisTag})`
+          : track.width < 60
+            ? track.sequence.sequenceId
+            : baseName;
       span.style.position = "absolute";
       span.style.left = `${track.x}px`;
       span.style.width = `${track.width}px`;

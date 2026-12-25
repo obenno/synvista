@@ -1,5 +1,6 @@
 import {
   selectBlock,
+  selectRegions,
   summarizeDataset,
   type PreparedDataset,
   type SequenceSummary,
@@ -63,8 +64,47 @@ export function formatCoreDetailReport(
   );
   lines.push(`Orientation: ${orientLabel}`);
   lines.push(`Membership coverage: ${detail.membershipCoverage}`);
-  lines.push(`Declared pairs: ${detail.pairs.length}`);
-  lines.push(`Supporting observations: ${detail.observations.length}`);
+  if (detail.membershipCoverage === "unavailable")
+    lines.push("Declared pairs and observations unavailable.");
+  else {
+    lines.push(`Declared pairs: ${detail.pairs.length}`);
+    lines.push(`Supporting observations: ${detail.observations.length}`);
+  }
+  const region = selectRegions(prepared, {
+    query: b.query,
+    subject: b.subject,
+    queryMode: "contained",
+    subjectMode: "contained",
+  });
+  if (region.ok) {
+    const containedSelection = region.value;
+    lines.push(
+      `Contained: ${containedSelection.pairs.length} pairs, ${containedSelection.observations.length} observations within both block intervals before brushing or reduction. All ${containedSelection.queryFeatures.length} query and ${containedSelection.subjectFeatures.length} subject features count, including unmatched ones.`,
+    );
+    const outside = detail.relations.filter(
+      (row) => row.query !== "contained" || row.subject !== "contained",
+    );
+    if (outside.length) {
+      lines.push(
+        "Declared support can fall outside these half-open intervals. End coordinates are excluded.",
+      );
+      for (const row of outside.slice(0, 4)) {
+        const pair = detail.pairs.find((p) => p.id === row.pairId)!;
+        for (const side of ["query", "subject"] as const) {
+          if (row[side] === "contained") continue;
+          const ref = pair[side];
+          const endpointFeature = detail[`${side}Features`].find(
+            (feature) =>
+              feature.annotationSetId === ref.annotationSetId && feature.id === ref.featureId,
+          )!;
+          lines.push(
+            `${side}: ${endpointFeature.annotationSetId}:${endpointFeature.id} [${endpointFeature.start},${endpointFeature.end}) · ${row[side]}`,
+          );
+        }
+      }
+      if (outside.length > 4) lines.push(`${outside.length - 4} more pairs outside containment.`);
+    }
+  }
   lines.push(
     `Resolved features: ${detail.queryFeatures.length} query, ${detail.subjectFeatures.length} subject`,
   );

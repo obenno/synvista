@@ -1,6 +1,6 @@
 import { buildCircularChordGeometry, pointOnCircle } from "./circular-geometry.js";
 import { checkPreparedOperation, type PreparedDataset } from "./prepare.js";
-import { diagnostic, failure, operationError, success } from "./results.js";
+import { diagnostic, failure, missingFilterId, operationError, success } from "./results.js";
 import type {
   CircularArc,
   CircularArcAllocation,
@@ -272,9 +272,7 @@ export function layoutCircular(
       } else {
         seen.add(blockId);
         if (!state.index.hasBlock(blockId)) {
-          filterErrors.push(
-            diagnostic("unresolved-reference", ["visibleBlockIds", i], "Block does not exist."),
-          );
+          filterErrors.push(missingFilterId("visibleBlockIds", i, blockId));
         }
       }
     }

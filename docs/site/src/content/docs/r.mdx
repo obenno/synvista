@@ -1,0 +1,58 @@
+---
+title: Save standalone HTML from R
+description: Install SynVista from R-universe, verify the package version, draw a parallel widget from JSON and share it as interactive HTML.
+---
+
+import Sample from "../../components/Sample.astro";
+import { version } from "../../../paths.mjs";
+
+Save a parallel chart that readers can explore in a browser after you close R.
+
+## Prerequisites
+
+Use R ≥4.1 and Rscript with the same writable library, a shell and a JavaScript-enabled browser. In R, install the dependencies from your usual package repository, including `jsonlite` for the example data:
+
+```r
+install.packages(c("digest", "htmltools", "htmlwidgets", "shiny", "jsonlite"))
+```
+
+## Install SynVista
+
+Use the **obenno R-universe** for `synvista`. Run this block in R to install the source package only if the repository lists version {version}:
+
+<pre tabindex="0">
+  <code class="language-r">{`{
+  repo <- "https://obenno.r-universe.dev"
+  packages <- available.packages(repos = repo, type = "source")
+  stopifnot(packages["synvista", "Version"] == "${version}")
+  install.packages("synvista", repos = repo, type = "source",
+                   available = packages, dependencies = FALSE)
+}`}</code>
+</pre>
+
+If the version check fails, use the guide for the version listed or install from source as described below.
+
+**Optional: install from a checkout.** If you have the [SynVista source](https://github.com/obenno/synvista) at v{version}, run `R CMD INSTALL r` in a shell at the repository root instead of using R-universe.
+
+## Verify the R package
+
+In a fresh R session, check the version and load the package:
+
+<pre tabindex="0">
+  <code class="language-r">{`stopifnot(as.character(packageVersion("synvista")) == "${version}")
+library(synvista)`}</code>
+</pre>
+
+Expect both commands to finish without errors. If the version differs, use `find.package("synvista")` to check which library R selected. For a live app, continue to the [Shiny example](shiny.html).
+
+## Save and open the widget
+
+1. Save <a href="comparison.json" download>comparison.json</a> and the script in a fresh writable directory.
+
+   <Sample file="standalone.R" language="r" />
+
+2. In that directory, run `Rscript standalone.R` in your shell.
+3. Open `plot.html` and look for three ribbons. Use the arrow keys in the block list to change the selection.
+4. When sharing the result, keep `plot_files` alongside `plot.html`. For a blank chart, see [widget troubleshooting](troubleshooting.html).
+
+The [R API index](reference.html#R) lists constructors for all five views.

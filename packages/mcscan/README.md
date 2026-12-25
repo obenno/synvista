@@ -1,5 +1,7 @@
 # @synvista/mcscan
 
+Target version: `0.1.0` (ESM). After publication, install with `npm install @synvista/mcscan@0.1.0`. For local verification from the repository, run `npm run test:packed`.
+
 Host-neutral MCscan BED, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` parsers and canonical `0.1.0` synteny dataset derivation for SynVista, paired with a separate Node file-loader subpath (`@synvista/mcscan/node`).
 
 ## Main entry (`@synvista/mcscan`)

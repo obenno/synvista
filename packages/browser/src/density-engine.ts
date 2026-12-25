@@ -21,6 +21,7 @@ import {
   type DensityViewportPort,
 } from "./density-dom.js";
 import { exportDensityPng, exportDensitySvg } from "./density-export.js";
+import { misplacedCreation, misplacedUpdate } from "./option-placement.js";
 import type {
   DensityBrushChangeEvent,
   DensityBrushChangeReason,
@@ -74,6 +75,7 @@ import {
   failResult,
   fromCoreDiagnostic,
   makeDiagnostic,
+  revisionConflict,
   okResult,
   qualifiedSequenceKey,
   sameSurfaceMetrics,
@@ -794,6 +796,8 @@ export function createDensityEngine(
     ]);
   }
 
+  const misplaced = misplacedCreation("density", options);
+  if (misplaced) return failResult([misplaced]);
   const backendPref: BackendPreference = options.backend ?? "auto";
   if (backendPref !== "auto" && backendPref !== "canvas") {
     return failResult([
@@ -1137,6 +1141,8 @@ export function createDensityEngine(
         ]);
       }
 
+      const misplaced = misplacedUpdate("density", input);
+      if (misplaced) return failResult([misplaced]);
       const candidateDatasetInput = input.dataset;
       const candidateOptionsInput = input.options;
       const errors: BrowserDiagnostic[] = [];
@@ -1153,14 +1159,7 @@ export function createDensityEngine(
           const regKey = datasetRevisionKey(nextPrepared.datasetId, nextPrepared.revision);
           const existingFp = revisionRegistry.get(regKey);
           if (existingFp !== undefined && existingFp !== nextPrepared.fingerprint) {
-            errors.push(
-              makeDiagnostic(
-                "revision-fingerprint-mismatch",
-                "error",
-                ["dataset"],
-                `Dataset (${nextPrepared.datasetId}, ${nextPrepared.revision}) was previously seen with a different content fingerprint.`,
-              ),
-            );
+            errors.push(revisionConflict(nextPrepared));
           }
         }
       }

@@ -1,0 +1,27 @@
+---
+title: Retry a Shiny update
+description: Run a local Shiny app, retry a failed chart update without losing a selected block and recover from a dotplot SVG limit with PNG.
+---
+
+import Sample from "../../components/Sample.astro";
+
+Run a local SynVista app to check that a failed proxy update preserves your selection. The app also demonstrates a rejected SVG download.
+
+## Prerequisites
+
+Complete the [R prerequisites and installation](r.html#prerequisites). Use a POSIX shell, permission to run a loopback server and a browser that allows downloads. Save <a download href="comparison.json">comparison.json</a> and the app in a fresh directory.
+
+<Sample file="app.R" language="r" />
+
+## Recover the selected block
+
+1. In that directory run `Rscript -e 'shiny::runApp(".")'`. Open the printed local address.
+2. Select `syn-block-reverse` in the parallel chart. Choose **Try red**. Check that the error names the invalid fill.
+3. Choose **Retry hex**. The error clears and the block stays selected. The [proxy](reference.html#synvistaProxy) returns immediately, so read `input$macro_status` for the result.
+
+## Download a dense plot
+
+1. Choose **Limit SVG**. The app sets a one-point cap on five pairs, so expect a points error.
+2. Choose **Save PNG**. Confirm the download contains all visible points and the alert clears. Stop the app with Ctrl+C.
+
+See [export limits and captions](export.html) before sharing the figure.

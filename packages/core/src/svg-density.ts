@@ -6,6 +6,7 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
+  fitLabel,
   svgText,
   type SvgExportArtifact,
   type SvgSerializeBaseOptions,
@@ -452,6 +453,7 @@ export function serializeDensitySvg(
           stroke: resolvedColors.brushStroke,
           "stroke-width": 1.5,
           "data-role": "brush-selection",
+          "aria-label": `Brush [${validBrush.start},${validBrush.end}) bp`,
           "data-start": validBrush.start,
           "data-end": validBrush.end,
         }),
@@ -532,14 +534,18 @@ export function serializeDensitySvg(
     const metricLabel = geometry.metric === "feature-count" ? "Features" : "Anchors";
     const headerText = `${seqName} · ${formatInteger(geometry.domain.start)}–${formatInteger(geometry.domain.end)} · ${metricLabel}: ${formatInteger(geometry.totalCount)}`;
     labelEls.push(
-      svgText(headerText, {
-        x: plot.x,
-        y: Math.max(12, plot.y - 6),
-        fill: labelColor,
-        "font-size": fontSize,
-        "font-weight": fontWeight,
-        "text-anchor": "start",
-      }),
+      svgText(
+        fitLabel(headerText, plot.width - (geometry.displayMode === "bars" ? 70 : 0), fontSize),
+        {
+          "aria-label": `${geometry.side}: ${seqName} · [${geometry.domain.start},${geometry.domain.end}) bp · ${metricLabel}: ${formatInteger(geometry.totalCount)}`,
+          x: plot.x,
+          y: Math.max(12, plot.y - 6),
+          fill: labelColor,
+          "font-size": fontSize,
+          "font-weight": fontWeight,
+          "text-anchor": "start",
+        },
+      ),
     );
 
     if (geometry.displayMode === "bars") {

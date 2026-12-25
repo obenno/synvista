@@ -1,0 +1,19 @@
+---
+import { sections, title } from "../../reference.mjs";
+---
+
+<nav aria-label="Packages" data-pagefind-ignore>
+  {Object.keys(sections).map(name => <a href={`#${name}`}>{title(name)}</a>)}
+</nav>
+{Object.entries(sections).map(([name, { note, guide, entries }]) => (
+  <section>
+    <h2 id={name}>{title(name)}</h2>
+    <p>{note} <a href={`guide.html#${guide}`}>Field guide</a></p>
+    {Object.entries(entries).map(([id, text]) => (
+      <div class="entry">
+        <h3 data-api={name} id={id}><a href={`#${id}`}>{id}</a></h3>
+        <p>{text}</p>
+      </div>
+    ))}
+  </section>
+))}

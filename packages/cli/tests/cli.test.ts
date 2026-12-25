@@ -113,7 +113,7 @@ describe("@synvista/cli — help, version, exit codes, and validate", () => {
     const verRes = await execCli(["--version"]);
     expect(verRes.code).toBe(0);
     expect(verRes.stderr).toBe("");
-    expect(verRes.stdout).toContain("0.0.0");
+    expect(verRes.stdout.trim()).toBe("synvista 0.1.0");
   });
 
   test("unknown subcommand and unknown flag exit 2 with structured stderr JSON", async () => {
@@ -640,6 +640,7 @@ describe("@synvista/cli — query commands (summarize, blocks, lookup, select, r
     );
     expect(missing.code).toBe(1);
     expect(missing.stdout).toBe("");
+    expect(missing.stderr).toMatch(/annotationSetId.*featureId/);
 
     const badUsage = await execCli(["lookup", "-", "--feature", "q1"], datasetJson);
     expect(badUsage.code).toBe(2);
@@ -696,6 +697,7 @@ describe("@synvista/cli — query commands (summarize, blocks, lookup, select, r
 
     const missingBlock = await execCli(["select", "block", "-", "--block", "nope"], datasetJson);
     expect(missingBlock.code).toBe(1);
+    expect(missingBlock.stderr).toMatch(/blockId.*list/i);
 
     const regionRes = await execCli(
       [

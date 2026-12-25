@@ -33,6 +33,8 @@ async function verifyPanelSvgAndPngExports(
   expect(svgText).toContain("<svg");
   expect(svgText).toContain("</svg>");
   expect(svgText).not.toContain("foreignObject");
+  expect(svgText).not.toMatch(/figure-key|Twist:|Arrows:|− reverse|per bin|scale\(/);
+  expect(svgText).toContain('data-layer="labels"');
 
   const [pngDownload] = await Promise.all([
     page.waitForEvent("download"),
@@ -59,6 +61,98 @@ test.afterAll(async () => {
 });
 
 test.describe("M3-T10 multi-view linked Vite demo (built demo/dist)", () => {
+  test("distinguishes local adapters from future release channels", async ({ page }) => {
+    await page.goto(demoUrl);
+    const scope = page.getByRole("article").filter({ hasText: "@synvista/mcscan" });
+    await expect(scope).toContainText(/Available locally:.*R.*Shiny.*CLI.*stdio MCP/s);
+    await expect(scope).toContainText(/Pending:.*npm.*R-universe/s);
+  });
+
+  test("figure guidance stays in the demo, outside the live charts", async ({ page }) => {
+    await page.goto(demoUrl);
+    await page.locator('[data-control="workspace-scene"]').selectOption("synthetic-mixed");
+    await page.locator('[data-control="dotplot-color-by"]').selectOption("orientation");
+    for (const [panel, view, cue] of [
+      ["macro", "parallel", "twist"],
+      ["macro", "circular", "twist"],
+      ["density", "density", "Empty bin"],
+      ["micro", "micro", "strand"],
+      ["dotplot", "dotplot", "red reverse"],
+    ] as const) {
+      const area = page.locator(`[data-demo-panel="${panel}"]`);
+      if (view === "circular") await page.locator('[data-control="macro-mode"]').selectOption(view);
+      const host = area.locator('[data-output="chart-host"]');
+      await expect(host.locator("canvas").first()).toBeVisible();
+      await expect(host).not.toContainText(
+        /Twists indicate|dashed envelope|− reverse|Reading guide/,
+      );
+      await expect(area.getByRole("note")).toContainText(cue);
+      await expect(host.getByRole("note")).toHaveCount(0);
+    }
+  });
+
+  test("centering retains keyboard focus and moving to a different sequence clears feature focus", async ({
+    page,
+  }) => {
+    await page.goto(demoUrl);
+    await page.locator('[data-control="workspace-scene"]').selectOption("synthetic-mixed");
+    const blocks = page.locator('[data-demo-panel="macro"] [data-output="chart-host"] select');
+    const status = page.locator('[data-demo-panel="micro"] [data-output="status"]');
+    await blocks.selectOption("syn-block-reverse");
+    await expect(status).toContainText("QChr1[560,1080)");
+    const center = page.getByRole("button", { name: "qg3 ↔ sg4" });
+    await center.press("Enter");
+    await expect(status).toContainText("focus=qg3");
+    await expect(center).toBeFocused();
+    await expect(page.locator('[data-demo-panel="density"] [data-output="status"]')).toContainText(
+      "clipped from [420,940)",
+    );
+    await blocks.selectOption("syn-block-unknown");
+    await expect(status).toContainText("QChr2[40,240)");
+    await expect(status).toContainText("focus=none");
+  });
+  test("the narrow workspace explains declared and contained evidence at the block bounds", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(demoUrl);
+    await page.locator('[data-control="workspace-scene"]').selectOption("reference-scores");
+    const list = page.locator('[data-role="block-list"]');
+    await list.selectOption({ index: 1 });
+    await expect(page.locator('[data-output="core-details"]')).toContainText(
+      "Contained: 7 pairs, 10 observations",
+    );
+    await expect(page.locator('[data-output="core-details"]')).toContainText("qTiny [40,41)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    expect((await list.boundingBox())!.width).toBeLessThan(390);
+  });
+  test("keyboard bounds reach both reverse pairs and reset the independent dotplot", async ({
+    page,
+  }) => {
+    await page.goto(demoUrl);
+    await page.locator('[data-control="workspace-scene"]').selectOption("synthetic-mixed");
+    const plot = page.locator('[data-demo-panel="dotplot"]');
+    const ids = plot.locator('[data-output="dotplot-anchors"]');
+    await expect(ids).toContainText("5 of 5");
+    for (const [label, value] of [
+      ["X start", "588"],
+      ["X end", "1030"],
+      ["Y start", "580"],
+      ["Y end", "1462"],
+    ] as const) {
+      const field = plot.getByLabel(label, { exact: true });
+      await field.press("ControlOrMeta+a");
+      await field.pressSequentially(value);
+      await field.press("Tab");
+    }
+    const apply = plot.getByRole("button", { name: "Apply bounds" });
+    await expect(apply).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(ids).toContainText("2 of 2");
+    for (const id of ["pair-rev-1", "pair-rev-2"]) await expect(ids).toContainText(id);
+    await plot.locator('[data-role="reset-zoom"]').press("Enter");
+    await expect(ids).toContainText("5 of 5");
+  });
   test("mounts linked multi-view Arabidopsis showcase with live backend badges, Parallel <-> Circular switching, style toggle, and SVG/PNG exports on all five views", async ({
     page,
     browserName,

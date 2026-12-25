@@ -234,6 +234,11 @@ export function mountDensityViewport(
 
       controls.appendChild(brushControlEl);
       controls.appendChild(clearBrushBtn);
+      const hint = doc.createElement("span");
+      hint.textContent =
+        "Drag to replace a full brush. For a smaller brush, drag inside to move or drag an edge to resize. Shift + arrow adjusts the end, Alt + arrow the start. Escape clears.";
+      controls.style.flexWrap = "wrap";
+      controls.appendChild(hint);
       root.appendChild(controls);
     },
     callbacks: {
@@ -349,7 +354,11 @@ export function mountDensityViewport(
             startCssX: coords.cssX,
             moved: false,
           };
-        } else if (coords.cssX > bx0 && coords.cssX < bx1) {
+        } else if (
+          coords.cssX > bx0 &&
+          coords.cssX < bx1 &&
+          (active.start !== geometry.domain?.start || active.end !== geometry.domain.end)
+        ) {
           dragState = {
             mode: "move",
             startCssX: coords.cssX,
@@ -595,6 +604,9 @@ export function mountDensityViewport(
       headerEl.style.top = `${Math.max(2, plot.y - 18)}px`;
       headerEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
       headerEl.style.fontSize = "11px";
+      headerEl.style.maxWidth = `${Math.max(0, plot.width - (geometry.displayMode === "bars" ? 64 : 0))}px`;
+      headerEl.style.overflow = "hidden";
+      headerEl.style.textOverflow = "ellipsis";
       headerEl.style.fontWeight = "600";
       headerEl.style.color = labelColor;
       headerEl.style.whiteSpace = "nowrap";

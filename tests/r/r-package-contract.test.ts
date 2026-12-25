@@ -316,7 +316,9 @@ synvistaProxy("dotplot", session = sess) |>
   synvista_export(format = "svg", filename = "out.svg", download = FALSE) |>
   synvista_export(format = "png", filename = "out.png", download = FALSE)
 
+source("docs/examples/five-views.R")
 out <- list(
+  examples = lapply(c(defaults, custom), function(widget) widget$x) |> unname(),
   ds_example = unclass(ds),
   ds_full = unclass(ds_full),
   ds_minimal = unclass(ds_minimal),
@@ -336,6 +338,7 @@ writeLines(json_text, ${JSON.stringify(outPath)}, useBytes = TRUE)
       expect(run.status, `Rscript failed:\nSTDOUT:\n${run.stdout}\nSTDERR:\n${run.stderr}`).toBe(0);
 
       const emitted = JSON.parse(readFileSync(outPath, "utf8")) as {
+        examples: SynvistaWidgetPayload[];
         ds_example: unknown;
         ds_full: unknown;
         ds_minimal: unknown;
@@ -346,6 +349,25 @@ writeLines(json_text, ${JSON.stringify(outPath)}, useBytes = TRUE)
         proxy_messages: Array<{ type: string; message: Record<string, unknown> }>;
       };
 
+      const views = ["parallel", "circular", "density", "micro", "dotplot"];
+      expect(emitted.examples.map((x) => x.view)).toEqual([...views, ...views]);
+      const standalone = createSynvistaBridge({ shiny: null });
+      for (const [i, payload] of emitted.examples.entries()) {
+        const widget = standalone.createWidget(createHostElement(`example-${i}`).el);
+        const rendered = await widget.renderValue({
+          ...payload,
+          options: { ...payload.options, backend: "canvas" },
+        });
+        expect(rendered).toMatchObject({ ok: true, value: { state: "ready" } });
+        const svg = widget.getChart()?.exportSvg();
+        if (!svg?.ok) throw new Error(JSON.stringify(svg?.diagnostics));
+        if (i === 5) {
+          expect(svg.value.svg).toContain("#2962aa");
+          expect(svg.value.svg).toContain("#b27869");
+        }
+        widget.dispose();
+      }
+      standalone.dispose();
       const preparedExample = prepareSynvistaPayload(emitted.ds_example);
       if (!preparedExample.ok) throw new Error(JSON.stringify(preparedExample.diagnostics));
       expect(selectBlock(preparedExample.value, "blk-1").ok).toBe(true);

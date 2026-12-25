@@ -5,6 +5,20 @@ five interactive comparative-genomics synteny views (`parallel`, `circular`,
 `density`, `micro`, and `dotplot`), backed by the `@synvista/shiny` browser
 bundle ([ADR 0008](../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)).
 
+## Installation
+
+The target for `synvista` 0.1.0 is `https://obenno.r-universe.dev`. Once the
+package is available, install its dependencies from your usual repositories,
+then run:
+
+```r
+install.packages("synvista", repos = "https://obenno.r-universe.dev")
+stopifnot(packageVersion("synvista") == "0.1.0")
+```
+
+The bundled script includes SynVista and third-party license notices. Keep
+these with redistributed copies of the script.
+
 ## Key APIs
 
 - **Dataset ingestion:** `synvista_dataset()` builds compact
@@ -35,6 +49,14 @@ Rebuild after edits so the revision stays in sync with the data.
 If you supply `revision = "release-1"`, use a new value for each changed
 snapshot. The browser rejects conflicting revisions and keeps the previous
 chart. Canonical JSON retains its supplied revision.
+
+## Chart options and recovery
+
+Use `synvista_parallel(ds, colors = list(forwardFill = "#2962aa"))` at creation.
+For an existing Shiny proxy use `synvista_update(proxy, options = list(colors = list(forwardFill = "#2962aa")))`.
+The widget displays invalid fields and Shiny reports them in `<outputId>_status`.
+See [defaults and custom settings for five views](../docs/chart-options.md) and
+the [runnable R examples](../docs/examples/five-views.R).
 
 ## Quick Shiny Example
 
@@ -118,4 +140,4 @@ npm run test:shiny-e2e
   `synvista_dataset()`.
 - Legacy ShinySyn message names and outbound input shapes are intentionally
   dropped per [ADR 0008](../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md).
-- CRAN publication remains gated to Milestone 5.
+- Public availability requires separate R-universe release approval.

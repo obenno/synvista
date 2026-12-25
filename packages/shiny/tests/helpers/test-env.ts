@@ -76,6 +76,12 @@ export class FakeElement {
     return this.attributes.get(name) ?? null;
   }
 
+  prepend(child: FakeElement): void {
+    child.remove();
+    child.parentNode = this;
+    this.children.unshift(child);
+  }
+
   appendChild<T extends FakeElement>(child: T): T {
     if (child.parentNode) child.parentNode.removeChild(child);
     child.parentNode = this;
@@ -154,6 +160,7 @@ export class FakeElement {
       save: noop,
       restore: noop,
       translate: noop,
+      scale: noop,
       rotate: noop,
       beginPath: noop,
       rect: noop,

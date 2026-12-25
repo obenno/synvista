@@ -13,6 +13,7 @@ import {
 } from "@synvista/core";
 import type { DotplotViewportPort } from "./dotplot-dom.js";
 import { exportDotplotPng, exportDotplotSvg } from "./dotplot-export.js";
+import { misplacedCreation, misplacedUpdate } from "./option-placement.js";
 import {
   DotplotSpatialIndex,
   buildFilteredCacheFromGeometry,
@@ -67,6 +68,7 @@ import {
   fromCoreDiagnostic,
   isValidHexColor,
   makeDiagnostic,
+  revisionConflict,
   okResult,
   qualifiedSequenceKey,
   sameSurfaceMetrics,
@@ -744,6 +746,7 @@ export interface DotplotEngine {
   handleBrushCommit(x0Px: number, y0Px: number, x1Px: number, y1Px: number): void;
   handleDoubleClick(): void;
   handleResetZoomClick(): void;
+  applyBounds(x: DotplotDomain, y: DotplotDomain): string;
   handleViewportResize(reason: "resize-observer" | "dpr-change"): void;
   boot(
     viewport: DotplotViewportPort,
@@ -769,6 +772,8 @@ export function createDotplotEngine(
     ]);
   }
 
+  const misplaced = misplacedCreation("dotplot", options);
+  if (misplaced) return failResult([misplaced]);
   const parsed = parseConfigOptions(options, BASE_CONFIG, true);
   if (!parsed.ok) return parsed;
   const {
@@ -1150,6 +1155,8 @@ export function createDotplotEngine(
           makeDiagnostic("invalid-option", "error", ["input"], "update input must be an object."),
         ]);
       }
+      const misplaced = misplacedUpdate("dotplot", input);
+      if (misplaced) return failResult([misplaced]);
       const typedInput = input as DotplotChartUpdateInput;
 
       let nextConfig = config;
@@ -1185,14 +1192,7 @@ export function createDotplotEngine(
         const revKey = `${nextPrepared.datasetId}\0${nextPrepared.revision}`;
         const seenFp = revisionRegistry.get(revKey);
         if (seenFp !== undefined && seenFp !== nextPrepared.fingerprint) {
-          return failResult([
-            makeDiagnostic(
-              "revision-fingerprint-mismatch",
-              "error",
-              ["dataset", "revision"],
-              `Dataset "${nextPrepared.datasetId}" revision "${nextPrepared.revision}" was previously seen with a different fingerprint.`,
-            ),
-          ]);
+          return failResult([revisionConflict(nextPrepared)]);
         }
       }
 
@@ -1881,6 +1881,11 @@ export function createDotplotEngine(
       if (backendPhase !== "ready" || inNotification) return;
       if (!scene.isZoomed) return;
       applyViewportChange(cache.fullXDomain, cache.fullYDomain, "double-click");
+    },
+
+    applyBounds(xDomain, yDomain) {
+      const result = chartApi.setViewport({ xDomain, yDomain });
+      return result.ok ? "" : result.diagnostics.map((d) => d.message).join(" ");
     },
 
     handleResetZoomClick(): void {

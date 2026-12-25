@@ -1,5 +1,7 @@
 # @synvista/browser
 
+Target version: `0.1.0` (ESM). After publication, install with `npm install @synvista/browser@0.1.0 @synvista/core@0.1.0`. For local verification from the repository, run `npm run test:packed`.
+
 Instance-local multi-view browser synteny visualization package for SynVista, consuming `@synvista/core` ([S3](https://github.com/obenno/synvista/issues/4), [M3](https://github.com/obenno/synvista/issues/46), [ADR 0007](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md)).
 
 Bare ESM `import("@synvista/browser")` defers all DOM, Canvas, `ResizeObserver`, and PixiJS WebGL access until a chart factory executes, so SSR/Node environments import cleanly without browser globals. Public `dist/**/*.d.ts` declarations emit zero `pixi.js` types and compile cleanly under `skipLibCheck: false`.
@@ -17,6 +19,8 @@ All five views are independent typed factories sharing uniform ADR 0007 renderin
 | `createDotplotChart(container, opts)`  | 2D Genome Dotplot  | Batched WebGL points, `colorBy: "uniform" \| "orientation" \| "score"`, 2D brush zoom + double-click/API `resetZoom`, `setViewport`/`getViewport`, compact `viewportchange`, on-demand `getVisiblePairIds`/`queryVisiblePairs` |
 
 ### Common Lifecycle & Options
+
+Put `colors` alongside `dataset` and `label` on creation. For a mounted chart use `await chart.update({ options: { colors: { forwardFill: "#2962aa" } } })` on either macro view. Inspect `result.ok` and `result.diagnostics` before acting on a change. See [chart options, five worked examples and recovery](../../docs/chart-options.md).
 
 - Every factory validates `container`, `dataset` (`SyntenyDataset | PreparedDataset`), and `options` before modifying the DOM, returning `Promise<BrowserResult<*Chart>>`.
 - `backend`: `"auto"` (default: PixiJS WebGL2 with permanent Canvas 2D fallback on init failure or `webglcontextlost`) or `"canvas"` (forced Canvas 2D). Dual-backend failure enters `state: "render-error"` while preserving accessible semantic controls.
@@ -76,7 +80,6 @@ link.dispose();
 ## Current Scope & Limits
 
 - **No automatic GPU retry:** An instance that falls back from WebGL2 to Canvas 2D remains on Canvas 2D for its lifetime.
-- **Post-M3 ecosystem adapters:** Shiny bridge (`@synvista/shiny`), MCscan parser (`@synvista/mcscan`), CLI, and MCP adapters are scheduled for Milestone 4.
-- **Private pre-release (`0.0.0`):** Install locally from packed tarballs with explicit `@synvista/core` overrides (`npm run test:packed`).
+- **Adapters:** `@synvista/shiny` supplies the htmlwidgets bridge. Parse MCscan input with `@synvista/mcscan`, `@synvista/cli` or `@synvista/mcp`.
 
 See [`docs/architecture.md`](../../docs/architecture.md) and [`docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md`](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md).
