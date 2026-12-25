@@ -15,7 +15,14 @@ npm run docs:preview
 
 Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the plot gallery](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html). Stop with Ctrl+C before testing. A static HTTP server is required for ES modules and JSON. The local preview binds to loopback. The version setting accepts `x.y.z`, defaults to `0.1.0` and labels the guide independently of package and schema versions.
 
-The gallery starts with [Parallel](http://127.0.0.1:4178/synvista/v0.1.0/parallel.html). [Circular](http://127.0.0.1:4178/synvista/v0.1.0/circular.html), [Density](http://127.0.0.1:4178/synvista/v0.1.0/density.html), [Microsynteny](http://127.0.0.1:4178/synvista/v0.1.0/micro.html) and [Dotplot](http://127.0.0.1:4178/synvista/v0.1.0/dotplot.html) each load a separate [synthetic dataset](datasets.mjs). The density heatmap shows anchor pair counts by color in a single band of 48 bins. The whole-genome dotplot draws one point per pair. [Optional linking](http://127.0.0.1:4178/synvista/v0.1.0/guide.html#linking) belongs to applications that share a dataset across charts.
+Each module uses one [synthetic dataset](datasets.mjs). Enable JavaScript to explore the four examples:
+
+1. [Macrosynteny](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html): switch between Parallel and Circular on `parallel.json`. The selected block follows the layout. Each switch disposes of the previous chart.
+2. [Microsynteny](http://127.0.0.1:4178/synvista/v0.1.0/micro.html): inspect the unmatched gene D and its neighbors independently.
+3. [Linked plots](http://127.0.0.1:4178/synvista/v0.1.0/linked.html): `linkMacroDensityMicro` follows a block on `linked.json`. The 135 px heatmap has 48 bins. Count all query genes by default or choose Anchor pairs for declared pairs within the block bounds. Brush the middle of the inversion to narrow microsynteny from 28 genes and 24 ribbons to 14 genes and 12 ribbons. Clear the brush to restore the block or clear the block to see the whole sequence.
+4. [Dotplot](http://127.0.0.1:4178/synvista/v0.1.0/dotplot.html): inspect one dot per anchor pair across both chromosomes, including 25 reverse pairs out of 140.
+
+Older `parallel.html` and `circular.html` bookmarks choose the starting layout. `density.html` opens Linked plots with the Gap block and Anchor pairs selected (257 pairs, peak 18, seven empty 100 kb bins). Keep the original JSON downloads and Markdown alternates available. Only canonical examples belong in the sidebar, search results and `llms.txt`.
 
 The build creates and installs six local archives in a temporary external directory. The CLI renders the cover. Vite bundles the gallery and TypeScript retry example against the installed packages. The guide also uses two public demo datasets (`synthetic-mixed` and `reference-scores`) and [synthetic BED and anchor files](examples/). See [figure captions](../chart-options.md#writing-a-figure-caption) and the [approved demo figures](../verification/m5-figures/README.md). Keep legends outside the charts and exported graphics.
 

@@ -29,7 +29,7 @@ Keep dataset ID `demo-synthetic-mixed` with revision `r1`. A selection belongs t
 <section id="reverse">
 ## Block orientation and strand
 
-Open [Parallel](parallel.html) and choose **Select reverse**. The gallery uses a separate dataset, <a download href="parallel.json">parallel.json</a>. The red twist connects Q1 `[4000000,8000000)` to S1 `[4800000,8800000)`. Eight pairs run in opposite order. Both intervals still use ascending bounds.
+Open [Macrosynteny](gallery.html) and choose **Select reverse**. Switch from **Parallel** to **Circular** to see the same block on the ring. Both layouts use <a download href="parallel.json">parallel.json</a>. The red twist connects Q1 `[4000000,8000000)` to S1 `[4800000,8800000)`. Eight pairs run in opposite order. Both intervals still use ascending bounds.
 
 Move through the block list with the arrow keys. The flanking blocks preserve order. Block orientation describes the relationship between intervals. Strand describes an individual feature.
 
@@ -67,9 +67,11 @@ The worked examples have no numeric score definition. Keep every hit. A raw toke
 ## Explore or share the figure
 
 <div id="linking">
-  The gallery plots are independent. In an application, [link charts](linking.html) on one dataset
-  to follow a block through `anchor-count` density. Use a rectangular brush to inspect a smaller
-  interval in microsynteny.
+  To see an unmatched gene, try [Microsynteny](micro.html). In [Linked plots](linked.html), follow a
+  block from macrosynteny through gene density to microsynteny. Compare **Genes** (`feature-count`)
+  with **Anchor pairs** (`anchor-count`). Use a rectangular brush to narrow the query interval.
+  [Link charts in your application](linking.html) to reproduce the interaction. For the whole
+  genome, open [Dotplot](dotplot.html). Each dot represents one anchor pair.
 </div>
 
 <div id="caption">

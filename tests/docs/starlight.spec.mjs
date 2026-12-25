@@ -10,26 +10,35 @@ test("native menu switches theme without replacing the selected figure", async (
   const phone = page.viewportSize().width < 768;
   if (phone) await menu.press("Enter");
   const sidebar = page.getByRole("navigation", { name: "Main" });
-  await sidebar.getByRole("link", { name: "Anchor density" }).press("Enter");
-  await expect(page).toHaveURL(home + "density.html");
+  await expect(
+    sidebar.locator("details").filter({ hasText: "Live gallery" }).getByRole("link"),
+  ).toHaveText(["Macrosynteny", "Microsynteny", "Linked plots", "Dotplot"]);
+  await sidebar.getByRole("link", { name: "Linked plots" }).press("Enter");
+  await expect(page).toHaveURL(home + "linked.html");
+  await page.getByRole("button", { name: "Gap", exact: true }).press("Enter");
   await page.getByRole("button", { name: "Brush gap" }).press("Enter");
+  const density = page.getByRole("region", { name: "Density", exact: true });
+  const canvas = density.locator("canvas");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   for (const theme of ["dark", "light"]) {
     if (phone) await menu.press("Enter");
-    await page.getByRole("combobox").selectOption(theme);
+    await page.getByRole("combobox", { name: /Select theme/ }).selectOption(theme);
     if (phone) await page.keyboard.press("Escape");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
-    expect((await page.locator("canvas").boundingBox()).width).toBeGreaterThan(phone ? 315 : 850);
-    await expect(page.locator(".plot")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    await expect(page.locator(".plot")).toHaveCSS("color-scheme", "light");
-    await expect(page.locator(".sheet>output")).toContainText("[2000000,2700000)");
+    await canvas.scrollIntoViewIfNeeded();
+    await expect(canvas).toBeInViewport({ ratio: 1 });
+    expect((await canvas.boundingBox()).width).toBeGreaterThan(phone ? 315 : 850);
+    await expect(density.locator(".plot")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(density.locator(".plot")).toHaveCSS("color-scheme", "light");
+    await expect(density.locator("output")).toContainText("[2000000,2700000)");
   }
   if (phone) {
     await page.setViewportSize({ width: 320, height: 720 });
     const brand = page.getByRole("banner").getByRole("link", { name: "SynVista" });
     await expect(brand).toBeInViewport({ ratio: 1 });
-    await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
+    await canvas.scrollIntoViewIfNeeded();
+    await expect(canvas).toBeInViewport({ ratio: 1 });
+    await expect(density.locator("output")).toContainText("[2000000,2700000)");
   }
 });
 
@@ -40,6 +49,20 @@ test("Markdown index exposes complete executable examples without navigation", a
   const source = await page.request.get(await alternate.evaluate((el) => el.href));
   const index = await (await page.request.get(home + "llms.txt")).text();
   expect(index).toContain("typescript.md");
+  expect(index).toMatch(/gallery\.md[\s\S]*micro\.md[\s\S]*linked\.md[\s\S]*dotplot\.md/);
+  expect(index).not.toMatch(/(?:parallel|circular|density)\.md/);
+  const gallery = await (await page.request.get(home + "gallery.md")).text();
+  expect(gallery).toContain("createParallelChart");
+  expect(gallery).toContain("createCircularChart");
+  const linked = await (await page.request.get(home + "linked.md")).text();
+  for (const item of [
+    "feature-count",
+    "anchor-count",
+    "heatmap",
+    "linkMacroDensityMicro",
+    "linked.json",
+  ])
+    expect(linked).toContain(item);
   const md = await source.text();
   expect(md).toContain('import { prepareDataset } from "@synvista/core";');
   expect(md).not.toMatch(/Skip to content|\.astro["']|Select theme/);
@@ -111,4 +134,18 @@ test("static search opens by keyboard and reaches an API entry inside the versio
   await expect(page).toHaveURL(home + "reference.html#circularChordWindingNumber");
   await expect(page.locator("#circularChordWindingNumber")).toBeInViewport();
   expect(errors).toEqual([]);
+});
+
+test("search finds the linked gene density example without duplicating legacy layouts", async ({
+  page,
+}) => {
+  await page.goto(home);
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog");
+  await search.locator('input[type="text"], input[type="search"]').fill("gene density");
+  const result = search.locator('a[href*="linked.html"]');
+  await expect(result.first()).toBeVisible();
+  await expect(search.locator('a[href*="density.html"]')).toHaveCount(0);
+  await result.first().press("Enter");
+  await expect(page.locator("canvas")).toHaveCount(3);
 });

@@ -6,6 +6,82 @@ import { join } from "node:path";
 import { base, version } from "../../docs/site/paths.mjs";
 const home = `v${version}/`;
 
+async function downloadPlot(page, scope, name, format) {
+  const pending = page.waitForEvent("download");
+  await scope.getByRole("button", { name: `Save ${format}` }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe(`${name}.${format.toLowerCase()}`);
+  const bytes = await readFile(await download.path());
+  if (format === "PNG") {
+    expect(bytes.toString("hex", 0, 8)).toBe("89504e470d0a1a0a");
+    expect(bytes.readUInt32BE(20)).toBe(2 * (await scope.locator("canvas").boundingBox()).height);
+  } else {
+    expect(bytes.toString()).toMatch(/<svg[\s\S]*<\/svg>/);
+    return bytes.toString();
+  }
+}
+
+test("switching macrosynteny layout keeps the block on one plot and exports that layout", async ({
+  page,
+}) => {
+  const inputs = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(".json")) inputs.push(request.url().split("/").pop());
+  });
+  await page.goto(home + "gallery.html");
+  const layout = page.getByRole("group", { name: "Layout", exact: true });
+  const parallel = layout.getByRole("button", { name: "Parallel" });
+  const circular = layout.getByRole("button", { name: "Circular" });
+  await expect(parallel).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Select reverse" }).press("Enter");
+  for (const [choice, name, layer] of [
+    [circular, "circular", "chords"],
+    [parallel, "parallel", "ribbons"],
+  ]) {
+    await choice.press("Space");
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("output")).toContainText(/Selected: inversion.*ready/);
+    await expect(choice).toBeFocused();
+    await expect(page.locator("canvas")).toHaveCount(1);
+    await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
+    const svg = await downloadPlot(page, page, name, "SVG");
+    expect(svg).toContain(`data-layer="${layer}"`);
+    expect(svg).toMatch(/data-block-id="inversion"[^>]+data-selected="true"/);
+    await downloadPlot(page, page, name, "PNG");
+  }
+  await expect(page).toHaveURL(home + "gallery.html");
+  expect(inputs).toEqual(["parallel.json"]);
+});
+
+test("legacy layouts preserve a different selected ID through rapid switches and resize", async ({
+  page,
+}) => {
+  for (const layout of ["Parallel", "Circular"]) {
+    await page.goto(`${home}${layout.toLowerCase()}.html`);
+    await expect(page.getByRole("button", { name: layout, exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("output")).toContainText("Selected: none");
+    await expect(page.locator("canvas")).toHaveCount(1);
+  }
+  const blocks = page.getByRole("listbox");
+  await blocks.press("ArrowDown");
+  await expect(page.locator("output")).toContainText("Selected: left");
+  const wide = page.viewportSize().width > 1000;
+  await page.setViewportSize({ width: wide ? 390 : 1440, height: 900 });
+  await page.getByRole("group", { name: "Layout", exact: true }).evaluate((group) => {
+    const [parallel, circular] = group.querySelectorAll("button");
+    parallel.click();
+    circular.click();
+    parallel.click();
+  });
+  await expect(page.locator("output")).toContainText(/Selected: left.*ready/);
+  await expect(page.locator("canvas")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Save SVG" })).toHaveCount(1);
+  await expect(blocks).toHaveValue("left");
+});
+
 test("all published links, fragments, assets and API headings resolve under the project base", async ({
   page,
   baseURL,
@@ -66,6 +142,85 @@ test("reader can plot prepared MCscan output and distinguish optional linked exp
   await expect(page.getByText("synvista validate -", { exact: false })).toBeVisible();
 });
 
+test("linked block selection changes the gene heatmap and brushing narrows microsynteny", async ({
+  page,
+}) => {
+  await page.goto(home + "linked.html");
+  const macro = page.getByRole("region", { name: "Macrosynteny", exact: true });
+  const band = page.getByRole("region", { name: "Density", exact: true });
+  const micro = page.getByRole("region", { name: "Microsynteny", exact: true });
+  await expect(page.locator("canvas")).toHaveCount(3);
+  await expect(macro.locator("output")).toContainText("Selected: inversion");
+  await expect(macro.getByRole("listbox")).toHaveCount(0);
+  await expect(band.locator("output")).toContainText("Q [5000000,6200000) bp · 28 genes");
+  await expect(micro.locator("output")).toContainText(
+    "Q [5000000,6200000) bp · 28 genes · 24 ribbons",
+  );
+  await band.getByRole("button", { name: "Brush middle" }).press("Enter");
+  await expect(micro.locator("output")).toContainText(
+    "Q [5300000,5900000) bp · 14 genes · 12 ribbons",
+  );
+  await micro.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expect(micro.locator("output")).toContainText("1.5×");
+  await band.getByRole("group", { name: /brush controls/i }).press("Escape");
+  await expect(micro.locator("output")).toContainText("28 genes · 24 ribbons");
+  await expect(micro.locator("output")).toContainText("1×");
+  const overview = macro.locator("canvas");
+  await overview.scrollIntoViewIfNeeded();
+  const box = await overview.boundingBox();
+  await page.mouse.click(box.x + box.width / 3, box.y + box.height / 2);
+  await expect(macro.getByRole("button", { name: "Gap", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(band.locator("output")).toContainText("Q [0,4800000) bp · 264 genes");
+  await expect(micro.locator("output")).toContainText("Q [0,4800000) bp · 264 genes · 257 ribbons");
+  await band.getByRole("button", { name: "Brush gap" }).click();
+  await expect(micro.locator("output")).toContainText(
+    "Q [2000000,2700000) bp · 7 genes · 0 ribbons",
+  );
+  await band.getByRole("button", { name: "Anchor pairs" }).click();
+  await expect(band.locator("output")).toContainText("257 anchor pairs · 48 bins · peak 18");
+  await expect(band.locator("output")).toContainText("Brush: [2000000,2700000)");
+  await band.getByRole("button", { name: "Genes", exact: true }).click();
+  await band.getByRole("button", { name: "Clear brush", exact: true }).click();
+  await expect(micro.locator("output")).toContainText("257 ribbons");
+  await macro.getByRole("button", { name: /Clear selection/ }).press("Enter");
+  await expect(band.locator("output")).toContainText("Q [0,7800000) bp · 310 genes");
+  await expect(micro.locator("output")).toContainText("Q [0,7800000) bp · 310 genes · 299 ribbons");
+  await macro.getByRole("button", { name: "Flank", exact: true }).press("Enter");
+  await expect(band.locator("output")).toContainText("Q [6400000,7600000) bp · 18 genes");
+  await expect(micro.locator("output")).toContainText("18 genes · 18 ribbons");
+  await macro.getByRole("button", { name: "Flank", exact: true }).press("Escape");
+  await expect(macro.locator("output")).toContainText("Selected: none");
+  await expect(band.locator("output")).toContainText("310 genes");
+});
+
+test("Genes and Anchor pairs change the same heatmap while keeping the brush", async ({ page }) => {
+  await page.goto(home + "linked.html");
+  const band = page.getByRole("region", { name: "Density", exact: true });
+  const output = band.locator("output");
+  await expect(band.getByRole("button", { name: "Genes", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await band.getByRole("button", { name: "Brush middle" }).click();
+  for (const [mode, total] of [
+    ["Anchor pairs", 24],
+    ["Genes", 28],
+  ]) {
+    await band.getByRole("button", { name: mode, exact: true }).press("Enter");
+    await expect(output).toContainText(`${total} ${mode.toLowerCase()}`);
+    await expect(output).toContainText("Brush: [5300000,5900000)");
+    const svg = await downloadPlot(page, band, "density", "SVG");
+    const counts = Array.from(svg.matchAll(/data-count="(\d+)"/g), ([, count]) => Number(count));
+    expect(counts).toHaveLength(48);
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(total);
+    expect(svg).toContain("Brush [5300000,5900000) bp");
+  }
+  await expect(page.locator("canvas")).toHaveCount(3);
+});
+
 test("density counts anchor pairs, including zero across a gap with annotated genes", async ({
   page,
 }) => {
@@ -79,19 +234,26 @@ test("density counts anchor pairs, including zero across a gap with annotated ge
   expect(data.anchorPairs.some((pair) => genes.some((g) => g.id === pair.query.featureId))).toBe(
     false,
   );
-  await expect(page.locator(".plot")).toContainText(`${data.anchorPairs.length} anchors`);
+  await expect(
+    page.getByRole("region", { name: "Density", exact: true }).locator(".plot"),
+  ).toContainText(`${data.anchorPairs.length} anchors`);
 });
 
 test("density exports one continuous heatmap band and the current brush", async ({ page }) => {
   await page.goto(home + "density.html");
-  const output = page.locator(".sheet>output");
+  const band = page.getByRole("region", { name: "Density", exact: true });
+  const output = band.locator("output");
   await expect(output).toContainText("Brush: none");
-  const { x, y, width, height } = await page.locator("canvas").boundingBox();
+  await band.locator("canvas").scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await band.locator("canvas").boundingBox();
   await page.mouse.move(x + width / 4, y + height / 2);
   await page.mouse.down();
   await page.mouse.move(x + width / 2, y + height / 2);
   await page.mouse.up();
   await expect(output).toContainText("Brush: [");
+  const interval = (await output.textContent()).match(/Brush: (\[\d+,\d+\))/)[1];
+  const micro = page.getByRole("region", { name: "Microsynteny", exact: true });
+  await expect(micro.locator("output")).toContainText(interval);
   const control = page.getByRole("group", { name: /brush controls/i });
   await control.press("Escape");
   await expect(output).toContainText("Brush: none");
@@ -99,10 +261,8 @@ test("density exports one continuous heatmap band and the current brush", async 
   await control.press("Shift+ArrowRight");
   await expect(output).toContainText("[2000000,2748000)");
 
-  const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save SVG" }).click();
-  const download = await pending;
-  const svg = await readFile(await download.path(), "utf8");
+  await expect(micro.locator("output")).toContainText("[2000000,2748000)");
+  const svg = await downloadPlot(page, band, "density", "SVG");
   const { bins, brush } = await page.evaluate((text) => {
     const doc = new DOMParser().parseFromString(text, "image/svg+xml");
     const bins = Array.from(doc.querySelectorAll("rect[data-count]"), (rect) => ({
@@ -145,36 +305,52 @@ test("browser quick start retains the selected block through invalid color and r
   await expect(page.getByText("Applied #2962aa · syn-block-reverse")).toBeVisible();
 });
 
-test("all five views support keyboard exploration and genuine SVG and PNG downloads", async ({
+test("the four modules support keyboard exploration and genuine SVG and PNG downloads", async ({
   page,
 }) => {
   test.setTimeout(60000);
   await page.goto(home + "gallery.html");
-  for (const view of ["Parallel", "Circular", "Density", "Microsynteny", "Dotplot"]) {
-    await page.getByRole("link", { name: view, exact: true }).press("Enter");
-    const slug = view === "Microsynteny" ? "micro" : view.toLowerCase();
-    await expect(page).toHaveURL(home + `${slug}.html`);
+  const nav = page.getByRole("navigation", { name: "Gallery examples" });
+  for (const [view, route, slug] of [
+    ["Macrosynteny", "gallery", "parallel"],
+    ["Microsynteny", "micro", "micro"],
+    ["Linked plots", "linked", "linked"],
+    ["Dotplot", "dotplot", "dotplot"],
+  ]) {
+    await nav.getByRole("link", { name: view, exact: true }).press("Enter");
+    await expect(page).toHaveURL(home + `${route}.html`);
     await expect(page.getByRole("heading", { name: view, level: 1 })).toBeVisible();
     await expect(page.getByText("Synthetic · gallery-" + slug)).toBeVisible();
     await expect(page.getByRole("link", { name: `${slug}.json` })).toHaveAttribute(
       "href",
       `${slug}.json`,
     );
+    if (slug === "linked") {
+      await expect(page.locator("canvas")).toHaveCount(3);
+      await page.getByRole("button", { name: "Brush middle" }).press("Enter");
+      for (const [label, name] of [
+        ["Macrosynteny", "parallel"],
+        ["Density", "density"],
+        ["Microsynteny", "micro"],
+      ]) {
+        const region = page.getByRole("region", { name: label, exact: true });
+        await expect(region.locator("output")).toContainText(/ready.*(pixi-webgl|canvas2d)/);
+        const svg = await downloadPlot(page, region, name, "SVG");
+        if (name === "parallel")
+          expect(svg).toMatch(/data-block-id="inversion"[^>]+data-selected="true"/);
+        if (name === "density") expect(svg).toContain("Brush [5300000,5900000) bp");
+        if (name === "micro") expect(svg.match(/data-pair-id="inv-/g)).toHaveLength(12);
+        await downloadPlot(page, region, name, "PNG");
+      }
+      continue;
+    }
     await expect(page.locator("canvas")).toHaveCount(1);
     await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
     const output = page.locator(".sheet>output");
     await expect(output).toContainText(/ready.*(pixi-webgl|canvas2d)/);
-    if (view === "Parallel") {
+    if (slug === "parallel") {
       await page.getByRole("button", { name: "Select reverse" }).press("Enter");
       await expect(output).toContainText("Selected: inversion");
-    } else if (view === "Circular") {
-      await expect(output).toContainText("Selected: none");
-      await page.getByRole("button", { name: "Trace Q1 → S2" }).press("Enter");
-      await expect(output).toContainText("Selected: Q1-S2");
-    } else if (view === "Density") {
-      await expect(output).toContainText("48 bins · peak 18");
-      await page.getByRole("button", { name: "Brush gap" }).press("Enter");
-      await expect(output).toContainText("[2000000,2700000)");
     } else if (view === "Microsynteny") {
       await expect(output).toContainText("7 ribbons");
       await page.getByRole("button", { name: "Select D" }).press("Enter");
@@ -198,21 +374,12 @@ test("all five views support keyboard exploration and genuine SVG and PNG downlo
       await page.getByRole("button", { name: "Reset zoom" }).press("Enter");
       await expect(output).toContainText("140 pairs");
     }
-    for (const format of ["SVG", "PNG"]) {
-      const pending = page.waitForEvent("download");
-      await page.getByRole("button", { name: `Save ${format}` }).click();
-      const download = await pending;
-      expect(download.suggestedFilename()).toBe(`${slug}.${format.toLowerCase()}`);
-      const bytes = await readFile(await download.path());
-      if (format === "SVG") {
-        const svg = bytes.toString();
-        expect(svg).toMatch(/<svg[\s\S]*<\/svg>/);
-        if (view === "Dotplot") {
-          expect(svg.match(/data-orientation="reverse"/g)).toHaveLength(25);
-          expect(svg.match(/data-orientation="forward"/g)).toHaveLength(115);
-        }
-      } else expect(bytes.toString("hex", 0, 8)).toBe("89504e470d0a1a0a");
+    const svg = await downloadPlot(page, page, slug, "SVG");
+    if (view === "Dotplot") {
+      expect(svg.match(/data-orientation="reverse"/g)).toHaveLength(25);
+      expect(svg.match(/data-orientation="forward"/g)).toHaveLength(115);
     }
+    await downloadPlot(page, page, slug, "PNG");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
       page.viewportSize().width,
     );
@@ -222,12 +389,12 @@ test("all five views support keyboard exploration and genuine SVG and PNG downlo
 test("invalid plot data reports the affected file and leaves navigation usable", async ({
   page,
 }) => {
-  await page.route("**/circular.json", (route) => route.fulfill({ json: {} }));
+  await page.route("**/parallel.json", (route) => route.fulfill({ json: {} }));
   await page.goto(home + "circular.html");
-  await expect(page.getByRole("alert")).toContainText(/circular.json.*Reload to retry/);
+  await expect(page.getByRole("alert")).toContainText(/parallel.json.*Reload to retry/);
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save SVG" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Dotplot" }).press("Enter");
+  await page.getByRole("main").getByRole("link", { name: "Dotplot" }).press("Enter");
   await expect(page.locator("output")).toContainText("140 pairs");
 });
 
@@ -254,21 +421,17 @@ test.afterEach(async ({ page }) => {
   );
 });
 
-test("gallery opens directly on one interactive Parallel plot with five destinations", async ({
+test("home and gallery present four destinations starting with one live Parallel plot", async ({
   page,
 }) => {
   await page.goto(home);
+  const modules = ["Macrosynteny", "Microsynteny", "Linked plots", "Dotplot"];
+  await expect(page.getByRole("table").getByRole("link")).toHaveText(modules);
   await page.getByText("Explore live examples").press("Enter");
   await expect(page).toHaveURL(home + "gallery.html");
   const nav = page.getByRole("navigation", { name: "Gallery examples" });
-  await expect(nav.getByRole("link")).toHaveText([
-    "Parallel",
-    "Circular",
-    "Density",
-    "Microsynteny",
-    "Dotplot",
-  ]);
-  await expect(nav.locator("[aria-current]")).toHaveText("Parallel");
+  await expect(nav.getByRole("link")).toHaveText(modules);
+  await expect(nav.locator("[aria-current]")).toHaveText("Macrosynteny");
   await expect(page.getByRole("button", { name: /open example|close example/i })).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveCount(1);
   await expect(page.locator("output")).toContainText(/ready.*(pixi-webgl|canvas2d)/);
@@ -280,15 +443,18 @@ test("gallery opens directly on one interactive Parallel plot with five destinat
   await expect(page.getByRole("link", { name: "parallel.json" })).toBeVisible();
 });
 
-for (const example of ["browser", "gallery"]) {
+for (const example of ["browser", "gallery", "linked"]) {
   test(`${example}: a delayed load cannot reclaim a restored page`, async ({ page }) => {
-    if (example === "browser") await page.goto(home + "browser.html");
+    if (example !== "gallery") await page.goto(`${home}${example}.html`);
     else {
       await page.goto(home);
       await page.getByText("Explore live examples").press("Enter");
     }
-    const ready = page.locator("output");
-    const state = example === "browser" ? "Retained" : "Selected: none";
+    const ready = page.locator("output").first();
+    const state = { browser: "Retained", gallery: "Selected: none", linked: "Selected: inversion" }[
+      example
+    ];
+    const count = example === "linked" ? 3 : 1;
     await expect(ready).toContainText(state);
     const hide = () =>
       page.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
@@ -297,31 +463,33 @@ for (const example of ["browser", "gallery"]) {
     await hide();
     await expect(page.locator("canvas")).toHaveCount(0);
     // Hold the next two responses until a third restore is fully interactive.
-    await page.evaluate(
-      async (file) => {
-        const fetchNow = window.fetch.bind(window);
-        const comparison = await (await fetchNow(file)).json();
-        const pending = [];
-        window.fetch = (url, ...args) => {
-          if (!String(url).endsWith(file) || pending.length === 2) return fetchNow(url, ...args);
-          return new Promise((resolve, reject) => pending.push({ resolve, reject }));
-        };
-        window.finishOldLoads = () => {
-          pending[0].resolve(Response.json(comparison));
-          pending[1].reject(new Error("outdated request"));
-        };
-      },
-      example === "browser" ? "comparison.json" : "parallel.json",
-    );
+    await page.evaluate(async (file) => {
+      const fetchNow = window.fetch.bind(window);
+      const comparison = await (await fetchNow(file)).json();
+      const pending = [];
+      window.fetch = (url, ...args) => {
+        if (!String(url).endsWith(file) || pending.length === 2) return fetchNow(url, ...args);
+        return new Promise((resolve, reject) => pending.push({ resolve, reject }));
+      };
+      window.finishOldLoads = () => {
+        pending[0].resolve(Response.json(comparison));
+        pending[1].reject(new Error("outdated request"));
+      };
+    }, { browser: "comparison.json", gallery: "parallel.json", linked: "linked.json" }[example]);
     await show();
     await hide();
     await show();
     await hide();
     await show();
-    await expect(page.locator("canvas")).toHaveCount(1);
+    await expect(page.locator("canvas")).toHaveCount(count);
     await expect(ready).toContainText(state);
     await page.evaluate(() => window.finishOldLoads());
-    if (example === "gallery") {
+    if (example === "linked") {
+      await expect(page.locator("#problem")).toBeEmpty();
+      await page.getByRole("button", { name: "Brush middle" }).click();
+      await expect(page.locator("output").last()).toContainText("14 genes · 12 ribbons");
+      await expect(page.getByRole("button", { name: "Save SVG" })).toHaveCount(3);
+    } else if (example === "gallery") {
       await expect(page.locator("#problem")).toBeEmpty();
       await page.getByRole("button", { name: "Select reverse" }).click();
       await expect(ready).toContainText("Selected: inversion");
@@ -330,7 +498,7 @@ for (const example of ["browser", "gallery"]) {
       await expect(ready).toContainText("Applied #2962aa");
       await expect(page.locator("#error")).toBeEmpty();
     }
-    await expect(page.locator("canvas")).toHaveCount(1);
+    await expect(page.locator("canvas")).toHaveCount(count);
     await hide();
     await expect(page.locator("canvas")).toHaveCount(0);
   });

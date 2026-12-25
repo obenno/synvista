@@ -1,9 +1,9 @@
 ---
 title: Link charts in an application
-description: Follow a selected parallel or circular block through anchor-pair density to a smaller microsynteny interval with optional browser links.
+description: Connect a macrosynteny plot, a density heatmap and a microsynteny plot in the browser. Count genes or anchor pairs and inspect a smaller region.
 ---
 
-Link charts when you want to follow one block down to individual genes. The five gallery plots use different datasets and operate independently.
+Link charts to follow a block down to individual genes. Try [Linked plots](linked.html) in a browser with JavaScript: **Macrosynteny → Density → Microsynteny**.
 
 ## Prepare three views
 
@@ -11,8 +11,8 @@ Start with the [TypeScript setup](typescript.html) and a comparison containing b
 
 ## Follow a block to a gene
 
-1. Set the density metric to `anchor-count` to count pairs by the start of the feature on the chosen side. The default `feature-count` includes unmatched features.
-2. Pass `macro`, `density`, `micro` and `dataset` to [`linkMacroDensityMicro`](reference.html#linkMacroDensityMicro). Use block selection mode to follow [declared anchor pairs](guide.html#support). For just two charts, use [`linkDensityMicro`](reference.html#linkDensityMicro).
-3. Select a macrosynteny block. Check that density covers the selected span. Drag a rectangular brush across the band. The microsynteny chart should show features and connections in the smaller interval.
+1. To reproduce the [linked example](linked.html), use [linked.json](linked.json) and the settings under **Reproduce this plot**. Use `feature-count` to include all query genes, even those without a match. Switch with `density.update({ options: { metric: "anchor-count" } })` to count pairs by query gene start.
+2. Pass `macro`, `density`, `micro` and `dataset` to [`linkMacroDensityMicro`](reference.html#linkMacroDensityMicro) from `@synvista/browser`. Set `selectionMode` to `"block"` for [declared pairs](guide.html#support), `initialBrush` to `{ kind: "none" }` to allow a fresh drag and `onMacroDeselect` to `"reset-domain"` to restore the full sequence. For just two charts, use [`linkDensityMicro`](reference.html#linkDensityMicro).
+3. Call `macro.selectBlock("inversion")`. Check for 28 query genes and 24 pairs in Q `[5000000,6200000)`. Brush the middle half, or call `density.setBrushWindow({ start: 5300000, end: 5900000 })`. Microsynteny should show 14 query genes and 12 ribbons. **Clear brush** restores the full block. The [gallery code](gallery-source.js) calls `micro.resetZoom()` on block or brush changes so you see the entire new interval.
 
-If the charts disagree, check the dataset revision, selected side and [coordinate bounds](guide.html#coordinates). Dispose of the link first, then each chart. For separate examples, try [anchor-pair density](density.html) and [microsynteny](micro.html).
+If the charts disagree, check the dataset revision, selected side and [coordinate bounds](guide.html#coordinates). When removing the charts, call `dispose()` on the link first, then on each chart.

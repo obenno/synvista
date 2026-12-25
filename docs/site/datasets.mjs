@@ -1,4 +1,4 @@
-// Deterministic teaching data. Each figure has its own assemblies and annotations.
+// Deterministic teaching data. Each module has its own assemblies and annotations.
 function comparison(view, label, queryLengths, subjectLengths) {
   const datasetId = `gallery-${view}`;
   const sourceIds = [datasetId];
@@ -77,7 +77,7 @@ function pair(data, id, query, subject, blockId) {
 }
 
 // Supply ascending bounds (kb). Reverse both order and strand on an inverted segment.
-function block(data, id, q, s, count, reverse = false) {
+function declareBlock(data, id, q, s, reverse = false) {
   const region = (role, [sequenceId, start, end]) =>
     span(role, sequenceId, start * 1000, end * 1000);
   const { query, subject } = data.comparison;
@@ -92,9 +92,15 @@ function block(data, id, q, s, count, reverse = false) {
     sourceIds: [data.datasetId],
     metrics: [],
   });
+  return { top, bottom };
+}
+
+function block(data, id, q, s, count, reverse = false, halfWidth = 750) {
+  const { query, subject } = data.comparison;
+  const { top, bottom } = declareBlock(data, id, q, s, reverse);
   const locus = (track, i) => {
     const center = track.start + Math.round(((i + 0.5) * (track.end - track.start)) / count);
-    return { sequence: track.sequence, start: center - 750, end: center + 750 };
+    return { sequence: track.sequence, start: center - halfWidth, end: center + halfWidth };
   };
   for (let i = 0; i < count; i++) {
     const key = `${id}-${i + 1}`;
@@ -154,6 +160,11 @@ function density() {
     { Q: 4_800_000 },
     { S: 4_800_000 },
   );
+  addGap(data);
+  return data;
+}
+
+function addGap(data, blockId) {
   const counts = [
     2, 4, 6, 5, 3, 4, 7, 11, 13, 18, 14, 11, 9, 6, 7, 4, 3, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 5,
     8, 9, 6, 3, 2, 1, 3, 7, 6, 9, 14, 16, 11, 8, 4, 3, 4, 2,
@@ -174,9 +185,45 @@ function density() {
         key,
         gene(data, query, `q${key}`, span(query, "Q", start, start + 2100), strand),
         gene(data, subject, `s${key}`, span(subject, "S", start + 100, start + 2050), strand),
+        blockId,
       );
     }
   });
+}
+
+function linked() {
+  const data = comparison(
+    "linked",
+    "Three blocks with a gap in anchor coverage and an inversion",
+    { Q: 7_800_000 },
+    { S: 7_800_000 },
+  );
+  const { query, subject } = data.comparison;
+  declareBlock(data, "gap", ["Q", 0, 4800], ["S", 0, 4800]);
+  addGap(data, "gap");
+
+  // Start offsets in kb. Some genes share a 25 kb bin; some have no partner.
+  const offsets = [
+    8, 60, 77, 95, 185, 209, 271, 307, 360, 420, 453, 468, 485, 556, 610, 629, 661, 730, 813, 851,
+    867, 904, 953, 969, 1025, 1070, 1102, 1170,
+  ];
+  declareBlock(data, "inversion", ["Q", 5000, 6200], ["S", 5000, 6200], true);
+  offsets.forEach((offset, i) => {
+    const start = 5_000_000 + offset * 1000;
+    const strand = i % 2 ? "reverse" : "forward";
+    const q = gene(data, query, `q${i + 1}`, span(query, "Q", start, start + 12_000), strand);
+    if (i % 7 === 3) return;
+    const end = 6_200_000 - offset * 1000;
+    const s = gene(
+      data,
+      subject,
+      `s${i + 1}`,
+      span(subject, "S", end - 12_000, end),
+      i % 2 ? "forward" : "reverse",
+    );
+    pair(data, `inv-${i + 1}`, q, s, "inversion");
+  });
+  block(data, "flank", ["Q", 6400, 7600], ["S", 6370, 7490], 18, false, 13_000);
   return data;
 }
 
@@ -225,4 +272,4 @@ function dotplot() {
   return data;
 }
 
-export const datasets = { parallel, circular, density, micro, dotplot };
+export const datasets = { parallel, micro, linked, dotplot, circular, density };
