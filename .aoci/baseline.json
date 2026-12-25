@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-12-25T07:29:21Z",
+  "updated_at": "2026-12-25T07:42:32Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -49,9 +49,9 @@
       "normalized_sha256": "047e1e9c4a3d0276601e9bffae2668886d71464f417ce08df3959ba911e58785"
     },
     "DEVELOPMENT.md": {
-      "sha256": "070538477283c337f7ba33e2df7082717000e3555bd8ad204ff2cab2df18ee58",
-      "size": 40090,
-      "normalized_sha256": "070538477283c337f7ba33e2df7082717000e3555bd8ad204ff2cab2df18ee58"
+      "sha256": "4cfd9d94c84abaa3aaf09e9e2d4c2d5641d6dd6e9582e49f54a0c2d91fd3a423",
+      "size": 40560,
+      "normalized_sha256": "4cfd9d94c84abaa3aaf09e9e2d4c2d5641d6dd6e9582e49f54a0c2d91fd3a423"
     },
     "GLOSSARY.md": {
       "sha256": "83738db6919eeaa0f291e52b452b8f3ec563a637c214d9a4cc0616989d2811c0",
@@ -69,9 +69,9 @@
       "normalized_sha256": "c99b2e2a47aaf12f3097afa441b6ddece76780f5530d75e5ecf440fabf4af01e"
     },
     "aoci.code.txt": {
-      "sha256": "f8cdb86ffd8567de5c163bb3d5f7f0777cb7a1c965e4a256c74046b26d8fe02c",
-      "size": 561301,
-      "normalized_sha256": "f8cdb86ffd8567de5c163bb3d5f7f0777cb7a1c965e4a256c74046b26d8fe02c"
+      "sha256": "b19fdede470534bf37a80c8c6ec6e8226cfad9f3879746be5de842dcf1663baf",
+      "size": 561314,
+      "normalized_sha256": "b19fdede470534bf37a80c8c6ec6e8226cfad9f3879746be5de842dcf1663baf"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
@@ -379,9 +379,9 @@
       "normalized_sha256": "25d106ab9902f7a364c0d0c19df60927e8f82ca6479b1eff29585e84775df90c"
     },
     "docs/site/README.md": {
-      "sha256": "630f8756dae92a01833476b3fcf63ee19c67398cfca7a2a7a02d2fcd3ca239c7",
-      "size": 8350,
-      "normalized_sha256": "630f8756dae92a01833476b3fcf63ee19c67398cfca7a2a7a02d2fcd3ca239c7"
+      "sha256": "2c44cde284d4bda26e494a195648de94f0a3a23a91abe6ecb6bae2526981a61f",
+      "size": 8431,
+      "normalized_sha256": "2c44cde284d4bda26e494a195648de94f0a3a23a91abe6ecb6bae2526981a61f"
     },
     "docs/site/astro.config.mjs": {
       "sha256": "91810b84a87ed771a8d70a7e195c62a547ee3125428448af9a7e53a5f2346ccd",
@@ -504,9 +504,9 @@
       "normalized_sha256": "bf7d13aa573e8dbddec484e3e2d09cd078cf9dd2e3fc6282e5773e28ed539146"
     },
     "docs/site/plates.mjs": {
-      "sha256": "fff8c7c9af18c0d43cea13a0277dfbad1ce98ddef01e6a6a3d4fade0d192a37d",
-      "size": 4518,
-      "normalized_sha256": "fff8c7c9af18c0d43cea13a0277dfbad1ce98ddef01e6a6a3d4fade0d192a37d"
+      "sha256": "72e5cb5deb020de559e73b3813150c0539943b23b9760618c580050359b90d8d",
+      "size": 4609,
+      "normalized_sha256": "72e5cb5deb020de559e73b3813150c0539943b23b9760618c580050359b90d8d"
     },
     "docs/site/reference.mjs": {
       "sha256": "506f053f1ef79a35a95d933d05e1ebf6a683f7a541cb0356e3cbd47fec6339ea",
@@ -5065,9 +5065,9 @@
       "normalized_sha256": "560d98d9b4939ce74a0e5a4c195007cabd584c8a901f0983fd03b569af8fff22"
     },
     "tests/docs/site.spec.mjs": {
-      "sha256": "22631ef1ca01f305317ad0b7ee495284c4dc0d9e49fed31f4a2349ab22d484b4",
-      "size": 26180,
-      "normalized_sha256": "22631ef1ca01f305317ad0b7ee495284c4dc0d9e49fed31f4a2349ab22d484b4"
+      "sha256": "2111bdcfcdda5d84479b825be9787d92d236fe988faf077861c3af76de1ec4d6",
+      "size": 27699,
+      "normalized_sha256": "2111bdcfcdda5d84479b825be9787d92d236fe988faf077861c3af76de1ec4d6"
     },
     "tests/docs/starlight.spec.mjs": {
       "sha256": "1497566d268e580b252e5bac35d853c71285f615424cc246bb34e7d30ab78515",
