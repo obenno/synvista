@@ -1,0 +1,13 @@
+---
+import { readFileSync } from "node:fs";
+const { file, language, open = false } = Astro.props;
+const source = readFileSync(`examples/${file}`, "utf8");
+const href = file === "index.html" ? "starter.html" : file;
+---
+<div class="sample">
+  <a href={href} download={file}>Download {file}</a>
+  <details open={open}>
+    <summary>View {file}</summary>
+    <pre tabindex="0"><code class={`language-${language}`}>{source.trimEnd()}</code></pre>
+  </details>
+</div>

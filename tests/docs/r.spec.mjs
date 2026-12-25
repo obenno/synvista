@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
 import { retained, version } from "../../docs/site/consumer.mjs";
+import { guide } from "../../docs/site/paths.mjs";
 
 test("R quick starts render standalone HTML and recover selection and export in a live session", async ({
   page,
@@ -18,7 +19,7 @@ test("R quick starts render standalone HTML and recover selection and export in 
     ...process.env,
     R_LIBS_USER: [lib, process.env.R_LIBS_USER].filter(Boolean).join(delimiter),
   };
-  const dist = `docs/site/dist/synvista/v${version}`;
+  const dist = `docs/site/dist${guide}`;
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (entry) => {

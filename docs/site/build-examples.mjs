@@ -1,25 +1,32 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { render } from "./pages.mjs";
+import { base } from "./paths.mjs";
 import { datasets } from "./datasets.mjs";
 import { build } from "vite";
 import { getDemoSceneById } from "../../demo/src/scenes.ts";
 import { withConsumer, version } from "./consumer.mjs";
 
-const project = join(import.meta.dirname, "dist/synvista");
-const out = join(project, `v${version}`);
-rmSync(project, { recursive: true, force: true });
+// Stage the external consumer artifacts as Astro public files. Astro owns all guide pages.
+const dist = join(import.meta.dirname, "dist");
+const project = join(dist, base);
+const out = join(import.meta.dirname, ".astro/examples");
+rmSync(dist, { recursive: true, force: true });
+rmSync(out, { recursive: true, force: true });
+mkdirSync(project, { recursive: true });
 mkdirSync(out, { recursive: true });
-copyFileSync("docs/site/style.css", join(out, "style.css"));
 copyFileSync("docs/site/mark.svg", join(out, "mark.svg"));
 copyFileSync("LICENSE", join(out, "license.txt"));
 copyFileSync("docs/site/gallery.js", join(out, "gallery-source.js"));
 for (const [view, generate] of Object.entries(datasets)) {
   writeFileSync(join(out, `${view}.json`), JSON.stringify(generate()));
 }
-cpSync("docs/site/examples", out, { recursive: true });
-copyFileSync("docs/site/examples/index.html", join(out, "starter.html"));
+for (const file of readdirSync("docs/site/examples")) {
+  copyFileSync(
+    join("docs/site/examples", file),
+    join(out, file === "index.html" ? "starter.html" : file),
+  );
+}
 writeFileSync(
   join(out, "comparison.json"),
   JSON.stringify(getDemoSceneById("synthetic-mixed").dataset),
@@ -67,7 +74,6 @@ await withConsumer(async (root) => {
     },
   });
 });
-for (const [name, html] of Object.entries(render(version))) writeFileSync(join(out, name), html);
 writeFileSync(
   join(project, "index.html"),
   `<!doctype html><html lang="en"><meta charset="utf-8">

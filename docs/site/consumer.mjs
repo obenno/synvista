@@ -4,11 +4,11 @@ import { copyFileSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { version } from "./paths.mjs";
 
 export const read = (path) => readFileSync(path, "utf8");
 export const packages = ["core", "mcscan", "cli", "browser", "shiny", "mcp"];
-export const version = process.env.SYNVISTA_DOCS_VERSION ?? "0.1.0";
-assert.match(version, /^\d+\.\d+\.\d+$/, "Expected SYNVISTA_DOCS_VERSION=x.y.z");
+export { version };
 const archives = process.env.SYNVISTA_DOCS_ARCHIVES;
 
 export function retained(name) {

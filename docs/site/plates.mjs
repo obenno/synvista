@@ -1,4 +1,4 @@
-const plates = {
+export const plates = {
   parallel: {
     title: "Parallel",
     icon: '<path d="M1 4h30v3H1zm0 21h30v3H1zM3 9h9l3 14H6zm13 0h13L18 23h11Z"/>',
@@ -71,32 +71,3 @@ const plates = {
     options: { height: 365, colorBy: "orientation", pointRadius: 1.35 },
   },
 };
-export const views = Object.keys(plates);
-
-export function gallery(view = "parallel") {
-  const { title, insight, reading, keys, options } = plates[view];
-  const factory = `create${view[0].toUpperCase()}${view.slice(1)}Chart`;
-  return `<nav class="tabs" aria-label="Gallery examples">${views
-    .map(
-      (key) =>
-        `<a href="${key}.html" ${key === view ? 'aria-current="page"' : ""}><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="currentColor">${plates[key].icon}</svg>${plates[key].title}</a>`,
-    )
-    .join("")}</nav>
-  <section class="plate" id="${view}" aria-labelledby="${view}-title">
-    <div class="finding"><h1 id="${view}-title">${title}</h1><p>${insight}</p></div>
-    <div class="sheet">
-      <div class="tools"></div><p role="alert" id="problem"></p>
-      <noscript>Enable JavaScript to interact with this chart.</noscript>
-      <div class="plot"></div><output></output>
-    </div>
-    <div class="notes">
-      <h2>Read the plot</h2><p>${reading}</p><p>${keys}</p>
-      <h2>Example data</h2><p>Synthetic · gallery-${view} · r1<br><a href="${view}.json" download>${view}.json</a> &nbsp; <a href="gallery-source.js" download>Gallery code</a></p>
-      <details><summary>Reproduce this plot</summary>
-      <p>Use the <a href="quick-starts.html#browser">browser setup</a>. Pass the downloaded dataset and these settings to <a href="reference.html#${factory}"><code>${factory}</code></a>. Width follows the container. No reduction applies.</p>
-      <pre tabindex="0"><code id="settings">${JSON.stringify({ label: `${title} · synthetic`, ...options }, null, 2)}</code></pre>
-      <p>Save SVG for editing or PNG at 2×. Record the current bounds and key in a <a href="guide.html#caption">separate caption</a>. Genomic intervals use <a href="guide.html#coordinates">half-open coordinates</a>.</p></details>
-    </div>
-  </section>
-  <script type="module" src="gallery.js"></script>`;
-}

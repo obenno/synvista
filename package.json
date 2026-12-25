@@ -40,7 +40,7 @@
     "test:shiny-e2e": "playwright test --config playwright.shiny.config.ts",
     "demo": "npm run build --silent && vite --config demo/vite.config.ts",
     "demo:build": "npm run build --silent && vite build --config demo/vite.config.ts",
-    "docs:build": "npm run build --silent && node --experimental-strip-types docs/site/build.mjs",
+    "docs:build": "npm run build --silent && node --experimental-strip-types docs/site/build-examples.mjs && npm --prefix docs/site run build",
     "docs:preview": "vite preview docs/site --host 127.0.0.1 --port 4178 --strictPort",
     "test:docs": "npm run docs:build && node tests/docs/examples.mjs && playwright test -c tests/docs/playwright.config.mjs",
     "benchmark": "node experiments/renderer-benchmark/scripts/benchmark.mjs"

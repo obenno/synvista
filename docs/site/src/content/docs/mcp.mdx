@@ -1,0 +1,28 @@
+---
+title: Summarize a dataset with MCP
+description: Run a local Model Context Protocol client over stdio, summarize a SynVista comparison and check that the server reports three blocks.
+---
+
+import Sample from "../../components/Sample.astro";
+import mcp from "../../../../../packages/mcp/package.json";
+
+Ask a local Model Context Protocol (MCP) server for a block count. The client starts a child process, reads the summary over stdio and closes the session.
+
+## Prerequisites
+
+Complete [Node setup](setup.html) with permission to run child processes. Stay in that working directory. Check that it contains `node_modules/.bin/synvista-mcp` and only files you approve for local access. Save <a href="comparison.json" download>comparison.json</a> and the client there. Keep access to the npm registry or your populated cache for the SDK.
+
+<Sample file="client.mjs" language="js" />
+
+## Run the client
+
+1. Install the SDK and start the client in that directory.
+
+   <pre tabindex="0">
+     <code class="language-sh">{`npm install @modelcontextprotocol/sdk@${mcp.dependencies["@modelcontextprotocol/sdk"]}
+node client.mjs`}</code>
+   </pre>
+
+2. Confirm the client prints `3 blocks` and exits. For `path-not-allowed`, [check the permitted directory](troubleshooting.html).
+
+The server disables writes by default. Keep its stdout free for the protocol. See [MCP tools and limits](reference.html#mcp).

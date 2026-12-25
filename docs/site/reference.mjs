@@ -1,5 +1,5 @@
 // The consumer check compares this index with installed runtime exports and the R namespace.
-const sections = {
+export const sections = {
   core: {
     guide: "support",
     note: "Host-neutral ES2022. Pass canonical JSON to prepareDataset(input). Check ok before using value. Failures include diagnostics with code, path and message. Use the returned immutable handle for repeated queries. Use the same handle across linked charts.",
@@ -180,23 +180,4 @@ const sections = {
   },
 };
 
-const title = (name) => (name === "R" ? "R · synvista" : `@synvista/${name}`);
-export const reference = `<p class="eyebrow">Reference &nbsp; / &nbsp; Package entries</p>
-<h1>API index</h1><p class="intro">Choose a package or use your browser’s Find command for an export name. For complete TypeScript signatures, open the declarations in the installed ESM package. Start with the <a href="quick-starts.html">local examples</a>.</p>
-<div class="reading"><aside><nav aria-label="Packages">${Object.keys(sections)
-  .map((name) => `<a href="#${name}">${title(name)}</a>`)
-  .join("")}</nav></aside><article>
-${Object.entries(sections)
-  .map(
-    ([
-      name,
-      { guide, note, entries },
-    ]) => `<section id="${name}"><h2>${title(name)}</h2><p>${note}</p><p><a href="guide.html#${guide}">See the field guide →</a></p>
-${Object.entries(entries)
-  .map(
-    ([id, text]) =>
-      `<div class="entry"><h3 data-api="${name}" id="${id}"><a href="#${id}">${id}</a></h3><p>${text}</p></div>`,
-  )
-  .join("")}</section>`,
-  )
-  .join("")}</article></div>`;
+export const title = (name) => (name === "R" ? "R · synvista" : `@synvista/${name}`);

@@ -1,0 +1,78 @@
+---
+title: Read a synteny plot
+description: Read zero-based genomic coordinates and reverse blocks, then compare declared support with pairs inside both regions in a worked example.
+---
+
+SynVista shows relationships supplied by MCscan or a compatible tool. To interpret a ribbon, check its coordinates, the order of the paired features and which observations support the block.
+
+<section id="coordinates">
+## Coordinates and identity
+
+In a browser with JavaScript, open the [mixed comparison](browser.html). The [CLI pipeline](quick-starts.html#cli) draws the same three blocks and five pairs from <a download href="comparison.json">comparison.json</a>.
+
+Read the query assembly (`syn-query`) above the subject (`syn-subject`). A sequence ID belongs to an assembly. A feature ID belongs to an annotation set. Give both parts when sharing a location: `syn-query:QChr1` or `syn-query-genes:qg3`.
+
+Genomic intervals start at zero and exclude the end. `[560,1080)` covers bases 560 through 1079, a span of 520 bp. Intervals that just touch share no bases.
+
+QChr1 illustrates three ways to measure a sequence:
+
+- **Full length:** the supplied length is 1,200 bp.
+- **Observed extent:** the features span `[100,1020)`.
+- **Data extent:** including the declared block bounds extends the span to `[80,1080)`.
+
+For QChr2, only the data extent `[40,240)` is available. The 200 bp of track cannot establish the full sequence length.
+
+Keep dataset ID `demo-synthetic-mixed` with revision `r1`. A selection belongs to that exact content. After a data change, assign a fresh revision. In R, [table-based datasets](reference.html#synvista_dataset) can derive a revision automatically. Canonical JSON keeps its own revision.
+
+</section>
+
+<section id="reverse">
+## Block orientation and strand
+
+Open [Parallel](parallel.html) and choose **Select reverse**. The gallery uses a separate dataset, <a download href="parallel.json">parallel.json</a>. The red twist connects Q1 `[4000000,8000000)` to S1 `[4800000,8800000)`. Eight pairs run in opposite order. Both intervals still use ascending bounds.
+
+Move through the block list with the arrow keys. The flanking blocks preserve order. Block orientation describes the relationship between intervals. Strand describes an individual feature.
+
+</section>
+
+<section id="support">
+## Why eight pairs become seven
+
+The [scores example](counts.html) combines BED features with seed and lifted anchor observations. An anchor pair connects one query feature with one subject feature. Several observations can support the same pair.
+
+The first block in <a download href="reference-scores.json">reference-scores.json</a> gives different totals for two questions:
+
+| Selection | Pairs | Observations |
+| --------- | ----- | ------------ |
+| Declared  | 8     | 11           |
+| Contained | 7     | 10           |
+
+**Which pairs support the block?** The declared list includes `qTiny` `[40,41)` and `sTiny` `[80,81)` as one pair with one observation.
+
+**Which pairs lie inside both intervals?** The query ends at 40 on `fixture-query:Q1`. The subject ends at 80 on `fixture-subject:S1`. The tiny features start at those excluded ends. Neither intersects `[0,40)` or `[0,80)` with positive width. The declared evidence remains intact.
+
+Expand the intervals to `[0,60)` and `[0,120)` to include `qUnmatched` and `sUnmatched`. Neither adds a pair. Conversely, a pair inside both regions need not support the block. Check membership coverage: complete with zero means an explicitly empty list, partial may omit members and unavailable leaves the count unknown.
+
+</section>
+
+<section id="scores">
+## Score direction and ties
+
+The worked examples have no numeric score definition. Keep every hit. A raw token or missing score cannot establish rank. Higher values may win for bit scores and lower values for E-values. Resolve the direction before ranking.
+
+[One-best-hit reduction](reference.html#reduceOneBestHit) is optional. Record the source, score definition, direction, missing-score policy and tie handling. Keep the original observations. Unknown orientation stays unknown.
+
+</section>
+
+## Explore or share the figure
+
+<div id="linking">
+  The gallery plots are independent. In an application, [link charts](linking.html) on one dataset
+  to follow a block through `anchor-count` density. Use a rectangular brush to inspect a smaller
+  interval in microsynteny.
+</div>
+
+<div id="caption">
+  [Export the figure and write a caption](export.html) with the data revision, scale, bounds and
+  color key.
+</div>
