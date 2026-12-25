@@ -1,0 +1,34 @@
+---
+title: Draw a chart in TypeScript
+description: Run a SynVista parallel chart in Vite, recover from an invalid fill without losing the selection and dispose of the chart when the page closes.
+---
+
+import Sample from "../../components/Sample.astro";
+import workspace from "../../../../../package.json";
+
+Run an interactive parallel chart in a local browser. The [live retry example](browser.html) shows the expected selection before you install anything.
+
+## Prerequisites
+
+Complete [Node setup](setup.html). Use a browser with JavaScript and Canvas 2D, permission to listen on loopback and access to npm dependencies or a populated cache. In the new working directory, save <a href="comparison.json" download>comparison.json</a>, <a href="mark.svg" download>mark.svg</a> and both files below. Keep the HTML filename `index.html`.
+
+Keep the chart container visible with positive width, as in the starter.
+
+<Sample file="index.html" language="html" />
+<Sample file="browser.ts" language="ts" />
+
+## Start the chart
+
+1. Install Vite and TypeScript in the working directory. Start Vite from the same shell.
+
+   <pre tabindex="0">
+     <code class="language-sh">{`npm install -D vite@${workspace.devDependencies.vite} typescript@${workspace.devDependencies.typescript}
+npm exec -- vite --host 127.0.0.1`}</code>
+   </pre>
+
+2. Open the address Vite prints. The chart uses [prepared data](reference.html#prepareDataset) and a [parallel chart](reference.html#createParallelChart). Expect `colors.forwardFill` to reject `red` while `syn-block-reverse` stays selected.
+3. Choose **Retry with hex**. Check that `#2962aa` colors the forward ribbon and the selection stays intact. Stop Vite with Ctrl+C.
+
+## Reuse the chart
+
+Put colors beside the dataset on creation and under `options` on update. Dispose of the chart before reusing its host. See [failed updates](troubleshooting.html) and [optional linking](linking.html).

@@ -1,0 +1,26 @@
+---
+title: Count anchor pairs with Node
+description: Reproduce declared and contained counts from the same block using the SynVista core API and a synthetic dataset with multiple observations per pair.
+---
+
+Compare the pairs that support a block with those that lie inside its bounds. The example counts supporting observations separately.
+
+import Sample from "../../components/Sample.astro";
+
+## Prerequisites
+
+Complete [Node setup](setup.html). Save <a href="reference-scores.json" download>reference-scores.json</a> and the script in that working directory.
+
+<Sample file="counts.mjs" language="js" />
+
+## Compare the totals
+
+1. Run `node counts.mjs` in the working directory.
+2. Check the output. The first number counts anchor pairs and the second counts observations.
+
+```text
+Declared 8 11
+Contained 7 10
+```
+
+The example uses [block selection](reference.html#selectBlock) and [regional selection](reference.html#selectRegions). The script reads the first block, so check that your dataset contains at least one block before adapting it. See [why the totals differ](guide.html#support).

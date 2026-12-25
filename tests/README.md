@@ -19,6 +19,7 @@ npm run test:packed-core  # independent @synvista/core tarball consumer (NodeNex
 npm run test:packed       # independent 6-package tarball consumers (TS, Node, CLI, MCP, Vite+Playwright)
 npm run demo              # local multi-view linked Vite developer demo
 npm run demo:build        # production build of demo/ into demo/dist/
+npm ci --prefix docs/site # isolated Astro and Starlight tools (Node 24, guide checks only)
 npm run test:docs         # built research guide, local consumers and live Shiny (R + Chromium)
 npm test                  # deterministic Vitest run across all 6 packages + repo tests
 npm run fixtures:check    # committed manifest/hash/JSON integrity; never writes

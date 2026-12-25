@@ -1,0 +1,108 @@
+import { test, expect } from "@playwright/test";
+import { version } from "../../docs/site/paths.mjs";
+
+const home = `v${version}/`;
+
+test("native menu switches theme without replacing the selected figure", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(home);
+  const menu = page.getByRole("button", { name: /menu/i });
+  const phone = page.viewportSize().width < 768;
+  if (phone) await menu.press("Enter");
+  const sidebar = page.getByRole("navigation", { name: "Main" });
+  await sidebar.getByRole("link", { name: "Anchor density" }).press("Enter");
+  await expect(page).toHaveURL(home + "density.html");
+  await page.getByRole("button", { name: "Brush gap" }).press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  for (const theme of ["dark", "light"]) {
+    if (phone) await menu.press("Enter");
+    await page.getByRole("combobox").selectOption(theme);
+    if (phone) await page.keyboard.press("Escape");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
+    expect((await page.locator("canvas").boundingBox()).width).toBeGreaterThan(phone ? 315 : 850);
+    await expect(page.locator(".plot")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(page.locator(".plot")).toHaveCSS("color-scheme", "light");
+    await expect(page.locator(".sheet>output")).toContainText("[2000000,2700000)");
+  }
+});
+
+test("Markdown index exposes complete executable examples without navigation", async ({ page }) => {
+  await page.goto(home + "typescript.html");
+  const alternate = page.locator('link[rel="alternate"][type="text/markdown"]');
+  await expect(alternate).toHaveCount(1);
+  const source = await page.request.get(await alternate.evaluate((el) => el.href));
+  const index = await (await page.request.get(home + "llms.txt")).text();
+  expect(index).toContain("typescript.md");
+  const md = await source.text();
+  expect(md).toContain('import { prepareDataset } from "@synvista/core";');
+  expect(md).not.toMatch(/Skip to content|\.astro["']|Select theme/);
+  for (const [slug, files] of Object.entries({
+    "quick-starts": ["plot.sh", "pipeline.sh"],
+    typescript: ["starter.html", "browser.ts"],
+    mcp: ["client.mjs"],
+    counts: ["counts.mjs"],
+    r: ["standalone.R"],
+    shiny: ["app.R"],
+  })) {
+    const mirror = await (await page.request.get(home + slug + ".md")).text();
+    for (const file of files) {
+      const source = await (await page.request.get(home + file)).text();
+      expect(mirror).toContain(`\n${source.trimEnd()}\n\`\`\``);
+    }
+  }
+});
+
+test("legacy guide, package and example bookmarks retain their destinations", async ({ page }) => {
+  for (const [slug, fragments] of Object.entries({
+    "quick-starts": ["inputs", "node", "browser", "cli", "mcp", "r", "shiny"],
+    guide: ["coordinates", "reverse", "support", "scores", "linking", "caption"],
+    reference: ["core", "browser", "mcscan", "mcscan/node", "cli", "mcp", "shiny", "R"],
+    browser: ["chart", "error", "result", "retry"],
+  })) {
+    await page.goto(home + slug + ".html");
+    for (const id of ["main", ...fragments])
+      await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
+  }
+  for (const [id, target] of Object.entries({
+    browser: "typescript",
+    r: "r",
+    mcp: "mcp",
+    shiny: "shiny",
+  })) {
+    await page.goto(`${home}quick-starts.html#${id}`);
+    await page.locator(`:target`).press("Enter");
+    await expect(page).toHaveURL(`${home}${target}.html`);
+    await expect(page.locator("main")).toContainText("Prerequisites");
+  }
+  await page.goto(home + "reference.html#mcscan/node");
+  await expect(page.locator(":target")).toHaveText("@synvista/mcscan/node");
+  await expect(page.locator(":target")).toBeInViewport();
+});
+
+test("static search opens by keyboard and reaches an API entry inside the version", async ({
+  page,
+  baseURL,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  page.on("request", (r) => {
+    if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL + home)) errors.push(r.url());
+  });
+  await page.goto(home);
+  await expect(page.getByRole("button", { name: /Search/ })).toBeEnabled();
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog");
+  const input = search.locator('input[type="text"], input[type="search"]');
+  await expect(input).toBeFocused();
+  await input.fill("circularChordWindingNumber");
+  const result = search.getByRole("link", { name: /circularChordWindingNumber/ });
+  await expect(result).toBeVisible();
+  await result.press("Enter");
+  await expect(page).toHaveURL(home + "reference.html#circularChordWindingNumber");
+  await expect(page.locator("#circularChordWindingNumber")).toBeInViewport();
+  expect(errors).toEqual([]);
+});

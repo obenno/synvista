@@ -8,6 +8,7 @@ Use a checkout, a POSIX shell, Node 24 and npm 11. Use a populated npm cache or 
 
 ```sh
 npm ci
+npm ci --prefix docs/site
 SYNVISTA_DOCS_VERSION=0.1.0 npm run docs:build
 npm run docs:preview
 ```
@@ -17,6 +18,12 @@ Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the plot ga
 The gallery starts with [Parallel](http://127.0.0.1:4178/synvista/v0.1.0/parallel.html). [Circular](http://127.0.0.1:4178/synvista/v0.1.0/circular.html), [Density](http://127.0.0.1:4178/synvista/v0.1.0/density.html), [Microsynteny](http://127.0.0.1:4178/synvista/v0.1.0/micro.html) and [Dotplot](http://127.0.0.1:4178/synvista/v0.1.0/dotplot.html) each load a separate [synthetic dataset](datasets.mjs). The density heatmap shows anchor pair counts by color in a single band of 48 bins. The whole-genome dotplot draws one point per pair. [Optional linking](http://127.0.0.1:4178/synvista/v0.1.0/guide.html#linking) belongs to applications that share a dataset across charts.
 
 The build creates and installs six local archives in a temporary external directory. The CLI renders the cover. Vite bundles the gallery and TypeScript retry example against the installed packages. The guide also uses two public demo datasets (`synthetic-mixed` and `reference-scores`) and [synthetic BED and anchor files](examples/). See [figure captions](../chart-options.md#writing-a-figure-caption) and the [approved demo figures](../verification/m5-figures/README.md). Keep legends outside the charts and exported graphics.
+
+## Edit the guide
+
+Edit [Markdown and MDX pages](src/content/docs/) and register new tasks in the [Starlight sidebar](astro.config.mjs). Keep the flat `.html` routes and existing fragment IDs. Edit [plot settings and reading notes](plates.mjs) once per view. [Sample](src/components/Sample.astro) displays the files that the consumer checks run. The [API index](reference.mjs) uses exact export names. Keep docs dependencies and their lockfile here, outside the npm workspaces.
+
+The [example build](build-examples.mjs) stages public files under `.astro/examples/`. Astro generates the versioned site, including Starlight’s local Pagefind index. The [static output hook](static-guide.mjs) preserves the skip target and favicon and adds a Markdown alternate for each article and a versioned `llms.txt`. Use the production build to check search with Ctrl+K. The theme selector follows the system by default. On phones, open the menu to change themes. Charts keep a light background for the published label colors.
 
 ## Check the built guide
 
@@ -35,7 +42,7 @@ The [checks](../../tests/docs/) rebuild the guide, typecheck the browser example
 
 ## Project Pages handoff
 
-The build replaces `docs/site/dist/synvista/`. Keep this directory intact for review. Its top-level index routes to `v0.1.0/` by default. Links and assets are relative. To review a copy independently, serve the directory containing `synvista/` and open `/synvista/`. Generated output stays out of Git.
+The build replaces `docs/site/dist/`. Keep `dist/synvista/` intact for review. Its top-level index routes to `v0.1.0/` by default. To review a copy independently, serve the directory containing `synvista/` and open `/synvista/`. For a different mount, set `SYNVISTA_DOCS_BASE` to an absolute path with a trailing slash, such as `/lab/plots/`, for the build and tests. The generated asset and search paths include this prefix and the version. Generated output stays out of Git.
 
 1. Before release, reconcile the guide with the exact approved candidate, archive digests and installation channels. Rebuild and rerun the checks. The preview makes no public availability claim. Future R distribution uses the `obenno` R-universe only.
 2. Record the commit, configured version, output file inventory and digests. Obtain explicit #77 approval for the exact artifact and deployment. This CI job has read access only and never deploys.

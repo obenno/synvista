@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { base } from "../../docs/site/paths.mjs";
 
-const baseURL = "http://127.0.0.1:4178/synvista/";
+const baseURL = `http://127.0.0.1:4178${base}`;
 export default defineConfig({
   testDir: ".",
   forbidOnly: true,

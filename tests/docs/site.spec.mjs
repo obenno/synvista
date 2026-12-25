@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { version } from "../../docs/site/consumer.mjs";
+import { base, version } from "../../docs/site/paths.mjs";
 const home = `v${version}/`;
 
 test("all published links, fragments, assets and API headings resolve under the project base", async ({
@@ -11,7 +11,7 @@ test("all published links, fragments, assets and API headings resolve under the 
   baseURL,
 }) => {
   test.setTimeout(60000);
-  const dist = join("docs/site/dist/synvista", home);
+  const dist = join("docs/site/dist", base, home);
   const files = readdirSync(dist, { recursive: true });
   const links = new Set();
   const ids = new Map();
@@ -344,7 +344,7 @@ test("root, guide and every downloadable HTML page resolve the same SVG favicon"
   const response = await page.request.get(icon);
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("image/svg+xml");
-  const files = readdirSync("docs/site/dist/synvista", { recursive: true });
+  const files = readdirSync(join("docs/site/dist", base), { recursive: true });
   for (const file of files.filter((f) => f.endsWith(".html"))) {
     // Inspect the root before its immediate redirect. The starter is TypeScript source for Vite.
     const html = await (await page.request.get(file)).text();

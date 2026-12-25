@@ -1,0 +1,27 @@
+---
+title: Save standalone HTML from R
+description: Install the local SynVista R package, draw an interactive parallel widget from JSON and share the HTML with its dependency directory.
+---
+
+import Sample from "../../components/Sample.astro";
+
+Save a parallel chart that readers can explore in a browser after you close R.
+
+## Prerequisites
+
+Use the [SynVista checkout](https://github.com/obenno/synvista) that built this guide. For a shared preview, ask the provider for its commit. Use a shell with R ≥4.1 and Rscript, a writable R library and a JavaScript-enabled browser. Install digest, htmltools, htmlwidgets ≥1.6, shiny ≥1.7 and jsonlite first. Save <a href="comparison.json" download>comparison.json</a> and the script in a fresh writable directory.
+
+<Sample file="standalone.R" language="r" />
+
+## Install SynVista
+
+1. From the checkout root, run `R CMD INSTALL r`. Use the local preview. Distribution through the obenno R-universe (`obenno.r-universe.dev`) awaits approval.
+2. Confirm `Rscript -e 'library(synvista)'` succeeds. For the [Shiny app](shiny.html), you can stop here.
+
+## Save and open the widget
+
+1. In the directory containing the downloads, run `Rscript standalone.R`.
+2. Open `plot.html` and look for three ribbons. Use the arrow keys in the block list to change the selection.
+3. When sharing the result, keep `plot_files` alongside `plot.html`. For a blank chart, see [widget troubleshooting](troubleshooting.html).
+
+The [R API index](reference.html#R) lists constructors for all five views.

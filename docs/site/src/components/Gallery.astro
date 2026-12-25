@@ -1,0 +1,49 @@
+---
+import { plates } from "../../plates.mjs";
+const { view } = Astro.props;
+const { title, insight, reading, keys, options } = plates[view];
+const factory = `create${view[0].toUpperCase()}${view.slice(1)}Chart`;
+const settings = JSON.stringify({ label: `${title} · synthetic`, ...options }, null, 2);
+---
+
+<div class="not-content gallery">
+  <nav aria-label="Gallery examples" class="tabs" data-pagefind-ignore>
+    {Object.entries(plates).map(([key, plate]) => (
+      <a href={`${key}.html`} aria-current={view === key ? "page" : undefined}>
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="currentColor" set:html={plate.icon} />
+        {plate.title}
+      </a>
+    ))}
+  </nav>
+  <section class="plate" id={view} aria-labelledby={`${view}-title`}>
+    <p id={`${view}-title`} class="finding">{insight}</p>
+    <div class="sheet" data-pagefind-ignore>
+      <div class="tools"></div>
+      <p role="alert" id="problem"></p>
+      <noscript>Enable JavaScript to interact with this chart.</noscript>
+      <div class="plot"></div>
+      <output></output>
+    </div>
+    <div class="notes">
+      <section>
+        <h2>Read the plot</h2>
+        <p>{reading}</p>
+        <p>In a JavaScript-enabled browser: {keys}</p>
+      </section>
+      <section>
+        <h2>Example data</h2>
+        <p>Synthetic · gallery-{view} · r1</p>
+        <p><a href={`${view}.json`} download>{view}.json</a> · <a href="gallery-source.js" download>Gallery code</a></p>
+        <p><a href="export.html">Export and caption a figure</a></p>
+      </section>
+    </div>
+    <details>
+      <summary>Reproduce this plot</summary>
+      <p>Follow the <a href="typescript.html">TypeScript quick start</a>. Prepare the downloaded JSON with <a href="reference.html#prepareDataset"><code>prepareDataset</code></a>.
+      Pass its value as <code>dataset</code> alongside these settings to <a href={`reference.html#${factory}`}><code>{factory}</code></a>.
+      Width follows the container. No reduction applies. Genomic intervals use <a href="guide.html#coordinates">half-open coordinates</a>.</p>
+      <pre tabindex="0"><code class="language-json" id="settings">{settings}</code></pre>
+    </details>
+  </section>
+</div>
+<script is:inline type="module" src="gallery.js"></script>

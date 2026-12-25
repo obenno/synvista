@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { copyFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { withConsumer, read, packages, version } from "../../docs/site/consumer.mjs";
+import { guide } from "../../docs/site/paths.mjs";
 
-const dist = `docs/site/dist/synvista/v${version}`;
+const dist = `docs/site/dist${guide}`;
 await withConsumer(async (cwd) => {
   if (process.env.SYNVISTA_DOCS_ARCHIVES) {
     for (const pkg of packages) {
