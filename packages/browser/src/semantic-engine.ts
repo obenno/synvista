@@ -19,6 +19,7 @@ import type {
 } from "./dom.js";
 import { exportParallelPng, exportParallelSvg } from "./export.js";
 import { createRibbonHitIndex, type RibbonHitIndex } from "./geometry-math.js";
+import { misplacedCreation, misplacedUpdate } from "./option-placement.js";
 import type {
   BackendStatePort,
   CandidateResourceHandle,
@@ -56,6 +57,8 @@ import {
   DEFAULT_GAP,
   DEFAULT_HIT_TOLERANCE,
   DEFAULT_HORIZONTAL_PADDING,
+  DEFAULT_SHOW_CONTROLS,
+  DEFAULT_SHOW_SUMMARY,
   DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
   DEFAULT_TRACK_CORNER_RADIUS,
   DEFAULT_TRACK_HEIGHT,
@@ -67,6 +70,7 @@ import {
   fromCoreDiagnostic,
   isValidHexColor,
   makeDiagnostic,
+  revisionConflict,
   okResult,
   sameSurfaceMetrics,
   type ResolvedChartStyle,
@@ -86,6 +90,8 @@ interface ResolvedChartConfig {
   readonly explicitWidth: number | null;
   readonly explicitHeight: number;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
   readonly visibleBlockIds: readonly string[] | null;
   readonly style: ResolvedChartStyle;
   readonly layoutConfig: ResolvedLayoutConfig;
@@ -96,6 +102,8 @@ const DEFAULT_CHART_CONFIG: ResolvedChartConfig = Object.freeze({
   explicitWidth: null,
   explicitHeight: DEFAULT_CHART_HEIGHT,
   autoSize: true,
+  showControls: DEFAULT_SHOW_CONTROLS,
+  showSummary: DEFAULT_SHOW_SUMMARY,
   visibleBlockIds: null,
   style: Object.freeze({
     colors: DEFAULT_CHART_COLORS,
@@ -322,6 +330,25 @@ function resolveAndValidateChartOptions(
     );
   }
 
+  const showControls = opts?.showControls !== undefined ? opts.showControls : base.showControls;
+  if (opts?.showControls !== undefined && typeof opts.showControls !== "boolean") {
+    diags.push(
+      makeDiagnostic(
+        "invalid-option",
+        "error",
+        ["showControls"],
+        "showControls must be a boolean.",
+      ),
+    );
+  }
+
+  const showSummary = opts?.showSummary !== undefined ? opts.showSummary : base.showSummary;
+  if (opts?.showSummary !== undefined && typeof opts.showSummary !== "boolean") {
+    diags.push(
+      makeDiagnostic("invalid-option", "error", ["showSummary"], "showSummary must be a boolean."),
+    );
+  }
+
   const hasValidColorPatch =
     opts?.colors !== undefined &&
     typeof opts.colors === "object" &&
@@ -398,6 +425,8 @@ function resolveAndValidateChartOptions(
       explicitWidth,
       explicitHeight,
       autoSize,
+      showControls,
+      showSummary,
       visibleBlockIds,
       style,
       layoutConfig,
@@ -631,6 +660,8 @@ export function createSemanticEngine(
     return failResult(preErrors);
   }
 
+  const misplaced = misplacedCreation("parallel", options);
+  if (misplaced) return failResult([...preErrors, misplaced]);
   const requestedBackend: BackendPreference = options.backend ?? "auto";
   if (!validateBackendPreference(requestedBackend)) {
     preErrors.push(
@@ -767,6 +798,8 @@ export function createSemanticEngine(
       curSurface.width > 0 &&
       curSurface.height > 0,
     autoSize: config.autoSize,
+    showControls: config.showControls,
+    showSummary: config.showSummary,
   });
 
   const syncDom = (options?: DomSyncOptions): void => {
@@ -884,7 +917,7 @@ export function createSemanticEngine(
           "ineligible-block",
           "error",
           ["blockId"],
-          `Block "${String(blockId)}" is not currently eligible in this chart.`,
+          `Block "${String(blockId)}" is not currently eligible. Choose a block ID from this chart's list.`,
         ),
       ]);
     }
@@ -1102,6 +1135,8 @@ export function createSemanticEngine(
         ]);
       }
 
+      const misplaced = misplacedUpdate("parallel", input);
+      if (misplaced) return failResult([misplaced]);
       const opts = input.options;
       const resolvedUpdate = resolveAndValidateChartOptions(opts, config, false);
       if (resolvedUpdate.diagnostics.length > 0) {
@@ -1119,14 +1154,7 @@ export function createSemanticEngine(
         const regKey = datasetRevisionKey(nextPrepared.datasetId, nextPrepared.revision);
         const existingFp = revisionRegistry.get(regKey);
         if (existingFp !== undefined && existingFp !== nextPrepared.fingerprint) {
-          return failResult([
-            makeDiagnostic(
-              "revision-fingerprint-mismatch",
-              "error",
-              ["dataset", "revision"],
-              `Revision (${nextPrepared.datasetId}, ${nextPrepared.revision}) fingerprint mismatch.`,
-            ),
-          ]);
+          return failResult([revisionConflict(nextPrepared)]);
         }
       }
 
@@ -1160,6 +1188,8 @@ export function createSemanticEngine(
         nextConfig.explicitHeight === config.explicitHeight &&
         nextConfig.label === config.label &&
         nextConfig.autoSize === config.autoSize &&
+        nextConfig.showControls === config.showControls &&
+        nextConfig.showSummary === config.showSummary &&
         sameStyle(nextConfig.style, config.style) &&
         sameLayoutConfig(nextConfig.layoutConfig, config.layoutConfig) &&
         sameRecord(nextSequenceLabels, curSequenceLabels)

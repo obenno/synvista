@@ -38,6 +38,7 @@ export async function createDotplotChartInternal(
       onBrushCommit: (x0, y0, x1, y1) => engine.handleBrushCommit(x0, y0, x1, y1),
       onDoubleClick: () => engine.handleDoubleClick(),
       onResetZoomClick: () => engine.handleResetZoomClick(),
+      onBounds: (x, y) => engine.applyBounds(x, y),
       onResizeObserved: () => engine.handleViewportResize("resize-observer"),
       onDprChanged: () => engine.handleViewportResize("dpr-change"),
     },

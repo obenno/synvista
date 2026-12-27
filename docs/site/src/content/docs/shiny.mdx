@@ -1,0 +1,79 @@
+---
+title: Build a Shiny app with SynVista
+description: Run a local Shiny app with synvistaOutput, renderSynvista, and synvistaProxy, handle rejected color updates without losing selection, and export dotplot PNGs.
+---
+
+Run a local Shiny app from the R console to verify how `synvistaProxy()` handles invalid style updates without dropping your selected block and recovers from dotplot SVG point limits with PNG export.
+
+## Prerequisites
+
+- **R installation:** Complete [Plot synteny in R](r.html#prerequisites).
+- **Local runtime:** An interactive R session (or POSIX shell), permission to bind a loopback port, and a browser with downloads enabled.
+
+## Recover the selected block
+
+1. Paste and run this app directly in your R console (it loads the bundled `mixed-orientations.json` dataset via [`synvista_example()`](reference.html#synvista_example); or save it as `app.R` and run `shiny::runApp(".")`):
+
+   ```r
+   library(shiny)
+   library(synvista)
+
+   ds <- read_synvista_json(synvista_example("mixed-orientations.json"))
+
+   ui <- fluidPage(
+     actionButton("bad", "Try red"),
+     actionButton("retry", "Retry hex"),
+     textOutput("status"),
+     synvistaOutput("macro", height = "650px"),
+     actionButton("limit", "Limit SVG"),
+     actionButton("png", "Save PNG"),
+     synvistaOutput("dots", height = "620px")
+   )
+
+   server <- function(input, output, session) {
+     output$macro <- renderSynvista({
+       synvista_parallel(ds)
+     })
+     output$dots <- renderSynvista({
+       synvista_dotplot(ds)
+     })
+     output$status <- renderText({
+       input$macro_status$state
+     })
+
+     paint <- function(fill) {
+       synvistaProxy("macro", session) |>
+         synvista_update(options = list(colors = list(forwardFill = fill)))
+     }
+
+     observeEvent(input$bad, paint("red"))
+     observeEvent(input$retry, paint("#2962aa"))
+     observeEvent(input$limit, {
+       synvistaProxy("dots", session) |>
+         synvista_export("svg", options = list(maxVectorPoints = 1L))
+     })
+     observeEvent(input$png, {
+       synvistaProxy("dots", session) |>
+         synvista_export("png")
+     })
+   }
+
+   shinyApp(ui, server)
+   ```
+
+2. Open the local URL printed by Shiny.
+3. Select `syn-block-reverse` in the parallel chart, then click **Try red**. Confirm that the alert reports the invalid fill value (`red`) while `syn-block-reverse` stays selected.
+4. Click **Retry hex**. Confirm that the error alert clears, the forward ribbon turns `#2962aa`, and `syn-block-reverse` remains outlined. Because [`synvistaProxy()`](reference.html#synvistaProxy) sends commands asynchronously, read `input$macro_status` on the server for structured state and diagnostic details.
+
+## Download a dense plot
+
+1. Click **Limit SVG**. The app sets a one-point cap on five pairs, triggering a `resource-limit` points error in the alert.
+2. Click **Save PNG**. Confirm that the PNG download finishes with all visible points and the alert clears.
+3. Stop the Shiny app with `Esc` (R console) or `Ctrl+C` (terminal).
+
+## Next steps
+
+- Customize palettes, track geometry, and view styles in [Customize plot styles](styling.html#customize-styles-in-r-and-shiny).
+- Connect parallel, density, and microsynteny outputs declaratively in Shiny with [Link charts across views](linking.html#link-charts-in-r-and-shiny).
+- Review Shiny proxy rules, option precedence, and automatic revisions in [Chart options & recovery](chart-options.html).
+- Check caption requirements before publishing figures in [Export and cite a figure](export.html).

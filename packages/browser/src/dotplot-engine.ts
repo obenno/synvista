@@ -13,6 +13,7 @@ import {
 } from "@synvista/core";
 import type { DotplotViewportPort } from "./dotplot-dom.js";
 import { exportDotplotPng, exportDotplotSvg } from "./dotplot-export.js";
+import { misplacedCreation, misplacedUpdate } from "./option-placement.js";
 import {
   DotplotSpatialIndex,
   buildFilteredCacheFromGeometry,
@@ -66,7 +67,10 @@ import {
   failResult,
   fromCoreDiagnostic,
   isValidHexColor,
+  DEFAULT_SHOW_CONTROLS,
+  DEFAULT_SHOW_SUMMARY,
   makeDiagnostic,
+  revisionConflict,
   okResult,
   qualifiedSequenceKey,
   sameSurfaceMetrics,
@@ -92,6 +96,8 @@ interface ResolvedDotplotConfig {
   readonly explicitWidth: number | null;
   readonly explicitHeight: number;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
   readonly paddingTop: number;
   readonly paddingRight: number;
   readonly paddingBottom: number;
@@ -319,6 +325,8 @@ const BASE_CONFIG: ResolvedDotplotConfig = Object.freeze({
   explicitWidth: null,
   explicitHeight: DEFAULT_DOTPLOT_HEIGHT,
   autoSize: true,
+  showControls: DEFAULT_SHOW_CONTROLS,
+  showSummary: DEFAULT_SHOW_SUMMARY,
   paddingTop: DEFAULT_PADDING_TOP,
   paddingRight: DEFAULT_PADDING_RIGHT,
   paddingBottom: DEFAULT_PADDING_BOTTOM,
@@ -398,6 +406,38 @@ function parseConfigOptions(
       );
     } else {
       autoSize = raw.autoSize;
+    }
+  }
+
+  let showControls = base.showControls;
+  if (raw.showControls !== undefined) {
+    if (typeof raw.showControls !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showControls"],
+          "showControls must be a boolean.",
+        ),
+      );
+    } else {
+      showControls = raw.showControls;
+    }
+  }
+
+  let showSummary = base.showSummary;
+  if (raw.showSummary !== undefined) {
+    if (typeof raw.showSummary !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showSummary"],
+          "showSummary must be a boolean.",
+        ),
+      );
+    } else {
+      showSummary = raw.showSummary;
     }
   }
 
@@ -621,6 +661,8 @@ function parseConfigOptions(
       explicitWidth,
       explicitHeight,
       autoSize,
+      showControls,
+      showSummary,
       paddingTop,
       paddingRight,
       paddingBottom,
@@ -744,6 +786,7 @@ export interface DotplotEngine {
   handleBrushCommit(x0Px: number, y0Px: number, x1Px: number, y1Px: number): void;
   handleDoubleClick(): void;
   handleResetZoomClick(): void;
+  applyBounds(x: DotplotDomain, y: DotplotDomain): string;
   handleViewportResize(reason: "resize-observer" | "dpr-change"): void;
   boot(
     viewport: DotplotViewportPort,
@@ -769,6 +812,8 @@ export function createDotplotEngine(
     ]);
   }
 
+  const misplaced = misplacedCreation("dotplot", options);
+  if (misplaced) return failResult([misplaced]);
   const parsed = parseConfigOptions(options, BASE_CONFIG, true);
   if (!parsed.ok) return parsed;
   const {
@@ -976,6 +1021,8 @@ export function createDotplotEngine(
       surface,
       labelsVisible: state === "ready" && scene.status === "ready",
       autoSize: config.autoSize,
+      showControls: config.showControls,
+      showSummary: config.showSummary,
     });
   };
 
@@ -1150,6 +1197,8 @@ export function createDotplotEngine(
           makeDiagnostic("invalid-option", "error", ["input"], "update input must be an object."),
         ]);
       }
+      const misplaced = misplacedUpdate("dotplot", input);
+      if (misplaced) return failResult([misplaced]);
       const typedInput = input as DotplotChartUpdateInput;
 
       let nextConfig = config;
@@ -1185,14 +1234,7 @@ export function createDotplotEngine(
         const revKey = `${nextPrepared.datasetId}\0${nextPrepared.revision}`;
         const seenFp = revisionRegistry.get(revKey);
         if (seenFp !== undefined && seenFp !== nextPrepared.fingerprint) {
-          return failResult([
-            makeDiagnostic(
-              "revision-fingerprint-mismatch",
-              "error",
-              ["dataset", "revision"],
-              `Dataset "${nextPrepared.datasetId}" revision "${nextPrepared.revision}" was previously seen with a different fingerprint.`,
-            ),
-          ]);
+          return failResult([revisionConflict(nextPrepared)]);
         }
       }
 
@@ -1881,6 +1923,11 @@ export function createDotplotEngine(
       if (backendPhase !== "ready" || inNotification) return;
       if (!scene.isZoomed) return;
       applyViewportChange(cache.fullXDomain, cache.fullYDomain, "double-click");
+    },
+
+    applyBounds(xDomain, yDomain) {
+      const result = chartApi.setViewport({ xDomain, yDomain });
+      return result.ok ? "" : result.diagnostics.map((d) => d.message).join(" ");
     },
 
     handleResetZoomClick(): void {

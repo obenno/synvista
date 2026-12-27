@@ -53,10 +53,16 @@ for (const name of ALL_PACKAGES) {
 for (const rel of ["dist/node.js", "dist/node.js.map", "dist/node.d.ts", "dist/node.d.ts.map"]) {
   await lstat(join(pkgDir("@synvista/mcscan"), rel));
 }
+await lstat(join(pkgDir("@synvista/browser"), "dist/bundle/synvista-browser.js"));
+await lstat(join(pkgDir("@synvista/browser"), "dist/bundle/synvista-browser.js.map"));
 await lstat(join(pkgDir("@synvista/shiny"), "dist/bundle/synvista-shiny.js"));
 await lstat(join(pkgDir("@synvista/shiny"), "dist/bundle/synvista-shiny.js.map"));
 await lstat(join(pkgDir("@synvista/cli"), "dist/bin.js"));
+await lstat(join(pkgDir("@synvista/cli"), "dist/assets/synvista-browser.js"));
+await lstat(join(pkgDir("@synvista/cli"), "dist/assets/synvista-browser.js.map"));
 await lstat(join(pkgDir("@synvista/mcp"), "dist/bin.js"));
+await lstat(join(pkgDir("@synvista/mcp"), "dist/assets/synvista-browser.js"));
+await lstat(join(pkgDir("@synvista/mcp"), "dist/assets/synvista-browser.js.map"));
 
 // 4. Recursively scan EVERY dist/**/*.d.ts in @synvista/browser AND @synvista/shiny for zero pixi.js leaks.
 async function collectDtsFiles(dir) {
@@ -166,6 +172,10 @@ const mcscanNode = await import("@synvista/mcscan/node");
 const shiny = await import("@synvista/shiny");
 const cli = await import("@synvista/cli");
 const mcp = await import("@synvista/mcp");
+const version = JSON.parse(await readFile(join(pkgDir("@synvista/core"), "package.json"))).version;
+assert.equal(mcscan.MCSCAN_CONVERTER_VERSION, version);
+assert.equal(cli.CLI_VERSION, version);
+assert.equal(mcp.SERVER_VERSION, version);
 
 assert.deepEqual(Object.keys(core).sort(), [
   "DEFAULT_DENSITY_SVG_COLORS",
@@ -258,12 +268,15 @@ assert.deepEqual(Object.keys(cli).sort(), [
   "runCli",
 ]);
 assert.deepEqual(Object.keys(mcp).sort(), [
+  "DEFAULT_MAX_APP_DATASET_BYTES",
   "DEFAULT_MAX_CACHE_ENTRIES",
   "DEFAULT_MAX_INLINE_SVG_BYTES",
   "DEFAULT_MAX_READ_BYTES",
   "DEFAULT_PAGINATION_LIMIT",
   "MAX_CACHE_ENTRIES_LIMIT",
   "MAX_PAGINATION_LIMIT",
+  "MCP_APP_MIME_TYPE",
+  "MCP_APP_RESOURCE_URI",
   "SERVER_NAME",
   "SERVER_VERSION",
   "createSynvistaMcpServer",
@@ -338,6 +351,10 @@ try {
 
   // 7. Execute installed `synvista` CLI binary across convert, validate, summarize, and render!
   const synvistaBin = join(consumerDir, "node_modules/.bin/synvista");
+  assert.equal(
+    execFileSync(synvistaBin, ["--version"], { encoding: "utf8" }).trim(),
+    `synvista ${version}`,
+  );
   const cliDatasetPath = join(outDir, "cli-dataset.json");
   const convertReceipt = JSON.parse(
     execFileSync(
@@ -394,6 +411,45 @@ try {
   );
   assert.equal(parallelSvg.includes("<svg"), true);
   assert.equal(parallelSvg.includes("foreignObject"), false);
+
+  const parallelHtml = execFileSync(
+    synvistaBin,
+    ["render", "parallel", cliDatasetPath, "--format", "html", "--width", "640", "--height", "320"],
+    { cwd: consumerDir, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+  );
+  assert.equal(parallelHtml.startsWith("<!DOCTYPE html>\n"), true);
+  assert.equal(parallelHtml.includes("SynVistaBrowser"), true);
+  assert.equal(parallelHtml.includes('id="synvista-payload"'), true);
+
+  const linkedHtmlPath = join(outDir, "packed-linked.html");
+  const linkedReceipt = JSON.parse(
+    execFileSync(synvistaBin, ["render", "linked", cliDatasetPath, "--out", linkedHtmlPath], {
+      cwd: consumerDir,
+      encoding: "utf8",
+    }),
+  );
+  assert.equal(linkedReceipt.ok, true);
+  assert.equal(linkedReceipt.format, "html");
+  assert.equal(linkedReceipt.view, "linked");
+  const linkedHtml = await readFile(linkedHtmlPath, "utf8");
+  assert.equal(linkedHtml.includes("synvista-chart-macro"), true);
+  assert.equal(linkedHtml.includes("synvista-chart-density"), true);
+  assert.equal(linkedHtml.includes("synvista-chart-micro"), true);
+
+  const exampleList = JSON.parse(
+    execFileSync(synvistaBin, ["example", "list"], { cwd: consumerDir, encoding: "utf8" }),
+  );
+  assert.equal(exampleList.ok, true);
+  assert.equal(exampleList.examples.length, 6);
+  const exampleDir = join(outDir, "bundled-examples");
+  const exampleCopy = JSON.parse(
+    execFileSync(synvistaBin, ["example", "copy", exampleDir], {
+      cwd: consumerDir,
+      encoding: "utf8",
+    }),
+  );
+  assert.equal(exampleCopy.ok, true);
+  assert.equal(exampleCopy.files.length, 6);
 
   // 8. Execute installed `synvista-mcp` stdio binary: JSON-RPC handshake + tools/list + tools/call!
   const synvistaMcpBin = join(consumerDir, "node_modules/.bin/synvista-mcp");
@@ -456,12 +512,31 @@ async function verifyMcpStdioBinary(binPath, cwd, allowRoot, outputDir, datasetP
     });
     assert.equal(initRes.error, undefined, `initialize error: ${JSON.stringify(initRes.error)}`);
     assert.equal(initRes.result.serverInfo.name, "synvista-mcp");
+    assert.equal(initRes.result.serverInfo.version, version);
 
     sendNotification("notifications/initialized", {});
 
     const listRes = await sendRpc(2, "tools/list", {});
     assert.equal(listRes.error, undefined);
-    assert.equal(listRes.result.tools.length, 10);
+    assert.equal(listRes.result.tools.length, 13);
+
+    const resourcesListRes = await sendRpc(10, "resources/list", {});
+    assert.equal(resourcesListRes.error, undefined);
+    const viewerResource = resourcesListRes.result.resources.find(
+      (r) => r.uri === "ui://synvista/viewer.html",
+    );
+    assert.ok(viewerResource, "Expected ui://synvista/viewer.html in resources/list");
+    assert.equal(viewerResource.mimeType, "text/html;profile=mcp-app");
+
+    const readViewerRes = await sendRpc(11, "resources/read", {
+      uri: "ui://synvista/viewer.html",
+    });
+    assert.equal(readViewerRes.error, undefined);
+    const viewerContent = readViewerRes.result.contents[0];
+    assert.equal(viewerContent.mimeType, "text/html;profile=mcp-app");
+    assert.equal(viewerContent.text.startsWith("<!DOCTYPE html>\n"), true);
+    assert.equal(viewerContent.text.includes("SynVistaBrowser"), true);
+    assert.deepEqual(viewerContent._meta, { ui: { csp: {} } });
 
     const loadRes = await sendRpc(3, "tools/call", {
       name: "load_dataset",
@@ -496,6 +571,43 @@ async function verifyMcpStdioBinary(binPath, cwd, allowRoot, outputDir, datasetP
     const svg = await readFile(writtenPath, "utf8");
     assert.equal(svg.includes("<svg"), true);
     assert.equal(svg.includes("foreignObject"), false);
+
+    const renderHtmlRes = await sendRpc(6, "tools/call", {
+      name: "render_html",
+      arguments: {
+        datasetRef: refId,
+        view: "linked",
+        outputPath: "packed-mcp-linked.html",
+      },
+    });
+    assert.equal(renderHtmlRes.error, undefined);
+    assert.notEqual(renderHtmlRes.result.isError, true, JSON.stringify(renderHtmlRes.result));
+    const htmlPath = renderHtmlRes.result.structuredContent.artifact.path;
+    const html = await readFile(htmlPath, "utf8");
+    assert.equal(html.startsWith("<!DOCTYPE html>\n"), true);
+    assert.equal(html.includes("SynVistaBrowser"), true);
+    assert.equal(html.includes("synvista-chart-micro"), true);
+
+    const previewRes = await sendRpc(7, "tools/call", {
+      name: "show_plot",
+      arguments: {
+        datasetRef: refId,
+        view: "linked",
+        title: "Packed Preview",
+      },
+    });
+    assert.equal(previewRes.error, undefined);
+    assert.notEqual(previewRes.result.isError, true, JSON.stringify(previewRes.result));
+    assert.equal(previewRes.result.structuredContent.mode, "inline-ui");
+    assert.equal(previewRes.result.structuredContent.view, "linked");
+
+    const fetchRes = await sendRpc(8, "tools/call", {
+      name: "fetch_app_dataset",
+      arguments: { datasetRef: refId },
+    });
+    assert.equal(fetchRes.error, undefined);
+    assert.notEqual(fetchRes.result.isError, true, JSON.stringify(fetchRes.result));
+    assert.equal(fetchRes.result.structuredContent.dataset.datasetId, "packed-cli-ds");
   } finally {
     child.stdin.end();
     await new Promise((resolveExit) => {

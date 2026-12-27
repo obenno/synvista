@@ -120,3 +120,28 @@ test_that("widget options = list() never serializes as JSON [] and merge_widget_
     '{"options":{}}'
   )
 })
+test_that("named chart arguments replace the corresponding option, including a palette", {
+  widget <- synvista_parallel(
+    '{"schemaVersion":"0.1.0","datasetId":"ds","revision":"1"}',
+    options = list(
+      colors = list(forwardFill = "#abc", reverseFill = "#def"),
+      opacity = 0.5
+    ),
+    colors = list(forwardFill = "#2962aa")
+  )
+  expect_identical(widget$x$options$colors, list(forwardFill = "#2962aa"))
+  expect_identical(widget$x$options$opacity, 0.5)
+})
+
+test_that("showControls and showSummary serialize as unboxed JSON booleans", {
+  widget <- synvista_parallel(
+    '{"schemaVersion":"0.1.0","datasetId":"ds","revision":"1"}',
+    showControls = FALSE,
+    showSummary = TRUE
+  )
+  expect_identical(widget$x$options$showControls, FALSE)
+  expect_identical(widget$x$options$showSummary, TRUE)
+  wire <- as.character(htmlwidgets:::toJSON(widget))
+  expect_true(grepl('"showControls":false', wire, fixed = TRUE))
+  expect_true(grepl('"showSummary":true', wire, fixed = TRUE))
+})

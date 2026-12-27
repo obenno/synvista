@@ -1,0 +1,125 @@
+---
+title: Install SynVista
+description: Choose the right SynVista installation for your workflow—R/Shiny, CLI pipelines and offline HTML, AI agents via MCP, browser/Node apps, or programmatic MCscan parsing.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import { version } from "../../../paths.mjs";
+
+export const installCli = `npm install -g @synvista/cli@${version}`;
+
+export const installMcp = `npm install -g @synvista/mcp@${version}`;
+
+export const installBrowser = [
+  "mkdir synvista-example",
+  "cd synvista-example",
+  "npm init -y",
+  `npm install --save-exact @synvista/core@${version} @synvista/browser@${version}`,
+].join("\n");
+
+export const installMcscan = `npm install --save-exact @synvista/mcscan@${version}`;
+
+export const installShinyJs = `npm install --save-exact @synvista/shiny@${version}`;
+
+You never need to install every SynVista package at once. Pick the single scenario below that matches how you work—each package automatically pulls its own required SynVista dependencies.
+
+## Choose by usage scenario
+
+| Usage scenario                                      | What to install                                                    | Pulls automatically                                    | Start here                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| **1. R, Shiny & Quarto**                            | `synvista` R package (no npm needed)                               | Bundled widget JS runtime inside R package             | [R & Shiny](#r-shiny-and-quarto)                                    |
+| **2. Shell / HPC pipelines & offline HTML reports** | `@synvista/cli` (`synvista`)                                       | `@synvista/core`, `@synvista/mcscan`, embedded HTML UI | [Shell pipelines & offline HTML](#shell-pipelines-and-offline-html) |
+| **3. AI agent conversations & MCP hosts**           | `@synvista/mcp` (`synvista-mcp`)                                   | `@synvista/core`, `@synvista/mcscan`, MCP SDK, App UI  | [AI agents & MCP hosts](#ai-agents-and-mcp-hosts)                   |
+| **4. Browser web apps & headless Node queries**     | `@synvista/core` + `@synvista/browser` (or `@synvista/core` alone) | `pixi.js` (browser only), `@noble/hashes`              | [Browser apps & Node queries](#browser-apps-and-node-queries)       |
+| **5. Programmatic MCscan parsing (Node / ES2022)**  | `@synvista/mcscan`                                                 | `@synvista/core`, `@noble/hashes`                      | [Programmatic MCscan parsing](#programmatic-mcscan-parsing)         |
+
+## Prerequisites
+
+- **For npm packages (scenarios 2–5):** Node.js `>=22.12.0` (tested on Node 24 with npm 11), a POSIX shell, and access to the npm registry or a populated npm cache. Use a fresh, writable directory outside any existing repository for project-local installs.
+- **For R and Shiny (scenario 1):** R `>=4.1.0` (`htmlwidgets`, `htmltools`, `digest`; plus `shiny` for live apps). Node.js and npm are not required.
+
+## R, Shiny, and Quarto
+
+If you work in R, RStudio, Quarto, R Markdown, or Shiny, skip npm entirely. The `synvista` R package bundles the compiled browser widget runtime (`@synvista/shiny`) directly inside `inst/htmlwidgets/lib/synvista/`.
+
+- Install from R-universe and plot interactively or save HTML: [Plot synteny in R](r.html)
+- Build reactive linked Shiny dashboards with `synvistaProxy()`: [Build a Shiny app with SynVista](shiny.html)
+
+## Shell pipelines and offline HTML
+
+Choose `@synvista/cli` when converting MCscan files, validating canonical JSON, rendering pure-vector SVG in shell/HPC/Snakemake/Nextflow scripts, or generating single-file offline interactive HTML reports (`--format html` and 3-panel `linked`) from a terminal or shell-only agent.
+
+1. Install `@synvista/cli` globally so `synvista` is available on your `PATH` (pulls `@synvista/core` and `@synvista/mcscan` automatically with zero `pixi.js` npm dependency):
+
+   <Code lang="sh" code={installCli} />
+
+2. Verify the binary reports version {version}:
+
+   ```sh
+   synvista --version
+   ```
+
+Next: [Plot synteny from the command line](quick-starts.html) · [CLI reference](cli-reference.html).
+
+## AI agents and MCP hosts
+
+Choose `@synvista/mcp` when connecting an AI assistant (Claude Desktop, VS Code, or any stdio MCP host) to local synteny datasets. `synvista-mcp` caches prepared datasets across turns, paginates large results, enforces `--allow-root` and `--output-dir` path guards, renders inline interactive MCP Apps charts in read-only mode (`show_plot` + `ui://synvista/viewer.html`), and writes portable offline HTML files (`render_html`).
+
+1. Install `@synvista/mcp` globally so `synvista-mcp` is available on your `PATH` (pulls `@synvista/core`, `@synvista/mcscan`, `@modelcontextprotocol/sdk`, and `zod` automatically with zero `pixi.js` npm dependency):
+
+   <Code lang="sh" code={installMcp} />
+
+2. Verify the server binary reports version {version}:
+
+   ```sh
+   synvista-mcp --version
+   ```
+
+Next: [Connect an AI agent with MCP](mcp.html) · [MCP server reference](mcp-reference.html).
+
+## Browser apps and Node queries
+
+Choose `@synvista/core` and `@synvista/browser` when embedding interactive WebGL2/Canvas 2D charts in a TypeScript/Vite web app (or using `@synvista/browser/bundle` as a standalone `<script>`). If you only need headless validation, indexed queries, layouts, or vector SVG serialization in Node or ES2022, install `@synvista/core` by itself.
+
+1. Create a project directory and install exact v{version} pins:
+
+   <Code lang="sh" code={installBrowser} />
+
+2. Verify top-level package versions:
+
+   ```sh
+   npm ls --depth=0
+   ```
+
+Next: [Embed a chart in TypeScript](typescript.html) · [Query synteny datasets in Node](counts.html) · [Chart options & recovery](chart-options.html).
+
+## Programmatic MCscan parsing
+
+Choose `@synvista/mcscan` when parsing `.bed`, `.anchors`, `.lifted.anchors`, `.chrom.sizes`, or `.fai` files directly inside your own Node (`@synvista/mcscan/node`) or host-neutral ES2022/browser codebase (pulls `@synvista/core` automatically):
+
+<Code lang="sh" code={installMcscan} />
+
+Next: [Schema & input formats](schema-reference.html#mcscan-input-formats).
+
+## Custom Shiny JS bridge (advanced)
+
+Install `@synvista/shiny` from npm only if you are integrating SynVista's `htmlwidgets` / `synvista-columnar/1` JavaScript bridge inside a custom non-R bundler build (R and Shiny users already get this bundled in the R package):
+
+<Code lang="sh" code={installShinyJs} />
+
+## Install from source (optional)
+
+To test or install tarballs from a local [SynVista checkout](https://github.com/obenno/synvista) at v{version}, pack the workspaces into a temporary directory:
+
+```sh
+npm ci
+npm run build
+work=$(mktemp -d)
+npm pack --workspaces --pack-destination "$work"
+cd "$work"
+npm init -y
+npm install ./*.tgz
+npm ls --depth=0
+```
+
+Confirm each installed package or binary reports version {version} with zero missing-dependency errors. If a global command is not found, check your global npm bin path (`npm prefix -g`).

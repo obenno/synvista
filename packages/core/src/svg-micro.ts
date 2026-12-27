@@ -7,6 +7,7 @@ import {
   svgDocument,
   svgElement,
   svgLayer,
+  fitLabel,
   svgText,
   type SvgExportArtifact,
   type SvgSerializeBaseOptions,
@@ -770,6 +771,7 @@ export function serializeMicroSvg(
     );
 
     if (style.includeTicks) {
+      let lastRight = -Infinity;
       for (const tick of track.ticks) {
         const tx = mapX(tick.x, plotLeft, zoom);
         axisNodes.push(
@@ -782,7 +784,13 @@ export function serializeMicroSvg(
             "stroke-width": 1,
           }),
         );
-        if (style.includeTickLabels) {
+        const half = tick.label.length * Math.max(4, style.fontSize * 0.34);
+        if (
+          style.includeTickLabels &&
+          tx - half >= Math.max(lastRight + 6, 0) &&
+          tx + half <= geometry.width
+        ) {
+          lastRight = tx + half;
           axisNodes.push(
             svgText(tick.label, {
               x: tx,
@@ -800,12 +808,23 @@ export function serializeMicroSvg(
     if (style.includeLabels) {
       const seqLabel = resolveSequenceLabel(track, style.sequenceLabels);
       const labelText = `${seqLabel}: ${track.region.start}–${track.region.end}`;
+      let accessibleLabel = `${track.side}: ${seqLabel} ${track.region.start}–${track.region.end} bp`;
+      if (zoom && (zoom.scale !== 1 || zoom.translateX !== 0)) {
+        const pixelsPerBp = track.scale * zoom.scale;
+        const start = Math.max(track.domainStart, Math.floor(track.domainStart - x0 / pixelsPerBp));
+        const end = Math.min(
+          track.domainEnd,
+          Math.ceil(track.domainStart + (geometry.width - x0) / pixelsPerBp),
+        );
+        accessibleLabel += ` · Visible bp ${start < end ? `[${start},${end})` : "off screen"}`;
+      }
       const labelY =
         track.side === "query"
           ? Math.max(14, track.axisY - 34)
           : Math.min(geometry.height - 8, track.axisY + 40);
       labelNodes.push(
-        svgText(labelText, {
+        svgText(fitLabel(labelText, geometry.width - track.x - 8, style.fontSize), {
+          "aria-label": accessibleLabel,
           x: track.x,
           y: labelY,
           fill: style.labelColor,

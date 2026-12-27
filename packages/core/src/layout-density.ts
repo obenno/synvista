@@ -1,5 +1,5 @@
 import { checkPreparedOperation, type PreparedDataset } from "./prepare.js";
-import { diagnostic, failure, operationError, success } from "./results.js";
+import { diagnostic, failure, missingFilterId, operationError, success } from "./results.js";
 import type {
   DensityBin,
   DensityBinningMode,
@@ -368,13 +368,7 @@ export function layoutDensity(
       } else {
         seen.add(pairId);
         if (!index.hasPair(pairId)) {
-          validationErrors.push(
-            diagnostic(
-              "unresolved-reference",
-              ["pairIds", i],
-              `Anchor pair does not exist: ${pairId}.`,
-            ),
-          );
+          validationErrors.push(missingFilterId("pairIds", i, pairId));
         }
       }
     }

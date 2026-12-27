@@ -822,7 +822,12 @@ export async function exportParallelPng(params: {
             mergedLabels,
           );
           const basisTag = track.extentBasis === "full-length" ? "full" : "data";
-          const text = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
+          const text =
+            track.width >= 90
+              ? `${baseName} (${basisTag})`
+              : track.width < 5 * opts.fontSize
+                ? fitLabel(track.sequence.sequenceId, track.width + 4, opts.fontSize * 0.86)
+                : baseName;
           const cx = track.x + track.width / 2;
           const cy =
             track.side === "query"
@@ -1223,4 +1228,13 @@ export function downloadBlob(
       ),
     ]);
   }
+}
+/** Match the SVG character budget and retain distinguishing ID suffixes. */
+export function fitLabel(text: string, width: number, size: number): string {
+  const chars = Array.from(text);
+  const budget = Math.floor(width / (size * 0.63));
+  if (chars.length <= budget) return text;
+  return budget < 4
+    ? "…"
+    : `${chars.slice(0, Math.floor(budget / 2)).join("")}…${chars.slice(1 - Math.ceil(budget / 2)).join("")}`;
 }

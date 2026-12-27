@@ -1,4 +1,5 @@
 node_modules/
+docs/site/.astro/
 dist/
 dist-app/
 dist-app-production/
@@ -19,6 +20,7 @@ fixtures/**/.external/
 .pixi/
 r/.pixi/
 r/pixi.lock
+r/docs/
 *.Rcheck/
 r/*.tar.gz
 .reference/

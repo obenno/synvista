@@ -1,0 +1,31 @@
+---
+title: Interactive error recovery
+description: "Test atomic error recovery in a live parallel chart: reject a named CSS color, keep the selected reverse block, and retry with a valid hex fill."
+tableOfContents: false
+---
+
+import Retry from "../../components/Retry.astro";
+
+SynVista validates chart option updates before committing any change. In a JavaScript-enabled browser, the interactive parallel chart on the HTML page selects `syn-block-reverse`, intentionally runs a failing update with `"red"`, and preserves the selection until you click **Retry with hex** (`"#2962aa"`).
+
+<Retry />
+
+## Pre-commit color validation checks
+
+1. **Pre-commit validation:** `chart.update({ options: { colors: { forwardFill: "red" } } })` returns `{ ok: false }` with an `invalid-style` diagnostic at `colors.forwardFill` because SynVista accepts `#RGB` and `#RRGGBB` hex colors only.
+2. **Selection continuity:** The rejected update leaves `syn-block-reverse` outlined and interactive.
+3. **Clean recovery:** Retrying with `forwardFill: "#2962aa"` commits the new forward-ribbon color, clears the alert, and retains the reverse-block selection:
+
+```ts
+const rejected = await chart.update({ options: { colors: { forwardFill: "red" } } });
+// rejected.ok === false -> diagnostic code "invalid-style" at "colors.forwardFill"
+
+const recovered = await chart.update({ options: { colors: { forwardFill: "#2962aa" } } });
+// recovered.ok === true -> forward ribbons update while selection stays intact
+```
+
+## Next steps
+
+- Run this exact code in Vite with [Embed a chart in TypeScript](typescript.html).
+- Inspect the coordinate bounds of `mixed-orientations.json` in [Read a synteny plot](guide.html#coordinates).
+- Check all accepted color keys and update rules in [Chart options & recovery](chart-options.html).

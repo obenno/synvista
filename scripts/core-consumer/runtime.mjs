@@ -34,6 +34,20 @@ for (const asset of [
   );
   assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
 }
+for (const example of [
+  "mixed-orientations.json",
+  "declared-vs-contained.json",
+  "linked-inversion.json",
+]) {
+  const parsed = JSON.parse(
+    await readFile(require.resolve(`@synvista/core/examples/${example}`), "utf8"),
+  );
+  assert.equal(parsed.schemaVersion, "0.1.0");
+}
+for (const textExample of ["mcscan-query.bed", "mcscan-subject.bed", "mcscan-seed.anchors"]) {
+  const content = await readFile(require.resolve(`@synvista/core/examples/${textExample}`), "utf8");
+  assert.ok(content.trim().length > 0);
+}
 for (const name of [
   "process",
   "Buffer",

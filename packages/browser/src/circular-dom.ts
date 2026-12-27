@@ -5,61 +5,20 @@ import {
   type CircularGeometry,
   type PreparedDataset,
   type ReadonlyBlock,
-  type SequenceSummary,
 } from "@synvista/core";
 import {
   formatBlockDetailsText,
   formatBlockOptionLabel,
+  formatExtentSummary,
+  resolveSequenceDisplayLabel,
+  styleMacroControls,
   type DomSyncOptions,
   type HostViewportCallbacks,
 } from "./dom.js";
 import type { SurfaceMetrics } from "./renderer-types.js";
 import { formatBlockTooltip } from "./tooltip.js";
 import type { ActiveBackend, BrowserDiagnostic, ChartLifecycleState } from "./types.js";
-import { qualifiedSequenceKey } from "./validation.js";
 import { mountViewportHost, type ValidatedHostContainer } from "./viewport-host.js";
-
-function resolveSequenceDisplayLabel(
-  assemblyId: string,
-  sequenceId: string,
-  overrideLabels: Readonly<Record<string, string>>,
-  datasetLabel?: string | null,
-): string | undefined {
-  const qualKey = qualifiedSequenceKey(assemblyId, sequenceId);
-  const rawOverride = Object.hasOwn(overrideLabels, qualKey)
-    ? overrideLabels[qualKey]
-    : Object.hasOwn(overrideLabels, sequenceId)
-      ? overrideLabels[sequenceId]
-      : undefined;
-  if (typeof rawOverride === "string" && rawOverride.length > 0) {
-    return rawOverride;
-  }
-  return typeof datasetLabel === "string" && datasetLabel.length > 0 ? datasetLabel : undefined;
-}
-
-function formatExtentSummary(
-  seq: SequenceSummary,
-  overrideLabels: Readonly<Record<string, string>>,
-): string {
-  const mapped = resolveSequenceDisplayLabel(
-    seq.sequence.assemblyId,
-    seq.sequence.sequenceId,
-    overrideLabels,
-    seq.label,
-  );
-  const displayName =
-    mapped && mapped !== seq.sequence.sequenceId
-      ? `${mapped} (${seq.sequence.sequenceId})`
-      : seq.sequence.sequenceId;
-
-  if (seq.extentBasis === "full-length" && seq.displayDomain !== null) {
-    return `${displayName}: full-length [${seq.displayDomain.start}, ${seq.displayDomain.end})`;
-  }
-  if (seq.extentBasis === "data-extent" && seq.displayDomain !== null) {
-    return `${displayName}: data-extent [${seq.displayDomain.start}, ${seq.displayDomain.end})`;
-  }
-  return `${displayName}: unavailable extent`;
-}
 
 function formatCircularSummaryText(
   prepared: PreparedDataset,
@@ -72,14 +31,13 @@ function formatCircularSummaryText(
 
   const lines: string[] = [
     `Coordinates: zero-based half-open [start, end). Arc allocation: ${geometry.arcAllocation}.`,
+    "A click picks the top block. Use the list for overlaps. Short labels and omitted arcs: see sequence extents below (bp).",
     `Query sequences (${summary.query.length}): ${queryParts.length > 0 ? queryParts.join("; ") : "none"}`,
     `Subject sequences (${summary.subject.length}): ${subjectParts.length > 0 ? subjectParts.join("; ") : "none"}`,
   ];
 
   if (summary.orientationCounts.unknown > 0) {
-    lines.push(
-      `Unknown-orientation blocks (${summary.orientationCounts.unknown}): orientation unknown (dashed envelope connects spans without claiming forward correspondence).`,
-    );
+    lines.push(`Blocks with orientation unknown: ${summary.orientationCounts.unknown}.`);
   }
   if (geometry.emptyLabel !== null) {
     lines.push(`Empty state: ${geometry.emptyLabel}`);
@@ -101,6 +59,8 @@ export interface CircularDomProjection {
   readonly surface: SurfaceMetrics;
   readonly labelsVisible: boolean;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
 }
 
 export interface CircularViewportPort {
@@ -155,6 +115,7 @@ export function mountCircularViewport(
       selectEl.setAttribute("data-role", "block-list");
       selectEl.setAttribute("aria-label", `${initialLabel} block list`);
       selectEl.size = 6;
+      styleMacroControls(selectEl, summaryEl);
 
       clearBtn = ownerDoc.createElement("button") as HTMLButtonElement;
       clearBtn.id = `${instanceId}-clear`;
@@ -503,6 +464,14 @@ export function mountCircularViewport(
         detailsEl.setAttribute("aria-label", `${projection.label} selection details`);
       }
 
+      listLabel.style.display = projection.showControls ? "" : "none";
+      selectEl.style.display = projection.showControls ? "block" : "none";
+      clearBtn.style.display = projection.showControls ? "" : "none";
+      const summaryDisplay = projection.showSummary ? "" : "none";
+      summaryEl.style.display = summaryDisplay;
+      detailsEl.style.display = summaryDisplay;
+      viewportHost.setSummaryVisible(projection.showSummary);
+
       if (
         projection.prepared !== lastSummaryPrepared ||
         projection.geometry !== lastSummaryGeometry ||
@@ -536,7 +505,12 @@ export function mountCircularViewport(
           projection.selectedBlockId,
           false,
         );
-        if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+        if (
+          projection.showControls &&
+          wasFocusInControls &&
+          clearedByUpdate &&
+          doc.activeElement !== selectEl
+        ) {
           selectEl.focus();
         }
       } else {
@@ -566,7 +540,12 @@ export function mountCircularViewport(
             projection.selectedBlockId,
             false,
           );
-          if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+          if (
+            projection.showControls &&
+            wasFocusInControls &&
+            clearedByUpdate &&
+            doc.activeElement !== selectEl
+          ) {
             selectEl.focus();
           }
         } else {
@@ -611,11 +590,11 @@ export function mountCircularViewport(
             true,
           );
 
-          if (wasFocusInControls && clearedByUpdate) {
+          if (projection.showControls && wasFocusInControls && clearedByUpdate) {
             if (doc.activeElement !== selectEl) {
               selectEl.focus();
             }
-          } else if (wasFocusInList && doc.activeElement !== selectEl) {
+          } else if (projection.showControls && wasFocusInList && doc.activeElement !== selectEl) {
             selectEl.focus();
           }
         }
@@ -645,6 +624,12 @@ export function mountCircularViewport(
         statusParts.push(`[${last.code}] ${last.message}`);
       }
       viewportHost.setStatusText(statusParts.join(" | "));
+      if (projection.state === "render-error") {
+        const errDiag = projection.diagnostics.find((d) => d.severity === "error");
+        viewportHost.setErrorText(errDiag ? errDiag.message : "Circular chart rendering failed.");
+      } else {
+        viewportHost.setErrorText(null);
+      }
       viewportHost.reconcileObservers(projection.autoSize, projection.surface.dpr);
     },
 

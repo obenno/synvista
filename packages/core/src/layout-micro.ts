@@ -1,7 +1,7 @@
 // Pure host-neutral microsynteny layout geometry and analytical cubic ribbon lobe decomposition.
 import { reduceOneBestHit } from "./operations.js";
 import { checkPreparedOperation, type PreparedDataset } from "./prepare.js";
-import { diagnostic, failure, operationError, success } from "./results.js";
+import { diagnostic, failure, missingFilterId, operationError, success } from "./results.js";
 import type {
   Diagnostic,
   GeometryBounds,
@@ -638,9 +638,7 @@ export function layoutMicro(
       } else {
         seen.add(pairId);
         if (!index.hasPair(pairId)) {
-          filterErrors.push(
-            diagnostic("unresolved-reference", ["pairIds", i], "Anchor pair does not exist."),
-          );
+          filterErrors.push(missingFilterId("pairIds", i, pairId));
         }
       }
     }

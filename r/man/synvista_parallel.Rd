@@ -19,8 +19,10 @@ synvista_parallel(
 from \code{\link[=read_synvista_json]{read_synvista_json()}}, a raw canonical \verb{0.1.0} JSON string, or a
 canonical \verb{0.1.0} R list.}
 
-\item{options}{Optional named list of chart options forwarded to
-\verb{@synvista/browser} (\code{ParallelChartOptions}).}
+\item{options}{Named list of browser chart options for this view. For
+example, \code{list(backend = "canvas")} forces Canvas at creation. Use
+\verb{#RGB} or \verb{#RRGGBB} strings for color values. Invalid options display a
+message in the widget. See \code{\link[=synvista_update]{synvista_update()}} for Shiny recovery.}
 
 \item{links}{Optional \code{\link[=synvista_link_density_micro]{synvista_link_density_micro()}} or
 \code{\link[=synvista_link_macro_density_micro]{synvista_link_macro_density_micro()}} declaration, or a list of link
@@ -32,7 +34,8 @@ declarations.}
 
 \item{elementId}{Optional explicit DOM element ID.}
 
-\item{...}{Additional named chart options merged into \code{options}.}
+\item{...}{Named options override \code{options} by name. Passing \code{colors} here
+replaces the entire \code{options$colors} list. Merge individual keys first.}
 }
 \value{
 An \code{htmlwidget} of class \code{c("synvista", "htmlwidget")}.
@@ -47,4 +50,5 @@ ds <- synvista_dataset(
   sequences = data.frame(assembly_id = c("asm-q", "asm-s"), id = c("chrQ1", "chrS1"))
 )
 synvista_parallel(ds)
+synvista_parallel(ds, colors = list(forwardFill = "#2962aa"))
 }

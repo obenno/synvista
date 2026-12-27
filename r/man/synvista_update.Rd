@@ -18,7 +18,8 @@ synvista_update(
 \item{dataset}{Optional dataset input (\code{synvista_dataset()},
 \code{read_synvista_json()}, raw JSON string, or canonical \verb{0.1.0} list).}
 
-\item{options}{Optional named list of chart options.}
+\item{options}{Optional named list of chart options, without a second
+\code{options} wrapper.}
 
 \item{view}{Optional target view (\code{"parallel"}, \code{"circular"}, \code{"density"},
 \code{"micro"}, or \code{"dotplot"}).}
@@ -32,4 +33,17 @@ synvista_update(
 \description{
 Sends an \code{"update"} command over \code{"synvista:proxy"} to update the dataset,
 chart options, view type, or declarative links of a mounted widget.
+}
+\details{
+For the same view, send only the changed chart options. The widget keeps
+other color keys and existing links when \code{links} is omitted. \code{backend} and
+density \code{initialBrush} apply at mount only. Use \code{\link[=synvista_set_brush]{synvista_set_brush()}} to
+move a mounted brush. Changing views creates a new chart.
+
+If the browser rejects an update, check the widget message or the Shiny
+input named \verb{<outputId>_status}. For example, if \code{colors.forwardFill} is
+invalid, retry with \code{options = list(colors = list(forwardFill = "#2962aa"))}.
+Leave \code{revision} out of \code{\link[=synvista_dataset]{synvista_dataset()}} to derive it automatically,
+or give changed data a new explicit revision. A failed validation leaves
+the last valid selection available.
 }

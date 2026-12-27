@@ -98,10 +98,23 @@ print.synvista_proxy <- function(x, ...) {
 #' Sends an `"update"` command over `"synvista:proxy"` to update the dataset,
 #' chart options, view type, or declarative links of a mounted widget.
 #'
+#' For the same view, send only the changed chart options. The widget keeps
+#' other color keys and existing links when `links` is omitted. `backend` and
+#' density `initialBrush` apply at mount only. Use [synvista_set_brush()] to
+#' move a mounted brush. Changing views creates a new chart.
+#'
+#' If the browser rejects an update, check the widget message or the Shiny
+#' input named `<outputId>_status`. For example, if `colors.forwardFill` is
+#' invalid, retry with `options = list(colors = list(forwardFill = "#2962aa"))`.
+#' Leave `revision` out of [synvista_dataset()] to derive it automatically,
+#' or give changed data a new explicit revision. A failed validation leaves
+#' the last valid selection available.
+#'
 #' @param proxy A proxy object created by [synvistaProxy()].
 #' @param dataset Optional dataset input (`synvista_dataset()`,
 #'   `read_synvista_json()`, raw JSON string, or canonical `0.1.0` list).
-#' @param options Optional named list of chart options.
+#' @param options Optional named list of chart options, without a second
+#'   `options` wrapper.
 #' @param view Optional target view (`"parallel"`, `"circular"`, `"density"`,
 #'   `"micro"`, or `"dotplot"`).
 #' @param links Optional [synvista_link_density_micro()] or
@@ -357,7 +370,9 @@ synvista_reset_zoom <- function(proxy) {
 #' @param filename Optional output filename for client-side download.
 #' @param download Logical; trigger browser download via `@synvista/browser`
 #'   `downloadBlob()` (default `TRUE`).
-#' @param options Optional named list of view-specific export options.
+#' @param options Named list of view-specific export options. The default
+#'   dotplot SVG limit is 25000 visible points. On a `resource-limit` error,
+#'   zoom to fewer points or retry with `format = "png"`.
 #'
 #' @return `proxy`, invisibly, for piping.
 #' @export

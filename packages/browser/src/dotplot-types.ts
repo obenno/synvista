@@ -111,6 +111,10 @@ export interface DotplotChartOptions {
   readonly colors?: Partial<DotplotChartColors>;
   readonly backend?: BackendPreference;
   readonly sequenceLabels?: Readonly<Record<string, string>>;
+  /** Whether to show interactive viewport bounds and reset controls below the canvas (default: true). */
+  readonly showControls?: boolean;
+  /** Whether to show viewport summary and status text below the canvas (default: false). */
+  readonly showSummary?: boolean;
 }
 
 export interface DotplotChartUpdateOptions {
@@ -139,6 +143,8 @@ export interface DotplotChartUpdateOptions {
   readonly scoreRange?: DotplotScoreRange | null;
   readonly colors?: Partial<DotplotChartColors>;
   readonly sequenceLabels?: Readonly<Record<string, string>>;
+  readonly showControls?: boolean;
+  readonly showSummary?: boolean;
 }
 
 export interface DotplotChartUpdateInput {

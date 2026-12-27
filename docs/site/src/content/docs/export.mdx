@@ -1,0 +1,48 @@
+---
+title: Export and cite a figure
+description: Export editable SVG, 2x PNG, or standalone interactive HTML from SynVista, write a per-view figure caption, and cite the software and data sources.
+---
+
+import { version } from "../../../paths.mjs";
+
+Export editable vector SVG for publication layouts (browser, CLI, and MCP), 2× raster PNG for dense dotplots and slide decks (browser and Shiny), or self-contained offline interactive HTML (`--format html` in CLI or `render_html` in MCP, with built-in SVG and PNG save buttons). SynVista omits embedded legends so the plot area stays uncluttered; place color keys and provenance in a companion caption.
+
+## Prerequisites
+
+- **Interactive export:** A JavaScript-enabled browser with downloads allowed, plus an SVG or PNG viewer.
+- **Headless SVG or HTML export:** Complete [Plot synteny from the command line](quick-starts.html) or [Connect an AI agent with MCP](mcp.html).
+
+## Save the selected view
+
+1. Open [Macrosynteny](gallery.html) in **Parallel** mode and click **Select reverse**. Confirm the red twist displays a selection outline.
+2. Click **Save SVG** (vector at current chart dimensions) or **Save PNG** (offscreen Canvas 2D at `scale: 2`).
+3. Open the downloaded file and verify that the selection outline and sequence labels remain legible at your target publication width. If labels crowd, resize the viewport or pass explicit dimensions before exporting again.
+
+By default, dotplot SVG stops above 25,000 visible points (`DEFAULT_DOTPLOT_MAX_VECTOR_POINTS`) with `overflowPolicy: "error"`. Narrow the dotplot viewport or export PNG instead. If your application opts into `overflowPolicy: "truncate"`, state the emitted versus total point count in the figure caption.
+
+## Write a separate caption
+
+Every exported figure needs a separate caption and accessible text alternative naming the dataset ID, revision, query and subject assemblies, reference sequences, zero-based half-open bounds in bp, sequence extent basis (full length vs data extent), active filters or reduction policy, and custom palette colors if modified.
+
+Example caption for the selected parallel gallery export:
+
+> SynVista, synthetic gallery-parallel r1. Top: parallel-query. Bottom: parallel-subject. Shared bp scale, full chromosome lengths. Blue shows forward order. The outlined red twist marks the inversion block (Q1 `[4000000,8000000)` to S1 `[4800000,8800000)`, zero-based bp). No reduction.
+
+Use the table below to cover view-specific details beside each export:
+
+| View                  | Required caption details                                                                                                                                                                                                                                                                                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parallel and Circular | State query above subject (Parallel) and whether scale is shared bp or Circular `half-circle`. Note solid untwisted forward links, twisted reverse links, and dashed unknown links. Name any outlined block and both block intervals.                                                                                                                                  |
+| Density               | State side (`query` or `subject`), sequence domain, metric (`feature-count` or `anchor-count`), binning mode, bin count, and peak bin count. Note that heatmaps darken with count (lightest shade = empty) and bars grow taller (no bar = empty). Record any outlined interval from `getBrushWindow()`.                                                                |
+| Microsynteny          | Give both query and subject regions, scale mode (`independent` or `shared`), and zoom factor. Note that arrows indicate feature strand while boxes omit direction, ribbons twist for opposite strands, and dashes mark unknown orientation/strand. Name any focused or selected feature or pair.                                                                       |
+| Dotplot               | Note one point per anchor-pair midpoint, query X rightward, subject Y upward. Record exact accumulated bp bounds from `getViewport()` (dotplot viewports include points on both edges `[start, end]`, while genomic intervals stay `[start, end)`). State color mode (`uniform`, `orientation`, or `score`), score definition, numeric range, and missing-score color. |
+
+In [Linked plots](linked.html), each panel provides its own **Save SVG** and **Save PNG** controls. Review all programmatic export flags (`includeSelection`, `includeBrush`, `includeLabels`, `scale`, `maxVectorPoints`) in [Chart options & recovery](chart-options.html#export-options).
+
+## Credit the software and data
+
+For a figure generated from this site, cite:
+
+> obenno, [SynVista](https://github.com/obenno/synvista) (2026), version {version}.
+
+For your own analysis, cite the exact installed package version from `npm ls --depth=0` (Node) or `packageVersion("synvista")` (R). Cite upstream genome assemblies, annotations, alignment tools, and synteny callers (such as MCscan) separately, together with your dataset ID, revision, and input sources. SynVista and its synthetic teaching examples are licensed under the [MIT license](license.txt); dependency attributions are listed in [Dependency credits](third-party.md).

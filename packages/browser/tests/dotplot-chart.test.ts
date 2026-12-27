@@ -294,6 +294,83 @@ describe("createDotplotChart: lifecycle, 2D zoom, compact events, on-demand look
     expect(container.children).toHaveLength(0);
   });
 
+  it("keeps exact bounds through rounded announcements and reset, preserving drafts during redraw", async () => {
+    const { container } = createFakeContainer(new FakeDocument(), { width: 500, height: 500 });
+    const res = await createDotplotChart(container as unknown as HTMLElement, {
+      dataset: makeDotplotTestDataset(),
+      label: "Genome Dotplot",
+      backend: "canvas",
+    });
+    if (!res.ok) throw new Error(JSON.stringify(res.diagnostics));
+    const chart = res.value;
+    const fields = container.querySelectorAll("input");
+    const check = (x0: number, x1: number, y0: number, y1: number) => {
+      expect(chart.getViewport()).toMatchObject({
+        xDomain: { start: x0, end: x1 },
+        yDomain: { start: y0, end: y1 },
+      });
+      expect(fields.map((f) => f.value)).toEqual([x0, x1, y0, y1].map(String));
+      const svg = chart.exportSvg();
+      if (!svg.ok) throw new Error(JSON.stringify(svg.diagnostics));
+      expect(svg.value.svg).toContain(`X query [${x0},${x1}`);
+      expect(svg.value.svg).toContain(`Y subject [${y0},${y1}`);
+    };
+    for (const start of [588.1, 588.4]) {
+      expect(
+        chart.setViewport({ xDomain: { start, end: 1030 }, yDomain: { start: 580, end: 1462 } }).ok,
+      ).toBe(true);
+      check(start, 1030, 580, 1462);
+    }
+    fields[1]!.value = "800.1";
+    expect((await chart.update({ options: { label: "New title" } })).ok).toBe(true);
+    expect(fields[1]!.value).toBe("800.1");
+    expect(
+      chart.setViewport({ xDomain: { start: 0.1, end: 2000 }, yDomain: { start: 0, end: 2000 } })
+        .ok,
+    ).toBe(true);
+    check(0.1, 2000, 0, 2000);
+    expect(chart.resetZoom().ok).toBe(true);
+    check(0, 2000, 0, 2000);
+    chart.dispose();
+  });
+
+  it("includes visual edge midpoints in IDs, counts and SVG up to the exact viewport end", async () => {
+    const { container } = createFakeContainer(new FakeDocument(), { width: 500, height: 500 });
+    const res = await createDotplotChart(container as unknown as HTMLElement, {
+      dataset: makeDotplotTestDataset(),
+      label: "Genome Dotplot",
+      backend: "canvas",
+    });
+    if (!res.ok) throw new Error(JSON.stringify(res.diagnostics));
+    const chart = res.value;
+    // p2 has query [600,700) and subject [600,800), so its midpoint is (650,700).
+    for (const [x, y, pairIds] of [
+      [650, 700, ["p1", "p2"]],
+      [649.9, 700, ["p1"]],
+      [650, 699.9, ["p1"]],
+      [650.1, 700.1, ["p1", "p2"]],
+    ] as const) {
+      expect(
+        chart.setViewport({ xDomain: { start: 0, end: x }, yDomain: { start: 0, end: y } }).ok,
+      ).toBe(true);
+      expect(chart.getVisiblePairIds()).toMatchObject({ ok: true, value: { pairIds } });
+      expect(chart.getViewport().visiblePairCount).toBe(pairIds.length);
+      const svg = chart.exportSvg();
+      if (!svg.ok) throw new Error(JSON.stringify(svg.diagnostics));
+      expect(svg.value.svg.match(/<circle\b/g)).toHaveLength(pairIds.length);
+      expect(svg.value.svg).toContain(`X query [0,${x}] · Y subject [0,${y}]`);
+    }
+    expect(container.querySelector('[role="group"]')?.getAttribute("aria-label")).toContain(
+      "inclusive",
+    );
+    expect(
+      container
+        .querySelectorAll('[aria-live="polite"]')
+        .some((el) => el.textContent?.includes("X [0, 650]")),
+    ).toBe(true);
+    chart.dispose();
+  });
+
   it("supports 2D setViewport/resetZoom, compact viewportchange, getVisiblePairIds, and queryVisiblePairs", async () => {
     const { container } = createFakeContainer(new FakeDocument(), { width: 500, height: 500 });
     const res = await createDotplotChart(container as unknown as HTMLElement, {

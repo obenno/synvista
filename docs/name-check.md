@@ -1,5 +1,13 @@
 # SynVista name check
 
+## Rehearsal update · 2026-12-24
+
+The public npm registry returned HTTP 404 for all six proposed `@synvista` names (`core`, `browser`, `mcscan`, `shiny`, `cli`, `mcp`) and for `synvista`. The public scope search returned no results. Authentication could not be verified. The maintainer still needs to confirm scope control and package creation rights privately before freezing the candidate. Repeat the checks just before release; these results neither reserve the names nor resolve the public name overlaps below.
+
+The intended R package is `synvista` from `r/` in `obenno/synvista`, targeting `https://obenno.r-universe.dev`. Confirm live registry control and check for an existing entry before registration. See the [release runbook](release.md).
+
+## Initial checks
+
 Checked on **2026-11-08** using public npm registry and GitHub API responses, plus first-party websites.
 
 ## Observations

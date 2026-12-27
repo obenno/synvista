@@ -1,0 +1,125 @@
+---
+title: Embed a chart in TypeScript
+description: Mount an interactive SynVista parallel chart in Vite, recover from a rejected fill update without losing selection, and dispose resources cleanly.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import workspace from "../../../../../package.json";
+
+Mount an interactive parallel synteny chart in a Vite TypeScript application and test atomic error recovery. Try [Interactive error recovery](browser.html) in the browser first to see the expected behavior before installing dependencies.
+
+## Prerequisites
+
+- **Installed packages:** Complete [Install SynVista](setup.html#browser-apps-and-node-queries). `@synvista/core` bundles `mixed-orientations.json` under `@synvista/core/examples/`.
+- **Environment:** A browser with JavaScript and Canvas 2D, permission to listen on `127.0.0.1`, and npm registry or cache access.
+
+## Create the app files
+
+Create `index.html` and `browser.ts` in your project directory. Keep the HTML filename `index.html` and keep the chart container visible with positive width:
+
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SynVista color recovery</title>
+  <div id="chart"></div>
+  <p role="alert" id="error"></p>
+  <output id="result"></output>
+  <button id="retry">Retry with hex</button>
+  <script type="module" src="./browser.ts"></script>
+</html>
+```
+
+```ts title="browser.ts"
+import { prepareDataset } from "@synvista/core";
+import input from "@synvista/core/examples/mixed-orientations.json";
+import { createParallelChart, type ParallelChart } from "@synvista/browser";
+
+const host = document.getElementById("chart")!;
+const notice = document.getElementById("error")!;
+const status = document.getElementById("result")!;
+const retry = document.getElementById("retry")!;
+
+let generation = 0;
+let current: ParallelChart | undefined;
+function closeExample() {
+  ++generation;
+  retry.onclick = null;
+  current?.dispose();
+  current = undefined;
+  status.textContent = notice.textContent = "";
+}
+
+async function mount(run: number) {
+  const data = prepareDataset(input);
+  if (!data.ok) throw Error(JSON.stringify(data.diagnostics));
+  const created = await createParallelChart(host, {
+    dataset: data.value,
+    label: "Mixed comparison",
+  });
+  if (run !== generation) {
+    if (created.ok) created.value.dispose();
+    return;
+  }
+  if (!created.ok) throw Error(JSON.stringify(created.diagnostics));
+  const chart = (current = created.value);
+  chart.selectBlock("syn-block-reverse");
+  async function paint(forwardFill: string) {
+    const result = await chart.update({ options: { colors: { forwardFill } } });
+    if (run !== generation) return;
+    notice.textContent = result.ok
+      ? ""
+      : result.diagnostics.map((d) => `${d.path.join(".")}: ${d.message}`).join("; ");
+    const action = result.ok ? `Applied ${forwardFill}` : "Retained";
+    status.textContent = `${action} · ${chart.getSelection()?.blockId ?? "none"}`;
+  }
+  retry.onclick = () => paint("#2962aa");
+  await paint("red"); // deliberate error
+}
+function start() {
+  closeExample();
+  const run = generation;
+  mount(run).catch((error) => {
+    if (run !== generation) return;
+    closeExample();
+    notice.textContent = error.message;
+  });
+}
+window.addEventListener("pagehide", closeExample);
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) start();
+});
+start();
+```
+
+## Start the chart
+
+1. Install Vite and TypeScript as dev dependencies in your project directory and launch the dev server:
+
+   <Code
+     lang="sh"
+     code={`npm install -D vite@${workspace.devDependencies.vite} typescript@${workspace.devDependencies.typescript}
+npm exec -- vite --host 127.0.0.1`}
+   />
+
+   Vite resolves the JSON import automatically; if you also run `npx tsc --noEmit`, enable `"resolveJsonModule": true` and `"moduleResolution": "bundler"` in `tsconfig.json`.
+
+2. Open the local address Vite prints. The app validates and prepares the JSON with [`prepareDataset`](reference.html#prepareDataset), then mounts the chart with [`createParallelChart`](reference.html#createParallelChart).
+3. Confirm that the initial update rejects `colors.forwardFill = "red"` with an `invalid-style` diagnostic while `syn-block-reverse` stays selected.
+4. Click **Retry with hex**. Confirm that `#2962aa` updates the forward ribbon, the alert clears, and `syn-block-reverse` remains selected.
+5. Stop Vite with `Ctrl+C`.
+
+## Reuse and dispose of the chart
+
+- **Place options at the right level:** Pass style keys beside `dataset` at creation (`createParallelChart(host, { dataset, label, colors })`), and nest them under `options` on updates (`chart.update({ options: { colors } })`). Passing `colors` at the top level of `chart.update()` fails validation before any state changes.
+- **Avoid shallow-spread overrides:** When customizing [`SHINYSYN_CHART_STYLE`](reference.html#SHINYSYN_CHART_STYLE), spread the preset first and merge `colors` explicitly (`{ ...SHINYSYN_CHART_STYLE, colors: { ...SHINYSYN_CHART_STYLE.colors, forwardFill: "#2962aa" } }`).
+- **Set `backend` at mount time:** Choose `backend: "auto"` (WebGL2 with Canvas 2D fallback) or `"canvas"` when mounting; subsequent updates ignore `backend`.
+- **Clean up before remounting:** Always call `chart.dispose()` (and dispose any cross-view links first) before reusing a container element or unmounting a component.
+
+## Next steps
+
+- Customize colors, presets, track geometry, and sequence labels in [Customize plot styles](styling.html).
+- Review defaults for all five chart views in [Chart options & recovery](chart-options.html).
+- Connect multiple browser charts in [Link charts across views](linking.html).
+- Diagnose blank containers or rejected updates in [Troubleshoot a plot or export](troubleshooting.html).

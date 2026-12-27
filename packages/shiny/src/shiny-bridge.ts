@@ -94,6 +94,10 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function isPositiveFinite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
 let autoWidgetCounter = 0;
 
 export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): SynvistaBridge {
@@ -232,6 +236,26 @@ export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): Synvi
         attachShiny();
       }
 
+      const originalInlineHeight =
+        el && el.style && typeof el.style.height === "string" ? el.style.height : "";
+      const hasFixedInlineHeight =
+        originalInlineHeight.length > 0 && originalInlineHeight !== "auto";
+      let knownBoxHeight = isPositiveFinite(height);
+      let mounted = false;
+      let autoHeightApplied = false;
+
+      const applyAutoHeight = (): void => {
+        if (!hasFixedInlineHeight || autoHeightApplied || !el?.style) return;
+        el.style.height = "auto";
+        autoHeightApplied = true;
+      };
+
+      const restoreInlineHeight = (): void => {
+        if (!autoHeightApplied || !el?.style) return;
+        el.style.height = originalInlineHeight;
+        autoHeightApplied = false;
+      };
+
       let unboundListener: (() => void) | null = null;
       let detachJQueryUnbound: (() => void) | null = null;
       const detachUnboundListener = (): void => {
@@ -251,10 +275,15 @@ export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): Synvi
         }
       };
 
-      const controller = createWidgetInternal(el, { width, height }, detachUnboundListener);
+      const cleanup = (): void => {
+        detachUnboundListener();
+        restoreInlineHeight();
+      };
+
+      const controller = createWidgetInternal(el, { width, height }, cleanup);
 
       const dispose = (): void => {
-        detachUnboundListener();
+        cleanup();
         controller.dispose();
       };
 
@@ -288,14 +317,31 @@ export function createSynvistaBridge(options: SynvistaBridgeOptions = {}): Synvi
 
       return {
         id: controller.id,
-        renderValue(payload: SynvistaWidgetPayload) {
+        async renderValue(payload: SynvistaWidgetPayload) {
           if (!explicitShiny) {
             attachShiny();
           }
-          return controller.renderValue(payload);
+          const result = await controller.renderValue(payload);
+          if (result.ok && !controller.disposed) {
+            mounted = true;
+            if (knownBoxHeight) {
+              applyAutoHeight();
+            }
+          }
+          return result;
         },
-        resize(nextWidth: number, nextHeight: number) {
-          return controller.resize(nextWidth, nextHeight);
+        async resize(nextWidth: number, nextHeight: number) {
+          if (autoHeightApplied) {
+            return controller.resize(nextWidth);
+          }
+          if (isPositiveFinite(nextHeight)) {
+            knownBoxHeight = true;
+          }
+          const result = await controller.resize(nextWidth, nextHeight);
+          if (mounted && knownBoxHeight && !controller.disposed) {
+            applyAutoHeight();
+          }
+          return result;
         },
         dispose,
       };

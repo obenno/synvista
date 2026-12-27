@@ -28,7 +28,7 @@ import type {
   SequenceLengthInput,
 } from "./types.js";
 
-export const MCSCAN_CONVERTER_VERSION = "0.0.0";
+export const MCSCAN_CONVERTER_VERSION = "0.1.0";
 const SIDES = ["query", "subject"] as const;
 const SHA256_RE = /^[0-9a-fA-F]{64}$/;
 const FINITE_NUMBER_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;

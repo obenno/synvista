@@ -1,0 +1,80 @@
+---
+title: Read a synteny plot
+description: Interpret zero-based genomic coordinates, sequence extents, reverse blocks, declared versus contained support, and score direction in SynVista plots.
+---
+
+SynVista plots relationships supplied by MCscan or a compatible caller. To interpret any ribbon, chord, density bin, or dotplot point accurately, check its coordinate bounds, sequence extent basis, block orientation, and supporting observations.
+
+<section id="coordinates">
+## Coordinates and identity
+
+Open [Interactive error recovery](browser.html) in a JavaScript-enabled browser, or render the same three blocks and five anchor pairs headlessly with the [CLI pipeline](quick-starts.html#cli) using the bundled `mixed-orientations.json` dataset.
+
+In parallel views, the query assembly (`syn-query`) appears above the subject assembly (`syn-subject`). Reference sequence IDs belong to a genome assembly, and annotation feature IDs belong to an annotation set. Quote both identifiers when reporting a locus: `syn-query:QChr1` or `syn-query-genes:qg3`. Display labels never establish identity.
+
+Genomic intervals are zero-based and half-open `[start, end)`. The interval `[560,1080)` spans bases 560 through 1079 (length 520 bp). Adjacent intervals such as `[0,40)` and `[40,41)` touch without sharing any base.
+
+`QChr1` demonstrates the three sequence extent measurements defined in [Schema & input formats](schema-reference.html#coordinates-extents-and-semantics):
+
+- **Full sequence length:** The supplied reference length is 1,200 bp.
+- **Observed extent:** Supplied annotation features span `[100,1020)`.
+- **Data extent:** Combining supplied annotation features and declared block intervals widens the span to `[80,1080)`.
+
+For `QChr2`, no full sequence length is supplied, so SynVista renders the data extent `[40,240)`. That 200 bp track shows only the supplied span and never establishes chromosome length.
+
+Every dataset binds a `datasetId` and immutable `revision` (here `demo-synthetic-mixed`, revision `r1`). Selections belong to that exact content fingerprint. Whenever data changes, assign a new `revision`; in R, [`synvista_dataset()`](reference.html#synvista_dataset) derives a deterministic SHA-256 revision automatically when `revision` is omitted or `NULL`, while canonical JSON keeps its explicit revision.
+
+</section>
+
+<section id="reverse">
+## Block orientation and strand
+
+Open [Macrosynteny](gallery.html) and click **Select reverse**, then switch between **Parallel** and **Circular**. Both layouts read <a download href="parallel.json">parallel.json</a>. The red twist connects `Q1 [4000000,8000000)` to `S1 [4800000,8800000)`: eight anchor pairs run in inverted order, while both genomic intervals retain ascending bounds.
+
+Move across the block list with the arrow keys to compare the flanking forward blocks. **Block orientation** (`forward`, `reverse`, or `unknown`) describes relative order between query and subject intervals; **feature strand** describes an individual annotation feature relative to its reference sequence. The two attributes stay independent.
+
+</section>
+
+<section id="support">
+## Why eight pairs become seven
+
+The [Node pair-counting example](counts.html) combines BED features with seed and lifted anchor observations. One **anchor pair** represents the unique ordered link between one query feature and one subject feature; multiple **anchor observations** from separate sources can support that same pair.
+
+Querying the first block of the bundled `declared-vs-contained.json` dataset (`@synvista/core/examples/declared-vs-contained.json`) answers two distinct biological questions:
+
+| Selection | Pairs | Observations |
+| --------- | ----- | ------------ |
+| Declared  | 8     | 11           |
+| Contained | 7     | 10           |
+
+- **Declared block membership (`selectBlock`):** Returns every pair explicitly associated with the block. Here the declared list includes `qTiny [40,41)` paired with `sTiny [80,81)` as one pair with one observation.
+- **Regional containment (`selectRegions`):** Returns pairs whose query and subject features both lie inside the requested intervals. Because the block ends at 40 on `fixture-query:Q1` and 80 on `fixture-subject:S1`, both tiny features start at the excluded half-open boundary and fall outside `[0,40)` and `[0,80)`.
+
+Expanding the region query to `[0,60)` and `[0,120)` adds unmatched features `qUnmatched` and `sUnmatched` without creating new anchor pairs. Conversely, an anchor pair falling inside both intervals does not automatically belong to a block. Always check `membershipCoverage`: `complete` with zero members confirms an explicitly empty block, `partial` may omit members, and `unavailable` leaves support unknown.
+
+</section>
+
+<section id="scores">
+## Score direction and ties
+
+By default, SynVista treats raw anchor score tokens as opaque and retains every tied pair. A raw string or missing score cannot establish rank because higher values win for bit scores while lower values win for E-values.
+
+[`reduceOneBestHit`](reference.html#reduceOneBestHit) is opt-in and requires an explicit `scoreDefinitionId` plus a resolved direction (`higher-is-better` or `lower-is-better`). When reporting reduced results, record the source filter, score definition, direction, `missingScore` policy (`rank-last` or `exclude`), and `ties` policy (`canonical-first` or `keep-all-ties`). Keep the prepared dataset handle intact to access full unreduced observations.
+
+</section>
+
+## Explore or share the figure
+
+<div id="linking">
+  Inspect an unmatched gene in [Microsynteny](micro.html), or open [Linked plots](linked.html) to
+  follow one block from macrosynteny through gene density into microsynteny. Switch between
+  **Genes** (`feature-count`) and **Anchor pairs** (`anchor-count`), and drag a rectangular brush to
+  narrow the query interval. To wire these views together in TypeScript or Shiny, see [Link charts
+  across views](linking.html). To inspect genome-wide diagonals, open [Dotplot](dotplot.html), where
+  each point plots one anchor pair's midpoints.
+</div>
+
+<div id="caption">
+  Before sharing an exported SVG or PNG, see [Export and cite a figure](export.html) for the
+  per-view caption checklist covering revision, scale, bounds, and color key.
+</div>

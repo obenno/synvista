@@ -163,6 +163,7 @@ export interface ViewportHost {
   setSurface(surface: SurfaceMetrics): void;
   setLabel(label: string): void;
   setStatusText(text: string): void;
+  setSummaryVisible(visible: boolean): void;
   setErrorText(text: string | null): void;
   setOverlayVisible(visible: boolean): void;
   clearOverlay(): void;
@@ -413,6 +414,11 @@ export function mountViewportHost(
       if (destroyed || text === lastStatusText) return;
       lastStatusText = text;
       statusEl.textContent = text;
+    },
+
+    setSummaryVisible(visible: boolean): void {
+      if (destroyed) return;
+      statusEl.style.display = visible ? "" : "none";
     },
 
     setErrorText(text: string | null): void {

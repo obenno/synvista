@@ -54,6 +54,8 @@ export interface MicroViewport {
     geometry: MicroGeometry,
     selection: MicroSelectionReference | null,
     zoom: MicroZoomState,
+    showControls: boolean,
+    showSummary: boolean,
   ): void;
   enableObservers(autoSize: boolean, dpr: number): void;
   reconcileObservers(autoSize: boolean, dpr: number): void;
@@ -157,6 +159,7 @@ export function mountMicroViewport(
   let zoomInBtn!: HTMLButtonElement;
   let zoomOutBtn!: HTMLButtonElement;
   let zoomResetBtn!: HTMLButtonElement;
+  let controlsEl!: HTMLElement;
   let detailsEl!: HTMLElement;
 
   let suppressedClick = false;
@@ -180,13 +183,13 @@ export function mountMicroViewport(
     overlayAriaHidden: true,
     overlayPointerEvents: "none",
     mountControls(root, doc) {
-      const controls = doc.createElement("div");
-      controls.setAttribute("data-role", "micro-controls");
-      controls.style.display = "flex";
-      controls.style.flexWrap = "wrap";
-      controls.style.alignItems = "center";
-      controls.style.gap = "8px";
-      controls.style.marginTop = "6px";
+      controlsEl = doc.createElement("div");
+      controlsEl.setAttribute("data-role", "micro-controls");
+      controlsEl.style.display = "flex";
+      controlsEl.style.flexWrap = "wrap";
+      controlsEl.style.alignItems = "center";
+      controlsEl.style.gap = "8px";
+      controlsEl.style.marginTop = "6px";
 
       selectEl = doc.createElement("select") as HTMLSelectElement;
       selectEl.id = `${instanceId}-micro-item-list`;
@@ -229,13 +232,14 @@ export function mountMicroViewport(
       detailsEl.setAttribute("aria-live", "polite");
       detailsEl.textContent = "No selection";
 
-      controls.appendChild(selectEl);
-      controls.appendChild(clearBtn);
-      controls.appendChild(zoomOutBtn);
-      controls.appendChild(zoomInBtn);
-      controls.appendChild(zoomResetBtn);
-      controls.appendChild(detailsEl);
-      root.appendChild(controls);
+      selectEl.style.maxWidth = "100%";
+      controlsEl.appendChild(selectEl);
+      controlsEl.appendChild(clearBtn);
+      controlsEl.appendChild(zoomOutBtn);
+      controlsEl.appendChild(zoomInBtn);
+      controlsEl.appendChild(zoomResetBtn);
+      controlsEl.appendChild(detailsEl);
+      root.appendChild(controlsEl);
     },
     callbacks: {
       getCanvas: callbacks.getCanvas,
@@ -410,12 +414,18 @@ export function mountMicroViewport(
         titleEl.style.fontWeight = "600";
         titleEl.style.color = style.colors.labelColor;
         titleEl.style.whiteSpace = "nowrap";
+        titleEl.style.maxWidth = `${Math.max(0, geometry.width - track.x - 8)}px`;
+        titleEl.style.overflow = "hidden";
+        titleEl.style.textOverflow = "ellipsis";
         titleEl.textContent = `${seqLabel}: ${track.region.start}–${track.region.end}`;
         nodes.push(titleEl);
 
+        let lastRight = -Infinity;
         for (const tick of track.ticks) {
           const tx = microLayoutToScreenX(tick.x, plotLeft, zoom);
-          if (tx < -40 || tx > geometry.width + 40) continue;
+          const half = tick.label.length * 4;
+          if (tx - half < Math.max(lastRight + 6, 0) || tx + half > geometry.width) continue;
+          lastRight = tx + half;
           const tickEl = doc.createElement("div");
           tickEl.setAttribute("data-tick-side", track.side);
           tickEl.setAttribute("data-tick-position", String(tick.position));
@@ -453,7 +463,17 @@ export function mountMicroViewport(
       host.overlaySlot.replaceChildren(...nodes);
     },
 
-    syncControls(geometry, selection, zoom): void {
+    syncControls(geometry, selection, zoom, showControls, showSummary): void {
+      const controlDisplay = showControls ? "" : "none";
+      controlsEl.style.display = showControls || showSummary ? "flex" : "none";
+      selectEl.style.display = controlDisplay;
+      clearBtn.style.display = controlDisplay;
+      zoomOutBtn.style.display = controlDisplay;
+      zoomInBtn.style.display = controlDisplay;
+      zoomResetBtn.style.display = controlDisplay;
+      detailsEl.style.display = showSummary ? "" : "none";
+      host.setSummaryVisible(showSummary);
+
       const doc = selectEl.ownerDocument;
       const optionParts: string[] = [];
       for (const f of geometry.queryFeatures)

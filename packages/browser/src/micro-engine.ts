@@ -26,6 +26,7 @@ import {
   type MicroViewport,
 } from "./micro-dom.js";
 import { exportMicroPng, exportMicroSvg } from "./micro-export.js";
+import { misplacedCreation, misplacedUpdate } from "./option-placement.js";
 import {
   clampMicroZoom,
   microPlotFrame,
@@ -77,11 +78,14 @@ import type {
 } from "./types.js";
 import {
   DEFAULT_HIT_TOLERANCE,
+  DEFAULT_SHOW_CONTROLS,
+  DEFAULT_SHOW_SUMMARY,
   DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
   failResult,
   fromCoreDiagnostic,
   isValidHexColor,
   makeDiagnostic,
+  revisionConflict,
   okResult,
   qualifiedSequenceKey,
   sameSurfaceMetrics,
@@ -207,6 +211,8 @@ interface NormalizedMicroConfig {
   readonly height: number;
   readonly width: number | null;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
   readonly horizontalPadding: number;
   readonly topPadding: number;
   readonly bottomPadding: number;
@@ -366,6 +372,8 @@ function validateInitialOptions(options: unknown): BrowserResult<NormalizedMicro
       makeDiagnostic("invalid-option", "error", ["options"], "Chart options must be an object."),
     ]);
   }
+  const misplaced = misplacedCreation("micro", options);
+  if (misplaced) return failResult([misplaced]);
   const errors: BrowserDiagnostic[] = [];
 
   let label = "";
@@ -509,6 +517,38 @@ function validateInitialOptions(options: unknown): BrowserResult<NormalizedMicro
     }
   }
 
+  let showControls = DEFAULT_SHOW_CONTROLS;
+  if (options.showControls !== undefined) {
+    if (typeof options.showControls !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showControls"],
+          "showControls must be a boolean.",
+        ),
+      );
+    } else {
+      showControls = options.showControls;
+    }
+  }
+
+  let showSummary = DEFAULT_SHOW_SUMMARY;
+  if (options.showSummary !== undefined) {
+    if (typeof options.showSummary !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showSummary"],
+          "showSummary must be a boolean.",
+        ),
+      );
+    } else {
+      showSummary = options.showSummary;
+    }
+  }
+
   let backend: BackendPreference = "auto";
   if (options.backend !== undefined) {
     if (options.backend !== "auto" && options.backend !== "canvas") {
@@ -617,6 +657,8 @@ function validateInitialOptions(options: unknown): BrowserResult<NormalizedMicro
     height,
     width,
     autoSize,
+    showControls,
+    showSummary,
     horizontalPadding,
     topPadding,
     bottomPadding,
@@ -778,6 +820,38 @@ function mergeUpdateOptions(
     }
   }
 
+  let showControls = current.showControls;
+  if (raw.showControls !== undefined) {
+    if (typeof raw.showControls !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showControls"],
+          "showControls must be a boolean.",
+        ),
+      );
+    } else {
+      showControls = raw.showControls;
+    }
+  }
+
+  let showSummary = current.showSummary;
+  if (raw.showSummary !== undefined) {
+    if (typeof raw.showSummary !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showSummary"],
+          "showSummary must be a boolean.",
+        ),
+      );
+    } else {
+      showSummary = raw.showSummary;
+    }
+  }
+
   const domainPaddingFraction = validateUnitNumber(
     raw.domainPaddingFraction,
     current.domainPaddingFraction,
@@ -867,6 +941,8 @@ function mergeUpdateOptions(
     height,
     width,
     autoSize,
+    showControls,
+    showSummary,
     horizontalPadding,
     topPadding,
     bottomPadding,
@@ -1118,7 +1194,7 @@ export function createMicroEngine(
     } else {
       viewport.hideTooltip();
     }
-    viewport.syncControls(geometry, selection, zoom);
+    viewport.syncControls(geometry, selection, zoom, config.showControls, config.showSummary);
     viewport.setStatusText(
       `${config.label}: ${state} (${geometry.queryFeatures.length} query features, ${geometry.ribbons.length} anchor pairs, zoom ${zoom.scale.toFixed(1)}x)`,
     );
@@ -1321,6 +1397,8 @@ export function createMicroEngine(
           ]);
         }
 
+        const misplaced = misplacedUpdate("micro", input);
+        if (misplaced) return failResult([misplaced]);
         const nextDatasetRes =
           input.dataset !== undefined ? normalizeDataset(input.dataset) : okResult(prepared);
         if (!nextDatasetRes.ok) return nextDatasetRes;
@@ -1329,14 +1407,7 @@ export function createMicroEngine(
         const revKey = `${candPrepared.datasetId}\0${candPrepared.revision}`;
         const existingFp = revisionRegistry.get(revKey);
         if (existingFp !== undefined && existingFp !== candPrepared.fingerprint) {
-          return failResult([
-            makeDiagnostic(
-              "revision-fingerprint-mismatch",
-              "error",
-              ["dataset", "revision"],
-              `Dataset "${candPrepared.datasetId}" revision "${candPrepared.revision}" already registered with a different content fingerprint.`,
-            ),
-          ]);
+          return failResult([revisionConflict(candPrepared)]);
         }
 
         const nextConfigRes = mergeUpdateOptions(config, input.options);
@@ -1491,7 +1562,7 @@ export function createMicroEngine(
 
         if (
           focusedFeature !== null &&
-          (prepared.datasetId !== prevDatasetId || !lookupFeature(prepared, focusedFeature).ok)
+          (prepared.datasetId !== prevDatasetId || !findFeatureGlyph(focusedFeature))
         ) {
           focusedFeature = null;
         }

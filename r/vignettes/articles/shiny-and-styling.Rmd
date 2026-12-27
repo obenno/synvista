@@ -1,0 +1,131 @@
+---
+title: "Customize styles and build Shiny apps"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+This article covers customizing colors and track geometry in R widgets,
+updating mounted Shiny charts through `synvistaProxy()`, and linking
+macrosynteny, density, and microsynteny views declaratively.
+
+## Customize palettes and track geometry
+
+Every color token accepts 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal
+strings only. In R widget constructors, named `...` arguments replace whole
+option values in `options = list(...)` rather than deep-merging. Assemble all
+custom color keys into one named list before passing `colors`:
+
+```{r custom-style}
+library(synvista)
+
+ds <- read_synvista_json(synvista_example("mixed-orientations.json"))
+
+palette <- list(
+  forwardFill = "#2962aa",
+  reverseFill = "#b91c1c",
+  trackQueryFill = "#69a3b2",
+  trackSubjectFill = "#b27869",
+  trackStroke = "#000000"
+)
+
+synvista_parallel(
+  ds,
+  height = 340,
+  options = list(
+    colors = palette,
+    trackHeight = 15,
+    trackCornerRadius = 5,
+    trackStrokeWidth = 2,
+    opacity = 0.6
+  )
+)
+```
+
+Other view-specific visual options follow the same pattern. Pass `showControls = FALSE` to hide the interactive control bar below a canvas, or `showSummary = TRUE` to display coordinate and status text:
+
+```{r view-options}
+synvista_micro(ds, scaleMode = "shared", glyph = "rect", showControls = FALSE, height = 280)
+```
+
+## Update live Shiny charts with `synvistaProxy()`
+
+Inside a Shiny `server` function, use `synvistaProxy()` to send partial style
+updates, selections, brush windows, viewport bounds, or SVG/PNG exports without
+re-rendering the widget from scratch. Same-view proxy `colors` updates merge by
+key and keep the selected block intact even if an invalid color is rejected:
+
+```r
+library(shiny)
+library(synvista)
+
+ds <- read_synvista_json(synvista_example("mixed-orientations.json"))
+
+ui <- fluidPage(
+  actionButton("bad", "Try red"),
+  actionButton("retry", "Retry hex"),
+  textOutput("status"),
+  synvistaOutput("macro", height = "420px")
+)
+
+server <- function(input, output, session) {
+  output$macro <- renderSynvista(synvista_parallel(ds))
+  output$status <- renderText(input$macro_status$state)
+
+  paint <- function(fill) {
+    synvistaProxy("macro", session) |>
+      synvista_update(options = list(colors = list(forwardFill = fill)))
+  }
+
+  observeEvent(input$bad, paint("red"))
+  observeEvent(input$retry, paint("#2962aa"))
+}
+
+shinyApp(ui, server)
+```
+
+Because proxy commands run asynchronously in the browser, observe
+`input$<outputId>_status` (alongside `_select`, `_brush`, `_viewport`, and
+`_focus`) on the server for structured state and diagnostics.
+
+## Link macrosynteny, density, and microsynteny in Shiny
+
+Attach `synvista_link_macro_density_micro()` (or `synvista_link_density_micro()`)
+to one participating widget so block clicks update the density domain and
+density brushing narrows microsynteny on the client:
+
+```r
+library(shiny)
+library(synvista)
+
+linked_ds <- read_synvista_json(synvista_example("linked-inversion.json"))
+
+links <- list(
+  synvista_link_macro_density_micro(
+    macro_id = "macro_plot",
+    density_id = "density_plot",
+    micro_id = "micro_plot",
+    selection_mode = "block",
+    initial_brush = "none",
+    on_macro_deselect = "reset-domain"
+  )
+)
+
+ui <- fluidPage(
+  synvistaOutput("macro_plot", height = "320px"),
+  synvistaOutput("density_plot", height = "120px"),
+  synvistaOutput("micro_plot", height = "280px")
+)
+
+server <- function(input, output, session) {
+  output$macro_plot <- renderSynvista(synvista_parallel(linked_ds, links = links))
+  output$density_plot <- renderSynvista(synvista_density(linked_ds, side = "query"))
+  output$micro_plot <- renderSynvista(synvista_micro(linked_ds))
+}
+
+shinyApp(ui, server)
+```

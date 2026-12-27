@@ -1,5 +1,6 @@
 import { hasPrettyFlag } from "./args.js";
 import { runConvert } from "./commands/convert.js";
+import { runExample } from "./commands/example.js";
 import { runBlocks, runLookup, runReduce, runSelect, runSummarize } from "./commands/query.js";
 import { runRender } from "./commands/render.js";
 import { runValidate } from "./commands/validate.js";
@@ -73,6 +74,8 @@ export async function runCli(
         return await runReduce(rest, ctx);
       case "render":
         return await runRender(rest, ctx);
+      case "example":
+        return await runExample(rest, ctx);
       default:
         throw usageError(`Unknown command "${first}". Run "synvista --help" for usage.`, null);
     }

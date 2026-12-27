@@ -32,7 +32,11 @@ export function lookupFeature(handle: PreparedDataset, ref: FeatureRef): Result<
   if (!checked.ok) return checked;
   const feature = checked.state.index.lookupFeature(checked.value);
   return feature === undefined
-    ? operationError("unresolved-reference", ["featureId"], "Feature does not exist.")
+    ? operationError(
+        "unresolved-reference",
+        ["featureId"],
+        "Feature does not exist. Check annotationSetId and featureId together in this dataset.",
+      )
     : success(feature);
 }
 
@@ -83,7 +87,12 @@ export function selectBlock(handle: PreparedDataset, blockId: BlockId): Result<B
   const checked = checkPreparedOperation(handle, blockId, "BlockId");
   if (!checked.ok) return checked;
   const match = checked.state.index.queryBlock(checked.value);
-  if (!match) return operationError("unresolved-reference", ["blockId"], "Block does not exist.");
+  if (!match)
+    return operationError(
+      "unresolved-reference",
+      ["blockId"],
+      "Block does not exist. Choose a blockId from this dataset's block list.",
+    );
 
   return success({
     datasetId: handle.datasetId,

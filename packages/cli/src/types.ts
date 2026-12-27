@@ -1,7 +1,7 @@
 import type { Diagnostic } from "@synvista/core";
 import type { McscanDiagnostic } from "@synvista/mcscan";
 
-export const CLI_VERSION = "0.0.0";
+export const CLI_VERSION = "0.1.0";
 
 export const EXIT_OK = 0;
 export const EXIT_DOMAIN_ERROR = 1;
@@ -64,12 +64,16 @@ export interface ConvertReceipt extends WriteReceipt {
   readonly warnings: readonly McscanDiagnostic[];
 }
 
+export type RenderFormat = "svg" | "html";
+export type RenderView = "parallel" | "circular" | "density" | "micro" | "dotplot" | "linked";
+
 export interface RenderReceipt {
   readonly ok: true;
+  readonly format: RenderFormat;
   readonly path: string;
   readonly bytes: number;
   readonly sha256: string;
-  readonly view: "parallel" | "circular" | "density" | "micro" | "dotplot";
+  readonly view: RenderView;
   readonly width: number;
   readonly height: number;
   readonly warnings: readonly Diagnostic[];

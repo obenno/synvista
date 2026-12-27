@@ -1,0 +1,129 @@
+---
+title: "Get started with synvista"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+`synvista` brings interactive comparative-genomics synteny plots into R,
+Quarto, R Markdown, and Shiny through `htmlwidgets`—no Node.js or npm
+installation is required.
+
+## Load a bundled example dataset
+
+Use `synvista_example()` to list and resolve the canonical `0.1.0` JSON
+datasets shipped inside the package, then load one with
+`read_synvista_json()`:
+
+```{r load-example}
+library(synvista)
+
+synvista_example()
+
+ds <- read_synvista_json(synvista_example("mixed-orientations.json"))
+ds
+```
+
+## Five interactive views
+
+Every view accepts the same dataset handle and renders with WebGL2 (automatic
+Canvas 2D fallback) plus keyboard navigation.
+
+### Parallel macrosynteny
+
+```{r parallel-view}
+synvista_parallel(ds, height = 340)
+```
+
+### Circular macrosynteny
+
+Switch `arcAllocation` between `"shared-scale"` (default) and `"half-circle"`:
+
+```{r circular-view}
+synvista_circular(ds, arcAllocation = "half-circle", height = 420)
+```
+
+### Density track
+
+Switch `displayMode` between `"heatmap"` and `"bars"`, or `metric` between
+`"feature-count"` and `"anchor-count"`:
+
+```{r density-view}
+linked_ds <- read_synvista_json(synvista_example("linked-inversion.json"))
+synvista_density(
+  linked_ds,
+  side = "query",
+  metric = "feature-count",
+  displayMode = "heatmap",
+  height = 140
+)
+```
+
+### Microsynteny
+
+```{r micro-view}
+synvista_micro(ds, scaleMode = "shared", height = 300)
+```
+
+### Genome-wide dotplot
+
+```{r dotplot-view}
+synvista_dotplot(linked_ds, colorBy = "orientation", height = 420)
+```
+
+## Hide controls or show text readouts
+
+By default, every view displays its interactive controls below the canvas
+(`showControls = TRUE`) and hides coordinate/status readouts
+(`showSummary = FALSE`). Pass `showControls = FALSE` for a canvas-only embed
+(for example in reports or Shiny apps that supply their own sidebar controls),
+or `showSummary = TRUE` to show sequence extents and selection/status text:
+
+```{r hide-controls}
+synvista_parallel(ds, showControls = FALSE, height = 300)
+```
+
+Both flags work in all five `synvista_*()` constructors and can be toggled on
+a live Shiny widget through `synvista_update(proxy, options = list(...))`.
+
+## Build a dataset from R data frames
+
+When your data already lives in R tables, call `synvista_dataset()` to pack
+it into a compact `synvista-columnar/1` payload with an automatic content-based
+revision (`r:<sha256>`):
+
+```{r from-data-frames}
+mini <- synvista_dataset(
+  assemblies = data.frame(id = c("aq", "as")),
+  sequences = data.frame(
+    assembly_id = c("aq", "as"),
+    id = c("Q1", "S1"),
+    length = c(1000L, 1200L)
+  ),
+  sources = data.frame(id = "demo", kind = "synthetic", label = "Minimal block"),
+  blocks = data.frame(
+    id = "blk-1",
+    query_sequence_id = "Q1", query_start = 100L, query_end = 800L,
+    subject_sequence_id = "S1", subject_start = 200L, subject_end = 900L,
+    orientation = "forward", membership_coverage = "unavailable",
+    source_id = "demo"
+  )
+)
+
+synvista_parallel(mini, height = 260)
+```
+
+## Save standalone HTML
+
+Save any widget to a portable HTML file with `htmlwidgets::saveWidget()`:
+
+```r
+figure <- synvista_parallel(ds, height = 560)
+htmlwidgets::saveWidget(figure, "plot.html", selfcontained = FALSE)
+```
+
+Keep the companion `plot_files/` folder beside `plot.html` when sharing.

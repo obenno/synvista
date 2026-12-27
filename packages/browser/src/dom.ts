@@ -26,11 +26,11 @@ import {
 
 export { validateHostContainer, type HostContainerValidation, type ValidatedHostContainer };
 
-function resolveSequenceDisplayLabel(
+export function resolveSequenceDisplayLabel(
   assemblyId: string,
   sequenceId: string,
   overrideLabels: Readonly<Record<string, string>>,
-  datasetLabel?: string,
+  datasetLabel?: string | null,
 ): string | undefined {
   const qualKey = qualifiedSequenceKey(assemblyId, sequenceId);
   const rawOverride = Object.hasOwn(overrideLabels, qualKey)
@@ -44,7 +44,16 @@ function resolveSequenceDisplayLabel(
   return typeof datasetLabel === "string" && datasetLabel.length > 0 ? datasetLabel : undefined;
 }
 
-function formatExtentSummary(
+export function styleMacroControls(select: HTMLSelectElement, summary: HTMLElement): void {
+  select.style.width = "100%";
+  select.style.boxSizing = "border-box";
+  select.style.display = "block";
+  select.style.fontSize = "14px";
+  summary.style.whiteSpace = "pre-line";
+  summary.style.overflowWrap = "anywhere";
+}
+
+export function formatExtentSummary(
   seq: SequenceSummary,
   overrideLabels: Readonly<Record<string, string>>,
 ): string {
@@ -56,8 +65,8 @@ function formatExtentSummary(
   );
   const displayName =
     mapped && mapped !== seq.sequence.sequenceId
-      ? `${mapped} (${seq.sequence.sequenceId})`
-      : seq.sequence.sequenceId;
+      ? `${mapped} (${seq.sequence.sequenceId}) · ${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`
+      : `${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`;
 
   if (seq.extentBasis === "full-length" && seq.displayDomain !== null) {
     return `${displayName}: full-length [${seq.displayDomain.start}, ${seq.displayDomain.end})`;
@@ -78,15 +87,13 @@ function formatSemanticSummaryText(
   const subjectParts = summary.subject.map((s) => formatExtentSummary(s, sequenceLabels));
 
   const lines: string[] = [
-    "Coordinates: zero-based half-open [start, end).",
+    "Shared bp scale · zero-based half-open [start, end). A click picks the top block. Use the list for overlaps. Abbreviated or omitted labels: see sequence extents below.",
     `Query sequences (${summary.query.length}): ${queryParts.length > 0 ? queryParts.join("; ") : "none"}`,
     `Subject sequences (${summary.subject.length}): ${subjectParts.length > 0 ? subjectParts.join("; ") : "none"}`,
   ];
 
   if (summary.orientationCounts.unknown > 0) {
-    lines.push(
-      `Unknown-orientation blocks (${summary.orientationCounts.unknown}): orientation unknown (dashed envelope connects spans without claiming forward correspondence).`,
-    );
+    lines.push(`Blocks with orientation unknown: ${summary.orientationCounts.unknown}.`);
   }
   if (geometry.emptyLabel !== null) {
     lines.push(`Empty state: ${geometry.emptyLabel}`);
@@ -118,7 +125,9 @@ export function formatBlockDetailsText(detail: BlockSelection | null, isSubpixel
     `Subject (zero-based half-open): ${b.subject.sequence.assemblyId}:${b.subject.sequence.sequenceId} [${b.subject.start}, ${b.subject.end})`,
     `Orientation: ${orientText}`,
     `Membership coverage: ${detail.membershipCoverage}`,
-    `Memberships: ${detail.memberships.length}, Pairs: ${detail.pairs.length}, Observations: ${detail.observations.length}`,
+    detail.membershipCoverage === "unavailable"
+      ? "Supporting pair and observation counts unavailable."
+      : `Memberships: ${detail.memberships.length}, Pairs: ${detail.pairs.length}, Observations: ${detail.observations.length}`,
     `Features: ${detail.queryFeatures.length} query, ${detail.subjectFeatures.length} subject`,
   ];
   if (isSubpixel) {
@@ -141,6 +150,8 @@ export interface DomProjection {
   readonly surface: SurfaceMetrics;
   readonly trackLabelsVisible: boolean;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
 }
 
 export interface DomSyncOptions {
@@ -212,6 +223,7 @@ export function mountHostViewport(
       selectEl.setAttribute("data-role", "block-list");
       selectEl.setAttribute("aria-label", `${initialLabel} block list`);
       selectEl.size = 6;
+      styleMacroControls(selectEl, summaryEl);
 
       clearBtn = ownerDoc.createElement("button") as HTMLButtonElement;
       clearBtn.id = `${instanceId}-clear`;
@@ -422,7 +434,12 @@ export function mountHostViewport(
       );
       const baseName = mappedLabel ?? track.sequence.sequenceId;
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
-      span.textContent = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
+      span.textContent =
+        track.width >= 90
+          ? `${baseName} (${basisTag})`
+          : track.width < 60
+            ? track.sequence.sequenceId
+            : baseName;
       span.style.position = "absolute";
       span.style.left = `${track.x}px`;
       span.style.width = `${track.width}px`;
@@ -541,7 +558,15 @@ export function mountHostViewport(
         detailsEl.setAttribute("aria-label", `${projection.label} selection details`);
       }
 
-      // 2. Semantic summary
+      // 2. Semantic summary & chrome visibility
+      listLabel.style.display = projection.showControls ? "" : "none";
+      selectEl.style.display = projection.showControls ? "block" : "none";
+      clearBtn.style.display = projection.showControls ? "" : "none";
+      const summaryDisplay = projection.showSummary ? "" : "none";
+      summaryEl.style.display = summaryDisplay;
+      detailsEl.style.display = summaryDisplay;
+      viewportHost.setSummaryVisible(projection.showSummary);
+
       if (
         projection.prepared !== lastSummaryPrepared ||
         projection.geometry !== lastSummaryGeometry ||
@@ -576,7 +601,12 @@ export function mountHostViewport(
           projection.selectedBlockId,
           false,
         );
-        if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+        if (
+          projection.showControls &&
+          wasFocusInControls &&
+          clearedByUpdate &&
+          doc.activeElement !== selectEl
+        ) {
           selectEl.focus();
         }
       } else {
@@ -606,7 +636,12 @@ export function mountHostViewport(
             projection.selectedBlockId,
             false,
           );
-          if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+          if (
+            projection.showControls &&
+            wasFocusInControls &&
+            clearedByUpdate &&
+            doc.activeElement !== selectEl
+          ) {
             selectEl.focus();
           }
         } else {
@@ -652,11 +687,11 @@ export function mountHostViewport(
             true,
           );
 
-          if (wasFocusInControls && clearedByUpdate) {
+          if (projection.showControls && wasFocusInControls && clearedByUpdate) {
             if (doc.activeElement !== selectEl) {
               selectEl.focus();
             }
-          } else if (wasFocusInList && doc.activeElement !== selectEl) {
+          } else if (projection.showControls && wasFocusInList && doc.activeElement !== selectEl) {
             selectEl.focus();
           }
         }
@@ -675,7 +710,7 @@ export function mountHostViewport(
         hoverTooltip.hide();
       }
 
-      // 5. Status live region
+      // 5. Status live region & render-error alert
       const statusParts = [
         `${projection.label}: state=${projection.state}`,
         `backend=${projection.activeBackend ?? "none"}`,
@@ -688,6 +723,12 @@ export function mountHostViewport(
         statusParts.push(`[${last.code}] ${last.message}`);
       }
       viewportHost.setStatusText(statusParts.join(" | "));
+      if (projection.state === "render-error") {
+        const errDiag = projection.diagnostics.find((d) => d.severity === "error");
+        viewportHost.setErrorText(errDiag ? errDiag.message : "Parallel chart rendering failed.");
+      } else {
+        viewportHost.setErrorText(null);
+      }
 
       // 6. Viewport observer reconciliation (once enabled post-boot)
       viewportHost.reconcileObservers(projection.autoSize, projection.surface.dpr);

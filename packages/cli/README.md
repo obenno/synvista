@@ -1,10 +1,12 @@
 # @synvista/cli
 
-Zero-parser-dependency Node (`>=22.12.0`) command-line interface (`synvista`) for converting MCscan outputs, validating and querying canonical `0.1.0` synteny datasets, and rendering standalone pure-vector SVG figures without any browser or native canvas dependencies.
+Zero-parser-dependency Node (`>=22.12.0`) command-line interface (`synvista`) for converting MCscan outputs, validating and querying canonical `0.1.0` synteny datasets, and rendering pure-vector SVG or self-contained offline interactive HTML figures.
 
-Built solely on `@synvista/core`, `@synvista/mcscan`, and Node built-ins (`node:util` `parseArgs`, `node:fs/promises`, `node:crypto`).
+Built on `@synvista/core`, `@synvista/mcscan`, and Node built-ins (`node:util` `parseArgs`, `node:fs/promises`, `node:crypto`), plus a build-time-copied `@synvista/browser/bundle` asset for `--format html` (zero `pixi.js` npm dependencies).
 
 ## Installation & Usage
+
+After publication, run `npm install @synvista/cli@0.1.0` and `npx --no-install synvista --version`. In a checkout, `npm run test:packed` tests the local archive.
 
 ```bash
 synvista <command> [options]
@@ -105,18 +107,27 @@ Run one-best-hit reduction (`reduceOneBestHit()`):
 - `--pair-id <id>` (repeatable)
 - `-o, --out <file>`, `--pretty`
 
-### `synvista render <parallel|circular|density|micro|dotplot> <file|->`
+### `synvista render <parallel|circular|density|micro|dotplot|linked> <file|->`
 
-Render standalone pure-vector SVG (zero `<foreignObject>`, zero browser/canvas dependencies) via `@synvista/core`'s `serialize*Svg()`.
+Render standalone pure-vector SVG (`--format svg`, default for the five single views; zero `<foreignObject>`) or self-contained offline interactive HTML (`--format html`, default for `linked`; embeds `@synvista/browser/bundle` and an XSS-safe JSON payload with built-in **Save SVG** / **Save PNG** controls).
 
-- Without `--out`: emits raw SVG directly to `stdout`.
-- With `--out <file>`: writes SVG to `<file>` and prints a JSON artifact receipt (`ok`, `path`, `bytes`, `sha256`, `view`, `width`, `height`, `warnings`) to `stdout`.
-- Common flags: `--width <n>`, `--height <n>`, `--title <text>`, `--description <text>`, `--background <color|transparent|none>`, `--no-labels`, `-o, --out <file>`, `--pretty`.
-- `parallel`: `--opacity`, `--gap`, `--track-height`, `--horizontal-padding`, `--vertical-padding`, `--visible-block <id>`, `--selected-block <id>`.
+- Without `--out`: emits raw SVG or HTML directly to `stdout`.
+- With `--out <file>`: writes SVG or HTML to `<file>` and prints a JSON artifact receipt (`ok`, `format`, `path`, `bytes`, `sha256`, `view`, `width`, `height`, `warnings`) to `stdout`.
+- Common flags: `--format <svg|html>`, `--backend <auto|canvas>` (HTML only, default `auto`), `--no-controls` (HTML only), `--show-summary` (HTML only), `--width <n>`, `--height <n>`, `--title <text>`, `--description <text>`, `--background <color|transparent|none>`, `--no-labels`, `-o, --out <file>`, `--pretty`.
+- `parallel`: `--opacity`, `--gap`, `--track-height`, `--horizontal-padding`, `--vertical-padding`, `--visible-block <id>`, `--selected-block <id>` (HTML includes a Parallel/Circular toggle).
 - `circular`: `--allocation <shared-scale|half-circle>`, `--ring-thickness`, `--padding`, `--start-angle`, `--opacity`, `--visible-block <id>`, `--query-seq <id>`, `--subject-seq <id>`, `--selected-block <id>`, `--no-ticks`, `--no-tick-labels`.
 - `density`: `--side <query|subject>`, `--assembly <id>`, `--sequence <id>`, `--start <n>`, `--end <n>`, `--region-mode <contained|overlap>`, `--metric <feature-count|anchor-count>`, `--mode` / `--style <heatmap|bars>`, `--binning <auto|fixed-count|fixed-size>`, `--bin-count <n>`, `--bin-size <n>`, `--brush-start <n>`, `--brush-end <n>`, `--no-ticks`, `--no-tick-labels`.
-- `micro`: `--query-seq`, `--query-start`, `--query-end` (optional `--query-assembly`, `--subject-seq`, `--subject-start`, `--subject-end`, `--subject-assembly`) OR `--block <id>`; `--region-mode`, `--scale-mode <independent|shared>`, `--glyph <arrow|rect>`, `--opacity`, `--pair-id <id>`, `--score-definition` (+ `--direction`, `--source`, `--missing-score`, `--ties`), `--no-ticks`, `--no-tick-labels`.
+- `micro`: `--query-seq`, `--query-start`, `--query-end` (optional `--query-assembly`, `--subject-seq`, `--subject-start`, `--subject-end`, `--subject-assembly`) OR `--block <id>` (HTML derives the first query sequence domain if omitted); `--region-mode`, `--scale-mode <independent|shared>`, `--glyph <arrow|rect>`, `--opacity`, `--pair-id <id>`, `--score-definition` (+ `--direction`, `--source`, `--missing-score`, `--ties`), `--no-ticks`, `--no-tick-labels`.
 - `dotplot`: `--max-vector-points <n>`, `--overflow-policy <error|truncate|allow>`, `--color-by <uniform|orientation|score>`, `--score-definition <id>`, `--one-best-hit` (+ `--direction`, `--missing-score`, `--ties`), `--source <id>`, `--tag <tag>`, `--in-block-only`, `--block <id>`, `--query-seq <id>`, `--subject-seq <id>`, `--point-radius <n>`, `--opacity <n>`, `--no-gridlines`.
+- `linked` (`--format html` only; rejects `--format svg` with exit `2`): 3-panel synchronized Macrosynteny + Density + Microsynteny report supporting `--selected-block <id>`, `--side <query|subject>`, `--metric <feature-count|anchor-count>`, `--mode` / `--style <heatmap|bars>`, `--binning <auto|fixed-count|fixed-size>`, `--bin-count <n>`, `--bin-size <n>`.
+
+### `synvista example <list|path|copy>`
+
+Inspect or materialize the six bundled example datasets shipped in `@synvista/core/examples/`:
+
+- `synvista example list [--pretty]`: list all bundled examples (`mixed-orientations.json`, `declared-vs-contained.json`, `linked-inversion.json`, `mcscan-query.bed`, `mcscan-subject.bed`, `mcscan-seed.anchors`) with byte sizes and resolved paths.
+- `synvista example path <name>`: print the absolute path of one bundled example to `stdout`.
+- `synvista example copy [dir] [--file <name>] [--force] [--pretty]`: copy all bundled examples (or repeatable `--file <name>` targets) into `[dir]` (default `.`), refusing to overwrite existing files unless `--force` is set.
 
 ## Output & Exit-Code Contract
 
@@ -142,5 +153,5 @@ On exit `1` or `2`, `stdout` remains empty and `stderr` receives a structured JS
 
 ## Scope & Limits
 
-- `synvista render` emits standalone pure-vector SVG (`<foreignObject>`-free) via `@synvista/core`; headless PNG rasterization is intentionally out of scope in Milestone 4.
+- `synvista render` emits pure-vector SVG (`--format svg`) via `@synvista/core` or self-contained offline interactive HTML (`--format html`) embedding `@synvista/browser/bundle` (with client-side SVG and 2× PNG download buttons); headless PNG rasterization remains out of scope.
 - `synvista convert` supports BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` via `@synvista/mcscan` targeting canonical schema `0.1.0`.

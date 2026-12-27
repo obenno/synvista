@@ -6,6 +6,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/prom
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { chromium, firefox } from "@playwright/test";
 import { build as viteBuild } from "vite";
 
@@ -83,16 +84,32 @@ function assertDistSourceMaps(pack, pkgName) {
   }
 }
 
+const EXPECTED_CORE_EXAMPLES = [
+  "examples/mixed-orientations.json",
+  "examples/declared-vs-contained.json",
+  "examples/linked-inversion.json",
+  "examples/mcscan-query.bed",
+  "examples/mcscan-subject.bed",
+  "examples/mcscan-seed.anchors",
+];
+
 function assertCorePackInventory(pack) {
   const paths = new Set(pack.files.map((f) => f.path));
   for (const { path } of pack.files) {
-    if (!/^(dist\/|src\/(?!schema\/)|schemas\/|package\.json$|README\.md$|LICENSE$)/.test(path)) {
+    if (
+      !/^(dist\/|src\/(?!schema\/)|schemas\/|examples\/|package\.json$|README\.md$|LICENSE$)/.test(
+        path,
+      )
+    ) {
       throw new Error(`Unexpected file in @synvista/core tarball: ${path}`);
     }
   }
   assertDistSourceMaps(pack, "@synvista/core");
   for (const schemaPath of EXPECTED_CORE_SCHEMAS) {
     assert.ok(paths.has(schemaPath), `@synvista/core: missing shipped schema ${schemaPath}`);
+  }
+  for (const examplePath of EXPECTED_CORE_EXAMPLES) {
+    assert.ok(paths.has(examplePath), `@synvista/core: missing shipped example ${examplePath}`);
   }
 }
 
@@ -110,7 +127,10 @@ function assertStandardPackInventory(pack, pkgName, requiredPaths = []) {
 }
 
 function assertBrowserPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/browser");
+  assertStandardPackInventory(pack, "@synvista/browser", [
+    "dist/bundle/synvista-browser.js",
+    "dist/bundle/synvista-browser.js.map",
+  ]);
 }
 
 function assertMcscanPackInventory(pack) {
@@ -130,11 +150,21 @@ function assertShinyPackInventory(pack) {
 }
 
 function assertCliPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/cli", ["dist/bin.js", "dist/bin.js.map"]);
+  assertStandardPackInventory(pack, "@synvista/cli", [
+    "dist/bin.js",
+    "dist/bin.js.map",
+    "dist/assets/synvista-browser.js",
+    "dist/assets/synvista-browser.js.map",
+  ]);
 }
 
 function assertMcpPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/mcp", ["dist/bin.js", "dist/bin.js.map"]);
+  assertStandardPackInventory(pack, "@synvista/mcp", [
+    "dist/bin.js",
+    "dist/bin.js.map",
+    "dist/assets/synvista-browser.js",
+    "dist/assets/synvista-browser.js.map",
+  ]);
 }
 
 async function packWorkspace(pkgName, tarballsDir, assertInventory) {
@@ -504,7 +534,29 @@ async function verifyBrowserConsumerInPlaywright(url) {
 }
 
 async function main(argv) {
-  const coreOnly = argv.includes("--core-only");
+  const { values } = parseArgs({
+    args: argv,
+    options: { "core-only": { type: "boolean" }, tarballs: { type: "string" } },
+  });
+  const coreOnly = values["core-only"];
+  const retained = values.tarballs === undefined ? null : resolve(values.tarballs);
+  const manifest = retained
+    ? JSON.parse(await readFile(join(retained, "manifest.json"), "utf8"))
+    : null;
+  async function acquire(name, inspect) {
+    if (!retained) return packWorkspace(name, tarballsDir, inspect);
+    const pack = manifest.packages[name];
+    assert.equal(
+      pack.filename,
+      `${name.replace("@synvista/", "synvista-")}-${manifest.version}.tgz`,
+    );
+    assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+    const tgz = join(retained, pack.filename);
+    const hash = await sha256File(tgz);
+    assert.equal(hash.sha256, pack.sha256, `${name}: retained archive changed`);
+    inspect(pack);
+    return { pack, tgz, hash };
+  }
   const workRoot = await mkdtemp(
     join(tmpdir(), coreOnly ? "synvista-packed-core-" : "synvista-packed-all-"),
   );
@@ -518,21 +570,19 @@ async function main(argv) {
     ]);
 
     const npmVersion = runNpm(["--version"], root).trim();
-    if (coreOnly) {
+    if (retained) {
+      console.log(`Testing retained archives from ${manifest.commit}`);
+    } else if (coreOnly) {
       runNpm(["run", "build", "--workspace=@synvista/core", "--silent"], root);
     } else {
       runNpm(["run", "build", "--silent"], root);
     }
 
-    const [corePack] = JSON.parse(
-      runNpm(
-        ["pack", "--workspace=@synvista/core", "--pack-destination", tarballsDir, "--json"],
-        root,
-      ),
-    );
-    assertCorePackInventory(corePack);
-    const coreTgz = join(tarballsDir, corePack.filename);
-    const coreHash = await sha256File(coreTgz);
+    const {
+      pack: corePack,
+      tgz: coreTgz,
+      hash: coreHash,
+    } = await acquire("@synvista/core", assertCorePackInventory);
 
     console.log(
       `Environment: Node ${process.version}, npm ${npmVersion}, ${process.platform}/${process.arch}`,
@@ -580,23 +630,11 @@ async function main(argv) {
       return;
     }
 
-    const packedBrowser = await packWorkspace(
-      "@synvista/browser",
-      tarballsDir,
-      assertBrowserPackInventory,
-    );
-    const packedMcscan = await packWorkspace(
-      "@synvista/mcscan",
-      tarballsDir,
-      assertMcscanPackInventory,
-    );
-    const packedShiny = await packWorkspace(
-      "@synvista/shiny",
-      tarballsDir,
-      assertShinyPackInventory,
-    );
-    const packedCli = await packWorkspace("@synvista/cli", tarballsDir, assertCliPackInventory);
-    const packedMcp = await packWorkspace("@synvista/mcp", tarballsDir, assertMcpPackInventory);
+    const packedBrowser = await acquire("@synvista/browser", assertBrowserPackInventory);
+    const packedMcscan = await acquire("@synvista/mcscan", assertMcscanPackInventory);
+    const packedShiny = await acquire("@synvista/shiny", assertShinyPackInventory);
+    const packedCli = await acquire("@synvista/cli", assertCliPackInventory);
+    const packedMcp = await acquire("@synvista/mcp", assertMcpPackInventory);
 
     for (const [label, entry] of [
       ["@synvista/browser", packedBrowser],

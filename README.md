@@ -2,9 +2,11 @@
 
 **Synteny visualization for humans and agents.**
 
+[Preview the research guide](docs/site/README.md) · [Usage scenarios](docs/usage-scenarios.md) · [Open the local site](http://127.0.0.1:4178/synvista/) after `npm ci`, `npm ci --prefix docs/site`, `npm run docs:build` and `npm run docs:preview` with Node 24. Visualize prepared results from MCscan or a compatible tool. Explore four [gallery examples](http://127.0.0.1:4178/synvista/v0.1.0/gallery.html): macrosynteny, microsynteny, linked plots with gene density and a whole-genome dotplot. Compare declared and regional support or try the TypeScript, CLI, MCP and R/Shiny examples.
+
 SynVista is the standalone TypeScript and R/Shiny extraction of ShinySyn's synteny visualization workflows. Its architecture centers on a shared, host-neutral canonical `0.1.0` data model (`@synvista/core`) feeding six TypeScript workspace packages (`core`, `browser`, `mcscan`, `shiny`, `cli`, `mcp`) and an in-repo R package (`r/` `synvista`) with an acyclic dependency graph (`core <- mcscan <- cli / mcp`; `core + browser <- shiny -> r/`).
 
-**Milestone 4 was signed off on `dev` at `7fe53fe` on 2026-12-23.** The [M4 verification report](docs/verification/m4-verification.md) records acceptance evidence, package hashes and remaining release requirements. The packages remain private at `0.0.0`, with canonical schema `0.1.0`. Package names are provisional until registry scopes are claimed; public npm and CRAN publication remain M5 work.
+**Milestone 4 was signed off on `dev` at `7fe53fe` on 2026-12-23.** The [M4 verification report](docs/verification/m4-verification.md) records acceptance evidence, package hashes and remaining release requirements. The six npm packages and R package now target `0.1.0` for local rehearsal. Canonical schema `0.1.0` has its own version. npm scope permissions and release approval remain pending.
 
 `@synvista/core` validates data, prepares immutable snapshots, indexes queries and provides `reduceOneBestHit`, five pure layouts and zero-DOM SVG serializers. `@synvista/browser` provides five interactive charts, optional linking, and SVG/PNG export using the [ADR 0007 renderer](docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md).
 
@@ -45,16 +47,16 @@ The [CI workflow](.github/workflows/ci.yml) runs two Node jobs and one R/Shiny j
 
 ## Workspace & Packages
 
-| Package / Directory | Responsibility                                                                                              | Documentation                                              |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `@synvista/core`    | Host-neutral validation, immutable preparation, queries, one-best-hit, 5 layouts, pure SVG export           | [Core API & schema contract](packages/core/README.md)      |
-| `@synvista/browser` | 5 independent ADR 0007 browser charts, optional cross-view linking, SVG/PNG export & download helper        | [Browser API & color contract](packages/browser/README.md) |
-| `@synvista/mcscan`  | Host-neutral MCscan BED/`.anchors`/`.lifted.anchors`/`.chrom.sizes`/`.fai` parsers + `/node` file loader    | [MCscan parser & Node loader](packages/mcscan/README.md)   |
-| `@synvista/cli`     | Zero-parser-dependency `synvista` CLI (`convert`, `validate`, `summarize`, queries, `reduce`, `render` SVG) | [CLI subcommands & exit codes](packages/cli/README.md)     |
-| `@synvista/mcp`     | `synvista-mcp` stdio MCP server & programmatic factory with 10 bounded tools, LRU cache, and path guards    | [MCP tools & security model](packages/mcp/README.md)       |
-| `@synvista/shiny`   | ADR 0008 `htmlwidgets`/Shiny JS bridge, `synvista-columnar/1` unpacker, `synvista:proxy`, linking registry  | [Shiny JS bridge & wire spec](packages/shiny/README.md)    |
-| `r/` (`synvista`)   | Idiomatic R `htmlwidgets` + Shiny bindings, `synvista_dataset()`, `read_synvista_json()`, `synvistaProxy()` | [R package guide](r/README.md)                             |
-| `demo/`             | Multi-view linked Vite demo (Parallel ↔ Circular, Density + Micro, Dotplot, badges, SVG/PNG export)         | `npm run demo` / `npm run demo:build`                      |
+| Package / Directory | Responsibility                                                                                                                            | Documentation                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `@synvista/core`    | Host-neutral validation, immutable preparation, queries, one-best-hit, 5 layouts, pure SVG export                                         | [Core API & schema contract](packages/core/README.md)      |
+| `@synvista/browser` | 5 independent ADR 0007 browser charts, optional cross-view linking, SVG/PNG export & download helper                                      | [Browser API & color contract](packages/browser/README.md) |
+| `@synvista/mcscan`  | Host-neutral MCscan BED/`.anchors`/`.lifted.anchors`/`.chrom.sizes`/`.fai` parsers + `/node` file loader                                  | [MCscan parser & Node loader](packages/mcscan/README.md)   |
+| `@synvista/cli`     | Zero-parser-dependency `synvista` CLI (`convert`, `validate`, `summarize`, queries, `reduce`, `render` SVG & interactive HTML)            | [CLI subcommands & exit codes](packages/cli/README.md)     |
+| `@synvista/mcp`     | `synvista-mcp` stdio MCP server & factory with 13 tools (`render_svg`, `render_html`, MCP Apps `show_plot` + `ui://synvista/viewer.html`) | [MCP tools & security model](packages/mcp/README.md)       |
+| `@synvista/shiny`   | ADR 0008 `htmlwidgets`/Shiny JS bridge, `synvista-columnar/1` unpacker, `synvista:proxy`, linking registry                                | [Shiny JS bridge & wire spec](packages/shiny/README.md)    |
+| `r/` (`synvista`)   | Idiomatic R `htmlwidgets` + Shiny bindings, `synvista_dataset()`, `read_synvista_json()`, `synvistaProxy()`                               | [R package guide](r/README.md)                             |
+| `demo/`             | Multi-view linked Vite demo (Parallel ↔ Circular, Density + Micro, Dotplot, badges, SVG/PNG export)                                       | `npm run demo` / `npm run demo:build`                      |
 
 ### Quick API Summary
 
@@ -63,14 +65,14 @@ The [CI workflow](.github/workflows/ci.yml) runs two Node jobs and one R/Shiny j
   - `summarizeDataset(prepared)` / `listBlocks(prepared)` / `lookupFeature(prepared, ref)` / `selectBlock(prepared, blockId)` / `selectRegions(prepared, request)` / `reduceOneBestHit(prepared, request)`.
   - Pure layouts (`layoutParallel`, `layoutCircular`, `layoutDensity`, `layoutMicro`, `layoutDotplot`) and pure vector SVG serializers (`serializeParallelSvg`, `serializeCircularSvg`, `serializeDensitySvg`, `serializeMicroSvg`, `serializeDotplotSvg` with `maxVectorPoints` + `overflowPolicy`).
   - Shipped Draft 2020-12 JSON Schemas under `@synvista/core/schemas/*.schema.json` (23 assets).
-- **`@synvista/browser`** (browser-global-free on bare ESM import; lazy-loads `pixi.js@8.23.0`; zero `pixi.js` types in `dist/**/*.d.ts`):
+- **`@synvista/browser`** (browser-global-free on bare ESM import; lazy-loads `pixi.js@8.23.0`; zero `pixi.js` types in `dist/**/*.d.ts`; standalone IIFE via `@synvista/browser/bundle`):
   - Independent chart factories (`createParallelChart`, `createCircularChart`, `createDensityChart`, `createMicroChart`, `createDotplotChart`), per-chart `exportSvg()` / `exportPng()`, `downloadBlob()`, and optional linking helpers (`linkDensityMicro`, `linkMacroDensityMicro`).
 - **`@synvista/mcscan`** (host-neutral `ES2022`, `types: []`, `skipLibCheck: false` root + `@synvista/mcscan/node` file loader):
   - `parseBed`, `parseAnchors`, `parseChromSizes`, `convertMcscan`, `sha256Utf8` (exact `BigInt` centered rank-covariance orientation, unanimous exclusive `shared-pairs` lifted mapping, `#`-ID preservation, opt-in numeric score definitions); `/node` adds `readUtf8File`, `loadBedFile`, `loadAnchorsFile`, `loadChromSizesFile`, `loadMcscanFiles` with fatal UTF-8 decoding and `allowRoots`/`rejectSymlinks`/`maxBytes` guards.
 - **`@synvista/cli`** (`synvista` binary + programmatic `runCli()`):
-  - Composable `stdin` (`-`) / file / `--out` SHA-256 receipt workflow across `convert`, `validate`, `summarize`, `blocks`, `lookup`, `select block`, `select regions`, `reduce`, and `render <parallel|circular|density|micro|dotplot>` (pure vector SVG, exit codes `0` / `1` / `2`).
+  - Composable `stdin` (`-`) / file / `--out` SHA-256 receipt workflow across `convert`, `validate`, `summarize`, `blocks`, `lookup`, `select block`, `select regions`, `reduce`, and `render <parallel|circular|density|micro|dotplot|linked>` (`--format svg` pure vector SVG or `--format html` self-contained offline interactive HTML, exit codes `0` / `1` / `2`).
 - **`@synvista/mcp`** (`synvista-mcp` stdio binary + `createSynvistaMcpServer()`):
-  - 10 schema-validated MCP tools (`load_dataset`, `convert_mcscan`, `validate_dataset`, `summarize_dataset`, `list_blocks`, `lookup_feature`, `select_block`, `select_regions`, `reduce_one_best_hit`, `render_svg`) with bounded pagination, realpath-contained `--allow-root`, gated `--output-dir` / `--allow-write`, inline SVG byte cap, and automatic file-change cache invalidation.
+  - 13 schema-validated MCP tools (`load_dataset`, `convert_mcscan`, `validate_dataset`, `summarize_dataset`, `list_blocks`, `lookup_feature`, `select_block`, `select_regions`, `reduce_one_best_hit`, `render_svg`, `render_html`, read-only MCP Apps `show_plot`, and app-only `fetch_app_dataset`) plus the offline `ui://synvista/viewer.html` (`SEP-1865`) viewer resource, bounded pagination, realpath-contained `--allow-root`, gated `--output-dir` / `--allow-write`, inline SVG byte cap, file-only standalone HTML export, and automatic file-change cache invalidation.
 - **`@synvista/shiny` & `r/` (`synvista`)** ([ADR 0008](docs/adr/0008-standard-shiny-htmlwidgets-protocol.md), zero `pixi.js` `.d.ts` leaks):
   - Accepts canonical `0.1.0` JSON (`read_synvista_json()` zero-reparse pass-through) and fast `synvista-columnar/1` envelopes (`synvista_dataset()`).
   - R exports `synvista_parallel()`, `synvista_circular()`, `synvista_density()`, `synvista_micro()`, `synvista_dotplot()`, `synvistaOutput()`, `renderSynvista()`, `synvistaProxy()` (`synvista_update`, `synvista_select_block`, `synvista_set_brush`, `synvista_clear_brush`, `synvista_center_feature`, `synvista_set_viewport`, `synvista_reset_zoom`, `synvista_export`), and client-side linking (`synvista_link_density_micro`, `synvista_link_macro_density_micro`).
@@ -191,8 +193,8 @@ if (macroRes.ok && densityRes.ok && microRes.ok) {
 - **Genomics formats & R ingestion:** `@synvista/mcscan` covers BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai`; additional formats (`.simple`, `.anchors.new`, GFF3/GTF, BLAST/LAST) and sequence-alignment orchestration are out of scope. The `r/` package ingests canonical `0.1.0` JSON (`read_synvista_json()`) or tidy R data frames (`synvista_dataset()`) rather than duplicating MCscan parsing in R.
 - **Headless export & MCP transport:** `@synvista/cli` and `@synvista/mcp` render pure vector SVG only (no headless PNG rasterization). `@synvista/mcp` supports stdio and programmatic in-memory/custom transports in M4; streamable HTTP and remote authentication/TLS remain post-M4.
 - **Backend fallback policy:** A chart instance that falls back from WebGL2 to Canvas 2D stays on Canvas 2D for its lifetime (no automatic GPU retry).
-- **Platform verification & M5 release gates:** Automated Playwright tests cover Chromium/Firefox/WebKit in CI (local Linux WebKit requires system `libavif16` / `gstreamer1.0-libav`). Production Linux Radeon 8060S native Chrome 156 & Firefox 161 internal-alpha verification is recorded in [docs/verification/t13-alpha-verification.md](docs/verification/t13-alpha-verification.md); branded native Windows/macOS Chrome/Firefox, macOS Safari, physical-display matrices, `dev` → `main` promotion, and public npm/CRAN publication remain gated to Milestone 5.
-- **Packaging:** Workspaces remain private (`0.0.0`, `"private": true`); install locally from built tarballs (`npm run test:packed` verifies external `file:` + `overrides` installation across all 6 packages without registry publication).
+- **Platform verification & M5 release gates:** Automated Playwright tests cover Chromium/Firefox/WebKit in CI (local Linux WebKit requires system `libavif16` / `gstreamer1.0-libav`). Production Linux Radeon 8060S native Chrome 156 & Firefox 161 internal-alpha verification is recorded in [docs/verification/t13-alpha-verification.md](docs/verification/t13-alpha-verification.md); native Windows/macOS Chrome/Firefox, macOS Safari, physical-display matrices, `dev` → `main` promotion, and public npm and R-universe publication remain gated to Milestone 5.
+- **Packaging:** The workspace root stays private. `npm run test:packed` verifies local archive installs in external consumers. See the [release runbook](docs/release.md) for the seven-archive rehearsal and approval requirements.
 
 ## Documentation
 

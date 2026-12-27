@@ -1,7 +1,21 @@
 {
   "name": "@synvista/browser",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/obenno/synvista.git",
+    "directory": "packages/browser"
+  },
+  "homepage": "https://github.com/obenno/synvista#readme",
+  "bugs": "https://github.com/obenno/synvista/issues",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest",
+    "registry": "https://registry.npmjs.org/"
+  },
   "description": "Browser synteny visualization package using PixiJS WebGL with Canvas 2D fallback",
   "type": "module",
   "license": "MIT",
@@ -17,14 +31,17 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./bundle": "./dist/bundle/synvista-browser.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "build:esm": "tsc -p tsconfig.json",
+    "build:bundle": "tsc -p tsconfig.bundle.json --noEmit && vite build --config vite.config.ts",
+    "build": "npm run build:esm && npm run build:bundle",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.bundle.json --noEmit"
   },
   "dependencies": {
-    "@synvista/core": "0.0.0",
+    "@synvista/core": "0.1.0",
     "pixi.js": "8.23.0"
   }
 }

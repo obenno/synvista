@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SynVista · Five-view comparison</title>
+    <style>
+      body {
+        margin: auto;
+        max-width: 1540px;
+        color: #153343;
+        background: #f2f5f6;
+        font: 16px/1.45 sans-serif;
+        padding: clamp(10px, 3vw, 38px);
+      }
+      h1 {
+        font:
+          600 clamp(28px, 4vw, 48px)/1.1 Georgia,
+          serif;
+        margin: 0;
+      }
+      h2 {
+        margin-bottom: 4px;
+      }
+      p {
+        max-width: 72ch;
+        margin: 8px 0 20px;
+      }
+      form {
+        display: flex;
+        align-items: end;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 15px 0;
+        border-block: 1px solid #95aab0;
+      }
+      label {
+        font-weight: 600;
+      }
+      select {
+        display: block;
+        padding: 7px;
+        font: inherit;
+        color: inherit;
+        background: white;
+        border: 1px solid #5d737d;
+        border-radius: 3px;
+      }
+      section {
+        margin: 2em 0 3.5em;
+      }
+      article {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-bottom: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      img {
+        max-width: 100%;
+        display: block;
+        margin: auto;
+      }
+      a {
+        display: block;
+        background: white;
+        outline: 1px solid #c4d1d5;
+      }
+      a:focus-visible {
+        outline: 3px solid #006f74;
+      }
+      @media (max-width: 760px) {
+        article {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>SynVista · Five-view comparison</h1>
+    <p>
+      Public synthetic comparison, revision r1. At 390 px the original page overflowed. Choose 1440
+      px for equal chart widths. Open any image at full size. The captions stay in this viewer. All
+      intervals use zero-based bp and exclude the right bound.
+    </p>
+    <form>
+      <label
+        >Figure<select id="output">
+          <option value=".svg">Standalone SVG</option>
+          <option value=".png">PNG at 2×</option>
+          <option value="-screen.png">Chart and controls</option>
+        </select></label
+      >
+      <label
+        >Workspace<select id="size">
+          <option value="390">390 × 844</option>
+          <option value="1440">1440 × 1000</option>
+        </select></label
+      >
+      <label
+        >Renderer<select id="renderer">
+          <option value="auto">WebGL</option>
+          <option value="canvas">Canvas 2D</option>
+        </select></label
+      >
+    </form>
+    <main></main>
+    <script>
+      const views = {
+        parallel:
+          "Shared scale. Query above subject. The outlined twist selects syn-block-reverse. Solid untwisted links are forward and dashes mean unknown. QChr2 and SChr2 show data extents.",
+        circular:
+          "Shared scale. The same twist connects QChr1 [560,1080) to SChr1 [820,1360). The dashed chord has unknown orientation.",
+        density:
+          "Two query features, five bins. Purple means one feature. The other bins are empty. The outline shows the brush after one keyboard extension.",
+        micro:
+          "Independent scales. The outlined query feature qg3 and its subject partner sg4 both point left (reverse strand). The query focus extends beyond the density domain.",
+        dotplot:
+          "Accumulated query X increases rightward and subject Y upward. The two red points are pair-rev-1 and pair-rev-2. Red means reverse, blue forward and purple unknown. Use Chart and controls to compare keyboard access.",
+        unknown:
+          "After switching to QChr2: compare focus status with the visible qg5 and sg5 pair.",
+      };
+      const main = document.querySelector("main");
+      function render() {
+        main.replaceChildren();
+        for (const [view, note] of Object.entries(views)) {
+          const section = document.createElement("section");
+          const h = document.createElement("h2");
+          h.textContent = view[0].toUpperCase() + view.slice(1);
+          const p = document.createElement("p");
+          p.textContent = note;
+          const row = document.createElement("article");
+          section.append(h, p, row);
+          main.append(section);
+          for (const phase of ["before", "after"]) {
+            const figure = document.createElement("figure");
+            const caption = document.createElement("figcaption");
+            const image = new Image();
+            const link = document.createElement("a");
+            const ext = view === "unknown" ? ".png" : document.querySelector("#output").value;
+            const path = `${phase}-${document.querySelector("#size").value}-${document.querySelector("#renderer").value}-${view}${ext}`;
+            const title = phase === "before" ? "Before · #71" : "Revised · #72";
+            caption.textContent = title;
+            image.alt = `${title}. ${note}`;
+            image.onload = () => {
+              caption.textContent = `${title} · ${image.naturalWidth} × ${image.naturalHeight}`;
+            };
+            image.src = link.href = path;
+            link.append(image);
+            figure.append(caption, link);
+            row.append(figure);
+          }
+        }
+      }
+      document.querySelector("form").addEventListener("change", render);
+      render();
+    </script>
+  </body>
+</html>

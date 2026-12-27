@@ -235,6 +235,17 @@ export function svgText(text: string, attrs?: SvgAttributes): string {
   return svgElement("text", attrs, escapeXml(text));
 }
 
+/** A host-neutral estimate. Preserve the suffix (often the distinguishing ID)
+ * and never split a supplementary Unicode character. */
+export function fitLabel(text: string, width: number, size: number): string {
+  const chars = Array.from(text);
+  const budget = Math.floor(width / (size * 0.63));
+  if (chars.length <= budget) return text;
+  return budget < 4
+    ? "…"
+    : `${chars.slice(0, Math.floor(budget / 2)).join("")}…${chars.slice(1 - Math.ceil(budget / 2)).join("")}`;
+}
+
 /**
  * Builds a semantic `<g data-layer="...">` group element.
  */
@@ -1041,7 +1052,12 @@ export function serializeParallelSvg(
         style.sequenceLabels,
       );
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
-      const labelText = track.width >= 90 ? `${baseName} (${basisTag})` : baseName;
+      const labelText =
+        track.width >= 90
+          ? `${baseName} (${basisTag})`
+          : track.width < 5 * style.fontSize
+            ? fitLabel(track.sequence.sequenceId, track.width + 4, style.fontSize * 0.86)
+            : baseName;
       const cx = track.x + track.width / 2;
       const cy =
         track.side === "query"
@@ -1050,6 +1066,7 @@ export function serializeParallelSvg(
 
       labelElements.push(
         svgText(labelText, {
+          "aria-label": `${track.side}: ${baseName} · ${track.sequence.assemblyId}:${track.sequence.sequenceId} (${basisTag})`,
           x: cx,
           y: cy,
           "data-side": track.side,
@@ -1294,6 +1311,7 @@ export function serializeCircularSvg(
       labelElements.push(
         svgText(labelText, {
           "data-role": "arc-label",
+          "aria-label": `${arc.side}: ${baseName} · ${arc.sequence.assemblyId}:${arc.sequence.sequenceId} (${basisTag})`,
           "data-side": arc.side,
           "data-sequence-id": arc.sequence.sequenceId,
           transform: `translate(${formatSvgNumber(arc.labelAnchor.x)}, ${formatSvgNumber(arc.labelAnchor.y)}) rotate(${formatSvgNumber(arc.labelAnchor.rotationDeg, 2)})`,

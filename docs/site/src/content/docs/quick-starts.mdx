@@ -1,0 +1,79 @@
+---
+title: Plot synteny from the command line
+description: Convert BED and anchor files to canonical SynVista JSON, validate datasets, and render pure-vector SVG or standalone interactive HTML from the CLI.
+---
+
+Render pure-vector SVG or standalone offline interactive HTML from prepared MCscan files or canonical JSON using the `@synvista/cli` binary (`synvista`). Every command runs headlessly without a browser or graphics session.
+
+## Prerequisites
+
+<div id="inputs">
+  Review [Input files](inputs.html) or use the bundled synthetic examples shipped inside the CLI
+  (`synvista example list`). Use any browser or vector editor to inspect the output `.svg` files.
+</div>
+
+<div id="node">
+  Ensure `synvista` (`@synvista/cli`) is installed globally or available on your `PATH` (see
+  [Install SynVista](setup.html#shell-pipelines-and-offline-html)). Use a POSIX shell in a writable
+  working directory.
+</div>
+
+<span id="cli" />
+
+## Convert BED and anchors to SVG
+
+1. Materialize the bundled example files in your working directory, convert the MCscan BED and anchor files to canonical JSON, and render a parallel macrosynteny SVG:
+
+   ```sh
+   # Copy all six bundled example files (three MCscan files and three canonical JSON datasets) into the current directory
+   synvista example copy .
+   synvista convert --query-bed mcscan-query.bed --subject-bed mcscan-subject.bed \
+     --seed mcscan-seed.anchors --out blocks.json
+   synvista render parallel blocks.json --width 900 --height 360 --out blocks.svg
+   ```
+
+   `synvista example copy .` writes `mcscan-query.bed`, `mcscan-subject.bed`, `mcscan-seed.anchors`, `mixed-orientations.json`, `declared-vs-contained.json`, and `linked-inversion.json` into `.` and prints a JSON receipt with each file's path, byte count, and SHA-256 digest. It refuses to overwrite existing files (exiting with status `2`) unless you pass `--force`; pass `--file <name>` (repeatable) to copy only specific files.
+
+2. Verify the generated files: inspect `blocks.json` for two blocks (one forward, one reverse) and six anchor pairs, then open `blocks.svg` to verify one blue forward ribbon and one red reverse twist.
+
+## Validate and render JSON
+
+1. Using the copied `mixed-orientations.json` (or your own canonical `0.1.0` JSON), validate, summarize, and render a parallel SVG with the reverse block highlighted (replace `syn-block-reverse` or omit `--selected-block` for other datasets):
+
+   ```sh
+   synvista validate - < mixed-orientations.json
+   synvista summarize mixed-orientations.json
+   synvista render parallel mixed-orientations.json --width 900 --height 360 \
+     --selected-block syn-block-reverse --out figure.svg
+   ```
+
+2. Verify the output: confirm the commands exit with status `0`, print JSON receipts with `"ok": true`, report three blocks in the summary, and write `figure.svg` with an outline around the reverse block.
+
+## Render standalone interactive HTML
+
+To explore or share an offline interactive plot without running a web server or R, pass `--format html` to any view or use the 3-panel `linked` view:
+
+```sh
+synvista render linked mixed-orientations.json --format html --out synteny-report.html
+```
+
+Open `synteny-report.html` directly in any browser (over `file://` or HTTP) to interact with synchronized Macrosynteny, Density, and Microsynteny charts and save SVG or 2× PNG figures offline.
+
+If a command exits with status `1` or `2`, inspect the structured error payload on `stderr` and see [Troubleshoot a plot or export](troubleshooting.html#cli-exits-with-status-1-or-2). For every subcommand, view flag, and receipt schema, open the [CLI reference](cli-reference.html). Before sharing figures, see [Export and cite a figure](export.html).
+
+## Other quick starts
+
+Choose an interactive chart or programmatic workflow:
+
+- <a id="browser" href="typescript.html">
+    Embed a chart in TypeScript
+  </a>
+- <a id="r" href="r.html">
+    Plot synteny in R
+  </a>
+- <a id="shiny" href="shiny.html">
+    Build a Shiny app with SynVista
+  </a>
+- <a id="mcp" href="mcp.html">
+    Connect an AI agent with MCP
+  </a>

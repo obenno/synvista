@@ -197,6 +197,50 @@ const DEFAULT_QUERY_REGION = {
 };
 
 describe("createMicroChart: lifecycle, zoom/pan, centerOnFeature, selection, recovery, export", () => {
+  it("keeps Unicode label suffixes and narrow zoom ticks aligned across DOM, SVG and PNG", async () => {
+    const canvases: ReturnType<FakeDocument["createElement"]>[] = [];
+    class RecordingDocument extends FakeDocument {
+      override createElement(tag: string) {
+        const element = super.createElement(tag);
+        if (tag === "canvas") canvases.push(element);
+        return element;
+      }
+    }
+    const { container } = createFakeContainer(new RecordingDocument(), { width: 300, height: 360 });
+    const title = "🧬".repeat(50) + "-末";
+    const result = await createMicroChart(container as unknown as HTMLElement, {
+      dataset: makeMicroTestDataset(),
+      backend: "canvas",
+      label: "Narrow view",
+      queryRegion: DEFAULT_QUERY_REGION,
+      sequenceLabels: { Q1: title },
+      tickTargetCount: 30,
+    });
+    if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+    const chart = result.value;
+    expect(chart.setZoom({ scale: 2, translateX: -120 }).ok).toBe(true);
+    const svg = chart.exportSvg({ font: { size: 11 } });
+    if (!svg.ok) throw new Error(JSON.stringify(svg.diagnostics));
+    expect((await chart.exportPng({ font: { size: 11 } })).ok).toBe(true);
+    const drawn = canvases
+      .at(-1)!
+      .ctx2dCalls.filter((c) => c.method === "fillText")
+      .map((c) => String(c.args[0]));
+    const labels = [
+      ...svg.value.svg.matchAll(/<text [^>]*data-track-label="\w+"[^>]*>([^<]+)<\/text>/g),
+    ].map((m) => m[1]!);
+    expect(labels[0]).toMatch(/^🧬+…🧬*-末: 0–10000$/u);
+    expect(drawn.filter((text) => text.includes("–"))).toEqual(labels);
+    const ticks = container.querySelectorAll("[data-tick-side]").map((el) => el.textContent);
+    expect(ticks.length).toBeGreaterThan(2);
+    expect(ticks.length).toBeLessThan(30);
+    expect(drawn.filter((text) => !text.includes("–"))).toEqual(ticks);
+    const svgTicks = [
+      ...svg.value.svg.matchAll(/<text [^>]*text-anchor="middle"[^>]*>([^<]+)<\/text>/g),
+    ].map((m) => m[1]);
+    expect(svgTicks).toEqual(ticks);
+    chart.dispose();
+  });
   beforeEach(() => {
     FakeResizeObserver.instances.length = 0;
   });

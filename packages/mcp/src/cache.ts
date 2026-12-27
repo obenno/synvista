@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto";
-import { prepareDataset, type Diagnostic, type PreparedDataset } from "@synvista/core";
+import {
+  prepareDataset,
+  type Diagnostic,
+  type PreparedDataset,
+  type ReadonlyDataset,
+} from "@synvista/core";
 import {
   readUtf8WithinPolicy,
   statAndHashWithinPolicy,
@@ -20,6 +25,7 @@ export interface CachedInputFile {
 
 export interface CachedDatasetEntry {
   readonly datasetRef: DatasetRef;
+  readonly dataset: ReadonlyDataset;
   readonly prepared: PreparedDataset;
   readonly diagnostics: readonly Diagnostic[];
   readonly sourceKind: "file" | "mcscan";
@@ -126,6 +132,7 @@ export class DatasetCache {
 
   putMcscanDataset(
     prepared: PreparedDataset,
+    dataset: ReadonlyDataset,
     diagnostics: readonly Diagnostic[],
     contentKey: string,
     inputFiles: readonly CachedInputFile[] = [],
@@ -148,6 +155,7 @@ export class DatasetCache {
         revision: prepared.revision,
         fingerprint: prepared.fingerprint,
       },
+      dataset,
       prepared,
       diagnostics,
       sourceKind: "mcscan",
@@ -214,6 +222,7 @@ export class DatasetCache {
         revision: preparedRes.value.revision,
         fingerprint: preparedRes.value.fingerprint,
       },
+      dataset: parsedJson as ReadonlyDataset,
       prepared: preparedRes.value,
       diagnostics: preparedRes.diagnostics,
       sourceKind: "file",
