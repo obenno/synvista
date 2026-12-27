@@ -1,0 +1,94 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            docs/site/package-lock.json
+
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          r-version: "release"
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          working-directory: r
+          extra-packages: any::pkgdown, any::rmarkdown, any::knitr, any::jsonlite
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Install workspace and guide dependencies
+        run: |
+          npm ci
+          npm ci --prefix docs/site
+
+      - name: Build Astro Starlight research guide
+        run: npm run docs:build
+
+      - name: Build R pkgdown site
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD INSTALL --no-multiarch r
+          Rscript -e 'pkgdown::build_site("r", preview = FALSE)'
+
+      - name: Assemble combined Pages output
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site/r
+          cp -a docs/site/dist/synvista/. _site/
+          cp -a r/docs/. _site/r/
+          touch _site/.nojekyll
+          test -f _site/index.html
+          test -f _site/v0.1.0/index.html
+          test -f _site/v0.1.0/llms.txt
+          test -f _site/r/index.html
+          test -f _site/r/articles/synvista.html
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

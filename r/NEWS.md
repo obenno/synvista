@@ -3,10 +3,17 @@
 - Explore parallel, circular, density, microsynteny and dotplot views with
   `htmlwidgets`. Link views and change the selection, brush or zoom in Shiny.
   Export SVG and PNG from the browser (#65).
-
-- Widgets now show the field and correction for failed updates, missing
-  identifiers and dotplot export overflow. A successful retry clears the
-  message. Shiny also receives the diagnostics in `<outputId>_status` (#73).
-- `synvista_dataset()` now derives a revision from the data when `revision` is
-  omitted or `NULL`. Reactive updates can change the data while keeping the
-  same dataset ID. Explicit revisions still take precedence (#68).
+- Bundle synthetic canonical example datasets under `inst/extdata/` via
+  `synvista_example()` so quick starts and vignettes work offline without
+  external downloads.
+- Add `showControls` (default `TRUE`) and `showSummary` (default `FALSE`)
+  widget options across all five views, and automatically relax fixed
+  `htmlwidgets` inline heights to `auto` on mount so stacked Shiny outputs
+  never overlap sibling buttons or canvases.
+- Widgets show the field and correction for failed updates, missing
+  identifiers and dotplot export overflow, and clear the alert on successful
+  retry. Shiny also receives diagnostics in `<outputId>_status` (#73).
+- `synvista_dataset()` derives a revision from the normalized data when
+  `revision` is omitted or `NULL`, while preserving explicit revisions (#68).
+- Add a Bootstrap 5 `pkgdown` documentation site published at
+  `https://obenno.github.io/synvista/r/`.

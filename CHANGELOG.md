@@ -1,10 +1,11 @@
 # SynVista changelog
 
-## 0.1.0 · release rehearsal
+## 0.1.0
 
-- Validate and query immutable datasets with `@synvista/core`. Use `@synvista/mcscan` to convert BED, anchors and sequence lengths. The converter now records version `0.1.0` in provenance. The canonical data schema remains independently versioned at `0.1.0`.
-- Explore parallel, circular, density, microsynteny and dotplot views with `@synvista/browser`. Use keyboard bounds for dotplot zoom, replace brush selections and retry invalid updates without losing valid state. Include a [caption](docs/chart-options.md#writing-a-figure-caption) with exported figures.
-- Run `synvista` from `@synvista/cli` or connect a local client to `synvista-mcp` from `@synvista/mcp`. Both support standalone SVG rendering.
-- Connect linked views in R and Shiny using `synvista` and the `@synvista/shiny` bridge. See [R changes](r/NEWS.md).
+- **Core and MCscan (`@synvista/core`, `@synvista/mcscan`):** Validate, fingerprint, query, and lay out immutable canonical `0.1.0` synteny datasets across five views with pure vector SVG serialization and 23 Draft 2020-12 JSON Schemas. Convert MCscan BED, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` inputs with exact BigInt orientation and explicit lifted-group mappings. Six synthetic example datasets ship off-root under `@synvista/core/examples/*`.
+- **Interactive browser charts (`@synvista/browser`):** Render parallel, circular, 1D density, microsynteny, and 2D dotplot views via WebGL2 (with corrective lobe decomposition and automatic Canvas 2D fallback), cross-view linking (`linkDensityMicro`, `linkMacroDensityMicro`), keyboard navigation, SVG/PNG export, atomic pre-commit error recovery, `showControls`/`showSummary` visibility toggles, and a standalone Shiny-free IIFE (`@synvista/browser/bundle`).
+- **Command-line and MCP server (`@synvista/cli`, `@synvista/mcp`):** Convert, validate, query, reduce, copy bundled examples (`synvista example`), and render pure vector SVG or self-contained offline interactive HTML (`--format html`, including 3-panel `linked`) from the `synvista` CLI. Connect AI agents over stdio (`synvista-mcp`) with 13 tools including file HTML (`render_html`), read-only inline MCP Apps viewer (`show_plot` + `ui://synvista/viewer.html`, SEP-1865), and bounded filesystem/cache guards.
+- **R and Shiny (`synvista`, `@synvista/shiny`):** Embed all five interactive views in R, Quarto, R Markdown, and Shiny via `htmlwidgets`, compact `synvista-columnar/1` transport, automatic dataset revisions, pipeable `synvistaProxy()` updates/exports, declarative cross-view linking, bundled `synvista_example()` datasets, and automatic container height expansion for stacked Shiny outputs. See [R changes](r/NEWS.md).
+- **Documentation:** Versioned research guide at `https://obenno.github.io/synvista/` (`/v0.1.0/`) and R `pkgdown` reference site at `https://obenno.github.io/synvista/r/`.
 
-All six npm packages require Node ≥22.12.0 for Node use. The R package requires R ≥4.1.0. [Publication and native verification](docs/release.md) are pending.
+All six npm packages require Node ≥22.12.0 for Node use. The R package requires R ≥4.1.0. Native macOS/Windows/Safari qualification remains tracked separately in [#75](https://github.com/obenno/synvista/issues/75).
