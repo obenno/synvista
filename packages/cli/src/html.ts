@@ -165,31 +165,32 @@ function buildRuntimeScript(): string {
   var PARALLEL_KEYS = [
     "visibleBlockIds", "colors", "opacity", "horizontalPadding", "verticalPadding",
     "topPadding", "bottomPadding", "gap", "trackHeight", "trackCornerRadius",
-    "trackStrokeWidth", "trackOpacity", "hitTolerance", "subpixelOutlineWidth", "sequenceLabels"
+    "trackStrokeWidth", "trackOpacity", "hitTolerance", "subpixelOutlineWidth", "sequenceLabels",
+    "showControls", "showSummary"
   ];
   var CIRCULAR_KEYS = [
     "arcAllocation", "padding", "ringThickness", "gapAngle", "roleGapAngle", "startAngle",
     "tickTargetCount", "visibleBlockIds", "querySequenceIds", "subjectSequenceIds", "colors",
     "opacity", "trackHeight", "gap", "trackCornerRadius", "trackStrokeWidth", "trackOpacity",
-    "hitTolerance", "subpixelOutlineWidth", "sequenceLabels"
+    "hitTolerance", "subpixelOutlineWidth", "sequenceLabels", "showControls", "showSummary"
   ];
   var DENSITY_KEYS = [
     "side", "sequence", "region", "regionMode", "pairedRegion", "pairedRegionMode", "pairIds",
     "metric", "displayMode", "binning", "snapToBins", "initialBrush", "colors", "brushOpacity",
     "horizontalPadding", "topPadding", "bottomPadding", "axisHeight", "tickTargetCount",
-    "barGap", "sequenceLabels"
+    "barGap", "sequenceLabels", "showControls", "showSummary"
   ];
   var MICRO_KEYS = [
     "queryRegion", "subjectRegion", "regionMode", "pairIds", "oneBestHit", "scaleMode",
     "domainPaddingFraction", "glyph", "minArrowWidth", "trackHeight", "opacity", "hitTolerance",
     "subpixelOutlineWidth", "horizontalPadding", "topPadding", "bottomPadding", "tickTargetCount",
-    "zoomExtent", "colors", "sequenceLabels"
+    "zoomExtent", "colors", "sequenceLabels", "showControls", "showSummary"
   ];
   var DOTPLOT_KEYS = [
     "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "pointRadius", "opacity",
     "hitTolerance", "xDomain", "yDomain", "querySequenceIds", "subjectSequenceIds", "sourceId",
     "tag", "blockIds", "inBlockOnly", "oneBestHit", "colorBy", "scoreDefinitionId", "scoreRange",
-    "colors", "sequenceLabels"
+    "colors", "sequenceLabels", "showControls", "showSummary"
   ];
 
   var alertEl = document.getElementById("synvista-alert");

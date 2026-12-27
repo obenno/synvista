@@ -436,6 +436,21 @@ try {
   assert.equal(linkedHtml.includes("synvista-chart-density"), true);
   assert.equal(linkedHtml.includes("synvista-chart-micro"), true);
 
+  const exampleList = JSON.parse(
+    execFileSync(synvistaBin, ["example", "list"], { cwd: consumerDir, encoding: "utf8" }),
+  );
+  assert.equal(exampleList.ok, true);
+  assert.equal(exampleList.examples.length, 6);
+  const exampleDir = join(outDir, "bundled-examples");
+  const exampleCopy = JSON.parse(
+    execFileSync(synvistaBin, ["example", "copy", exampleDir], {
+      cwd: consumerDir,
+      encoding: "utf8",
+    }),
+  );
+  assert.equal(exampleCopy.ok, true);
+  assert.equal(exampleCopy.files.length, 6);
+
   // 8. Execute installed `synvista-mcp` stdio binary: JSON-RPC handshake + tools/list + tools/call!
   const synvistaMcpBin = join(consumerDir, "node_modules/.bin/synvista-mcp");
   await verifyMcpStdioBinary(synvistaMcpBin, consumerDir, workTmp, outDir, cliDatasetPath);

@@ -59,6 +59,8 @@ export interface CircularDomProjection {
   readonly surface: SurfaceMetrics;
   readonly labelsVisible: boolean;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
 }
 
 export interface CircularViewportPort {
@@ -462,6 +464,14 @@ export function mountCircularViewport(
         detailsEl.setAttribute("aria-label", `${projection.label} selection details`);
       }
 
+      listLabel.style.display = projection.showControls ? "" : "none";
+      selectEl.style.display = projection.showControls ? "block" : "none";
+      clearBtn.style.display = projection.showControls ? "" : "none";
+      const summaryDisplay = projection.showSummary ? "" : "none";
+      summaryEl.style.display = summaryDisplay;
+      detailsEl.style.display = summaryDisplay;
+      viewportHost.setSummaryVisible(projection.showSummary);
+
       if (
         projection.prepared !== lastSummaryPrepared ||
         projection.geometry !== lastSummaryGeometry ||
@@ -495,7 +505,12 @@ export function mountCircularViewport(
           projection.selectedBlockId,
           false,
         );
-        if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+        if (
+          projection.showControls &&
+          wasFocusInControls &&
+          clearedByUpdate &&
+          doc.activeElement !== selectEl
+        ) {
           selectEl.focus();
         }
       } else {
@@ -525,7 +540,12 @@ export function mountCircularViewport(
             projection.selectedBlockId,
             false,
           );
-          if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+          if (
+            projection.showControls &&
+            wasFocusInControls &&
+            clearedByUpdate &&
+            doc.activeElement !== selectEl
+          ) {
             selectEl.focus();
           }
         } else {
@@ -570,11 +590,11 @@ export function mountCircularViewport(
             true,
           );
 
-          if (wasFocusInControls && clearedByUpdate) {
+          if (projection.showControls && wasFocusInControls && clearedByUpdate) {
             if (doc.activeElement !== selectEl) {
               selectEl.focus();
             }
-          } else if (wasFocusInList && doc.activeElement !== selectEl) {
+          } else if (projection.showControls && wasFocusInList && doc.activeElement !== selectEl) {
             selectEl.focus();
           }
         }
@@ -604,6 +624,12 @@ export function mountCircularViewport(
         statusParts.push(`[${last.code}] ${last.message}`);
       }
       viewportHost.setStatusText(statusParts.join(" | "));
+      if (projection.state === "render-error") {
+        const errDiag = projection.diagnostics.find((d) => d.severity === "error");
+        viewportHost.setErrorText(errDiag ? errDiag.message : "Circular chart rendering failed.");
+      } else {
+        viewportHost.setErrorText(null);
+      }
       viewportHost.reconcileObservers(projection.autoSize, projection.surface.dpr);
     },
 

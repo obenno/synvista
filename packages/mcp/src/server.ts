@@ -241,6 +241,19 @@ function validateInteractiveView(
   const height = rawHeight;
   const warnings: Diagnostic[] = [];
 
+  if (rawOptions.showControls !== undefined && typeof rawOptions.showControls !== "boolean") {
+    return {
+      ok: false,
+      error: toolError("invalid-option", "options.showControls must be a boolean."),
+    };
+  }
+  if (rawOptions.showSummary !== undefined && typeof rawOptions.showSummary !== "boolean") {
+    return {
+      ok: false,
+      error: toolError("invalid-option", "options.showSummary must be a boolean."),
+    };
+  }
+
   if (
     (args.view === "parallel" || args.view === "circular" || args.view === "linked") &&
     rawOptions.selectedBlockId !== undefined
@@ -264,10 +277,15 @@ function validateInteractiveView(
     }
   }
 
+  const coreOptions: Record<string, unknown> = { ...rawOptions };
+  delete coreOptions.showControls;
+  delete coreOptions.showSummary;
+  delete coreOptions.selectedBlockId;
+
   switch (args.view) {
     case "parallel": {
       const geo = layoutParallel(prepared, {
-        ...rawOptions,
+        ...coreOptions,
         width,
         height,
       } as LayoutOptions);
@@ -286,7 +304,7 @@ function validateInteractiveView(
     }
     case "circular": {
       const geo = layoutCircular(prepared, {
-        ...rawOptions,
+        ...coreOptions,
         width,
         height,
       } as CircularLayoutOptions);
@@ -305,7 +323,7 @@ function validateInteractiveView(
     }
     case "density": {
       const geo = layoutDensity(prepared, {
-        ...rawOptions,
+        ...coreOptions,
         width,
         height,
       } as DensityLayoutOptions);
@@ -335,9 +353,10 @@ function validateInteractiveView(
           };
         }
         rawOptions.queryRegion = derived;
+        coreOptions.queryRegion = derived;
       }
       const geo = layoutMicro(prepared, {
-        ...rawOptions,
+        ...coreOptions,
         width,
         height,
       } as MicroLayoutOptions);
@@ -356,7 +375,7 @@ function validateInteractiveView(
     }
     case "dotplot": {
       const geo = layoutDotplot(prepared, {
-        ...rawOptions,
+        ...coreOptions,
         width,
         height,
       } as DotplotLayoutOptions);
@@ -1762,7 +1781,7 @@ export function createSynvistaMcpServer(
           .record(z.string(), z.unknown())
           .optional()
           .describe(
-            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy)",
+            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy, showControls, showSummary)",
           ),
         outputPath: z
           .string()
@@ -1901,7 +1920,7 @@ export function createSynvistaMcpServer(
           .record(z.string(), z.unknown())
           .optional()
           .describe(
-            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy)",
+            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy, showControls, showSummary)",
           ),
       },
       outputSchema: {

@@ -67,6 +67,8 @@ import {
   failResult,
   fromCoreDiagnostic,
   isValidHexColor,
+  DEFAULT_SHOW_CONTROLS,
+  DEFAULT_SHOW_SUMMARY,
   makeDiagnostic,
   revisionConflict,
   okResult,
@@ -94,6 +96,8 @@ interface ResolvedDotplotConfig {
   readonly explicitWidth: number | null;
   readonly explicitHeight: number;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
   readonly paddingTop: number;
   readonly paddingRight: number;
   readonly paddingBottom: number;
@@ -321,6 +325,8 @@ const BASE_CONFIG: ResolvedDotplotConfig = Object.freeze({
   explicitWidth: null,
   explicitHeight: DEFAULT_DOTPLOT_HEIGHT,
   autoSize: true,
+  showControls: DEFAULT_SHOW_CONTROLS,
+  showSummary: DEFAULT_SHOW_SUMMARY,
   paddingTop: DEFAULT_PADDING_TOP,
   paddingRight: DEFAULT_PADDING_RIGHT,
   paddingBottom: DEFAULT_PADDING_BOTTOM,
@@ -400,6 +406,38 @@ function parseConfigOptions(
       );
     } else {
       autoSize = raw.autoSize;
+    }
+  }
+
+  let showControls = base.showControls;
+  if (raw.showControls !== undefined) {
+    if (typeof raw.showControls !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showControls"],
+          "showControls must be a boolean.",
+        ),
+      );
+    } else {
+      showControls = raw.showControls;
+    }
+  }
+
+  let showSummary = base.showSummary;
+  if (raw.showSummary !== undefined) {
+    if (typeof raw.showSummary !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showSummary"],
+          "showSummary must be a boolean.",
+        ),
+      );
+    } else {
+      showSummary = raw.showSummary;
     }
   }
 
@@ -623,6 +661,8 @@ function parseConfigOptions(
       explicitWidth,
       explicitHeight,
       autoSize,
+      showControls,
+      showSummary,
       paddingTop,
       paddingRight,
       paddingBottom,
@@ -981,6 +1021,8 @@ export function createDotplotEngine(
       surface,
       labelsVisible: state === "ready" && scene.status === "ready",
       autoSize: config.autoSize,
+      showControls: config.showControls,
+      showSummary: config.showSummary,
     });
   };
 

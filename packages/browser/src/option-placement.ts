@@ -11,6 +11,8 @@ const common = {
   autoSize: true,
   colors: true,
   sequenceLabels: true,
+  showControls: true,
+  showSummary: true,
 } as const;
 const macro = {
   ...common,

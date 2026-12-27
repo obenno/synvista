@@ -78,6 +78,8 @@ import type {
 } from "./types.js";
 import {
   DEFAULT_HIT_TOLERANCE,
+  DEFAULT_SHOW_CONTROLS,
+  DEFAULT_SHOW_SUMMARY,
   DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
   failResult,
   fromCoreDiagnostic,
@@ -209,6 +211,8 @@ interface NormalizedMicroConfig {
   readonly height: number;
   readonly width: number | null;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
   readonly horizontalPadding: number;
   readonly topPadding: number;
   readonly bottomPadding: number;
@@ -513,6 +517,38 @@ function validateInitialOptions(options: unknown): BrowserResult<NormalizedMicro
     }
   }
 
+  let showControls = DEFAULT_SHOW_CONTROLS;
+  if (options.showControls !== undefined) {
+    if (typeof options.showControls !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showControls"],
+          "showControls must be a boolean.",
+        ),
+      );
+    } else {
+      showControls = options.showControls;
+    }
+  }
+
+  let showSummary = DEFAULT_SHOW_SUMMARY;
+  if (options.showSummary !== undefined) {
+    if (typeof options.showSummary !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showSummary"],
+          "showSummary must be a boolean.",
+        ),
+      );
+    } else {
+      showSummary = options.showSummary;
+    }
+  }
+
   let backend: BackendPreference = "auto";
   if (options.backend !== undefined) {
     if (options.backend !== "auto" && options.backend !== "canvas") {
@@ -621,6 +657,8 @@ function validateInitialOptions(options: unknown): BrowserResult<NormalizedMicro
     height,
     width,
     autoSize,
+    showControls,
+    showSummary,
     horizontalPadding,
     topPadding,
     bottomPadding,
@@ -782,6 +820,38 @@ function mergeUpdateOptions(
     }
   }
 
+  let showControls = current.showControls;
+  if (raw.showControls !== undefined) {
+    if (typeof raw.showControls !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showControls"],
+          "showControls must be a boolean.",
+        ),
+      );
+    } else {
+      showControls = raw.showControls;
+    }
+  }
+
+  let showSummary = current.showSummary;
+  if (raw.showSummary !== undefined) {
+    if (typeof raw.showSummary !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showSummary"],
+          "showSummary must be a boolean.",
+        ),
+      );
+    } else {
+      showSummary = raw.showSummary;
+    }
+  }
+
   const domainPaddingFraction = validateUnitNumber(
     raw.domainPaddingFraction,
     current.domainPaddingFraction,
@@ -871,6 +941,8 @@ function mergeUpdateOptions(
     height,
     width,
     autoSize,
+    showControls,
+    showSummary,
     horizontalPadding,
     topPadding,
     bottomPadding,
@@ -1122,7 +1194,7 @@ export function createMicroEngine(
     } else {
       viewport.hideTooltip();
     }
-    viewport.syncControls(geometry, selection, zoom);
+    viewport.syncControls(geometry, selection, zoom, config.showControls, config.showSummary);
     viewport.setStatusText(
       `${config.label}: ${state} (${geometry.queryFeatures.length} query features, ${geometry.ribbons.length} anchor pairs, zoom ${zoom.scale.toFixed(1)}x)`,
     );

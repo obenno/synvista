@@ -84,16 +84,32 @@ function assertDistSourceMaps(pack, pkgName) {
   }
 }
 
+const EXPECTED_CORE_EXAMPLES = [
+  "examples/mixed-orientations.json",
+  "examples/declared-vs-contained.json",
+  "examples/linked-inversion.json",
+  "examples/mcscan-query.bed",
+  "examples/mcscan-subject.bed",
+  "examples/mcscan-seed.anchors",
+];
+
 function assertCorePackInventory(pack) {
   const paths = new Set(pack.files.map((f) => f.path));
   for (const { path } of pack.files) {
-    if (!/^(dist\/|src\/(?!schema\/)|schemas\/|package\.json$|README\.md$|LICENSE$)/.test(path)) {
+    if (
+      !/^(dist\/|src\/(?!schema\/)|schemas\/|examples\/|package\.json$|README\.md$|LICENSE$)/.test(
+        path,
+      )
+    ) {
       throw new Error(`Unexpected file in @synvista/core tarball: ${path}`);
     }
   }
   assertDistSourceMaps(pack, "@synvista/core");
   for (const schemaPath of EXPECTED_CORE_SCHEMAS) {
     assert.ok(paths.has(schemaPath), `@synvista/core: missing shipped schema ${schemaPath}`);
+  }
+  for (const examplePath of EXPECTED_CORE_EXAMPLES) {
+    assert.ok(paths.has(examplePath), `@synvista/core: missing shipped example ${examplePath}`);
   }
 }
 

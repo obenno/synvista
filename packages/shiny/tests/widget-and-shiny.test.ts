@@ -1534,4 +1534,127 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
 
     bridge.dispose();
   });
+
+  it("forwards showControls and showSummary at mount and proxy update and rejects non-booleans", async () => {
+    const shiny = createFakeShiny();
+    const bridge = createSynvistaBridge({ shiny: shiny.runtime });
+    const host = createHostElement("w-chrome");
+    const widget = bridge.createWidget(host.el);
+    const ds = makeTestDataset({ datasetId: "chrome-ds", revision: "r1" });
+
+    const mountRes = await widget.renderValue({
+      view: "parallel",
+      dataset: ds,
+      options: { backend: "canvas", showControls: false, showSummary: true },
+    });
+    expect(mountRes.ok).toBe(true);
+    const findByRole = (
+      node: {
+        getAttribute?: (name: string) => string | null;
+        children?: readonly unknown[];
+        style?: { display: string };
+      },
+      role: string,
+    ): { style: { display: string } } | null => {
+      if (node.getAttribute?.("data-role") === role && node.style) {
+        return node as { style: { display: string } };
+      }
+      for (const child of node.children ?? []) {
+        const hit = findByRole(child as typeof node, role);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const listEl = findByRole(host.el as unknown as Parameters<typeof findByRole>[0], "block-list");
+    const summaryEl = findByRole(
+      host.el as unknown as Parameters<typeof findByRole>[0],
+      "semantic-summary",
+    );
+    expect(listEl?.style.display).toBe("none");
+    expect(summaryEl?.style.display).toBe("");
+
+    const updRes = await widget.handleProxy({
+      id: "w-chrome",
+      action: "update",
+      options: { showControls: true, showSummary: false },
+    });
+    expect(updRes.ok).toBe(true);
+    expect(listEl?.style.display).toBe("block");
+    expect(summaryEl?.style.display).toBe("none");
+
+    const badRes = await widget.handleProxy({
+      id: "w-chrome",
+      action: "update",
+      options: { showControls: "nope" as unknown as boolean },
+    });
+    expect(badRes.ok).toBe(false);
+    expect(listEl?.style.display).toBe("block");
+
+    bridge.dispose();
+  });
+
+  it("relaxes fixed htmlwidgets inline height to auto on mount, ignores auto-expanded resize height, and restores on dispose", async () => {
+    const bridge = createSynvistaBridge({ shiny: null });
+    const def = bridge.createHtmlWidgetFactory();
+    const ds = makeTestDataset({ datasetId: "auto-height-ds", revision: "r1" });
+
+    // 1. Visible mount with fixed inline height (e.g. synvistaOutput(..., height = "320px"))
+    const host = createHostElement("hw-auto-height", { width: 760, height: 320 });
+    host.raw.style.height = "320px";
+    const inst = def.factory(host.el, 760, 320);
+    expect(host.raw.style.height).toBe("320px");
+
+    const mounted = await inst.renderValue({
+      view: "parallel",
+      dataset: ds,
+      options: { backend: "canvas" },
+    });
+    expect(mounted.ok).toBe(true);
+    expect(host.raw.style.height).toBe("auto");
+    expect(bridge.getWidget("hw-auto-height")?.getStatus()?.height).toBe(320);
+
+    // Subsequent htmlwidgets resize passes auto-expanded offsetHeight (canvas + controls = 410px).
+    // Width updates cleanly while canvas height stays pinned at 320px (no vertical feedback loop).
+    host.raw.setRect({ width: 600, height: 410 });
+    const resized = await inst.resize(600, 410);
+    expect(resized.ok).toBe(true);
+    if (resized.ok && resized.value) {
+      expect(resized.value.width).toBe(600);
+      expect(resized.value.height).toBe(320);
+    }
+
+    inst.dispose();
+    expect(host.raw.style.height).toBe("320px");
+
+    // 2. Hidden tab (initial 0x0) keeps inline height until first positive resize reveals boxHeight
+    const hiddenHost = createHostElement("hw-hidden-tab", { width: 0, height: 0 });
+    hiddenHost.raw.style.height = "280px";
+    const hiddenInst = def.factory(hiddenHost.el, 0, 0);
+    const hiddenMount = await hiddenInst.renderValue({
+      view: "parallel",
+      dataset: ds,
+      options: { backend: "canvas" },
+    });
+    expect(hiddenMount.ok).toBe(true);
+    expect(hiddenHost.raw.style.height).toBe("280px");
+
+    hiddenHost.raw.setRect({ width: 700, height: 280 });
+    const revealed = await hiddenInst.resize(700, 280);
+    expect(revealed.ok).toBe(true);
+    expect(hiddenHost.raw.style.height).toBe("auto");
+    if (revealed.ok && revealed.value) {
+      expect(revealed.value.height).toBe(280);
+    }
+
+    hiddenHost.raw.setRect({ width: 640, height: 370 });
+    const afterReveal = await hiddenInst.resize(640, 370);
+    expect(afterReveal.ok).toBe(true);
+    if (afterReveal.ok && afterReveal.value) {
+      expect(afterReveal.value.width).toBe(640);
+      expect(afterReveal.value.height).toBe(280);
+    }
+
+    bridge.dispose();
+    expect(hiddenHost.raw.style.height).toBe("280px");
+  });
 });

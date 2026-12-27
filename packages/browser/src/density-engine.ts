@@ -72,6 +72,8 @@ import type {
   StatusChangeReason,
 } from "./types.js";
 import {
+  DEFAULT_SHOW_CONTROLS,
+  DEFAULT_SHOW_SUMMARY,
   failResult,
   fromCoreDiagnostic,
   makeDiagnostic,
@@ -105,6 +107,8 @@ interface ResolvedDensityConfig {
   readonly explicitWidth: number | null;
   readonly explicitHeight: number;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
   readonly snapToBins: boolean;
   readonly style: ResolvedDensityStyle;
   readonly layoutConfig: ResolvedDensityLayoutConfig;
@@ -115,6 +119,8 @@ const DEFAULT_DENSITY_CONFIG: ResolvedDensityConfig = Object.freeze({
   explicitWidth: null,
   explicitHeight: DEFAULT_DENSITY_HEIGHT,
   autoSize: true,
+  showControls: DEFAULT_SHOW_CONTROLS,
+  showSummary: DEFAULT_SHOW_SUMMARY,
   snapToBins: false,
   style: Object.freeze({
     colors: DEFAULT_DENSITY_COLORS,
@@ -314,6 +320,38 @@ function validateAndMergeConfig(
       );
     } else {
       autoSize = patch.autoSize;
+    }
+  }
+
+  let showControls = base.showControls;
+  if (patch.showControls !== undefined) {
+    if (typeof patch.showControls !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showControls"],
+          "showControls must be a boolean.",
+        ),
+      );
+    } else {
+      showControls = patch.showControls;
+    }
+  }
+
+  let showSummary = base.showSummary;
+  if (patch.showSummary !== undefined) {
+    if (typeof patch.showSummary !== "boolean") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["showSummary"],
+          "showSummary must be a boolean.",
+        ),
+      );
+    } else {
+      showSummary = patch.showSummary;
     }
   }
 
@@ -555,6 +593,8 @@ function validateAndMergeConfig(
       explicitWidth,
       explicitHeight,
       autoSize,
+      showControls,
+      showSummary,
       snapToBins,
       style: Object.freeze({ colors, brushOpacity }),
       layoutConfig: Object.freeze({
@@ -1015,6 +1055,8 @@ export function createDensityEngine(
       tickLabelColor: config.style.colors.tickLabelColor,
       emptyLabelColor: config.style.colors.emptyLabelColor,
       errorMessage: lastErrorMessage,
+      showControls: config.showControls,
+      showSummary: config.showSummary,
     };
     viewport.sync(projection);
   };

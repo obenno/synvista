@@ -150,6 +150,8 @@ export interface DomProjection {
   readonly surface: SurfaceMetrics;
   readonly trackLabelsVisible: boolean;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
 }
 
 export interface DomSyncOptions {
@@ -556,7 +558,15 @@ export function mountHostViewport(
         detailsEl.setAttribute("aria-label", `${projection.label} selection details`);
       }
 
-      // 2. Semantic summary
+      // 2. Semantic summary & chrome visibility
+      listLabel.style.display = projection.showControls ? "" : "none";
+      selectEl.style.display = projection.showControls ? "block" : "none";
+      clearBtn.style.display = projection.showControls ? "" : "none";
+      const summaryDisplay = projection.showSummary ? "" : "none";
+      summaryEl.style.display = summaryDisplay;
+      detailsEl.style.display = summaryDisplay;
+      viewportHost.setSummaryVisible(projection.showSummary);
+
       if (
         projection.prepared !== lastSummaryPrepared ||
         projection.geometry !== lastSummaryGeometry ||
@@ -591,7 +601,12 @@ export function mountHostViewport(
           projection.selectedBlockId,
           false,
         );
-        if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+        if (
+          projection.showControls &&
+          wasFocusInControls &&
+          clearedByUpdate &&
+          doc.activeElement !== selectEl
+        ) {
           selectEl.focus();
         }
       } else {
@@ -621,7 +636,12 @@ export function mountHostViewport(
             projection.selectedBlockId,
             false,
           );
-          if (wasFocusInControls && clearedByUpdate && doc.activeElement !== selectEl) {
+          if (
+            projection.showControls &&
+            wasFocusInControls &&
+            clearedByUpdate &&
+            doc.activeElement !== selectEl
+          ) {
             selectEl.focus();
           }
         } else {
@@ -667,11 +687,11 @@ export function mountHostViewport(
             true,
           );
 
-          if (wasFocusInControls && clearedByUpdate) {
+          if (projection.showControls && wasFocusInControls && clearedByUpdate) {
             if (doc.activeElement !== selectEl) {
               selectEl.focus();
             }
-          } else if (wasFocusInList && doc.activeElement !== selectEl) {
+          } else if (projection.showControls && wasFocusInList && doc.activeElement !== selectEl) {
             selectEl.focus();
           }
         }
@@ -690,7 +710,7 @@ export function mountHostViewport(
         hoverTooltip.hide();
       }
 
-      // 5. Status live region
+      // 5. Status live region & render-error alert
       const statusParts = [
         `${projection.label}: state=${projection.state}`,
         `backend=${projection.activeBackend ?? "none"}`,
@@ -703,6 +723,12 @@ export function mountHostViewport(
         statusParts.push(`[${last.code}] ${last.message}`);
       }
       viewportHost.setStatusText(statusParts.join(" | "));
+      if (projection.state === "render-error") {
+        const errDiag = projection.diagnostics.find((d) => d.severity === "error");
+        viewportHost.setErrorText(errDiag ? errDiag.message : "Parallel chart rendering failed.");
+      } else {
+        viewportHost.setErrorText(null);
+      }
 
       // 6. Viewport observer reconciliation (once enabled post-boot)
       viewportHost.reconcileObservers(projection.autoSize, projection.surface.dpr);

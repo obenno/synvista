@@ -443,4 +443,35 @@ describe("@synvista/mcp MCP App XSS escaping guarantees", () => {
     // Viewer DOM updates never use innerHTML
     expect(viewerHtml.slice(viewerHtml.lastIndexOf("<script>"))).not.toContain("innerHTML");
   });
+
+  test("show_plot accepts boolean showControls/showSummary and rejects non-booleans", async () => {
+    const ws = await createTempWorkspace();
+    cleanups.push(ws.cleanup);
+    const datasetPath = await ws.writeJson("sample.json", createScoredCanonicalDataset());
+    const conn = await connectInMemoryMcp({ allowRoots: [ws.dir] });
+    cleanups.push(conn.close);
+
+    const okRes = await conn.client.callTool({
+      name: "show_plot",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        options: { showControls: false, showSummary: true },
+      },
+    });
+    expect(okRes.isError).not.toBe(true);
+    const sc = okRes.structuredContent as { options: Record<string, unknown> };
+    expect(sc.options).toMatchObject({ showControls: false, showSummary: true });
+
+    const badRes = await conn.client.callTool({
+      name: "show_plot",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        options: { showControls: "false" },
+      },
+    });
+    expect(badRes.isError).toBe(true);
+    expect(parseErrorPayload(badRes).error.code).toBe("invalid-option");
+  });
 });

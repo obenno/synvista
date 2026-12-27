@@ -131,6 +131,10 @@ export interface ParallelChartOptions {
   readonly backend?: BackendPreference;
   /** Optional sequence display label overrides keyed by `${assemblyId}\0${sequenceId}` or `sequenceId`. */
   readonly sequenceLabels?: Readonly<Record<string, string>>;
+  /** Whether to show interactive DOM controls below the canvas (default: true). */
+  readonly showControls?: boolean;
+  /** Whether to show semantic summary, details, and status text below the canvas (default: false). */
+  readonly showSummary?: boolean;
 }
 
 export interface ParallelChartUpdateOptions {
@@ -153,6 +157,8 @@ export interface ParallelChartUpdateOptions {
   readonly hitTolerance?: number;
   readonly subpixelOutlineWidth?: number;
   readonly sequenceLabels?: Readonly<Record<string, string>>;
+  readonly showControls?: boolean;
+  readonly showSummary?: boolean;
 }
 
 export interface ParallelChartUpdateInput {
@@ -328,6 +334,10 @@ export interface CircularChartOptions {
   readonly backend?: BackendPreference;
   /** Optional sequence display label overrides keyed by `${assemblyId}\0${sequenceId}` or `sequenceId`. */
   readonly sequenceLabels?: Readonly<Record<string, string>>;
+  /** Whether to show interactive DOM controls below the canvas (default: true). */
+  readonly showControls?: boolean;
+  /** Whether to show semantic summary, details, and status text below the canvas (default: false). */
+  readonly showSummary?: boolean;
 }
 
 export interface CircularChartUpdateOptions {
@@ -355,6 +365,8 @@ export interface CircularChartUpdateOptions {
   readonly hitTolerance?: number;
   readonly subpixelOutlineWidth?: number;
   readonly sequenceLabels?: Readonly<Record<string, string>>;
+  readonly showControls?: boolean;
+  readonly showSummary?: boolean;
 }
 
 export interface CircularChartUpdateInput {

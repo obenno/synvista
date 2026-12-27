@@ -54,6 +54,8 @@ import {
   DEFAULT_CIRCULAR_RING_THICKNESS,
   DEFAULT_CIRCULAR_TICK_TARGET_COUNT,
   DEFAULT_HIT_TOLERANCE,
+  DEFAULT_SHOW_CONTROLS,
+  DEFAULT_SHOW_SUMMARY,
   DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
   DEFAULT_TRACK_CORNER_RADIUS,
   DEFAULT_TRACK_OPACITY,
@@ -86,6 +88,8 @@ interface ResolvedCircularChartConfig {
   readonly explicitWidth: number | null;
   readonly explicitHeight: number;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
   readonly visibleBlockIds: readonly string[] | null;
   readonly style: ResolvedChartStyle;
   readonly layoutConfig: ResolvedCircularLayoutConfig;
@@ -96,6 +100,8 @@ const DEFAULT_CIRCULAR_CONFIG: ResolvedCircularChartConfig = Object.freeze({
   explicitWidth: null,
   explicitHeight: DEFAULT_CIRCULAR_HEIGHT,
   autoSize: true,
+  showControls: DEFAULT_SHOW_CONTROLS,
+  showSummary: DEFAULT_SHOW_SUMMARY,
   visibleBlockIds: null,
   style: Object.freeze({
     colors: DEFAULT_CHART_COLORS,
@@ -336,6 +342,25 @@ function resolveAndValidateCircularOptions(
     );
   }
 
+  const showControls = opts?.showControls !== undefined ? opts.showControls : base.showControls;
+  if (opts?.showControls !== undefined && typeof opts.showControls !== "boolean") {
+    diags.push(
+      makeDiagnostic(
+        "invalid-option",
+        "error",
+        ["showControls"],
+        "showControls must be a boolean.",
+      ),
+    );
+  }
+
+  const showSummary = opts?.showSummary !== undefined ? opts.showSummary : base.showSummary;
+  if (opts?.showSummary !== undefined && typeof opts.showSummary !== "boolean") {
+    diags.push(
+      makeDiagnostic("invalid-option", "error", ["showSummary"], "showSummary must be a boolean."),
+    );
+  }
+
   if (opts?.gap !== undefined) {
     diags.push(...validateNonNegativeFinite(opts.gap, "gap"));
   }
@@ -475,6 +500,8 @@ function resolveAndValidateCircularOptions(
       explicitWidth,
       explicitHeight,
       autoSize,
+      showControls,
+      showSummary,
       visibleBlockIds,
       style,
       layoutConfig,
@@ -864,6 +891,8 @@ export function createCircularEngine(
       curSurface.width > 0 &&
       curSurface.height > 0,
     autoSize: config.autoSize,
+    showControls: config.showControls,
+    showSummary: config.showSummary,
   });
 
   const syncDom = (options?: DomSyncOptions): void => {
@@ -1248,6 +1277,8 @@ export function createCircularEngine(
         nextConfig.explicitHeight === config.explicitHeight &&
         nextConfig.label === config.label &&
         nextConfig.autoSize === config.autoSize &&
+        nextConfig.showControls === config.showControls &&
+        nextConfig.showSummary === config.showSummary &&
         sameStyle(nextConfig.style, config.style) &&
         sameCircularLayoutConfig(nextConfig.layoutConfig, config.layoutConfig) &&
         sameRecord(nextSequenceLabels, curSequenceLabels)

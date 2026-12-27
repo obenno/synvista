@@ -1,0 +1,803 @@
+{
+  "schemaVersion": "0.1.0",
+  "coordinateSystem": "zero-based-half-open",
+  "datasetId": "scores-overlap",
+  "revision": "revision:[\"1.0.0:3d6c92c9290e96788726a53ddba6c460b84eb2176ebbb3f7594bac7109613410\",0]",
+  "comparison": {
+    "query": {
+      "assemblyId": "fixture-query",
+      "annotationSetId": "fixture-query-bed",
+      "sequenceIds": ["Q2", "Q1"]
+    },
+    "subject": {
+      "assemblyId": "fixture-subject",
+      "annotationSetId": "fixture-subject-bed",
+      "sequenceIds": ["S2", "S1"]
+    }
+  },
+  "assemblies": [
+    {
+      "id": "fixture-query",
+      "accession": null
+    },
+    {
+      "id": "fixture-subject",
+      "accession": null
+    }
+  ],
+  "annotationSets": [
+    {
+      "id": "fixture-query-bed",
+      "assemblyId": "fixture-query",
+      "version": null
+    },
+    {
+      "id": "fixture-subject-bed",
+      "assemblyId": "fixture-subject",
+      "version": null
+    }
+  ],
+  "sequences": [
+    {
+      "id": "Q2",
+      "assemblyId": "fixture-query",
+      "length": null
+    },
+    {
+      "id": "Q1",
+      "assemblyId": "fixture-query",
+      "length": null
+    },
+    {
+      "id": "S2",
+      "assemblyId": "fixture-subject",
+      "length": null
+    },
+    {
+      "id": "S1",
+      "assemblyId": "fixture-subject",
+      "length": null
+    }
+  ],
+  "features": [
+    {
+      "annotationSetId": "fixture-query-bed",
+      "id": "qOther",
+      "sequence": {
+        "assemblyId": "fixture-query",
+        "sequenceId": "Q2"
+      },
+      "start": 100,
+      "end": 110,
+      "strand": "forward",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-query-bed",
+      "id": "q1",
+      "sequence": {
+        "assemblyId": "fixture-query",
+        "sequenceId": "Q1"
+      },
+      "start": 0,
+      "end": 10,
+      "strand": "forward",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-query-bed",
+      "id": "q2",
+      "sequence": {
+        "assemblyId": "fixture-query",
+        "sequenceId": "Q1"
+      },
+      "start": 10,
+      "end": 20,
+      "strand": "reverse",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-query-bed",
+      "id": "qOverlap",
+      "sequence": {
+        "assemblyId": "fixture-query",
+        "sequenceId": "Q1"
+      },
+      "start": 15,
+      "end": 25,
+      "strand": "forward",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-query-bed",
+      "id": "q3",
+      "sequence": {
+        "assemblyId": "fixture-query",
+        "sequenceId": "Q1"
+      },
+      "start": 30,
+      "end": 40,
+      "strand": "forward",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-query-bed",
+      "id": "qTiny",
+      "sequence": {
+        "assemblyId": "fixture-query",
+        "sequenceId": "Q1"
+      },
+      "start": 40,
+      "end": 41,
+      "strand": "reverse",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-query-bed",
+      "id": "qUnmatched",
+      "sequence": {
+        "assemblyId": "fixture-query",
+        "sequenceId": "Q1"
+      },
+      "start": 50,
+      "end": 60,
+      "strand": "forward",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-subject-bed",
+      "id": "sOther",
+      "sequence": {
+        "assemblyId": "fixture-subject",
+        "sequenceId": "S2"
+      },
+      "start": 200,
+      "end": 230,
+      "strand": "reverse",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-subject-bed",
+      "id": "s1",
+      "sequence": {
+        "assemblyId": "fixture-subject",
+        "sequenceId": "S1"
+      },
+      "start": 0,
+      "end": 20,
+      "strand": "forward",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-subject-bed",
+      "id": "s2",
+      "sequence": {
+        "assemblyId": "fixture-subject",
+        "sequenceId": "S1"
+      },
+      "start": 20,
+      "end": 40,
+      "strand": "reverse",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-subject-bed",
+      "id": "sOverlap",
+      "sequence": {
+        "assemblyId": "fixture-subject",
+        "sequenceId": "S1"
+      },
+      "start": 30,
+      "end": 50,
+      "strand": "forward",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-subject-bed",
+      "id": "s3",
+      "sequence": {
+        "assemblyId": "fixture-subject",
+        "sequenceId": "S1"
+      },
+      "start": 60,
+      "end": 80,
+      "strand": "forward",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-subject-bed",
+      "id": "sTiny",
+      "sequence": {
+        "assemblyId": "fixture-subject",
+        "sequenceId": "S1"
+      },
+      "start": 80,
+      "end": 81,
+      "strand": "reverse",
+      "kind": "unknown"
+    },
+    {
+      "annotationSetId": "fixture-subject-bed",
+      "id": "sUnmatched",
+      "sequence": {
+        "assemblyId": "fixture-subject",
+        "sequenceId": "S1"
+      },
+      "start": 100,
+      "end": 120,
+      "strand": "forward",
+      "kind": "unknown"
+    }
+  ],
+  "anchorPairs": [
+    {
+      "id": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"s1\"]",
+      "query": {
+        "annotationSetId": "fixture-query-bed",
+        "featureId": "q1"
+      },
+      "subject": {
+        "annotationSetId": "fixture-subject-bed",
+        "featureId": "s1"
+      }
+    },
+    {
+      "id": "pair:[\"fixture-query-bed\",\"q3\",\"fixture-subject-bed\",\"s3\"]",
+      "query": {
+        "annotationSetId": "fixture-query-bed",
+        "featureId": "q3"
+      },
+      "subject": {
+        "annotationSetId": "fixture-subject-bed",
+        "featureId": "s3"
+      }
+    },
+    {
+      "id": "pair:[\"fixture-query-bed\",\"q2\",\"fixture-subject-bed\",\"s2\"]",
+      "query": {
+        "annotationSetId": "fixture-query-bed",
+        "featureId": "q2"
+      },
+      "subject": {
+        "annotationSetId": "fixture-subject-bed",
+        "featureId": "s2"
+      }
+    },
+    {
+      "id": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"s2\"]",
+      "query": {
+        "annotationSetId": "fixture-query-bed",
+        "featureId": "q1"
+      },
+      "subject": {
+        "annotationSetId": "fixture-subject-bed",
+        "featureId": "s2"
+      }
+    },
+    {
+      "id": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"sOverlap\"]",
+      "query": {
+        "annotationSetId": "fixture-query-bed",
+        "featureId": "q1"
+      },
+      "subject": {
+        "annotationSetId": "fixture-subject-bed",
+        "featureId": "sOverlap"
+      }
+    },
+    {
+      "id": "pair:[\"fixture-query-bed\",\"q2\",\"fixture-subject-bed\",\"s1\"]",
+      "query": {
+        "annotationSetId": "fixture-query-bed",
+        "featureId": "q2"
+      },
+      "subject": {
+        "annotationSetId": "fixture-subject-bed",
+        "featureId": "s1"
+      }
+    },
+    {
+      "id": "pair:[\"fixture-query-bed\",\"qOverlap\",\"fixture-subject-bed\",\"sOverlap\"]",
+      "query": {
+        "annotationSetId": "fixture-query-bed",
+        "featureId": "qOverlap"
+      },
+      "subject": {
+        "annotationSetId": "fixture-subject-bed",
+        "featureId": "sOverlap"
+      }
+    },
+    {
+      "id": "pair:[\"fixture-query-bed\",\"qTiny\",\"fixture-subject-bed\",\"sTiny\"]",
+      "query": {
+        "annotationSetId": "fixture-query-bed",
+        "featureId": "qTiny"
+      },
+      "subject": {
+        "annotationSetId": "fixture-subject-bed",
+        "featureId": "sTiny"
+      }
+    }
+  ],
+  "observations": [
+    {
+      "id": "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",2]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"s1\"]",
+      "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+      },
+      "sourceRecord": "2",
+      "tags": [],
+      "scores": [
+        {
+          "raw": "100",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",3]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q3\",\"fixture-subject-bed\",\"s3\"]",
+      "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+      },
+      "sourceRecord": "3",
+      "tags": [],
+      "scores": [
+        {
+          "raw": "20",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",4]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q2\",\"fixture-subject-bed\",\"s2\"]",
+      "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+      },
+      "sourceRecord": "4",
+      "tags": [],
+      "scores": [
+        {
+          "raw": "7",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",2]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"s1\"]",
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "sourceRecord": "2",
+      "tags": [],
+      "scores": [
+        {
+          "raw": "99",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",3]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"s2\"]",
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "sourceRecord": "3",
+      "tags": [],
+      "scores": [
+        {
+          "raw": "100",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",4]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"sOverlap\"]",
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "sourceRecord": "4",
+      "tags": [],
+      "scores": [
+        {
+          "raw": "99",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",5]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"s1\"]",
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "sourceRecord": "5",
+      "tags": [],
+      "scores": [
+        {
+          "raw": "99",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",6]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q2\",\"fixture-subject-bed\",\"s2\"]",
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "sourceRecord": "6",
+      "tags": ["L"],
+      "scores": [
+        {
+          "raw": "7L",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",7]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q2\",\"fixture-subject-bed\",\"s1\"]",
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "sourceRecord": "7",
+      "tags": ["L"],
+      "scores": [
+        {
+          "raw": "7L",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",8]",
+      "pairId": "pair:[\"fixture-query-bed\",\"qOverlap\",\"fixture-subject-bed\",\"sOverlap\"]",
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "sourceRecord": "8",
+      "tags": ["L"],
+      "scores": [
+        {
+          "raw": "10L",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    },
+    {
+      "id": "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",9]",
+      "pairId": "pair:[\"fixture-query-bed\",\"qTiny\",\"fixture-subject-bed\",\"sTiny\"]",
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "sourceRecord": "9",
+      "tags": ["L"],
+      "scores": [
+        {
+          "raw": "5L",
+          "definitionId": null,
+          "numericValue": null
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "query": {
+        "sequence": {
+          "assemblyId": "fixture-query",
+          "sequenceId": "Q1"
+        },
+        "start": 0,
+        "end": 40
+      },
+      "subject": {
+        "sequence": {
+          "assemblyId": "fixture-subject",
+          "sequenceId": "S1"
+        },
+        "start": 0,
+        "end": 80
+      },
+      "orientation": "forward",
+      "membershipCoverage": "complete",
+      "sourceIds": [
+        "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+        "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+        "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]"
+      ],
+      "metrics": [
+        {
+          "name": "query-contained-features",
+          "value": 4,
+          "sourceIds": [
+            "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+            "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+            "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]"
+          ],
+          "description": "Count of query annotation features fully contained in the seed-derived interval."
+        },
+        {
+          "name": "subject-contained-features",
+          "value": 4,
+          "sourceIds": [
+            "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+            "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+            "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]"
+          ],
+          "description": "Count of subject annotation features fully contained in the seed-derived interval."
+        },
+        {
+          "name": "legacy-span-feature-geomean",
+          "value": 4,
+          "sourceIds": [
+            "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+            "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+            "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]"
+          ],
+          "description": "floor(sqrt(query-contained-features * subject-contained-features)), a display metric, not an alignment score."
+        }
+      ]
+    }
+  ],
+  "memberships": [
+    {
+      "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"s1\"]",
+      "observationIds": [
+        "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",2]",
+        "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",2]",
+        "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",5]"
+      ]
+    },
+    {
+      "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q3\",\"fixture-subject-bed\",\"s3\"]",
+      "observationIds": [
+        "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",3]"
+      ]
+    },
+    {
+      "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q2\",\"fixture-subject-bed\",\"s2\"]",
+      "observationIds": [
+        "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",4]",
+        "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",6]"
+      ]
+    },
+    {
+      "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"s2\"]",
+      "observationIds": [
+        "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",3]"
+      ]
+    },
+    {
+      "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q1\",\"fixture-subject-bed\",\"sOverlap\"]",
+      "observationIds": [
+        "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",4]"
+      ]
+    },
+    {
+      "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "pairId": "pair:[\"fixture-query-bed\",\"q2\",\"fixture-subject-bed\",\"s1\"]",
+      "observationIds": [
+        "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",7]"
+      ]
+    },
+    {
+      "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "pairId": "pair:[\"fixture-query-bed\",\"qOverlap\",\"fixture-subject-bed\",\"sOverlap\"]",
+      "observationIds": [
+        "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",8]"
+      ]
+    },
+    {
+      "blockId": "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]",
+      "pairId": "pair:[\"fixture-query-bed\",\"qTiny\",\"fixture-subject-bed\",\"sTiny\"]",
+      "observationIds": [
+        "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",9]"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+      "kind": "file",
+      "label": "query.bed",
+      "uri": null,
+      "sha256": "0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0",
+      "producer": {
+        "name": null,
+        "version": null
+      }
+    },
+    {
+      "id": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+      "kind": "file",
+      "label": "subject.bed",
+      "uri": null,
+      "sha256": "81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507",
+      "producer": {
+        "name": null,
+        "version": null
+      }
+    },
+    {
+      "id": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+      "kind": "file",
+      "label": "seed.anchors",
+      "uri": null,
+      "sha256": "cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85",
+      "producer": {
+        "name": null,
+        "version": null
+      }
+    },
+    {
+      "id": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "kind": "file",
+      "label": "lifted.anchors",
+      "uri": null,
+      "sha256": "84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b",
+      "producer": {
+        "name": null,
+        "version": null
+      }
+    }
+  ],
+  "sourceGroups": [
+    {
+      "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+      "id": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]",
+      "rawHeader": "###",
+      "ordinal": 1
+    },
+    {
+      "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+      "id": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]",
+      "rawHeader": "###",
+      "ordinal": 1
+    }
+  ],
+  "sourceMappings": [
+    {
+      "id": "mapping:[\"group:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1]\",\"block:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+        "groupId": "group:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1]"
+      },
+      "blockIds": [
+        "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+      ],
+      "basis": {
+        "kind": "explicit",
+        "observationIds": [
+          "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",2]",
+          "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",3]",
+          "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",4]"
+        ],
+        "description": "seed sequence partition v1"
+      }
+    },
+    {
+      "id": "mapping:[\"group:[\\\"input-lifted.anchors\\\",\\\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\\\",1]\",\"block:[\\\"input-seed.anchors\\\",\\\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\\\",1,\\\"fixture-query\\\",\\\"Q1\\\",\\\"fixture-subject\\\",\\\"S1\\\"]\"]",
+      "sourceGroup": {
+        "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+        "groupId": "group:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",1]"
+      },
+      "blockIds": [
+        "block:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",1,\"fixture-query\",\"Q1\",\"fixture-subject\",\"S1\"]"
+      ],
+      "basis": {
+        "kind": "shared-pairs",
+        "observationIds": [
+          "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",2]",
+          "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",2]",
+          "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",5]",
+          "observation:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\",6]",
+          "observation:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\",4]"
+        ],
+        "description": "exclusive shared-pairs v1: local sequence witness"
+      }
+    }
+  ],
+  "scoreDefinitions": [],
+  "provenance": {
+    "sourceIds": [
+      "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+      "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+      "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+      "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]"
+    ],
+    "transformations": [
+      {
+        "name": "fixture-text",
+        "version": "1.0.0",
+        "inputSourceIds": [
+          "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+          "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+          "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+          "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]"
+        ],
+        "options": {
+          "query": {
+            "assemblyId": "fixture-query",
+            "annotationSetId": "fixture-query-bed",
+            "featureKind": "unknown",
+            "sequenceOrder": ["Q2", "Q1"],
+            "bedSourceId": "source:[\"input-query.bed\",\"0b21ba6dfcf1e70b642236ebcd46be8eb101e47f69c3066b9336aa4cc0054ea0\"]",
+            "fullLengths": []
+          },
+          "subject": {
+            "assemblyId": "fixture-subject",
+            "annotationSetId": "fixture-subject-bed",
+            "featureKind": "unknown",
+            "sequenceOrder": ["S2", "S1"],
+            "bedSourceId": "source:[\"input-subject.bed\",\"81351ada4e4e39a090df8be4c9002bd3ab2b2fbb78ea250a463372592b432507\"]",
+            "fullLengths": []
+          },
+          "minimumContainedFeaturesPerSide": 0,
+          "explicitMappings": [],
+          "evidenceAccount": {
+            "available": [
+              {
+                "artifactId": "input-seed.anchors",
+                "sourceId": "source:[\"input-seed.anchors\",\"cc3ef107e943e3a55a807cac316656a7352650f64b06d682b5c597376b6d6b85\"]",
+                "scope": "all"
+              },
+              {
+                "artifactId": "input-lifted.anchors",
+                "sourceId": "source:[\"input-lifted.anchors\",\"84e22778aadf0a5a12f0ba73104cbb3f562b6b76a605e36e8aba192b11d5d22b\"]",
+                "scope": "all"
+              }
+            ],
+            "expectedMissing": []
+          }
+        },
+        "description": "BED half-open coordinates and sequence-partitioned seed bounds."
+      }
+    ]
+  }
+}

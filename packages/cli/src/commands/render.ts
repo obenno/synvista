@@ -81,6 +81,8 @@ const COMMON_RENDER_OPTIONS = {
   description: { type: "string" },
   background: { type: "string" },
   "no-labels": { type: "boolean" },
+  "no-controls": { type: "boolean" },
+  "show-summary": { type: "boolean" },
   out: { type: "string", short: "o" },
   pretty: { type: "boolean" },
 } as const;
@@ -89,16 +91,35 @@ function resolveFormatAndBackend(
   values: ParsedCommandArgs["values"],
   defaultFormat: RenderFormat,
   command: string,
-): { readonly format: RenderFormat; readonly backend: StandaloneHtmlBackend } {
+): {
+  readonly format: RenderFormat;
+  readonly backend: StandaloneHtmlBackend;
+  readonly htmlUiOptions: Readonly<{ showControls?: boolean; showSummary?: boolean }>;
+} {
   const format =
     parseEnumFlag(getStringFlag(values, "format"), ["svg", "html"] as const, "format", command) ??
     defaultFormat;
   const rawBackend = getStringFlag(values, "backend");
   const backend = parseEnumFlag(rawBackend, ["auto", "canvas"] as const, "backend", command);
+  const noControls = getBoolFlag(values, "no-controls");
+  const showSummary = getBoolFlag(values, "show-summary");
   if (format === "svg" && rawBackend !== undefined) {
     throw usageError("Option --backend is only supported with --format html.", command);
   }
-  return { format, backend: backend ?? "auto" };
+  if (format === "svg" && noControls) {
+    throw usageError("Option --no-controls is only supported with --format html.", command);
+  }
+  if (format === "svg" && showSummary) {
+    throw usageError("Option --show-summary is only supported with --format html.", command);
+  }
+  return {
+    format,
+    backend: backend ?? "auto",
+    htmlUiOptions: {
+      ...(noControls ? { showControls: false } : {}),
+      ...(showSummary ? { showSummary: true } : {}),
+    },
+  };
 }
 
 function deriveDefaultMicroQueryRegion(prepared: PreparedDataset): Region | null {
@@ -196,7 +217,7 @@ async function renderParallel(argv: readonly string[], ctx: CliContext): Promise
     getStringFlag(parsed.values, "input"),
     command,
   );
-  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
+  const { format, backend, htmlUiOptions } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width =
     parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 1200;
   const height =
@@ -275,6 +296,7 @@ async function renderParallel(argv: readonly string[], ctx: CliContext): Promise
         ...(verticalPadding !== undefined ? { verticalPadding } : {}),
         ...(visibleBlocks.length > 0 ? { visibleBlockIds: [...visibleBlocks] } : {}),
         ...(selectedBlock !== undefined ? { selectedBlockId: selectedBlock } : {}),
+        ...htmlUiOptions,
       },
       svgOptions: baseSvgOpts as Readonly<Record<string, unknown>>,
     });
@@ -346,7 +368,7 @@ async function renderCircular(argv: readonly string[], ctx: CliContext): Promise
     getStringFlag(parsed.values, "input"),
     command,
   );
-  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
+  const { format, backend, htmlUiOptions } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width = parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 900;
   const height =
     parsePositiveNumber(getStringFlag(parsed.values, "height"), "height", command) ?? 900;
@@ -433,6 +455,7 @@ async function renderCircular(argv: readonly string[], ctx: CliContext): Promise
         ...(querySeqs.length > 0 ? { querySequenceIds: [...querySeqs] } : {}),
         ...(subjectSeqs.length > 0 ? { subjectSequenceIds: [...subjectSeqs] } : {}),
         ...(selectedBlock !== undefined ? { selectedBlockId: selectedBlock } : {}),
+        ...htmlUiOptions,
       },
       svgOptions: {
         ...baseSvgOpts,
@@ -515,7 +538,7 @@ async function renderDensity(argv: readonly string[], ctx: CliContext): Promise<
     getStringFlag(parsed.values, "input"),
     command,
   );
-  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
+  const { format, backend, htmlUiOptions } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width =
     parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 1000;
   const height =
@@ -674,6 +697,7 @@ async function renderDensity(argv: readonly string[], ctx: CliContext): Promise<
         ...(brushStart !== undefined && brushEnd !== undefined
           ? { initialBrush: { start: brushStart, end: brushEnd } }
           : {}),
+        ...htmlUiOptions,
       },
       svgOptions: {
         ...baseSvgOpts,
@@ -763,7 +787,7 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
     getStringFlag(parsed.values, "input"),
     command,
   );
-  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
+  const { format, backend, htmlUiOptions } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width =
     parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 1200;
   const height =
@@ -1000,6 +1024,7 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
         ...(opacity !== undefined ? { opacity } : {}),
         ...(pairIds.length > 0 ? { pairIds: [...pairIds] } : {}),
         ...(oneBestHit !== undefined ? { oneBestHit } : {}),
+        ...htmlUiOptions,
       },
       svgOptions: {
         ...baseSvgOpts,
@@ -1082,7 +1107,7 @@ async function renderDotplot(argv: readonly string[], ctx: CliContext): Promise<
     getStringFlag(parsed.values, "input"),
     command,
   );
-  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
+  const { format, backend, htmlUiOptions } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width = parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 900;
   const height =
     parsePositiveNumber(getStringFlag(parsed.values, "height"), "height", command) ?? 900;
@@ -1210,6 +1235,7 @@ async function renderDotplot(argv: readonly string[], ctx: CliContext): Promise<
         ...(subjectSeqs.length > 0 ? { subjectSequenceIds: [...subjectSeqs] } : {}),
         ...(pointRadius !== undefined ? { pointRadius } : {}),
         ...(opacity !== undefined ? { opacity } : {}),
+        ...htmlUiOptions,
       },
       svgOptions: {
         ...baseSvgOpts,
@@ -1294,7 +1320,11 @@ async function renderLinked(argv: readonly string[], ctx: CliContext): Promise<C
     getStringFlag(parsed.values, "input"),
     command,
   );
-  const { format, backend } = resolveFormatAndBackend(parsed.values, "html", command);
+  const { format, backend, htmlUiOptions } = resolveFormatAndBackend(
+    parsed.values,
+    "html",
+    command,
+  );
   if (format === "svg") {
     throw usageError(
       'Linked view does not support "--format svg"; use "--format html" (default).',
@@ -1457,6 +1487,7 @@ async function renderLinked(argv: readonly string[], ctx: CliContext): Promise<C
       binning,
       ...(opacity !== undefined ? { opacity } : {}),
       ...(visibleBlocks.length > 0 ? { visibleBlockIds: [...visibleBlocks] } : {}),
+      ...htmlUiOptions,
     },
     svgOptions: baseSvgOpts as Readonly<Record<string, unknown>>,
   });

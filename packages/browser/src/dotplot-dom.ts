@@ -41,6 +41,8 @@ export interface DotplotDomProjection {
   readonly surface: SurfaceMetrics;
   readonly labelsVisible: boolean;
   readonly autoSize: boolean;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
 }
 
 export interface DotplotViewportPort {
@@ -85,6 +87,8 @@ export function mountDotplotViewport(
   initialLabel: string,
   callbacks: DotplotDomCallbacks,
 ): DotplotDomViewport {
+  let controlsEl: HTMLElement | null = null;
+  let editorEl: HTMLElement | null = null;
   let resetBtnEl: HTMLButtonElement | null = null;
   let summaryEl: HTMLElement | null = null;
   let brushBoxEl: HTMLElement | null = null;
@@ -110,6 +114,7 @@ export function mountDotplotViewport(
     overlayPointerEvents: "none",
     mountControls: (root, doc) => {
       const controls = doc.createElement("div");
+      controlsEl = controls;
       controls.setAttribute("data-role", "dotplot-controls");
       controls.style.display = "flex";
       controls.style.flexWrap = "wrap";
@@ -140,6 +145,7 @@ export function mountDotplotViewport(
 
       controls.appendChild(summary);
       const editor = doc.createElement("div");
+      editorEl = editor;
       editor.setAttribute("role", "group");
       editor.setAttribute("aria-label", "Zoom by accumulated bp · inclusive viewport edges");
       editor.style.display = "flex";
@@ -471,6 +477,18 @@ export function mountDotplotViewport(
         projection.labelColor,
         projection.labelsVisible,
       );
+
+      if (controlsEl) {
+        controlsEl.style.display =
+          projection.showControls || projection.showSummary ? "flex" : "none";
+      }
+      if (editorEl) {
+        editorEl.style.display = projection.showControls ? "flex" : "none";
+      }
+      if (summaryEl) {
+        summaryEl.style.display = projection.showSummary ? "" : "none";
+      }
+      host.setSummaryVisible(projection.showSummary);
 
       if (resetBtnEl) {
         resetBtnEl.disabled = !projection.scene.isZoomed || projection.state === "disposed";

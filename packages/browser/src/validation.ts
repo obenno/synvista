@@ -109,6 +109,8 @@ export const DEFAULT_SUBPIXEL_OUTLINE_WIDTH = 1;
 export const DEFAULT_CIRCULAR_PADDING = 60;
 export const DEFAULT_CIRCULAR_RING_THICKNESS = 12;
 export const DEFAULT_CIRCULAR_TICK_TARGET_COUNT = 40;
+export const DEFAULT_SHOW_CONTROLS = true;
+export const DEFAULT_SHOW_SUMMARY = false;
 
 export interface ResolvedChartStyle {
   readonly colors: ParallelChartColors;

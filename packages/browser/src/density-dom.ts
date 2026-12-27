@@ -19,6 +19,8 @@ export interface DensityDomProjection {
   readonly tickLabelColor: string;
   readonly emptyLabelColor: string;
   readonly errorMessage: string | null;
+  readonly showControls: boolean;
+  readonly showSummary: boolean;
 }
 
 export interface DensityViewportCallbacks {
@@ -183,9 +185,11 @@ export function mountDensityViewport(
   initialLabel: string,
   callbacks: DensityViewportCallbacks,
 ): DensityViewportPort {
+  let controlsEl!: HTMLElement;
   let brushControlEl!: HTMLElement;
   let clearBrushBtn!: HTMLButtonElement;
   let brushSummaryEl!: HTMLElement;
+  let hintEl!: HTMLElement;
 
   const host = mountViewportHost(validatedHost, {
     instanceId,
@@ -194,14 +198,14 @@ export function mountDensityViewport(
     overlayAriaHidden: true,
     overlayPointerEvents: "none",
     mountControls(root, doc) {
-      const controls = doc.createElement("div");
-      controls.setAttribute("data-role", "density-controls");
-      controls.style.display = "flex";
-      controls.style.alignItems = "center";
-      controls.style.gap = "8px";
-      controls.style.marginTop = "4px";
-      controls.style.fontFamily = "system-ui, -apple-system, sans-serif";
-      controls.style.fontSize = "12px";
+      controlsEl = doc.createElement("div");
+      controlsEl.setAttribute("data-role", "density-controls");
+      controlsEl.style.display = "flex";
+      controlsEl.style.alignItems = "center";
+      controlsEl.style.gap = "8px";
+      controlsEl.style.marginTop = "4px";
+      controlsEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
+      controlsEl.style.fontSize = "12px";
 
       brushControlEl = doc.createElement("div");
       brushControlEl.setAttribute("data-role", "brush-control");
@@ -217,11 +221,11 @@ export function mountDensityViewport(
       brushControlEl.style.border = "1px solid #cbd5e1";
       brushControlEl.style.background = "#f8fafc";
       brushControlEl.style.color = "#0f172a";
+      brushControlEl.textContent = "Brush";
 
       brushSummaryEl = doc.createElement("span");
       brushSummaryEl.setAttribute("data-role", "brush-summary");
       brushSummaryEl.textContent = "Brush: none";
-      brushControlEl.appendChild(brushSummaryEl);
 
       clearBrushBtn = doc.createElement("button") as HTMLButtonElement;
       clearBrushBtn.type = "button";
@@ -232,14 +236,16 @@ export function mountDensityViewport(
       clearBrushBtn.disabled = true;
       clearBrushBtn.setAttribute("disabled", "true");
 
-      controls.appendChild(brushControlEl);
-      controls.appendChild(clearBrushBtn);
-      const hint = doc.createElement("span");
-      hint.textContent =
+      controlsEl.appendChild(brushControlEl);
+      controlsEl.appendChild(clearBrushBtn);
+      controlsEl.appendChild(brushSummaryEl);
+      hintEl = doc.createElement("span");
+      hintEl.setAttribute("data-role", "brush-hint");
+      hintEl.textContent =
         "Drag to replace a full brush. For a smaller brush, drag inside to move or drag an edge to resize. Shift + arrow adjusts the end, Alt + arrow the start. Escape clears.";
-      controls.style.flexWrap = "wrap";
-      controls.appendChild(hint);
-      root.appendChild(controls);
+      controlsEl.style.flexWrap = "wrap";
+      controlsEl.appendChild(hintEl);
+      root.appendChild(controlsEl);
     },
     callbacks: {
       getCanvas: callbacks.getCanvas,
@@ -689,6 +695,14 @@ export function mountDensityViewport(
         "aria-label",
         `${projection.label} brush controls (ArrowLeft/Right move, Shift+Arrow resize end, Alt+Arrow resize start, Home/End snap, Escape clear)`,
       );
+
+      controlsEl.style.display =
+        projection.showControls || projection.showSummary ? "flex" : "none";
+      brushControlEl.style.display = projection.showControls ? "" : "none";
+      clearBrushBtn.style.display = projection.showControls ? "" : "none";
+      brushSummaryEl.style.display = projection.showSummary ? "" : "none";
+      hintEl.style.display = projection.showSummary ? "" : "none";
+      host.setSummaryVisible(projection.showSummary);
 
       const bw = projection.brushWindow;
       if (bw !== null) {

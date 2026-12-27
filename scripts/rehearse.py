@@ -57,7 +57,8 @@ def inspect(path, prefix):
             if prefix == "package":
                 require(re.fullmatch(
                     r"LICENSE|README\.md|package\.json|src/(?!schema/).+\.ts|"
-                    r"dist/.+\.(?:js|d\.ts)(?:\.map)?|schemas/[\w-]+\.schema\.json", name
+                    r"dist/.+\.(?:js|d\.ts)(?:\.map)?|schemas/[\w-]+\.schema\.json|"
+                    r"examples/[\w-]+\.(?:json|bed|anchors)", name
                 ), f"Unexpected npm file: {name}")
                 if name.endswith(".map"):
                     source_map = json.loads(data)
@@ -81,8 +82,11 @@ def inventory(folder, version):
         path = folder / filename
         files = inspect(path, "synvista" if is_r else "package")
         if is_r:
-            expected = set(output("git", "ls-files", "--", "r/").splitlines())
-            expected -= {"r/.Rbuildignore", "r/LICENSE.md", "r/pixi.toml"}
+            expected = {
+                p for p in output("git", "ls-files", "--", "r/").splitlines()
+                if not p.startswith(("r/vignettes/articles/", "r/pkgdown/"))
+            }
+            expected -= {"r/.Rbuildignore", "r/LICENSE.md", "r/pixi.toml", "r/_pkgdown.yml"}
             require(expected == {"r/" + f for f in files}, "Unexpected R inventory")
             for file, info in files.items():
                 if file != "DESCRIPTION":

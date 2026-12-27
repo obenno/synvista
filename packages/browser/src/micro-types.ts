@@ -243,6 +243,10 @@ export interface MicroChartOptions {
   readonly backend?: BackendPreference;
   /** Optional sequence display label overrides keyed by `${assemblyId}\0${sequenceId}` or `sequenceId`. */
   readonly sequenceLabels?: Readonly<Record<string, string>>;
+  /** Whether to show interactive selection and zoom controls below the canvas (default: true). */
+  readonly showControls?: boolean;
+  /** Whether to show selection details and status text below the canvas (default: false). */
+  readonly showSummary?: boolean;
 }
 
 export interface MicroChartUpdateOptions {
@@ -270,6 +274,8 @@ export interface MicroChartUpdateOptions {
   readonly zoomExtent?: readonly [number, number];
   readonly colors?: Partial<MicroChartColors>;
   readonly sequenceLabels?: Readonly<Record<string, string>>;
+  readonly showControls?: boolean;
+  readonly showSummary?: boolean;
 }
 
 export interface MicroChartUpdateInput {

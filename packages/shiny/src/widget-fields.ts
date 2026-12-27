@@ -22,6 +22,8 @@ const common = [
   "autoSize",
   "colors",
   "sequenceLabels",
+  "showControls",
+  "showSummary",
   "backend",
 ] as const;
 const macro = [

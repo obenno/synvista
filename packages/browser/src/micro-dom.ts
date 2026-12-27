@@ -54,6 +54,8 @@ export interface MicroViewport {
     geometry: MicroGeometry,
     selection: MicroSelectionReference | null,
     zoom: MicroZoomState,
+    showControls: boolean,
+    showSummary: boolean,
   ): void;
   enableObservers(autoSize: boolean, dpr: number): void;
   reconcileObservers(autoSize: boolean, dpr: number): void;
@@ -157,6 +159,7 @@ export function mountMicroViewport(
   let zoomInBtn!: HTMLButtonElement;
   let zoomOutBtn!: HTMLButtonElement;
   let zoomResetBtn!: HTMLButtonElement;
+  let controlsEl!: HTMLElement;
   let detailsEl!: HTMLElement;
 
   let suppressedClick = false;
@@ -180,13 +183,13 @@ export function mountMicroViewport(
     overlayAriaHidden: true,
     overlayPointerEvents: "none",
     mountControls(root, doc) {
-      const controls = doc.createElement("div");
-      controls.setAttribute("data-role", "micro-controls");
-      controls.style.display = "flex";
-      controls.style.flexWrap = "wrap";
-      controls.style.alignItems = "center";
-      controls.style.gap = "8px";
-      controls.style.marginTop = "6px";
+      controlsEl = doc.createElement("div");
+      controlsEl.setAttribute("data-role", "micro-controls");
+      controlsEl.style.display = "flex";
+      controlsEl.style.flexWrap = "wrap";
+      controlsEl.style.alignItems = "center";
+      controlsEl.style.gap = "8px";
+      controlsEl.style.marginTop = "6px";
 
       selectEl = doc.createElement("select") as HTMLSelectElement;
       selectEl.id = `${instanceId}-micro-item-list`;
@@ -230,13 +233,13 @@ export function mountMicroViewport(
       detailsEl.textContent = "No selection";
 
       selectEl.style.maxWidth = "100%";
-      controls.appendChild(selectEl);
-      controls.appendChild(clearBtn);
-      controls.appendChild(zoomOutBtn);
-      controls.appendChild(zoomInBtn);
-      controls.appendChild(zoomResetBtn);
-      controls.appendChild(detailsEl);
-      root.appendChild(controls);
+      controlsEl.appendChild(selectEl);
+      controlsEl.appendChild(clearBtn);
+      controlsEl.appendChild(zoomOutBtn);
+      controlsEl.appendChild(zoomInBtn);
+      controlsEl.appendChild(zoomResetBtn);
+      controlsEl.appendChild(detailsEl);
+      root.appendChild(controlsEl);
     },
     callbacks: {
       getCanvas: callbacks.getCanvas,
@@ -460,7 +463,17 @@ export function mountMicroViewport(
       host.overlaySlot.replaceChildren(...nodes);
     },
 
-    syncControls(geometry, selection, zoom): void {
+    syncControls(geometry, selection, zoom, showControls, showSummary): void {
+      const controlDisplay = showControls ? "" : "none";
+      controlsEl.style.display = showControls || showSummary ? "flex" : "none";
+      selectEl.style.display = controlDisplay;
+      clearBtn.style.display = controlDisplay;
+      zoomOutBtn.style.display = controlDisplay;
+      zoomInBtn.style.display = controlDisplay;
+      zoomResetBtn.style.display = controlDisplay;
+      detailsEl.style.display = showSummary ? "" : "none";
+      host.setSummaryVisible(showSummary);
+
       const doc = selectEl.ownerDocument;
       const optionParts: string[] = [];
       for (const f of geometry.queryFeatures)
