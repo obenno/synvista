@@ -1,35 +1,73 @@
 ---
 title: Install SynVista with npm
-description: Install the six SynVista packages for the CLI, TypeScript, Node and MCP examples, check their versions or build them from source.
+description: Install only the SynVista npm package required for your CLI, MCP, browser, Node, or Shiny JS workflow, verify versions, or build from source.
 ---
 
+import { Code } from "@astrojs/starlight/components";
 import { version } from "../../../paths.mjs";
 
-Install SynVista v{version} in one project to run the CLI, TypeScript, Node and MCP examples. For R or Shiny, follow the [R installation guide](r.html#prerequisites).
+export const installCli = `npm install -g @synvista/cli@${version}`;
+
+export const installMcp = `npm install -g @synvista/mcp@${version}`;
+
+export const installBrowser = [
+  "mkdir synvista-example",
+  "cd synvista-example",
+  "npm init -y",
+  `npm install --save-exact @synvista/core@${version} @synvista/browser@${version}`,
+].join("\n");
+
+export const installMcscan = `npm install --save-exact @synvista/mcscan@${version}`;
+
+export const installShinyJs = `npm install --save-exact @synvista/shiny@${version}`;
+
+Install only the SynVista v{version} packages needed for your target—each adapter declares its own `@synvista/*` dependencies automatically. R and Shiny users do not need npm; follow [Save standalone HTML from R](r.html#prerequisites).
 
 ## Prerequisites
 
-Use Node 24, npm 11 and a POSIX shell with access to the npm registry. Start in a writable directory outside any existing project. Choose one installation method.
+- **Node.js and npm:** Node.js `>=22.12.0` (tested on Node 24 with npm 11).
+- **Shell and directory:** A POSIX shell; use a fresh, writable directory outside any existing repository for project-local installs.
+- **Package access:** Network access to the npm registry or a populated npm cache is required for both npm installs and the optional source-tarball build (which also requires a clean source checkout).
 
-## Install with npm
+## Install by target
 
-Create a project and pin all six packages to the same version:
+Choose only the target that matches your workflow:
 
-<pre tabindex="0">
-  <code class="language-sh">{`mkdir synvista-example
-cd synvista-example
-npm init -y
-npm install --save-exact \\
-  @synvista/core@${version} @synvista/browser@${version} \\
-  @synvista/mcscan@${version} @synvista/cli@${version} \\
-  @synvista/mcp@${version} @synvista/shiny@${version}`}</code>
-</pre>
+### CLI (`synvista`)
 
-Continue with the [version check](#check-the-installation).
+Install `@synvista/cli` globally so `synvista` is on your `PATH`. Pulls `@synvista/core` and `@synvista/mcscan` automatically without browser or MCP dependencies:
+
+<Code lang="sh" code={installCli} />
+
+### MCP server (`synvista-mcp`)
+
+Install `@synvista/mcp` globally so `synvista-mcp` is on your `PATH`. Pulls `@synvista/core`, `@synvista/mcscan`, and the MCP SDK automatically without browser dependencies:
+
+<Code lang="sh" code={installMcp} />
+
+### Browser charts and Node queries
+
+Create a project directory and install `@synvista/core` and `@synvista/browser` for TypeScript/Vite charts (for headless Node core queries alone, install only `@synvista/core`):
+
+<Code lang="sh" code={installBrowser} />
+
+### MCscan parsers in Node or ES2022
+
+Add `@synvista/mcscan` to a Node or browser project to parse BED, anchor, `.chrom.sizes`, and `.fai` files programmatically (pulls `@synvista/core` automatically):
+
+<Code lang="sh" code={installMcscan} />
+
+### Custom Shiny JS bridge
+
+Add `@synvista/shiny` only when embedding SynVista's `htmlwidgets` bridge in a custom JavaScript build (the R package already bundles it):
+
+<Code lang="sh" code={installShinyJs} />
+
+Continue to [Check the installation](#check-the-installation).
 
 ## Install from source (optional)
 
-To build the packages yourself, use a clean, writable [SynVista checkout](https://github.com/obenno/synvista) at v{version}. Start at the repository root. Use `mktemp` to create a separate project for the examples:
+To build tarballs from source, start at the root of a clean, writable [SynVista checkout](https://github.com/obenno/synvista) at v{version} and pack the workspaces into a temporary directory:
 
 ```sh
 npm ci
@@ -44,14 +82,24 @@ pwd
 
 ## Check the installation
 
-In your example project, list the installed packages:
+For project-local installs, list top-level packages in your project directory:
 
 ```sh
 npm ls --depth=0
 ```
 
-Check that each of the six `@synvista` packages shows version {version}. If a version differs or a package is missing, repeat the installation in an empty directory. Keep the shell open in the project directory and save the example files there.
+For global CLI or MCP installs, check the binary versions on your `PATH`:
+
+```sh
+synvista --version
+synvista-mcp --version
+```
+
+Confirm that each installed package or binary reports version {version} with zero missing-dependency errors. If a version differs or a package is missing, repeat the installation in an empty directory or check your global npm prefix (`npm prefix -g`).
 
 ## Choose an example
 
-Run the [CLI pipeline](quick-starts.html), [draw a TypeScript chart](typescript.html), [count pairs in Node](counts.html) or [start a local MCP client](mcp.html).
+- [Plot synteny from the command line](quick-starts.html) — convert BED/anchors or validate JSON and render SVG.
+- [Draw a chart in TypeScript](typescript.html) — mount an interactive parallel chart in Vite with error recovery.
+- [Count anchor pairs with Node](counts.html) — compare declared block membership with regional containment.
+- [Summarize a dataset with MCP](mcp.html) — query a dataset through the local stdio MCP server.

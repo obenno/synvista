@@ -1,28 +1,58 @@
 ---
 title: Summarize a dataset with MCP
-description: Run a local Model Context Protocol client over stdio, summarize a SynVista comparison and check that the server reports three blocks.
+description: Run a local Model Context Protocol client over stdio against synvista-mcp, summarize a SynVista dataset, and verify the three-block response.
 ---
 
+import { Code } from "@astrojs/starlight/components";
 import Sample from "../../components/Sample.astro";
 import mcp from "../../../../../packages/mcp/package.json";
 
-Ask a local Model Context Protocol (MCP) server for a block count. The client starts a child process, reads the summary over stdio and closes the session.
+export const runMcpClient = [
+  `npm install @modelcontextprotocol/sdk@${mcp.dependencies["@modelcontextprotocol/sdk"]}`,
+  "node client.mjs",
+].join("\n");
+
+export const hostConfig = JSON.stringify(
+  {
+    mcpServers: {
+      synvista: {
+        command: "synvista-mcp",
+        args: ["--allow-root", "/absolute/path/to/datasets"],
+      },
+    },
+  },
+  null,
+  2,
+);
+
+Query a local SynVista dataset through the Model Context Protocol (MCP) stdio server (`synvista-mcp`). The sample client spawns the server as a child process, calls `summarize_dataset` over stdio, prints the block count, and closes the transport cleanly.
 
 ## Prerequisites
 
-Complete [Node setup](setup.html) with permission to run child processes. Stay in that working directory. Check that it contains `node_modules/.bin/synvista-mcp` and only files you approve for local access. Save <a href="comparison.json" download>comparison.json</a> and the client there. Keep access to the npm registry or your populated cache for the SDK.
+- **Installed MCP server:** Ensure `synvista-mcp` (`@synvista/mcp`) is installed globally or available on your `PATH` (see [Install SynVista with npm](setup.html)), with permission to spawn local child processes.
+- **Working directory:** Keep only files you intend to expose inside the directory passed to `--allow-root`.
+- **Example files:** Download <a href="comparison.json" download>comparison.json</a> and `client.mjs` into that working directory.
+- **MCP SDK access:** Keep access to the npm registry or a populated npm cache to install `@modelcontextprotocol/sdk`.
 
 <Sample file="client.mjs" language="js" />
 
 ## Run the client
 
-1. Install the SDK and start the client in that directory.
+1. Install the pinned MCP TypeScript SDK and execute the client script in your project directory:
 
-   <pre tabindex="0">
-     <code class="language-sh">{`npm install @modelcontextprotocol/sdk@${mcp.dependencies["@modelcontextprotocol/sdk"]}
-node client.mjs`}</code>
-   </pre>
+   <Code lang="sh" code={runMcpClient} />
 
-2. Confirm the client prints `3 blocks` and exits. For `path-not-allowed`, [check the permitted directory](troubleshooting.html).
+2. Verify the output: confirm the client prints `3 blocks` and exits with status `0`. If the server returns `path-not-allowed`, see [MCP reports path-not-allowed](troubleshooting.html#mcp-reports-path-not-allowed).
 
-The server disables writes by default. Keep its stdout free for the protocol. See [MCP tools and limits](reference.html#mcp).
+## Configure an MCP host
+
+To connect an MCP-compatible editor or desktop client directly to `synvista-mcp`, ensure `synvista-mcp` (and Node.js `>=22.12.0`) is available on the host's `PATH`, and replace `/absolute/path/to/datasets` with an existing directory. In default read-only mode, MCP-Apps-capable hosts can render interactive charts inline via `show_plot` (`ui://synvista/viewer.html`). Add `--output-dir <dir>` (required for `render_html` file output) or `--allow-write` to enable disk writes:
+
+<Code lang="json" code={hostConfig} />
+
+Keep server `stdout` reserved strictly for MCP JSON-RPC frames; `synvista-mcp` writes CLI diagnostics to `stderr`.
+
+## Next steps
+
+- Review all 13 tools (including `show_plot`, `render_html`, and `fetch_app_dataset`), the `ui://synvista/viewer.html` MCP App resource, security flags, LRU caching, and inline SVG caps in the [MCP server reference](mcp-reference.html).
+- Browse exported server symbols in the [MCP API index](reference.html#mcp).

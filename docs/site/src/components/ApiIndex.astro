@@ -1,5 +1,16 @@
 ---
 import { sections, title } from "../../reference.mjs";
+
+const details = {
+  core: { href: "schema-reference.html", label: "Schema & input formats" },
+  browser: { href: "chart-options.html", label: "Chart options & recovery" },
+  mcscan: { href: "schema-reference.html#mcscan-input-formats", label: "MCscan input formats" },
+  "mcscan/node": { href: "schema-reference.html#node-file-loader-guards", label: "Node file-loader guards" },
+  cli: { href: "cli-reference.html", label: "CLI reference" },
+  mcp: { href: "mcp-reference.html", label: "MCP server reference" },
+  shiny: { href: "chart-options.html#option-placement-and-precedence", label: "Widget options & recovery" },
+  R: { href: "chart-options.html#five-view-defaults", label: "Chart options & recovery" },
+};
 ---
 
 <nav aria-label="Packages" data-pagefind-ignore>
@@ -8,7 +19,16 @@ import { sections, title } from "../../reference.mjs";
 {Object.entries(sections).map(([name, { note, guide, entries }]) => (
   <section>
     <h2 id={name}>{title(name)}</h2>
-    <p>{note} <a href={`guide.html#${guide}`}>Field guide</a></p>
+    <p>
+      {note}{" "}
+      <a href={`guide.html#${guide}`}>Field guide</a>
+      {details[name] && (
+        <>
+          {" · "}
+          <a href={details[name].href}>{details[name].label}</a>
+        </>
+      )}
+    </p>
     {Object.entries(entries).map(([id, text]) => (
       <div class="entry">
         <h3 data-api={name} id={id}><a href={`#${id}`}>{id}</a></h3>

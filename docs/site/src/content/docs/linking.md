@@ -1,18 +1,116 @@
 ---
 title: Link charts in an application
-description: Connect a macrosynteny plot, a density heatmap and a microsynteny plot in the browser. Count genes or anchor pairs and inspect a smaller region.
+description: Connect macrosynteny, density, and microsynteny charts in TypeScript or Shiny using public linking helpers, with loop guards and clean disposal.
 ---
 
-Link charts to follow a block down to individual genes. Try [Linked plots](linked.html) in a browser with JavaScript: **Macrosynteny → Density → Microsynteny**.
+Connect a macrosynteny chart, a density track, and a microsynteny view so selecting a block updates the density domain and brushing a density window narrows microsynteny to individual features. Try [Linked plots](linked.html) in a JavaScript-enabled browser first to see the **Macrosynteny → Density → Microsynteny** workflow in action.
 
-## Prepare three views
+## Prerequisites
 
-Start with the [TypeScript setup](typescript.html) and a comparison containing blocks, features and anchor pairs. Use the same [prepared dataset](reference.html#prepareDataset) and a separate visible container for each chart. Choose [parallel](reference.html#createParallelChart) or [circular](reference.html#createCircularChart) macrosynteny, [density](reference.html#createDensityChart) and [microsynteny](reference.html#createMicroChart). Check that the [coordinate bounds](guide.html#coordinates) fit the selected sequence in each view.
+- **Dataset with blocks, features, and anchor pairs:** Download [linked.json](linked.json) (or supply your own canonical `0.1.0` dataset). Every linked chart must share the same dataset revision and use a compatible `side` / `densitySide` (`"query"` or `"subject"`).
+- **TypeScript / Browser:** Complete [Draw a chart in TypeScript](typescript.html). Run the browser snippet inside an `async` function or ES module with `rawDataset` loaded from `linked.json` and `macroHost`, `densityHost`, and `microHost` bound to three visible positive-width DOM containers (see the complete reference wiring in [gallery-source.js](gallery-source.js)).
+- **R / Shiny:** Complete [Save standalone HTML from R](r.html) and [Retry a Shiny update](shiny.html), and define matching `synvistaOutput()` and `renderSynvista()` outputs for all three participating widget IDs.
 
-## Follow a block to a gene
+## Prepare three views in TypeScript
 
-1. To reproduce the [linked example](linked.html), use [linked.json](linked.json) and the settings under **Reproduce this plot**. Use `feature-count` to include all query genes, even those without a match. Switch with `density.update({ options: { metric: "anchor-count" } })` to count pairs by query gene start.
-2. Pass `macro`, `density`, `micro` and `dataset` to [`linkMacroDensityMicro`](reference.html#linkMacroDensityMicro) from `@synvista/browser`. Set `selectionMode` to `"block"` for [declared pairs](guide.html#support), `initialBrush` to `{ kind: "none" }` to allow a fresh drag and `onMacroDeselect` to `"reset-domain"` to restore the full sequence. For just two charts, use [`linkDensityMicro`](reference.html#linkDensityMicro).
-3. Call `macro.selectBlock("inversion")`. Check for 28 query genes and 24 pairs in Q `[5000000,6200000)`. Brush the middle half, or call `density.setBrushWindow({ start: 5300000, end: 5900000 })`. Microsynteny should show 14 query genes and 12 ribbons. **Clear brush** restores the full block. The [gallery code](gallery-source.js) calls `micro.resetZoom()` on block or brush changes so you see the entire new interval.
+Prepare the dataset once with [`prepareDataset`](reference.html#prepareDataset) and share that immutable handle across three independent chart factories: [`createParallelChart`](reference.html#createParallelChart) (or [`createCircularChart`](reference.html#createCircularChart)), [`createDensityChart`](reference.html#createDensityChart), and [`createMicroChart`](reference.html#createMicroChart). Confirm that the initial [coordinate bounds](guide.html#coordinates) match a valid sequence in your dataset.
 
-If the charts disagree, check the dataset revision, selected side and [coordinate bounds](guide.html#coordinates). When removing the charts, call `dispose()` on the link first, then on each chart.
+## Link charts with `linkMacroDensityMicro`
+
+1. Mount the three charts against the same prepared dataset, then connect them with [`linkMacroDensityMicro`](reference.html#linkMacroDensityMicro) (or [`linkDensityMicro`](reference.html#linkDensityMicro) for two views):
+
+```ts
+import { prepareDataset } from "@synvista/core";
+import {
+  createParallelChart,
+  createDensityChart,
+  createMicroChart,
+  linkMacroDensityMicro,
+} from "@synvista/browser";
+
+const prepared = prepareDataset(rawDataset);
+if (!prepared.ok) throw new Error(prepared.diagnostics[0]?.message ?? "Invalid dataset");
+const dataset = prepared.value;
+
+const macro = await createParallelChart(macroHost, { dataset, label: "Macrosynteny", height: 320 });
+const density = await createDensityChart(densityHost, {
+  dataset,
+  label: "Density",
+  height: 90,
+  side: "query",
+  metric: "feature-count",
+  displayMode: "heatmap",
+  binning: { mode: "fixed-count", binCount: 48 },
+});
+const micro = await createMicroChart(microHost, {
+  dataset,
+  label: "Microsynteny",
+  height: 280,
+  queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 7800000 },
+});
+if (!macro.ok || !density.ok || !micro.ok) throw new Error("Chart mount failed");
+
+const link = linkMacroDensityMicro({
+  macro: macro.value,
+  density: density.value,
+  micro: micro.value,
+  dataset,
+  selectionMode: "block",
+  initialBrush: { kind: "none" },
+  onMacroDeselect: "reset-domain",
+});
+```
+
+2. Drive and verify the linked workflow on [linked.json](linked.json):
+   - Call `macro.value.selectBlock("inversion")`: the density track narrows to `Q [5000000,6200000)` with 28 genes, and microsynteny renders 28 genes and 24 ribbons.
+   - Switch metrics with `await density.value.update({ options: { metric: "anchor-count" } })` to count declared anchor pairs by query feature start while keeping the active brush.
+   - Narrow microsynteny by dragging the density brush or calling `density.value.setBrushWindow({ start: 5300000, end: 5900000 })`: microsynteny updates to 14 query genes and 12 ribbons. Call `micro.value.resetZoom()` on block or brush changes to show the full selected window.
+   - Clear the brush to restore the full block, or clear block selection to restore the full sequence.
+3. Dispose of the link **before** disposing of the charts when unmounting:
+
+```ts
+link.dispose();
+macro.value.dispose();
+density.value.dispose();
+micro.value.dispose();
+```
+
+## Link charts in R and Shiny
+
+Load a dataset with blocks, features, and anchor pairs (`linked.json`), declare all three participating `synvistaOutput()` slots, and attach [`synvista_link_macro_density_micro()`](reference.html#synvista_link_macro_density_micro) (or [`synvista_link_density_micro()`](reference.html#synvista_link_density_micro)) to one participating widget:
+
+```r
+library(shiny)
+library(synvista)
+
+ds <- read_synvista_json("linked.json")
+
+links <- list(
+  synvista_link_macro_density_micro(
+    macro_id = "macro_plot",
+    density_id = "density_plot",
+    micro_id = "micro_plot",
+    selection_mode = "block",
+    initial_brush = "none",
+    on_macro_deselect = "reset-domain"
+  )
+)
+
+ui <- fluidPage(
+  synvistaOutput("macro_plot", height = "320px"),
+  synvistaOutput("density_plot", height = "120px"),
+  synvistaOutput("micro_plot", height = "280px")
+)
+
+server <- function(input, output, session) {
+  output$macro_plot <- renderSynvista(synvista_parallel(ds, height = 320, links = links))
+  output$density_plot <- renderSynvista(synvista_density(ds, height = 120, side = "query"))
+  output$micro_plot <- renderSynvista(synvista_micro(ds, height = 280))
+}
+```
+
+Widget `renderValue` calls replace the widget's owned links (omitting `links` clears them), whereas [`synvista_update()`](reference.html#synvista_update) proxy calls preserve existing links unless `links` is explicitly supplied.
+
+## Verify and troubleshoot
+
+If linked views show mismatched windows or empty regions, verify that every chart uses the same dataset revision, compatible `densitySide` (`"query"` or `"subject"`), and valid sequence bounds. See [Chart options & recovery](chart-options.html#cross-view-linking-options) for every link option and [Troubleshoot a plot or export](troubleshooting.html) for diagnostic codes.

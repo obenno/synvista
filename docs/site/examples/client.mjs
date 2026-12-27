@@ -6,7 +6,7 @@ const client = new Client({ name: "comparison", version: "1.0.0" });
 try {
   await client.connect(
     new StdioClientTransport({
-      command: resolve("node_modules/.bin/synvista-mcp"),
+      command: "synvista-mcp",
       args: ["--allow-root", process.cwd()],
     }),
   );

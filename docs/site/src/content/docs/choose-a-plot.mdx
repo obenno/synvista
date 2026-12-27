@@ -1,12 +1,36 @@
 ---
 title: Visualize synteny
-description: Choose a SynVista plot for prepared MCscan results. Compare blocks, inspect local gene order or follow gene density in linked plots.
+description: Choose a SynVista plot, runtime target, or AI agent prompt for prepared MCscan or canonical 0.1.0 synteny datasets across browser, CLI, MCP, and R/Shiny.
 tableOfContents: false
 ---
 
+import { Code } from "@astrojs/starlight/components";
+import { guide, origin, version } from "../../../paths.mjs";
+
+export const useAgentPrompt = [
+  `Use SynVista v${version} to validate or render my prepared synteny files as SVG or standalone interactive HTML. Read ${origin}${guide}llms.txt (offline fallback: "synvista --help", README.md, or R "?synvista_parallel").`,
+  "",
+  `1. Check PATH for "synvista" (or R package "synvista" if I asked for R). If missing and Node >=22.12.0 is present, install globally with "npm install -g @synvista/cli@${version}" (or locally if needed). For R >=4.1, confirm "${version}" on https://obenno.r-universe.dev before installing type="source".`,
+  `2. Smoke check: "synvista --version" plus an offline validate on a tiny temp file (then delete it), or in R verify packageVersion("synvista") == "${version}" and library(synvista).`,
+  `3. Run my task (use "--format html" or "linked" when I ask for an interactive plot). Never scaffold an app, run sudo, or invent metadata. Pause only for missing inputs, ambiguity, or two identical errors (show stderr).`,
+  `4. Return installed version, command run, output path, and data warnings.`,
+].join("\n");
+
+export const integrateAgentPrompt = [
+  `Integrate SynVista v${version} into this repository. Read ${origin}${guide}llms.txt, ${origin}${guide}chart-options.md, and ${origin}${guide}reference.md (offline fallback: installed package .d.ts files or R help pages).`,
+  "",
+  `1. Inspect package.json, lockfiles, bundler config, or DESCRIPTION first to detect the package manager and target runtime (browser, Node, Shiny, or MCP).`,
+  `2. Install only the matching pinned packages non-interactively (npm: @synvista/{core,browser,mcscan,cli,mcp} via --save-exact at ${version}; R: verify "synvista" "${version}" on https://obenno.r-universe.dev before source install). Never use --force or --legacy-peer-deps.`,
+  `3. Wire a minimal idiomatic integration with explicit ok/error checks and disposal (dispose links before charts). Keep legends outside chart exports.`,
+  `4. Run the repo's typecheck, build, or tests (or a temp import check, then delete it). Pause only on ambiguous targets, destructive edits, or two identical failures (show exact stderr).`,
+  `5. Return packages added, files changed, verification results, and caveats.`,
+].join("\n");
+
 <div class="landing">
   <div>
-    SynVista plots results from MCscan or a compatible tool using [BED and anchor files](inputs.html) or prepared SynVista JSON. SynVista does not align sequences or search for synteny.
+    SynVista visualizes prepared synteny results from MCscan or a compatible tool using [BED and anchor files](inputs.html) or canonical `0.1.0` JSON across browser charts, CLI, MCP, and R/Shiny. SynVista does not align sequences or call synteny blocks; generate alignments and anchor files with MCscan/JCVI or another caller first.
+
+    Software licensing and dependency attributions appear in [Dependency credits](third-party.md) and the [MIT license](license.txt).
 
     <div class="actions">
       <a href="gallery.html">Explore live examples</a>{" "}
@@ -22,7 +46,7 @@ tableOfContents: false
 
 ## Choose a plot
 
-Each example opens with its own synthetic dataset. Use a browser with JavaScript to explore it.
+Each interactive gallery module opens with its own synthetic dataset in a JavaScript-enabled browser. Pick the view that matches your biological question:
 
 | Question                                                    | Live example                 |
 | ----------------------------------------------------------- | ---------------------------- |
@@ -33,6 +57,22 @@ Each example opens with its own synthetic dataset. Use a browser with JavaScript
 
 ## Plot your own results
 
-**Researchers:** Make an [SVG from the command line](quick-starts.html), save an [interactive R widget](r.html) or [write a figure caption](export.html).
+Choose a track by role and runtime target. Every adapter reads the same [canonical `0.1.0` data contract](schema-reference.html) so visual plots, shell pipelines, R widgets, and agent queries report identical coordinates and counts.
 
-**Developers:** Embed a plot in [TypeScript](typescript.html) or [Shiny](shiny.html), check [support counts in Node](counts.html) or ask a [local MCP server](mcp.html) for a summary.
+- **Researchers — CLI figures & offline reports (`@synvista/cli`):** Convert BED and anchor files or canonical JSON into pure vector SVG or self-contained offline interactive HTML (including 3-panel `linked` reports) from shell or HPC pipelines. Start with [Plot synteny from the command line](quick-starts.html) and the [CLI reference](cli-reference.html).
+- **Researchers — R, Quarto & Shiny (`synvista` R package, no npm needed):** Embed interactive widgets in Quarto/R Markdown, save standalone HTML reports, or build reactive Shiny dashboards with `synvistaProxy()` and client-side linking. Start with [Save standalone HTML from R](r.html) or [Retry a Shiny update](shiny.html).
+- **AI agents & MCP hosts (`@synvista/mcp`):** Expose 13 bounded, schema-validated tools over stdio with path containment, LRU caching, inline SVG, file-based interactive HTML (`render_html`), and read-only inline MCP Apps charts (`show_plot` + `ui://synvista/viewer.html`) for multi-turn analysis. Start with [Summarize a dataset with MCP](mcp.html) and the [MCP server reference](mcp-reference.html).
+- **Developers — browser applications (`@synvista/core` + `@synvista/browser`):** Embed five WebGL2/Canvas 2D charts, optional cross-view linking, standalone `<script>` bundles (`@synvista/browser/bundle`), and SVG/PNG exports in TypeScript or Vite apps. Start with [Install SynVista with npm](setup.html), [Draw a chart in TypeScript](typescript.html), and [Chart options & recovery](chart-options.html).
+- **Developers — headless queries & MCscan ingestion (`@synvista/core` + `@synvista/mcscan`):** Parse BED/anchors/`.chrom.sizes`/`.fai` files in ES2022 or Node and run indexed block, region, or one-best-hit queries. Start with [Count anchor pairs with Node](counts.html) and [Schema & input formats](schema-reference.html).
+
+## Use with an AI agent
+
+Paste this prompt into an AI coding agent to install the SynVista CLI or R package and generate a figure from your prepared MCscan or canonical JSON files:
+
+<Code lang="text" code={useAgentPrompt} />
+
+## Integrate with an AI agent
+
+Paste this prompt into an AI coding agent to embed SynVista into an existing TypeScript, Node, Shiny, or MCP project:
+
+<Code lang="text" code={integrateAgentPrompt} />

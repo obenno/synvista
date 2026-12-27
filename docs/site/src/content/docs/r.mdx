@@ -1,16 +1,34 @@
 ---
 title: Save standalone HTML from R
-description: Install SynVista from R-universe, verify the package version, draw a parallel widget from JSON and share it as interactive HTML.
+description: Install the synvista R package from R-universe, verify version compatibility, build an interactive parallel widget from JSON, and save standalone HTML.
 ---
 
+import { Code } from "@astrojs/starlight/components";
 import Sample from "../../components/Sample.astro";
 import { version } from "../../../paths.mjs";
 
-Save a parallel chart that readers can explore in a browser after you close R.
+export const installR = [
+  "{",
+  '  repo <- "https://obenno.r-universe.dev"',
+  '  packages <- available.packages(repos = repo, type = "source")',
+  `  stopifnot(packages["synvista", "Version"] == "${version}")`,
+  '  install.packages("synvista", repos = repo, type = "source",',
+  "                   available = packages, dependencies = FALSE)",
+  "}",
+].join("\n");
+
+export const verifyR = [
+  `stopifnot(as.character(packageVersion("synvista")) == "${version}")`,
+  "library(synvista)",
+].join("\n");
+
+Create an interactive parallel synteny widget in R and save it as a self-contained HTML report that readers can open in any browser after R closes.
 
 ## Prerequisites
 
-Use R ≥4.1 and Rscript with the same writable library, a shell and a JavaScript-enabled browser. In R, install the dependencies from your usual package repository, including `jsonlite` for the example data:
+- **R runtime:** R `>=4.1.0` and `Rscript` configured to use the same writable library path.
+- **Environment:** A POSIX shell and a JavaScript-enabled browser.
+- **R dependencies:** Install the required runtime packages (plus `jsonlite` for the sample script) from CRAN or your configured repository:
 
 ```r
 install.packages(c("digest", "htmltools", "htmlwidgets", "shiny", "jsonlite"))
@@ -18,41 +36,39 @@ install.packages(c("digest", "htmltools", "htmlwidgets", "shiny", "jsonlite"))
 
 ## Install SynVista
 
-Use the **obenno R-universe** for `synvista`. Run this block in R to install the source package only if the repository lists version {version}:
+Install the `synvista` source package from the **obenno R-universe** after confirming that the repository publishes version {version}:
 
-<pre tabindex="0">
-  <code class="language-r">{`{
-  repo <- "https://obenno.r-universe.dev"
-  packages <- available.packages(repos = repo, type = "source")
-  stopifnot(packages["synvista", "Version"] == "${version}")
-  install.packages("synvista", repos = repo, type = "source",
-                   available = packages, dependencies = FALSE)
-}`}</code>
-</pre>
+<Code lang="r" code={installR} />
 
-If the version check fails, use the guide for the version listed or install from source as described below.
+If the version assertion fails, switch to the guide matching the published version or install from source.
 
-**Optional: install from a checkout.** If you have the [SynVista source](https://github.com/obenno/synvista) at v{version}, run `R CMD INSTALL r` in a shell at the repository root instead of using R-universe.
+**Optional — install from a source checkout:** From the root of a [SynVista checkout](https://github.com/obenno/synvista) at v{version}, run `R CMD INSTALL r` in a shell instead of installing from R-universe.
 
 ## Verify the R package
 
-In a fresh R session, check the version and load the package:
+Start a fresh R session to confirm the installed version and namespace load cleanly:
 
-<pre tabindex="0">
-  <code class="language-r">{`stopifnot(as.character(packageVersion("synvista")) == "${version}")
-library(synvista)`}</code>
-</pre>
+<Code lang="r" code={verifyR} />
 
-Expect both commands to finish without errors. If the version differs, use `find.package("synvista")` to check which library R selected. For a live app, continue to the [Shiny example](shiny.html).
+Both commands should finish with no errors. If `packageVersion("synvista")` reports a different version, run `find.package("synvista")` to check which library path R resolved first.
 
 ## Save and open the widget
 
-1. Save <a href="comparison.json" download>comparison.json</a> and the script in a fresh writable directory.
+1. Save <a href="comparison.json" download>comparison.json</a> and `standalone.R` into a fresh writable directory.
 
    <Sample file="standalone.R" language="r" />
 
-2. In that directory, run `Rscript standalone.R` in your shell.
-3. Open `plot.html` and look for three ribbons. Use the arrow keys in the block list to change the selection.
-4. When sharing the result, keep `plot_files` alongside `plot.html`. For a blank chart, see [widget troubleshooting](troubleshooting.html).
+2. Run the script from that directory in your shell:
 
-The [R API index](reference.html#R) lists constructors for all five views.
+   ```sh
+   Rscript standalone.R
+   ```
+
+3. Open `plot.html` in a browser and confirm three ribbons appear. Focus the block list and press the arrow keys to cycle block selection.
+4. Keep the companion `plot_files/` directory beside `plot.html` when sharing the report. If the chart renders blank, see [Chart stays blank](troubleshooting.html#chart-stays-blank).
+
+## Next steps
+
+- Build a reactive dashboard with proxy updates in [Retry a Shiny update](shiny.html).
+- Review widget defaults and option precedence in [Chart options & recovery](chart-options.html).
+- Browse all 20 exported R functions in the [R API index](reference.html#R).

@@ -1,0 +1,174 @@
+---
+title: CLI reference
+description: Complete reference for the synvista CLI binary, global flags, stdin piping, exit codes, SHA-256 receipts, and all nine subcommands for SVG and HTML.
+---
+
+`@synvista/cli` provides the zero-parser-dependency `synvista` command-line binary (and programmatic [`runCli`](reference.html#runCli) entry point) for Node.js `>=22.12.0`. The CLI reads no environment variables, converts MCscan files, validates and queries canonical `0.1.0` JSON, and renders pure-vector SVG or standalone interactive HTML headlessly.
+
+## Global flags and stdin rules
+
+Every `synvista` invocation uses a subcommand followed by flags and optional file or stdin (`-`) input:
+
+```sh
+synvista <command> [options]
+```
+
+| Flag                | Alias | Type        | Scope                         | Behavior                                                                                                       |
+| ------------------- | ----- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `--help`            | `-h`  | Boolean     | Root and all subcommands      | Prints usage to `stdout` and exits `0` (`help` command also supported)                                         |
+| `--version`         | `-v`  | Boolean     | Root                          | Prints `synvista 0.1.0` to `stdout` and exits `0`                                                              |
+| `--pretty`          | None  | Boolean     | All commands                  | Pretty-prints JSON output and `stderr` error envelopes with 2-space indentation                                |
+| `--out <file>`      | `-o`  | Path        | All data/render commands      | Writes the primary JSON, SVG, or HTML artifact to `<file>` and prints a SHA-256 receipt to `stdout`            |
+| `--input <file\|->` | None  | Path or `-` | All commands except `convert` | Reads canonical JSON from `<file>` or `stdin` (`-`); mutually exclusive with a positional `<file\|->` argument |
+
+**Stdin (`-`) and piping rules:**
+
+- All text inputs are decoded with fatal UTF-8 (`TextDecoder("utf-8", { fatal: true })`); invalid byte sequences exit `2`.
+- Every dataset command except `validate` automatically unwraps a `ValidationResult` envelope (`{ ok: true, value: { schemaVersion: ... }, diagnostics: [...] }`), so `synvista validate - | synvista render parallel -` works without `--pass-through`.
+- `convert` accepts `-` for **at most one** file flag (`--query-bed`, `--subject-bed`, `--seed`, `--lifted`, `--query-chrom-sizes`, or `--subject-chrom-sizes`) and records a `manual` source labeled `"stdin"`. Passing `-` to two flags exits `2`.
+
+## Exit codes and error envelope
+
+`synvista` maps every command outcome to three exit codes exported from `@synvista/cli`:
+
+| Exit code | Exported constant        | Meaning                                                                                                                                               |
+| --------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | `EXIT_OK`                | Command completed and wrote output or receipt to `stdout`                                                                                             |
+| `1`       | `EXIT_DOMAIN_ERROR`      | Dataset validation failure, MCscan parse/unresolved-endpoint error, missing feature/block ID, suspended layout, or dotplot `maxVectorPoints` overflow |
+| `2`       | `EXIT_USAGE_OR_IO_ERROR` | Unknown command/flag, missing or conflicting arguments, unreadable file, invalid UTF-8/JSON, unwritable `--out`, or unexpected `internal-error`       |
+
+On exit `1` or `2`, `stdout` stays empty and `stderr` receives one JSON object:
+
+```json
+{
+  "ok": false,
+  "command": "validate",
+  "exitCode": 1,
+  "error": { "code": "validation-failed", "message": "Dataset failed canonical validation." },
+  "diagnostics": [
+    { "code": "invalid-interval", "path": "features.0.end", "message": "end must exceed start" }
+  ]
+}
+```
+
+## Output receipts
+
+When `--out <file>` is set, `stdout` prints a deterministic SHA-256 receipt instead of the raw artifact:
+
+| Command group                                                                    | Receipt JSON fields                                                                                                                                                                  |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `validate`, `summarize`, `blocks`, `lookup`, `select`, `reduce` (`WriteReceipt`) | `ok: true`, `command`, `path`, `bytes`, `sha256`                                                                                                                                     |
+| `convert` (`ConvertReceipt`)                                                     | `ok: true`, `command: "convert"`, `path`, `bytes`, `sha256`, `datasetId`, `revision`, `schemaVersion`, `warnings`                                                                    |
+| `render <view>` (`RenderReceipt`)                                                | `ok: true`, `format` (`"svg"` \| `"html"`), `path`, `bytes`, `sha256`, `view`, `width`, `height`, `warnings` (dotplot SVG also includes `totalPoints`, `emittedPoints`, `truncated`) |
+
+## Subcommands
+
+`synvista` ships nine subcommands covering MCscan conversion, canonical validation, summary and selection queries, one-best-hit reduction, and pure-vector SVG or standalone offline interactive HTML rendering. All subcommands accept `--help`, `--pretty`, and `--out`; every command except `convert` reads a dataset via positional `<file|->` or `--input`.
+
+### `synvista convert`
+
+Convert MCscan BED, anchor, optional lifted anchor, and optional chromosome-length files into canonical `0.1.0` JSON. Positional arguments are rejected.
+
+| Flag                                                   | Required | Default                                | Description                                                         |
+| ------------------------------------------------------ | -------- | -------------------------------------- | ------------------------------------------------------------------- |
+| `--query-bed <path>`                                   | Yes      | None                                   | Query BED file (or `-`)                                             |
+| `--subject-bed <path>`                                 | Yes      | None                                   | Subject BED file (or `-`)                                           |
+| `--seed <path>`                                        | Yes      | None                                   | Seed `.anchors` file (or `-`)                                       |
+| `--lifted <path>`                                      | No       | None                                   | Repeatable lifted `.lifted.anchors` path                            |
+| `--query-chrom-sizes <path>`                           | No       | None                                   | Query `.chrom.sizes` or `.fai` file                                 |
+| `--subject-chrom-sizes <path>`                         | No       | None                                   | Subject `.chrom.sizes` or `.fai` file                               |
+| `--dataset-id <id>`                                    | No       | `<queryAssembly>-vs-<subjectAssembly>` | Canonical `datasetId`                                               |
+| `--revision <rev>`                                     | No       | Deterministic content hash             | Explicit `revision` string                                          |
+| `--query-assembly <id>`                                | No       | BED basename (or `"query"` for `-`)    | Query assembly identifier                                           |
+| `--subject-assembly <id>`                              | No       | BED basename (or `"subject"` for `-`)  | Subject assembly identifier                                         |
+| `--query-annotation-set <id>`                          | No       | `<queryAssembly>-annotation`           | Query annotation set ID                                             |
+| `--subject-annotation-set <id>`                        | No       | `<subjectAssembly>-annotation`         | Subject annotation set ID                                           |
+| `--query-feature-kind <kind>`                          | No       | `"unknown"`                            | Query feature `kind` string                                         |
+| `--subject-feature-kind <kind>`                        | No       | `"unknown"`                            | Subject feature `kind` string                                       |
+| `--min-contained <n>`                                  | No       | `0`                                    | Minimum contained features per side (non-negative integer)          |
+| `--score-definition <id>`                              | No       | None                                   | Opt-in numeric score definition ID (enables numeric score parsing)  |
+| `--score-direction <dir>`                              | No       | `"unspecified"`                        | `higher`, `lower`, or `unspecified` (requires `--score-definition`) |
+| `--score-name`, `--score-description`, `--score-units` | No       | None                                   | Score metadata strings (require `--score-definition`)               |
+
+### `synvista validate`
+
+Validate unknown JSON against canonical schema `0.1.0`.
+
+| Flag             | Default | Description                                                                   |
+| ---------------- | ------- | ----------------------------------------------------------------------------- |
+| `--pass-through` | `false` | Emit raw canonical JSON on success (mutually exclusive with `--summary-only`) |
+| `--summary-only` | `false` | Emit `{ ok, datasetId, revision, schemaVersion, diagnostics }` only           |
+
+### `synvista summarize`
+
+Emit dataset metadata, counts, orientation/coverage totals, and per-sequence extent summaries (`{ ok: true, command: "summarize", dataset, summary }`). Accepts `<file|->` or `--input`, `--out`, and `--pretty`.
+
+### `synvista blocks`
+
+List supplied synteny blocks in canonical display order with optional filters and pagination.
+
+| Flag                  | Default            | Accepted values / notes             |
+| --------------------- | ------------------ | ----------------------------------- |
+| `--orientation <dir>` | Unfiltered         | `forward`, `reverse`, or `unknown`  |
+| `--query-seq <id>`    | Unfiltered         | Exact query reference sequence ID   |
+| `--subject-seq <id>`  | Unfiltered         | Exact subject reference sequence ID |
+| `--offset <n>`        | `0`                | Non-negative integer                |
+| `--limit <n>`         | Unbounded (`null`) | Non-negative integer                |
+
+### `synvista lookup`
+
+Resolve one annotation feature by exact ID. Supply `--feature` (or `--feature-id`) together with **either** `--annotation-set` (`--annotation-set-id`) **or** `--side <query|subject>` (mutually exclusive).
+
+### `synvista select block`
+
+Return declared membership, anchor pairs, observations, features, and endpoint relations for one block.
+
+| Flag                          | Required | Default   | Description                               |
+| ----------------------------- | -------- | --------- | ----------------------------------------- |
+| `--block` / `--block-id <id>` | Yes      | None      | Target block identifier                   |
+| `--limit <n>`                 | No       | Unbounded | Slices each of the six returned arrays    |
+| `--summary-only`              | No       | `false`   | Returns counts without full record arrays |
+
+### `synvista select regions`
+
+Select annotation features and anchor pairs inside query and subject genomic intervals.
+
+| Flag                                                | Required | Default             | Description                                         |
+| --------------------------------------------------- | -------- | ------------------- | --------------------------------------------------- |
+| `--query-seq`, `--query-start`, `--query-end`       | Yes      | None                | Query sequence ID and zero-based half-open bounds   |
+| `--subject-seq`, `--subject-start`, `--subject-end` | Yes      | None                | Subject sequence ID and zero-based half-open bounds |
+| `--query-assembly`, `--subject-assembly`            | No       | From `comparison`   | Override role assembly ID                           |
+| `--query-mode`, `--subject-mode`                    | No       | `"contained"`       | `contained` or `overlap`                            |
+| `--limit <n>`, `--summary-only`                     | No       | Unbounded / `false` | Array slicing or counts-only output                 |
+
+### `synvista reduce`
+
+Apply opt-in one-best-hit reduction on scored anchor pairs.
+
+| Flag                       | Required                         | Default               | Accepted values                         |
+| -------------------------- | -------------------------------- | --------------------- | --------------------------------------- |
+| `--score-definition <id>`  | Yes                              | None                  | Existing `scoreDefinitions[].id`        |
+| `--direction <dir>`        | When definition is `unspecified` | From score definition | `higher-is-better` or `lower-is-better` |
+| `--source <id>`            | No                               | All sources           | Filter observations to one `sourceId`   |
+| `--missing-score <policy>` | No                               | `"rank-last"`         | `rank-last` or `exclude`                |
+| `--ties <policy>`          | No                               | `"canonical-first"`   | `canonical-first` or `keep-all-ties`    |
+| `--pair-id <id>`           | No                               | All pairs             | Repeatable pair ID subset               |
+
+### `synvista render`
+
+Render standalone pure vector SVG (`--format svg`, default for the five single views; zero `<foreignObject>`, zero DOM required) or self-contained offline interactive HTML (`--format html`, default for `linked`; embeds `@synvista/browser/bundle` and an XSS-safe JSON payload with built-in **Save SVG** and **Save PNG** controls):
+
+```sh
+synvista render <parallel|circular|density|micro|dotplot|linked> <file|-> [options]
+```
+
+**Common render flags:** `--format <svg|html>`, `--backend <auto|canvas>` (HTML only, default `auto`), `--width <n>`, `--height <n>`, `--title <text>`, `--description <text>`, `--background <color|transparent|none>` (`"none"` sets `null`), `--no-labels`, `--out`, `--pretty`.
+
+| View       | Default size | View-specific flags                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `parallel` | 1200 × 640   | `--opacity`, `--gap`, `--track-height`, `--horizontal-padding`, `--vertical-padding`, `--visible-block <id>` (repeatable), `--selected-block <id>` (HTML adds a Parallel/Circular toggle)                                                                                                                                                                                                                                                                                                                                |
+| `circular` | 900 × 900    | `--allocation <shared-scale\|half-circle>`, `--ring-thickness`, `--padding`, `--start-angle`, `--opacity`, `--visible-block <id>`, `--query-seq <id>`, `--subject-seq <id>`, `--selected-block <id>`, `--no-ticks`, `--no-tick-labels`                                                                                                                                                                                                                                                                                   |
+| `density`  | 1000 × 240   | `--side <query\|subject>` (default `query`), `--assembly <id>`, `--sequence <id>`, `--start <n>` & `--end <n>` (paired; require `--sequence`), `--region-mode <contained\|overlap>`, `--metric <feature-count\|anchor-count>`, `--mode` / `--style <heatmap\|bars>`, `--binning <auto\|fixed-count\|fixed-size>`, `--bin-count <n>`, `--bin-size <n>`, `--brush-start <n>` & `--brush-end <n>` (paired), `--no-ticks`, `--no-tick-labels`                                                                                |
+| `micro`    | 1200 × 480   | **Either** `--block <id>` **or** all three of `--query-seq`, `--query-start`, `--query-end` (HTML derives the first query sequence domain if omitted); optional `--query-assembly`, `--subject-seq`/`--subject-start`/`--subject-end` (all three together) + `--subject-assembly`, `--region-mode`, `--scale-mode <independent\|shared>`, `--glyph <arrow\|rect>`, `--opacity`, `--pair-id <id>`, `--score-definition <id>` (+ `--direction`, `--source`, `--missing-score`, `--ties`), `--no-ticks`, `--no-tick-labels` |
+| `dotplot`  | 900 × 900    | `--color-by <uniform\|orientation\|score>`, `--score-definition <id>`, `--one-best-hit` (requires `--score-definition`; enables `--direction`, `--missing-score`, `--ties`), `--source <id>`, `--tag <tag>`, `--in-block-only`, `--block <id>`, `--query-seq <id>`, `--subject-seq <id>`, `--point-radius <n>`, `--opacity <n>`, `--max-vector-points <n>` (default `25000`), `--overflow-policy <error\|truncate\|allow>` (default `error`), `--no-gridlines`                                                           |
+| `linked`   | 1200 × 840   | Interactive HTML only (rejects `--format svg` with exit `2`): 3-panel synchronized Macrosynteny + Density + Microsynteny report supporting `--selected-block <id>`, `--side <query\|subject>`, `--metric <feature-count\|anchor-count>`, `--mode` / `--style <heatmap\|bars>`, `--binning <auto\|fixed-count\|fixed-size>`, `--bin-count <n>`, `--bin-size <n>`                                                                                                                                                          |

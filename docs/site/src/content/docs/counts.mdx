@@ -1,26 +1,39 @@
 ---
 title: Count anchor pairs with Node
-description: Reproduce declared and contained counts from the same block using the SynVista core API and a synthetic dataset with multiple observations per pair.
+description: Run @synvista/core in Node to compare declared block membership against regional containment counts and separate anchor pairs from observations.
 ---
-
-Compare the pairs that support a block with those that lie inside its bounds. The example counts supporting observations separately.
 
 import Sample from "../../components/Sample.astro";
 
+Query a canonical dataset headlessly with `@synvista/core` in Node.js to compare declared block support against pairs fully contained inside the block's genomic intervals.
+
 ## Prerequisites
 
-Complete [Node setup](setup.html). Save <a href="reference-scores.json" download>reference-scores.json</a> and the script in that working directory.
+- **Installed packages:** Complete [Install SynVista with npm](setup.html).
+- **Example files:** Save <a href="reference-scores.json" download>reference-scores.json</a> and `counts.mjs` in that same working directory.
 
 <Sample file="counts.mjs" language="js" />
 
 ## Compare the totals
 
-1. Run `node counts.mjs` in the working directory.
-2. Check the output. The first number counts anchor pairs and the second counts observations.
+1. Run the script from your project directory:
+
+   ```sh
+   node counts.mjs
+   ```
+
+2. Verify stdout matches both lines below. The first number counts canonical anchor pairs; the second counts supporting source observations:
 
 ```text
 Declared 8 11
 Contained 7 10
 ```
 
-The example uses [block selection](reference.html#selectBlock) and [regional selection](reference.html#selectRegions). The script reads the first block, so check that your dataset contains at least one block before adapting it. See [why the totals differ](guide.html#support).
+## How `counts.mjs` queries block support
+
+`counts.mjs` calls [`prepareDataset`](reference.html#prepareDataset) once, then compares [`selectBlock`](reference.html#selectBlock) (declared block membership) with [`selectRegions`](reference.html#selectRegions) (genomic interval containment) on the first block. Before adapting the script to another dataset, verify that `listBlocks(prepared)` returns at least one block.
+
+## Next steps
+
+- Read the biological explanation for these two counts in [Why eight pairs become seven](guide.html#support).
+- Inspect canonical `blocks`, `anchorPairs`, `observations`, and `memberships` fields in [Schema & input formats](schema-reference.html).

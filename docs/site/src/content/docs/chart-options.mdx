@@ -1,0 +1,107 @@
+---
+title: Chart options and recovery
+description: Reference for SynVista five-view chart defaults, Browser and R/Shiny option placement, hex palettes, backend fallback, export flags, and linking options.
+---
+
+SynVista chart options control runtime defaults, option placement rules, color validation, backend fallback, export switches, cross-view linking options, and error recovery across `@synvista/browser`, `@synvista/shiny`, and the `synvista` R package.
+
+## Five-view defaults
+
+Every browser factory accepts `(host, { dataset, label, ... })` where `host` is a visible `HTMLElement`, `dataset` is canonical `0.1.0` JSON or a [`PreparedDataset`](reference.html#prepareDataset), and `label` is a non-empty accessible name. All five factories default to `autoSize: true` and `backend: "auto"`. R widget constructors supply a default label and default `synvista_micro()` to the first query sequence with a display domain.
+
+| View         | Browser factory / R constructor                                                                                       | Default height (JS / R) | Key runtime defaults                                                                                                                                   | Common custom options                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Parallel     | [`createParallelChart`](reference.html#createParallelChart) / [`synvista_parallel`](reference.html#synvista_parallel) | 400 px / 520 px         | Shared bp scale, `opacity: 0.6`, `gap: 12`, `trackHeight: 12`, `forwardFill: "#3b82f6"`, `reverseFill: "#ef4444"`                                      | `SHINYSYN_CHART_STYLE`, `visibleBlockIds`, `colors`                                                               |
+| Circular     | [`createCircularChart`](reference.html#createCircularChart) / [`synvista_circular`](reference.html#synvista_circular) | 560 px / 560 px         | `arcAllocation: "shared-scale"`, `padding: 60`, `ringThickness: 12`, `startAngle: 0`, `tickTargetCount: 40`                                            | `arcAllocation: "half-circle"`, `querySequenceIds`, `subjectSequenceIds`                                          |
+| Density      | [`createDensityChart`](reference.html#createDensityChart) / [`synvista_density`](reference.html#synvista_density)     | 120 px / 160 px         | `side: "query"`, `metric: "feature-count"`, `displayMode: "heatmap"`, `binning: { mode: "auto" }`, `snapToBins: false`, `regionMode: "contained"`      | `metric: "anchor-count"`, `displayMode: "bars"`, `binning: { mode: "fixed-count", binCount: 48 }`, `initialBrush` |
+| Microsynteny | [`createMicroChart`](reference.html#createMicroChart) / [`synvista_micro`](reference.html#synvista_micro)             | 320 px / 320 px         | `scaleMode: "independent"`, `glyph: "arrow"`, `regionMode: "contained"`, `opacity: 0.35`, `topPadding: 54`, `bottomPadding: 54`, `zoomExtent: [1, 10]` | `scaleMode: "shared"`, `glyph: "rect"`, `subjectRegion`, `oneBestHit`                                             |
+| Dotplot      | [`createDotplotChart`](reference.html#createDotplotChart) / [`synvista_dotplot`](reference.html#synvista_dotplot)     | 480 px / 520 px         | `colorBy: "uniform"`, `pointRadius: 2`, `opacity: 0.85`, `hitTolerance: 10`, `inBlockOnly: false`                                                      | `colorBy: "orientation"`, `colorBy: "score"`, `scoreDefinitionId`, `oneBestHit`, `blockIds`                       |
+
+Pass `sequenceLabels` as a record keyed by `` `${assemblyId}\0${sequenceId}` `` or `sequenceId` to override displayed track names without altering biological identity.
+
+## Option placement and precedence
+
+SynVista validates option placement before committing any update. Passing a style option at the wrong nesting level fails with a structured diagnostic while keeping the committed chart and selection active.
+
+| Surface              | Rejected call                          | Accepted call                                                                 | Precedence and merge behavior                                                             |
+| -------------------- | -------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Browser creation     | Missing `label` or invalid hex         | `createParallelChart(host, { dataset, label, colors })`                       | Supplied keys override view defaults                                                      |
+| Browser update       | `chart.update({ colors })`             | `chart.update({ options: { colors } })`                                       | Omitted keys keep committed values; misplaced top-level keys fail pre-commit              |
+| R widget creation    | Unnamed positional options             | `synvista_parallel(ds, colors = colors)` or `options = list(colors = colors)` | Named `...` arguments override matching keys in `options` by whole option                 |
+| Shiny proxy update   | Nested `options = list(options = ...)` | `synvista_update(proxy, options = list(colors = colors))`                     | Same-view `colors` patches merge by key; omitted links stay intact                        |
+| Widget `renderValue` | N/A                                    | Re-render from `renderSynvista()`                                             | Replaces owned links (omitting `links` clears them); ignores mount-only keys on same view |
+
+## Palettes and color validation
+
+All color fields accept `#RGB` and `#RRGGBB` hex strings only (`/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/`). Named CSS colors (such as `"red"`), `rgb()`, and `hsl()` fail with `invalid-style`.
+
+| View                                         | Required color keys (defaults)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Optional keys                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Parallel & Circular (`DEFAULT_CHART_COLORS`) | `forwardFill` (`#3b82f6`), `reverseFill` (`#ef4444`), `unknownFill` (`#8b5cf6`), `unknownStroke` (`#4c1d95`), `trackQueryFill` (`#cbd5e1`), `trackSubjectFill` (`#94a3b8`), `trackStroke` (`#334155`), `hoverStroke` (`#1e293b`), `selectedStroke` (`#d97706`), `backgroundColor` (`#ffffff`)                                                                                                                                                                                                                                                               | `hoverFill`, `selectedFill` (`string \| null`) |
+| Density (`DEFAULT_DENSITY_COLORS`)           | `backgroundColor` (`#ffffff`), `emptyBinFill` (`#f8fafc`), `heatmapLow` (`#ede9fe`), `heatmapHigh` (`#5b21b6`), `barFill` (`#6d28d9`), `barStroke` (`#4c1d95`), `plotBorder` (`#cbd5e1`), `axisColor` (`#334155`), `labelColor` (`#0f172a`), `tickLabelColor` (`#475569`), `brushFill` (`#2563eb`), `brushStroke` (`#1d4ed8`), `hoverStroke` (`#0f172a`), `emptyLabelColor` (`#475569`)                                                                                                                                                                     | None                                           |
+| Microsynteny (`DEFAULT_MICRO_CHART_COLORS`)  | `forwardFeatureFill` (`#af8dc3`), `reverseFeatureFill` (`#7fbf7b`), `unknownFeatureFill` (`#cbd5e1`), `unknownFeatureStroke` (`#475569`), `featureStroke` (`#64748b`), `forwardRibbonFill` (`#10218b`), `reverseRibbonFill` (`#10218b`), `unknownRibbonFill` (`#94a3b8`), `unknownRibbonStroke` (`#475569`), `axisStroke` (`#808080`), `tickLabelColor` (`#475569`), `labelColor` (`#0f172a`), `hoverStroke` (`#1e293b`), `selectedStroke` (`#10218b`), `focusedFeatureFill` (`#c86d58`), `focusedFeatureStroke` (`#7f2d1d`), `backgroundColor` (`#ffffff`) | None                                           |
+| Dotplot (`DEFAULT_DOTPLOT_COLORS`)           | `pointFill` (`#2563eb`), `forwardFill` (`#3b82f6`), `reverseFill` (`#ef4444`), `unknownFill` (`#8b5cf6`), `scoreLowFill` (`#60a5fa`), `scoreHighFill` (`#dc2626`), `unscoredFill` (`#94a3b8`), `gridlineStroke` (`#cbd5e1`), `frameStroke` (`#334155`), `backgroundColor` (`#ffffff`), `labelColor` (`#0f172a`), `emptyLabelColor` (`#475569`), `brushFill` (`#3b82f6`), `brushStroke` (`#1d4ed8`), `hoverFill` (`#f59e0b`), `hoverStroke` (`#0f172a`)                                                                                                      | None                                           |
+
+### Customize `SHINYSYN_CHART_STYLE`
+
+[`SHINYSYN_CHART_STYLE`](reference.html#SHINYSYN_CHART_STYLE) sets `{ colors: SHINYSYN_CHART_COLORS, opacity: 0.6, gap: 10, trackHeight: 15, trackCornerRadius: 5, trackStrokeWidth: 2, trackOpacity: 0.8 }` (using `#808080` ribbons, `#69a3b2` query track, `#b27869` subject track, `#d47360` hover fill, and `#c45542` selected fill). Because JavaScript object spread is shallow, spread `SHINYSYN_CHART_STYLE` first and merge `colors` explicitly:
+
+```ts
+const chart = await createParallelChart(host, {
+  dataset,
+  label: "Macrosynteny",
+  ...SHINYSYN_CHART_STYLE,
+  colors: { ...SHINYSYN_CHART_STYLE.colors, forwardFill: "#2962aa" },
+});
+```
+
+Spreading `SHINYSYN_CHART_STYLE` after `colors` overwrites your custom `forwardFill` with `#808080`. R does not expose a preset constant; pass the desired color keys directly inside `colors = list(...)`.
+
+## Rendering backends and lifecycle
+
+- **`backend` (`"auto"` | `"canvas"`):** Default `"auto"` initializes PixiJS `8.23.0` WebGL2 with corrective lobe decomposition for reverse ribbons/chords and automatically falls back to native Canvas 2D on initialization failure or `webglcontextlost`, preserving the committed dataset and selection. Pass `"canvas"` to force Canvas 2D directly.
+- **Mount-only options:** `backend` and density `initialBrush` apply at mount time only; same-view widget refreshes ignore them. Change a mounted density brush via `setBrushWindow()` or `synvista_set_brush()`.
+- **Disposal:** Call `link.dispose()` before calling `chart.dispose()` on each chart. Disposal is permanent and idempotent; do not reuse a host element until the previous chart is disposed.
+
+## Export options
+
+Browser charts expose `exportSvg(options?)` and `await exportPng(options?)` (using offscreen Canvas 2D independent of WebGL buffer preservation), plus [`downloadBlob`](reference.html#downloadBlob). Legends stay external to all exports.
+
+| Option                              | Views                     | Default                 | Notes                                                                          |
+| ----------------------------------- | ------------------------- | ----------------------- | ------------------------------------------------------------------------------ |
+| `title`, `description`              | All (SVG)                 | Omitted                 | Embedded as SVG `<title>` and `<desc>` metadata                                |
+| `background`                        | All                       | Chart `backgroundColor` | `#RGB`, `#RRGGBB`, `"transparent"`, or `null`                                  |
+| `font`                              | All                       | View font defaults      | `{ family?, size?, weight?, color? }`                                          |
+| `includeLabels`                     | All                       | `true`                  | Controls sequence and track labels                                             |
+| `includeSelection`                  | Parallel, Circular, Micro | `true`                  | Includes active selection outline in export                                    |
+| `includeBrush`                      | Density                   | `true`                  | Includes active brush overlay in export                                        |
+| `includeTicks`, `includeTickLabels` | Circular, Density, Micro  | `true`                  | Controls axis ticks and tick labels                                            |
+| `includeGridlines`                  | Dotplot                   | `true`                  | Controls chromosome boundary gridlines                                         |
+| `maxVectorPoints`                   | Dotplot (SVG)             | `25000`                 | Non-negative safe integer (`DEFAULT_DOTPLOT_MAX_VECTOR_POINTS`)                |
+| `overflowPolicy`                    | Dotplot (SVG)             | `"error"`               | `"error"` rejects overflow, `"truncate"` caps output, `"allow"` bypasses guard |
+| `scale`                             | All (PNG)                 | `2`                     | Positive finite scale; bounded by 16,384 px edge and 67,108,864 total pixels   |
+
+## Cross-view linking options
+
+Linking helpers consume only public chart events and methods, guard brush-to-center loops, and use monotonic generation fencing for async updates.
+
+| Option                                                                       | Helper(s)           | Default            | Accepted values / notes                                                                                                                                                                     |
+| ---------------------------------------------------------------------------- | ------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataset`                                                                    | JS both             | Required           | `SyntenyDataset`, `PreparedDataset`, or `() => dataset` getter                                                                                                                              |
+| `selectionMode`                                                              | Macro+Density+Micro | `"block"`          | `"block"` (declared pairs) or `"region"` (genomic interval)                                                                                                                                 |
+| `densitySide`                                                                | Macro+Density+Micro | Density chart side | `"query"` or `"subject"`                                                                                                                                                                    |
+| `initialBrush`                                                               | Macro+Density+Micro | `{ kind: "full" }` | `{ kind: "full" \| "none" }`, `{ kind: "fraction", fraction?, align? }`, `{ kind: "span", spanBp, align? }`, or JS callback (R accepts `"full"`, `"none"`, or named list without callbacks) |
+| `constrainSubjectToBlock`                                                    | Macro+Density+Micro | `false`            | Restricts micro subject domain to selected block bounds                                                                                                                                     |
+| `onMacroDeselect`                                                            | Macro+Density+Micro | `"clear-brush"`    | `"clear-brush"`, `"reset-domain"`, or `"preserve"`                                                                                                                                          |
+| `onBrushClear`                                                               | Both                | `"full-domain"`    | `"full-domain"` or `"preserve"`                                                                                                                                                             |
+| `syncInitial`                                                                | Both                | `false`            | Immediately propagates existing selection/brush on link creation                                                                                                                            |
+| `regionMode`, `scaleMode`, `glyph`, `oneBestHit`, `pairIds`, `subjectRegion` | Both                | Inherited          | Propagated into linked micro updates                                                                                                                                                        |
+| `onDiagnostic`                                                               | JS both             | Omitted            | Callback `(diagnostic, { source, operation }) => void`                                                                                                                                      |
+
+## Diagnostics and error recovery
+
+Every mutating browser method returns `{ ok: true, value }` or `{ ok: false, diagnostics }`. Inspect `ok` before reading `value`, and render `diagnostic.path` and `diagnostic.message` as text.
+
+- **Standalone R widgets and Shiny:** Display the first diagnostic in a dismissible alert while keeping the last valid chart interactive.
+- **Shiny outbound status:** Because `synvistaProxy()` returns immediately, observe `input$<outputId>_status` (alongside `_select`, `_brush`, `_viewport`, and `_focus`) for asynchronous results and diagnostic arrays.
+- **Common failure paths:** See [Troubleshoot a plot or export](troubleshooting.html) for `invalid-style`, `revision-fingerprint-mismatch`, wrong-view proxy actions, missing filter IDs, and dotplot `resource-limit` recovery.

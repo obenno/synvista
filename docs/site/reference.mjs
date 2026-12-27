@@ -107,7 +107,7 @@ export const sections = {
   },
   cli: {
     guide: "caption",
-    note: "Run synvista convert, validate, summarize, blocks, lookup, select block, select regions, reduce or render. Use - for stdin. Render accepts parallel, circular, density, micro or dotplot. SVG goes to stdout unless --out writes a file and returns a receipt.",
+    note: "Run synvista convert, validate, summarize, blocks, lookup, select block, select regions, reduce or render. Use - for stdin. Render accepts parallel, circular, density, micro, dotplot or linked with --format svg (default) or --format html (standalone offline interactive HTML). Output goes to stdout unless --out writes a file and returns a SHA-256 receipt.",
     entries: {
       runCli:
         "Await runCli(argv, options) for the exit code. Supply arguments without the executable.",
@@ -119,14 +119,18 @@ export const sections = {
   },
   mcp: {
     guide: "caption",
-    note: "synvista-mcp uses local stdio. Set --allow-root explicitly. Writes default to disabled. Tools: load_dataset, convert_mcscan, validate_dataset, summarize_dataset, list_blocks, lookup_feature, select_block, select_regions, reduce_one_best_hit, render_svg. Inspect isError before structuredContent. Reload a dataset after file changes or cache eviction.",
+    note: "synvista-mcp uses local stdio. Set --allow-root explicitly. Writes default to disabled. Tools (13): load_dataset, convert_mcscan, validate_dataset, summarize_dataset, list_blocks, lookup_feature, select_block, select_regions, reduce_one_best_hit, render_svg, render_html, read-only inline show_plot, and app-only fetch_app_dataset, plus MCP Apps resource ui://synvista/viewer.html. Inspect isError before structuredContent. Configure --output-dir for render_html.",
     entries: {
       createSynvistaMcpServer:
         "Create a local server handle from options. Close the session when finished.",
       formatCliHelp: "Format command-line help.",
       parseCliArgs: "Parse launch arguments and resource limits.",
+      MCP_APP_RESOURCE_URI: "MCP Apps interactive viewer resource URI (ui://synvista/viewer.html).",
+      MCP_APP_MIME_TYPE: "MCP Apps HTML resource MIME type (text/html;profile=mcp-app).",
       SERVER_NAME: "Protocol server name.",
       SERVER_VERSION: "Server version string.",
+      DEFAULT_MAX_APP_DATASET_BYTES:
+        "32 MiB maximum dataset JSON size served to the MCP App viewer iframe.",
       DEFAULT_MAX_CACHE_ENTRIES: "16 prepared datasets.",
       MAX_CACHE_ENTRIES_LIMIT: "256 cache entries.",
       DEFAULT_MAX_INLINE_SVG_BYTES:

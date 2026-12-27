@@ -1,11 +1,18 @@
 ---
 title: API index
-description: Look up SynVista runtime exports for JavaScript, the Node file loader and R. Check defaults, diagnostics and chart lifecycles.
+description: Complete index of all 92 JavaScript and 20 R runtime exports across SynVista's six npm packages, Node loader, and R namespace.
 tableOfContents: false
 ---
 
 import ApiIndex from "../../components/ApiIndex.astro";
 
-Search for an export name or choose a package. For complete TypeScript signatures, open the installed package declarations. In R, use `?` before the function name after loading `library(synvista)`.
+Browse every exported symbol across all six TypeScript packages, the `@synvista/mcscan/node` subpath, and the `synvista` R namespace. For detailed flag tables, option defaults, and schema contracts, open the dedicated reference guides:
+
+- [Chart options & recovery](chart-options.html) — five-view defaults, option placement, palettes, exports, and linking.
+- [CLI reference](cli-reference.html) — `synvista` subcommands, flags, stdin rules, receipts, and exit codes.
+- [MCP server reference](mcp-reference.html) — `synvista-mcp` flags, security policy, caching, MCP Apps inline viewer, and all 13 tools.
+- [Schema & input formats](schema-reference.html) — canonical `0.1.0` dataset contract, MCscan formats, and `synvista-columnar/1`.
+
+For exact TypeScript signatures, inspect the `.d.ts` declarations inside the installed packages. In R, run `?function_name` after `library(synvista)`.
 
 <ApiIndex />

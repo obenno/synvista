@@ -1,27 +1,40 @@
 ---
 title: Retry a Shiny update
-description: Run a local Shiny app, retry a failed chart update without losing a selected block and recover from a dotplot SVG limit with PNG.
+description: Run a local Shiny app with synvistaProxy, recover from a rejected color update without losing block selection, and fall back from dotplot SVG to PNG.
 ---
 
 import Sample from "../../components/Sample.astro";
 
-Run a local SynVista app to check that a failed proxy update preserves your selection. The app also demonstrates a rejected SVG download.
+Run a local Shiny app to verify how `synvistaProxy()` handles invalid style updates without dropping your selected block and recovers from dotplot SVG point limits with PNG export.
 
 ## Prerequisites
 
-Complete the [R prerequisites and installation](r.html#prerequisites). Use a POSIX shell, permission to run a loopback server and a browser that allows downloads. Save <a download href="comparison.json">comparison.json</a> and the app in a fresh directory.
+- **R installation:** Complete [Save standalone HTML from R](r.html#prerequisites).
+- **Local runtime:** A POSIX shell, permission to bind a loopback port, and a browser with downloads enabled.
+- **Example files:** Download <a download href="comparison.json">comparison.json</a> and `app.R` into a fresh working directory.
 
 <Sample file="app.R" language="r" />
 
 ## Recover the selected block
 
-1. In that directory run `Rscript -e 'shiny::runApp(".")'`. Open the printed local address.
-2. Select `syn-block-reverse` in the parallel chart. Choose **Try red**. Check that the error names the invalid fill.
-3. Choose **Retry hex**. The error clears and the block stays selected. The [proxy](reference.html#synvistaProxy) returns immediately, so read `input$macro_status` for the result.
+1. Start the Shiny app from your working directory:
+
+   ```sh
+   Rscript -e 'shiny::runApp(".")'
+   ```
+
+2. Open the local URL printed in the terminal.
+3. Select `syn-block-reverse` in the parallel chart, then click **Try red**. Confirm that the alert reports the invalid fill value (`red`) while `syn-block-reverse` stays selected.
+4. Click **Retry hex**. Confirm that the error alert clears, the forward ribbon turns `#2962aa`, and `syn-block-reverse` remains outlined. Because [`synvistaProxy()`](reference.html#synvistaProxy) sends commands asynchronously, read `input$macro_status` on the server for structured state and diagnostic details.
 
 ## Download a dense plot
 
-1. Choose **Limit SVG**. The app sets a one-point cap on five pairs, so expect a points error.
-2. Choose **Save PNG**. Confirm the download contains all visible points and the alert clears. Stop the app with Ctrl+C.
+1. Click **Limit SVG**. The sample sets a one-point cap on five pairs, triggering a `resource-limit` points error in the alert.
+2. Click **Save PNG**. Confirm that the PNG download finishes with all visible points and the alert clears.
+3. Stop the Shiny server with `Ctrl+C`.
 
-See [export limits and captions](export.html) before sharing the figure.
+## Next steps
+
+- Connect parallel, density, and microsynteny outputs declaratively in Shiny with [Link charts in an application](linking.html#link-charts-in-r-and-shiny).
+- Review Shiny proxy rules, option precedence, and automatic revisions in [Chart options & recovery](chart-options.html).
+- Check caption requirements before publishing figures in [Export and cite a figure](export.html).

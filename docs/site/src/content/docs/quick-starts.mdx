@@ -1,47 +1,69 @@
 ---
 title: Plot synteny from the command line
-description: Convert prepared BED and anchor files to SynVista JSON and SVG, or validate an existing dataset and outline a reverse block from the shell.
+description: Convert BED and anchor files to canonical SynVista JSON, validate datasets, and render pure-vector SVG or standalone interactive HTML from the CLI.
 ---
 
 import Sample from "../../components/Sample.astro";
 
-Draw a parallel SVG from existing MCscan results or canonical JSON with the SynVista CLI. Both examples run locally without a graphics session.
+Render pure-vector SVG or standalone offline interactive HTML from prepared MCscan files or canonical JSON using the `@synvista/cli` binary (`synvista`). Every command runs headlessly without a browser or graphics session.
 
 ## Prerequisites
 
 <div id="inputs">
-  [Check your input files](inputs.html) or use the synthetic downloads for either example. Use an
-  SVG viewer to inspect the figure.
+  Review [Input files](inputs.html) or download the synthetic files linked in the steps below. Use
+  any browser or vector editor to inspect the output `.svg` files.
 </div>
 
 <div id="node">
-  Complete [Node setup](setup.html) first. Use the same POSIX shell and save the files in the
-  working directory with the installed packages.
+  Ensure `synvista` (`@synvista/cli`) is installed globally or available on your `PATH` (see
+  [Install SynVista with npm](setup.html)). Use a POSIX shell in a writable working directory.
 </div>
 
 <span id="cli" />
 
 ## Convert BED and anchors to SVG
 
-1. Download <a download href="query.bed">query.bed</a>, <a download href="subject.bed">subject.bed</a>, <a download href="seed.anchors">seed.anchors</a> and the conversion script.
+1. Download <a download href="query.bed">query.bed</a>, <a download href="subject.bed">subject.bed</a>, <a download href="seed.anchors">seed.anchors</a>, and `plot.sh` into your working directory.
 
    <Sample file="plot.sh" language="sh" open />
 
-2. Run `sh plot.sh`. Check `blocks.json` for two blocks and six anchor pairs. Open `blocks.svg` to see one forward ribbon and one reverse twist.
+2. Run the conversion and rendering script:
+
+   ```sh
+   sh plot.sh
+   ```
+
+3. Verify the generated files: inspect `blocks.json` for two blocks (one forward, one reverse) and six anchor pairs, then open `blocks.svg` to verify one blue forward ribbon and one red reverse twist.
 
 ## Validate and render JSON
 
-1. Save <a download href="comparison.json">comparison.json</a> alongside the pipeline script. For other data, replace `syn-block-reverse` with a block ID in your file or omit `--selected-block syn-block-reverse`.
+1. Download <a download href="comparison.json">comparison.json</a> and `pipeline.sh` into your working directory. To run on your own dataset, replace `syn-block-reverse` with a block ID from your file or remove `--selected-block syn-block-reverse`.
 
    <Sample file="pipeline.sh" language="sh" open />
 
-2. Run `sh pipeline.sh`. For the sample, expect successful validation, a summary with three blocks and a receipt with the digest of `figure.svg`. Open the figure and check that the reverse block has an outline.
+2. Run the validation, summary, and rendering pipeline:
 
-For a nonzero exit, [check the data or command](troubleshooting.html). For a report, [add a caption](export.html).
+   ```sh
+   sh pipeline.sh
+   ```
+
+3. Verify the output: confirm the command exits with status `0`, prints JSON receipts with `"ok": true`, reports three blocks in the summary, and writes `figure.svg` with an outline around the reverse block.
+
+## Render standalone interactive HTML
+
+To explore or share an offline interactive plot without running a web server or R, pass `--format html` to any view or use the 3-panel `linked` view:
+
+```sh
+synvista render linked comparison.json --format html --out synteny-report.html
+```
+
+Open `synteny-report.html` directly in any browser (over `file://` or HTTP) to interact with synchronized Macrosynteny, Density, and Microsynteny charts and save SVG or 2× PNG figures offline.
+
+If a command exits with status `1` or `2`, inspect the structured error payload on `stderr` and see [Troubleshoot a plot or export](troubleshooting.html#cli-exits-with-status-1-or-2). For every subcommand, view flag, and receipt schema, open the [CLI reference](cli-reference.html). Before sharing figures, see [Export and cite a figure](export.html).
 
 ## Other quick starts
 
-Choose an interactive plot or a programmatic summary:
+Choose an interactive chart or programmatic workflow:
 
 - <a id="browser" href="typescript.html">
     Draw a chart in TypeScript

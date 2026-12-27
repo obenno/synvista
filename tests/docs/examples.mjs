@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { copyFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import { withConsumer, read, packages, version } from "../../docs/site/consumer.mjs";
@@ -58,8 +58,12 @@ await withConsumer(async (cwd) => {
     }
     console.log(`PASS all six installed ${version} rehearsal archives`);
   }
+  const env = {
+    ...process.env,
+    PATH: `${join(cwd, "node_modules/.bin")}${delimiter}${process.env.PATH ?? ""}`,
+  };
   const run = (command, args) =>
-    execFileSync(command, args, { cwd, encoding: "utf8", timeout: 30000 });
+    execFileSync(command, args, { cwd, env, encoding: "utf8", timeout: 30000 });
   const installed = run("npm", ["ls", "--depth=0"]);
   for (const name of expected) assert(installed.includes(`${name}@${release}`), name);
   const schema = run(process.execPath, [

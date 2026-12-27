@@ -1,5 +1,6 @@
 ---
 import { readFileSync } from "node:fs";
+import { Code } from "@astrojs/starlight/components";
 const { file, language, open = false } = Astro.props;
 const source = readFileSync(`examples/${file}`, "utf8");
 const href = file === "index.html" ? "starter.html" : file;
@@ -8,6 +9,6 @@ const href = file === "index.html" ? "starter.html" : file;
   <a href={href} download={file}>Download {file}</a>
   <details open={open}>
     <summary>View {file}</summary>
-    <pre tabindex="0"><code class={`language-${language}`}>{source.trimEnd()}</code></pre>
+    <Code code={source.trimEnd()} lang={language} />
   </details>
 </div>

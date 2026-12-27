@@ -1,24 +1,34 @@
 ---
-title: Check your input files
-description: Choose canonical SynVista JSON or prepared BED and anchor files. Check feature IDs, coordinate bounds and optional sequence lengths before plotting.
+title: Input files
+description: Check canonical 0.1.0 JSON or MCscan BED, anchors, lifted anchors, and chrom.sizes or fai files before converting or plotting with SynVista.
 ---
 
-SynVista draws the relationships you supply. If you have only raw sequences, run a separate comparison tool first. You can try the [live examples](gallery.html) without your own files.
+SynVista visualizes synteny relationships supplied by MCscan or a compatible caller. Prepare alignments and anchor files with an external tool before using SynVista, or explore the [live gallery examples](gallery.html) without your own files.
 
-## Prepared JSON
+## Prepared canonical JSON
 
-Use a SynVista dataset with `schemaVersion` set to `0.1.0`. The schema version stays separate from the package version and the dataset revision. The [comparison.json example](comparison.json) has three blocks and five anchor pairs. Use the [CLI validation example](quick-starts.html#cli) to check a JSON file before plotting.
+Supply a SynVista dataset with `schemaVersion` set to `0.1.0`. The schema version stays independent of the package release version and your dataset `revision`.
+
+- Download [comparison.json](comparison.json) for a valid minimal dataset containing three blocks and five anchor pairs.
+- Validate any JSON file before plotting using the [CLI validation pipeline](quick-starts.html#cli).
+- Check all 18 required top-level fields and strict validation rules in [Schema & input formats](schema-reference.html).
 
 ## MCscan or compatible results
 
-For the [CLI conversion](quick-starts.html#cli), check these three tab-separated files. Each anchor pair connects a query feature with a subject feature.
+For [CLI conversion](quick-starts.html#cli) or [`convertMcscan`](reference.html#convertMcscan), prepare three required tab-separated files. Each anchor pair connects one query annotation feature with one subject annotation feature.
 
-| File                         | What to check                                                                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [query.bed](query.bed)       | Four to six columns: sequence, start, end, feature ID, optional score and strand.                                                |
-| [subject.bed](subject.bed)   | Use the same column order. Feature IDs must be unique within each annotation set.                                                |
-| [seed.anchors](seed.anchors) | Start each group with `###`. Give query ID, subject ID and score in that order. Both IDs must match the corresponding BED files. |
+| File                         | Required format and checks                                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [query.bed](query.bed)       | Four to six tab-separated columns: sequence ID, start, end, feature ID, optional score, optional strand (`+`, `-`, `.`, `?`, or empty). |
+| [subject.bed](subject.bed)   | Same column order as `query.bed`. Feature IDs must be unique within each annotation set.                                                |
+| [seed.anchors](seed.anchors) | Group headers start with a single-field `###` line. Each anchor row lists three tab-separated columns: query ID, subject ID, score.     |
 
-BED coordinates start at zero. Use a positive width: `end > start`. The [end coordinate is excluded](guide.html#coordinates), even in reverse blocks.
+Verify these boundary rules before converting:
 
-The CLI and [conversion API](reference.html#convertMcscan) also accept lifted anchors. Supply `.chrom.sizes` or `.fai` files for full sequence lengths. Without those lengths, [data extents](guide.html#coordinates) describe only the available span. For other tools, export matching files or canonical JSON first.
+- **Zero-based half-open coordinates:** Start at `0` and exclude `end` (`end > start`), even inside reverse blocks. See [Coordinates and identity](guide.html#coordinates).
+- **Literal `#` identifiers:** Sequence IDs and feature IDs starting with `#` are preserved verbatim in BED files and 3-column anchor rows; only single-field `###` lines start anchor groups.
+- **Unique feature IDs:** Duplicate feature IDs within the same annotation set fail validation with `duplicate-id`.
+- **Optional lifted anchors (`.lifted.anchors`):** Pass one or more lifted anchor files with `--lifted` (CLI) or `liftedAnchors` (API). SynVista maps lifted groups to seed blocks by unanimous exclusive shared pairs rather than group order.
+- **Optional full sequence lengths (`.chrom.sizes` or `.fai`):** Pass two-column `.chrom.sizes` or five-column `.fai` TSV files to supply full reference sequence lengths. Without full lengths, SynVista displays the [data extent](guide.html#coordinates) covering supplied features and block intervals.
+
+For full column specifications, score parsing rules, and `@synvista/mcscan/node` file-loader guards, see [Schema & input formats](schema-reference.html#mcscan-input-formats).
