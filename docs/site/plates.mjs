@@ -60,7 +60,7 @@ export const plates = {
       "Query Q sits above subject S. Blue blocks run forward and the red block reverses order. The heatmap divides the selected query interval into 48 equal bins. Darker purple means a higher count. Gene arrows show strand. Microsynteny scales each track independently and fits the subject to the matched pairs.",
     keys: "Choose Inversion, then Brush middle to see 14 query genes and 12 ribbons. Try Gap, then Brush gap to find seven genes with no partners. A gap alone cannot establish a deletion. Tab to the brush and use the arrow keys to move it. Hold Shift to adjust the end or Alt to adjust the start. Escape clears the brush. Clear selection in Macrosynteny restores the whole sequence.",
     layouts: {
-      parallel: { label: "Block overview", height: parallelHeight },
+      parallel: { label: "Block overview", height: parallelHeight, showControls: false },
       density: {
         label: "Query counts",
         height: 90,

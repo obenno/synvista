@@ -1,0 +1,66 @@
+url: https://obenno.github.io/synvista/r/
+
+repo:
+  url:
+    home: https://github.com/obenno/synvista
+    source: https://github.com/obenno/synvista/blob/HEAD/r/
+    issue: https://github.com/obenno/synvista/issues/
+    user: https://github.com/
+
+template:
+  bootstrap: 5
+  light-switch: true
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, guide, github, lightswitch]
+  components:
+    guide:
+      text: Main guide
+      href: https://obenno.github.io/synvista/
+
+reference:
+  - title: Datasets and bundled examples
+    desc: >
+      Build compact columnar payloads from tidy R data frames, pass canonical
+      0.1.0 JSON straight through to the browser, or locate bundled example
+      datasets.
+  - contents:
+      - synvista_dataset
+      - read_synvista_json
+      - synvista_example
+
+  - title: Interactive synteny widgets
+    desc: >
+      Create standalone or Shiny htmlwidgets across all five SynVista views.
+  - contents:
+      - synvista_parallel
+      - synvista_circular
+      - synvista_density
+      - synvista_micro
+      - synvista_dotplot
+
+  - title: Shiny outputs and live proxy commands
+    desc: >
+      Mount widgets in Shiny UIs and send pipeable updates, selections, brush
+      windows, zoom commands, and SVG/PNG exports without rebuilding the widget.
+  - contents:
+      - synvista-shiny
+      - synvistaProxy
+      - synvista_update
+      - synvista_select_block
+      - synvista_set_brush
+      - synvista_clear_brush
+      - synvista_center_feature
+      - synvista_set_viewport
+      - synvista_reset_zoom
+      - synvista_export
+
+  - title: Cross-view linking
+    desc: >
+      Connect macrosynteny, density, and microsynteny widgets declaratively in
+      the browser with loop guards and automatic teardown.
+  - contents:
+      - synvista_link_density_micro
+      - synvista_link_macro_density_micro

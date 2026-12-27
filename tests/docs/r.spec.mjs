@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, copyFileSync, rmSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -28,8 +28,18 @@ test("R quick starts render standalone HTML and recover selection and export in 
   let app;
   try {
     mkdirSync(lib);
-    for (const file of ["comparison.json", "standalone.R", "app.R"])
-      copyFileSync(join(dist, file), join(cwd, file));
+    const extractR = (file, marker) => {
+      const md = readFileSync(join(dist, file), "utf8");
+      const block = [...md.matchAll(/```r\n([\s\S]*?)\n```/g)]
+        .map(([, code]) => code)
+        .find((code) => code.includes(marker));
+      expect(block, `${file} should embed inline R snippet containing ${marker}`).toBeTruthy();
+      return block;
+    };
+    const standaloneSnippet = extractR("r.md", "saveWidget");
+    const shinySnippet = extractR("shiny.md", "shinyApp(ui, server)");
+    writeFileSync(join(cwd, "run-r.R"), `${standaloneSnippet}\n`);
+    writeFileSync(join(cwd, "app.R"), `${shinySnippet}\n`);
     const source = process.env.SYNVISTA_DOCS_ARCHIVES
       ? retained(`synvista_${version}.tar.gz`)
       : resolve("r");
@@ -41,7 +51,7 @@ test("R quick starts render standalone HTML and recover selection and export in 
     );
     if (process.env.SYNVISTA_DOCS_ARCHIVES) expect(installed).toBe(version);
     console.log(`Installed synvista ${installed} in disposable library`);
-    execFileSync("Rscript", ["--vanilla", "standalone.R"], { env, cwd });
+    execFileSync("Rscript", ["--vanilla", "run-r.R"], { env, cwd });
     await page.goto(pathToFileURL(join(cwd, "plot.html")).href);
     await expect(page.locator("canvas")).toHaveCount(1);
     app = spawn(

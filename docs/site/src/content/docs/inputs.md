@@ -9,7 +9,7 @@ SynVista visualizes synteny relationships supplied by MCscan or a compatible cal
 
 Supply a SynVista dataset with `schemaVersion` set to `0.1.0`. The schema version stays independent of the package release version and your dataset `revision`.
 
-- Download [comparison.json](comparison.json) for a valid minimal dataset containing three blocks and five anchor pairs.
+- Inspect the bundled [mixed-orientations.json](mixed-orientations.json) example (`@synvista/core/examples/mixed-orientations.json`, `synvista example copy .`, or `synvista_example("mixed-orientations.json")` in R) for a valid minimal dataset containing three blocks and five anchor pairs.
 - Validate any JSON file before plotting using the [CLI validation pipeline](quick-starts.html#cli).
 - Check all 18 required top-level fields and strict validation rules in [Schema & input formats](schema-reference.html).
 
@@ -17,11 +17,11 @@ Supply a SynVista dataset with `schemaVersion` set to `0.1.0`. The schema versio
 
 For [CLI conversion](quick-starts.html#cli) or [`convertMcscan`](reference.html#convertMcscan), prepare three required tab-separated files. Each anchor pair connects one query annotation feature with one subject annotation feature.
 
-| File                         | Required format and checks                                                                                                              |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| [query.bed](query.bed)       | Four to six tab-separated columns: sequence ID, start, end, feature ID, optional score, optional strand (`+`, `-`, `.`, `?`, or empty). |
-| [subject.bed](subject.bed)   | Same column order as `query.bed`. Feature IDs must be unique within each annotation set.                                                |
-| [seed.anchors](seed.anchors) | Group headers start with a single-field `###` line. Each anchor row lists three tab-separated columns: query ID, subject ID, score.     |
+| File                                       | Required format and checks                                                                                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [mcscan-query.bed](mcscan-query.bed)       | Four to six tab-separated columns: sequence ID, start, end, feature ID, optional score, optional strand (`+`, `-`, `.`, `?`, or empty). |
+| [mcscan-subject.bed](mcscan-subject.bed)   | Same column order as `mcscan-query.bed`. Feature IDs must be unique within each annotation set.                                         |
+| [mcscan-seed.anchors](mcscan-seed.anchors) | Group headers start with a single-field `###` line. Each anchor row lists three tab-separated columns: query ID, subject ID, score.     |
 
 Verify these boundary rules before converting:
 

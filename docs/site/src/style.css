@@ -57,13 +57,6 @@ footer a,
 .gallery :is(section, details) a {
   color: var(--sl-color-text-accent);
 }
-.sample summary {
-  color: var(--sl-color-text-accent);
-  cursor: pointer;
-}
-.sample .expressive-code {
-  margin-top: 0.5rem;
-}
 .sl-markdown-content table {
   display: block;
   overflow-x: auto;
@@ -320,25 +313,6 @@ main:has(.gallery) .content-panel + .content-panel {
   color: var(--reverse);
   overflow-wrap: anywhere;
 }
-/* Hide redundant status, summary, and helper text below embedded plot canvases
-   while retaining interactive controls; linked overviews use their own buttons. */
-.plot
-  :is(
-    [data-role="status"],
-    [data-role="semantic-summary"],
-    [data-role="details"],
-    [data-role="selection-details"],
-    [data-role="viewport-summary"],
-    [data-role="brush-summary"],
-    [data-role="density-controls"] > span
-  ),
-[data-block]
-  [data-sheet="parallel"]
-  .plot
-  :is(label, [data-role="block-list"], [data-role="clear-selection"]) {
-  /* Native chart elements can carry an inline display style. */
-  display: none !important;
-}
 .plot :is(button, select) {
   background: var(--sl-color-bg-nav);
   color: var(--sl-color-text-accent);
@@ -361,16 +335,20 @@ main:has(.gallery) .content-panel + .content-panel {
   border-radius: 0.25rem;
   font: 0.85rem var(--sl-font);
 }
-.notes {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 2rem;
-}
 .notes,
 .gallery details {
   margin-top: 1.3rem;
   padding-top: 1rem;
   border-top: 1px solid var(--sl-color-hairline);
+}
+.gallery details pre {
+  margin-top: 0.75rem;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.35rem;
+  background: var(--sl-color-bg-inline-code);
+  font: 0.85rem/1.45 var(--sl-font-mono);
 }
 .notes p,
 .gallery details p {
@@ -403,10 +381,6 @@ main:has(.gallery) .content-panel + .content-panel {
   }
   :root:has(.gallery) {
     --sl-content-pad-x: 0.75rem;
-  }
-  .notes {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.8rem;
   }
   .tabs a {
     flex: auto;

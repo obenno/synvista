@@ -9,7 +9,92 @@ const gap = entry === "density";
 if (gap) settings.density = { ...settings.density, metric: "anchor-count" };
 const block = gap ? "gap" : "inversion";
 const sheets = link ? Object.keys(settings) : [source];
-const headings = {parallel: "Macrosynteny", density: "Density", micro: "Microsynteny"};
+const headings = { parallel: "Macrosynteny", density: "Density", micro: "Microsynteny" };
+const inlineEntries = (value) =>
+  JSON.stringify(value, null, 2)
+    .split("\n")
+    .slice(1, -1)
+    .join("\n");
+
+let snippet;
+if (link) {
+  snippet = `import { prepareDataset } from "@synvista/core";
+import {
+  createParallelChart,
+  createDensityChart,
+  createMicroChart,
+  linkMacroDensityMicro,
+} from "@synvista/browser";
+import data from "./${source}.json";
+
+const prepared = prepareDataset(data);
+if (!prepared.ok) throw new Error(prepared.diagnostics[0]?.message);
+const dataset = prepared.value;
+
+const macro = await createParallelChart(document.getElementById("macro")!, {
+  dataset,
+${inlineEntries(settings.parallel)},
+});
+const density = await createDensityChart(document.getElementById("density")!, {
+  dataset,
+${inlineEntries(settings.density)},
+});
+const micro = await createMicroChart(document.getElementById("micro")!, {
+  dataset,
+${inlineEntries(settings.micro)},
+});
+if (!macro.ok || !density.ok || !micro.ok) throw new Error("Chart mount failed");
+
+const activeLink = linkMacroDensityMicro({
+  dataset,
+  macro: macro.value,
+  density: density.value,
+  micro: micro.value,
+${inlineEntries(link)},
+});
+macro.value.selectBlock("${block}");
+
+// Dispose the link before disposing the charts:
+// activeLink.dispose(); macro.value.dispose(); density.value.dispose(); micro.value.dispose();`;
+} else if (view === "gallery") {
+  snippet = `import { prepareDataset } from "@synvista/core";
+import { createParallelChart, createCircularChart } from "@synvista/browser";
+import data from "./${source}.json";
+
+const host = document.getElementById("chart")!;
+const prepared = prepareDataset(data);
+if (!prepared.ok) throw new Error(prepared.diagnostics[0]?.message);
+const dataset = prepared.value;
+
+const parallel = await createParallelChart(host, {
+  dataset,
+${inlineEntries(settings.parallel)},
+});
+if (!parallel.ok) throw new Error(parallel.diagnostics[0]?.message);
+
+// Switch layouts while preserving selection:
+const selected = parallel.value.getSelection()?.blockId;
+parallel.value.dispose();
+const circular = await createCircularChart(host, {
+  dataset,
+${inlineEntries(settings.circular)},
+});
+if (circular.ok && selected) circular.value.selectBlock(selected);`;
+} else {
+  const fn = factory(source);
+  snippet = `import { prepareDataset } from "@synvista/core";
+import { ${fn} } from "@synvista/browser";
+import data from "./${source}.json";
+
+const prepared = prepareDataset(data);
+if (!prepared.ok) throw new Error(prepared.diagnostics[0]?.message);
+
+const created = await ${fn}(document.getElementById("chart")!, {
+  dataset: prepared.value,
+${inlineEntries(settings[source])},
+});
+if (!created.ok) throw new Error(created.diagnostics[0]?.message);`;
+}
 ---
 
 <div class="not-content gallery">
@@ -25,13 +110,13 @@ const headings = {parallel: "Macrosynteny", density: "Density", micro: "Microsyn
     <p id={`${entry}-title`} class="finding">{gap ? 'The darkest bin holds 18 anchor pairs. Choose Brush gap to see seven bins with genes but no pairs.' : insight}</p>
     <p role="alert" id="problem"></p>
     <noscript>Enable JavaScript to interact with the plots.</noscript>
-    {sheets.map((key,i) => <section class="sheet" data-sheet={key} aria-labelledby={link && `heading-${key}`} data-pagefind-ignore>
+    {sheets.map((key, i) => <section class="sheet" data-sheet={key} aria-labelledby={link && `heading-${key}`} data-pagefind-ignore>
       <div class="sheet-header">
         {view === "gallery" && <div role="group" aria-label="Layout" class="switch">
           <button data-layout="parallel" aria-pressed={entry !== 'circular'}>Parallel</button>
           <button data-layout="circular" aria-pressed={entry === 'circular'}>Circular</button>
         </div>}
-        {link && <h2 id={`heading-${key}`}><span aria-hidden="true">0{i+1}</span>{headings[key]}</h2>}
+        {link && <h2 id={`heading-${key}`}><span aria-hidden="true">0{i + 1}</span>{headings[key]}</h2>}
         <div class="tools"></div>
         {link && <div class="exports" data-title={headings[key]}></div>}
       </div>
@@ -46,29 +131,16 @@ const headings = {parallel: "Macrosynteny", density: "Density", micro: "Microsyn
         {link && <p>Choose Genes (<code>feature-count</code>) to count all genes in the query interval, including unmatched genes. Choose Anchor pairs (<code>anchor-count</code>) to count the selected block’s declared pairs within both intervals. Both modes count by query gene start and use the whole query sequence when no block is selected.</p>}
         <p>In a JavaScript-enabled browser: {keys}</p>
       </section>
-      <section>
-        <h2>Example data</h2>
-        <p>Synthetic · gallery-{source} · r1</p>
-        <p><a href={`${source}.json`} download>{source}.json</a> · <a href="gallery-source.js" download>Gallery code</a></p>
-        {entry === 'circular' && <p>Earlier exchange example: <a href="circular.json" download>circular.json</a></p>}
-        {gap && <p>Original gap data: <a href="density.json" download>density.json</a></p>}
-        <p><a href="export.html">Export and caption a figure</a></p>
-      </section>
     </div>
     <details>
       <summary>Reproduce this plot</summary>
-      <p>Follow the <a href="typescript.html">TypeScript quick start</a>. Prepare the downloaded JSON with <a href="reference.html#prepareDataset"><code>prepareDataset</code></a>.
-      Pass its value as <code>dataset</code> alongside the settings for each chart you create.
-      Width follows the container. No reduction applies. Genomic intervals use <a href="guide.html#coordinates">half-open coordinates</a>.</p>
-      {view === "gallery" && <p>To change layouts, save <code>chart.getSelection()?.blockId</code>, dispose of the chart and create the other layout. If a block was selected, call <code>chart.selectBlock(id)</code> on the new chart.</p>}
-      {Object.entries(settings).map(([key, options], i) => <>
-        <p><a href={`reference.html#${factory(key)}`}><code>{factory(key)}</code></a></p>
-        <pre tabindex="0"><code class="language-json" id={i === 0 ? 'settings' : undefined} data-settings={key}>{JSON.stringify(options, null, 2)}</code></pre>
-      </>)}
-      {link && <>
-        <p>Pass the same prepared dataset, the three charts (<code>macro</code>, <code>density</code> and <code>micro</code>) and these options to <a href="reference.html#linkMacroDensityMicro"><code>linkMacroDensityMicro</code></a>. Call <code>macro.selectBlock("{block}")</code> after linking. Dispose of the link before the charts. See <a href="linking.html">Link charts</a>.</p>
-        <pre tabindex="0"><code class="language-json" id="link-settings">{JSON.stringify(link, null, 2)}</code></pre>
-      </>}
+      <p><strong>Example data:</strong> Synthetic · gallery-{source} · r1 — <a href={`${source}.json`} download>{source}.json</a>{link && <> (also bundled as <code>linked-inversion.json</code> via <code>@synvista/core/examples/</code> and <code>synvista_example()</code>)</>}</p>
+      {entry === 'circular' && <p>Earlier exchange example: <a href="circular.json" download>circular.json</a></p>}
+      {gap && <p>Original gap data: <a href="density.json" download>density.json</a></p>}
+      <p>Follow <a href="typescript.html">Embed a chart in TypeScript</a>, place the downloaded JSON beside your script, and prepare it with <a href="reference.html#prepareDataset"><code>prepareDataset</code></a>. Width follows the container, no reduction applies, and genomic intervals use <a href="guide.html#coordinates">half-open coordinates</a>. See <a href="export.html">Export and caption a figure</a>{link && <> and <a href="linking.html">Link charts across views</a></>}.</p>
+      <pre tabindex="0"><code class="language-ts">{snippet}</code></pre>
+      {Object.entries(settings).map(([key, opts]) => <script type="application/json" data-settings={key} set:html={JSON.stringify(opts)} />)}
+      {link && <script type="application/json" id="link-settings" set:html={JSON.stringify(link)} />}
     </details>
   </section>
 </div>

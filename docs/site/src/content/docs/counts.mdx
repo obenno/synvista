@@ -1,37 +1,57 @@
 ---
-title: Count anchor pairs with Node
+title: Query synteny datasets in Node
 description: Run @synvista/core in Node to compare declared block membership against regional containment counts and separate anchor pairs from observations.
 ---
-
-import Sample from "../../components/Sample.astro";
 
 Query a canonical dataset headlessly with `@synvista/core` in Node.js to compare declared block support against pairs fully contained inside the block's genomic intervals.
 
 ## Prerequisites
 
-- **Installed packages:** Complete [Install SynVista with npm](setup.html).
-- **Example files:** Save <a href="reference-scores.json" download>reference-scores.json</a> and `counts.mjs` in that same working directory.
-
-<Sample file="counts.mjs" language="js" />
+- **Installed packages:** Complete [Install SynVista](setup.html#browser-apps-and-node-queries). `@synvista/core` bundles `declared-vs-contained.json` under `@synvista/core/examples/`.
 
 ## Compare the totals
 
-1. Run the script from your project directory:
+1. Create `counts.mjs` in your project directory:
+
+   ```js title="counts.mjs"
+   import { prepareDataset, selectBlock, selectRegions } from "@synvista/core";
+   import input from "@synvista/core/examples/declared-vs-contained.json" with { type: "json" };
+
+   function checked(result) {
+     if (!result.ok) throw Error(JSON.stringify(result.diagnostics));
+     return result.value;
+   }
+   const ds = checked(prepareDataset(input));
+   const declared = checked(selectBlock(ds, input.blocks[0].id));
+   const { query, subject } = declared.block;
+   const contained = checked(
+     selectRegions(ds, {
+       query,
+       subject,
+       queryMode: "contained",
+       subjectMode: "contained",
+     }),
+   );
+   console.log("Declared", declared.pairs.length, declared.observations.length);
+   console.log("Contained", contained.pairs.length, contained.observations.length);
+   ```
+
+2. Run it from your project directory:
 
    ```sh
    node counts.mjs
    ```
 
-2. Verify stdout matches both lines below. The first number counts canonical anchor pairs; the second counts supporting source observations:
+3. Verify stdout matches both lines below. The first number counts canonical anchor pairs; the second counts supporting source observations:
 
-```text
-Declared 8 11
-Contained 7 10
-```
+   ```text
+   Declared 8 11
+   Contained 7 10
+   ```
 
-## How `counts.mjs` queries block support
+## How the query counts block support
 
-`counts.mjs` calls [`prepareDataset`](reference.html#prepareDataset) once, then compares [`selectBlock`](reference.html#selectBlock) (declared block membership) with [`selectRegions`](reference.html#selectRegions) (genomic interval containment) on the first block. Before adapting the script to another dataset, verify that `listBlocks(prepared)` returns at least one block.
+The snippet calls [`prepareDataset`](reference.html#prepareDataset) once, then compares [`selectBlock`](reference.html#selectBlock) (declared block membership) with [`selectRegions`](reference.html#selectRegions) (genomic interval containment) on the first block. Before adapting it to another dataset, verify that `listBlocks(prepared)` returns at least one block.
 
 ## Next steps
 

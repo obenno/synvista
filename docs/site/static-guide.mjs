@@ -23,14 +23,20 @@ const LLMS_SECTIONS = [
       "r.html",
       "shiny.html",
       "typescript.html",
-      "browser.html",
       "counts.html",
       "mcp.html",
     ],
   },
   {
     heading: "Guides",
-    files: ["guide.html", "linking.html", "export.html", "troubleshooting.html"],
+    files: [
+      "guide.html",
+      "styling.html",
+      "linking.html",
+      "browser.html",
+      "export.html",
+      "troubleshooting.html",
+    ],
   },
   {
     heading: "Reference",
@@ -95,7 +101,7 @@ function tableToMarkdown(table) {
 // imports, chart settings and snippets inside code fences stay intact.
 function markdown(article) {
   for (const element of article.querySelectorAll(
-    ".sl-anchor-link, .pagination-links, .copy, nav, .sheet, script, .sample summary, [data-md-ignore]",
+    ".sl-anchor-link, .pagination-links, .copy, nav, .sheet, script, [data-md-ignore]",
   ))
     element.remove();
 
@@ -138,7 +144,7 @@ function markdown(article) {
 export function finishGuide({ dir }) {
   const entries = new Map();
   const files = readdirSync(dir)
-    .filter((file) => file.endsWith(".html") && file !== "starter.html")
+    .filter((file) => file.endsWith(".html"))
     .sort();
 
   for (const file of files) {

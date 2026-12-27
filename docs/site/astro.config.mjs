@@ -30,7 +30,7 @@ export default defineConfig({
       },
       sidebar: [
         { slug: "choose-a-plot", label: "Overview" },
-        { slug: "inputs", label: "Input Files" },
+        { slug: "inputs", label: "Input files" },
         {
           label: "Live gallery",
           items: Object.entries(plates).map(([slug, { title }]) => ({ slug, label: title })),
@@ -38,21 +38,22 @@ export default defineConfig({
         {
           label: "Quick starts",
           items: [
-            { slug: "setup", label: "Install Node packages" },
-            { slug: "quick-starts", label: "CLI · render SVG" },
-            { slug: "r", label: "R · standalone HTML" },
+            { slug: "setup", label: "Install SynVista" },
+            { slug: "quick-starts", label: "CLI · SVG & HTML" },
+            { slug: "r", label: "R · interactive & HTML" },
             { slug: "shiny", label: "Shiny · live app" },
             { slug: "typescript", label: "TypeScript · browser" },
-            { slug: "browser", label: "Live color retry" },
-            { slug: "counts", label: "Node · count pairs" },
-            { slug: "mcp", label: "MCP · local summary" },
+            { slug: "counts", label: "Node · query datasets" },
+            { slug: "mcp", label: "MCP · AI agents" },
           ],
         },
         {
           label: "Guides",
           items: [
             { slug: "guide", label: "Read a synteny plot" },
-            { slug: "linking", label: "Link charts (optional)" },
+            { slug: "styling", label: "Customize plot styles" },
+            { slug: "linking", label: "Link charts" },
+            { slug: "browser", label: "Interactive error recovery" },
             { slug: "export", label: "Export and cite" },
             { slug: "troubleshooting", label: "Troubleshooting" },
           ],

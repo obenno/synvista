@@ -107,7 +107,7 @@ export const sections = {
   },
   cli: {
     guide: "caption",
-    note: "Run synvista convert, validate, summarize, blocks, lookup, select block, select regions, reduce or render. Use - for stdin. Render accepts parallel, circular, density, micro, dotplot or linked with --format svg (default) or --format html (standalone offline interactive HTML). Output goes to stdout unless --out writes a file and returns a SHA-256 receipt.",
+    note: "Run synvista convert, validate, summarize, blocks, lookup, select block, select regions, reduce, render or example. Use - for stdin. Render accepts parallel, circular, density, micro, dotplot or linked with --format svg (default) or --format html (standalone offline interactive HTML). Example list/path/copy exposes bundled datasets. Output goes to stdout unless --out writes a file and returns a SHA-256 receipt.",
     entries: {
       runCli:
         "Await runCli(argv, options) for the exit code. Supply arguments without the executable.",
@@ -161,6 +161,8 @@ export const sections = {
     entries: {
       synvista_dataset: "Build from tables. Omit revision or pass NULL for automatic identity.",
       read_synvista_json: "Read a canonical JSON file by path.",
+      synvista_example:
+        "List or resolve bundled synthetic canonical JSON example files in inst/extdata/.",
       synvista_parallel: "Create a parallel widget on a shared scale.",
       synvista_circular: "Create a circular widget with shared scale by default.",
       synvista_density: "Create a feature-count heatmap with a brush.",

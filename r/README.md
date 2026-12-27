@@ -3,17 +3,17 @@
 `synvista` provides idiomatic `htmlwidgets` and Shiny bindings for SynVista's
 five interactive comparative-genomics synteny views (`parallel`, `circular`,
 `density`, `micro`, and `dotplot`), backed by the `@synvista/shiny` browser
-bundle ([ADR 0008](../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)).
+bundle ([ADR 0008](https://github.com/obenno/synvista/blob/main/docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)).
 
 ## Installation
 
-The target for `synvista` 0.1.0 is `https://obenno.r-universe.dev`. Once the
-package is available, install its dependencies from your usual repositories,
-then run:
+Install `pak` (once) and the `synvista` package from `https://obenno.r-universe.dev`:
 
 ```r
-install.packages("synvista", repos = "https://obenno.r-universe.dev")
-stopifnot(packageVersion("synvista") == "0.1.0")
+install.packages("pak")
+pak::repo_add(obenno = "https://obenno.r-universe.dev")
+pak::pkg_install("synvista")
+stopifnot(as.character(packageVersion("synvista")) == "0.1.0")
 ```
 
 The bundled script includes SynVista and third-party license notices. Keep
@@ -21,10 +21,10 @@ these with redistributed copies of the script.
 
 ## Key APIs
 
-- **Dataset ingestion:** `synvista_dataset()` builds compact
+- **Dataset ingestion & bundled examples:** `synvista_dataset()` builds compact
   `synvista-columnar/1` envelopes from tidy R data frames; `read_synvista_json()`
   passes canonical `0.1.0` JSON files through without re-parsing large row
-  arrays in R.
+  arrays in R; `synvista_example()` resolves bundled canonical JSON examples.
 - **Per-view widgets:** `synvista_parallel()`, `synvista_circular()`,
   `synvista_density()`, `synvista_micro()`, `synvista_dotplot()`.
 - **Shiny bindings:** `synvistaOutput()` and `renderSynvista()`.
@@ -55,8 +55,8 @@ chart. Canonical JSON retains its supplied revision.
 Use `synvista_parallel(ds, colors = list(forwardFill = "#2962aa"))` at creation.
 For an existing Shiny proxy use `synvista_update(proxy, options = list(colors = list(forwardFill = "#2962aa")))`.
 The widget displays invalid fields and Shiny reports them in `<outputId>_status`.
-See [defaults and custom settings for five views](../docs/chart-options.md) and
-the [runnable R examples](../docs/examples/five-views.R).
+See [defaults and custom settings for five views](https://github.com/obenno/synvista/blob/main/docs/chart-options.md) and
+the [runnable R examples](https://github.com/obenno/synvista/blob/main/docs/examples/five-views.R).
 
 ## Quick Shiny Example
 
@@ -129,6 +129,7 @@ in the isolated `r/pixi.toml` environment (leaving root `pixi.toml` and
 pixi run --manifest-path r/pixi.toml document
 pixi run --manifest-path r/pixi.toml test
 pixi run --manifest-path r/pixi.toml check
+pixi run --manifest-path r/pixi.toml pkgdown
 npm run test:shiny-e2e
 ```
 
@@ -139,5 +140,5 @@ npm run test:shiny-e2e
   `@synvista/cli`) or build datasets from tidy R data frames with
   `synvista_dataset()`.
 - Legacy ShinySyn message names and outbound input shapes are intentionally
-  dropped per [ADR 0008](../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md).
+  dropped per [ADR 0008](https://github.com/obenno/synvista/blob/main/docs/adr/0008-standard-shiny-htmlwidgets-protocol.md).
 - Public availability requires separate R-universe release approval.

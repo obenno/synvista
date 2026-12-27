@@ -83,7 +83,7 @@
   outline-offset: 2px;
 }
 :is(footer, .sl-markdown-content, .gallery details, .notes) a:hover,
-:is(.sample, .gallery details) summary:hover,
+.gallery details summary:hover,
 .brand a:hover {
   color: var(--sl-color-accent-high);
   text-decoration-thickness: 2px;

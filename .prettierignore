@@ -39,4 +39,5 @@ experiments/renderer-benchmark/evidence/**
 r/inst/htmlwidgets/lib/synvista/**
 r/.pixi/**
 r/pixi.lock
+r/docs/**
 *.Rcheck/**

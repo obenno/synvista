@@ -94,7 +94,7 @@ test("all published links, fragments, assets and API headings resolve under the 
   const links = new Set();
   const ids = new Map();
   expect(files).toContain("reference.html");
-  for (const file of files.filter((file) => file.endsWith(".html") && file !== "starter.html")) {
+  for (const file of files.filter((file) => file.endsWith(".html"))) {
     await page.goto(home + file, { waitUntil: "networkidle" });
     await expect(page.getByRole("banner").getByText(`v${version}`, { exact: true })).toBeVisible();
     if (process.env.SYNVISTA_DOCS_SHOTS)
@@ -356,11 +356,6 @@ test("the four modules support keyboard exploration and genuine SVG and PNG down
     await nav.getByRole("link", { name: view, exact: true }).press("Enter");
     await expect(page).toHaveURL(home + `${route}.html`);
     await expect(page.getByRole("heading", { name: view, level: 1 })).toBeVisible();
-    await expect(page.getByText("Synthetic · gallery-" + slug)).toBeVisible();
-    await expect(page.getByRole("link", { name: `${slug}.json` })).toHaveAttribute(
-      "href",
-      `${slug}.json`,
-    );
     if (slug === "linked") {
       await expect(page.locator("canvas")).toHaveCount(3);
       await page.getByRole("button", { name: "Brush middle" }).press("Enter");
@@ -378,6 +373,12 @@ test("the four modules support keyboard exploration and genuine SVG and PNG down
         if (name === "micro") expect(svg.match(/data-pair-id="inv-/g)).toHaveLength(12);
         await downloadPlot(page, region, name, "PNG");
       }
+      await page.getByText("Reproduce this plot").click();
+      await expect(page.getByText("Synthetic · gallery-" + slug)).toBeVisible();
+      await expect(page.getByRole("link", { name: `${slug}.json` })).toHaveAttribute(
+        "href",
+        `${slug}.json`,
+      );
       continue;
     }
     await expect(page.locator("canvas")).toHaveCount(1);
@@ -416,6 +417,12 @@ test("the four modules support keyboard exploration and genuine SVG and PNG down
       expect(svg.match(/data-orientation="forward"/g)).toHaveLength(115);
     }
     await downloadPlot(page, page, slug, "PNG");
+    await page.getByText("Reproduce this plot").click();
+    await expect(page.getByText("Synthetic · gallery-" + slug)).toBeVisible();
+    await expect(page.getByRole("link", { name: `${slug}.json` })).toHaveAttribute(
+      "href",
+      `${slug}.json`,
+    );
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
       page.viewportSize().width,
     );
@@ -478,6 +485,7 @@ test("home and gallery present four destinations starting with one live Parallel
   await expect(page.locator("output")).toContainText("Selected: inversion");
   await page.getByRole("button", { name: "Clear selection" }).press("Enter");
   await expect(page.locator("output")).toContainText("Selected: none");
+  await page.getByText("Reproduce this plot").click();
   await expect(page.getByRole("link", { name: "parallel.json" })).toBeVisible();
 });
 
@@ -513,7 +521,7 @@ for (const example of ["browser", "gallery", "linked"]) {
         pending[0].resolve(Response.json(comparison));
         pending[1].reject(new Error("outdated request"));
       };
-    }, { browser: "comparison.json", gallery: "parallel.json", linked: "linked.json" }[example]);
+    }, { browser: "mixed-orientations.json", gallery: "parallel.json", linked: "linked.json" }[example]);
     await show();
     await hide();
     await show();
@@ -552,7 +560,7 @@ test("root, guide and every downloadable HTML page resolve the same SVG favicon"
   expect(response.headers()["content-type"]).toContain("image/svg+xml");
   const files = readdirSync(join("docs/site/dist", base), { recursive: true });
   for (const file of files.filter((f) => f.endsWith(".html"))) {
-    // Inspect the root before its immediate redirect. The starter is TypeScript source for Vite.
+    // Inspect the root before its immediate redirect.
     const html = await (await page.request.get(file)).text();
     const icons = await page.evaluate(
       ({ html, url }) => {

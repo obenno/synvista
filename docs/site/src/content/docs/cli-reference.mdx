@@ -1,6 +1,6 @@
 ---
 title: CLI reference
-description: Complete reference for the synvista CLI binary, global flags, stdin piping, exit codes, SHA-256 receipts, and all nine subcommands for SVG and HTML.
+description: Complete reference for the synvista CLI binary, global flags, stdin piping, exit codes, SHA-256 receipts, and all ten subcommands for SVG, HTML, and bundled examples.
 ---
 
 `@synvista/cli` provides the zero-parser-dependency `synvista` command-line binary (and programmatic [`runCli`](reference.html#runCli) entry point) for Node.js `>=22.12.0`. The CLI reads no environment variables, converts MCscan files, validates and queries canonical `0.1.0` JSON, and renders pure-vector SVG or standalone interactive HTML headlessly.
@@ -63,7 +63,7 @@ When `--out <file>` is set, `stdout` prints a deterministic SHA-256 receipt inst
 
 ## Subcommands
 
-`synvista` ships nine subcommands covering MCscan conversion, canonical validation, summary and selection queries, one-best-hit reduction, and pure-vector SVG or standalone offline interactive HTML rendering. All subcommands accept `--help`, `--pretty`, and `--out`; every command except `convert` reads a dataset via positional `<file|->` or `--input`.
+`synvista` ships ten subcommands covering MCscan conversion, canonical validation, summary and selection queries, one-best-hit reduction, pure-vector SVG or standalone offline interactive HTML rendering, and bundled example datasets. All subcommands accept `--help` and `--pretty`; every data/render command except `convert` reads a dataset via positional `<file|->` or `--input` and supports `--out`.
 
 ### `synvista convert`
 
@@ -162,7 +162,7 @@ Render standalone pure vector SVG (`--format svg`, default for the five single v
 synvista render <parallel|circular|density|micro|dotplot|linked> <file|-> [options]
 ```
 
-**Common render flags:** `--format <svg|html>`, `--backend <auto|canvas>` (HTML only, default `auto`), `--width <n>`, `--height <n>`, `--title <text>`, `--description <text>`, `--background <color|transparent|none>` (`"none"` sets `null`), `--no-labels`, `--out`, `--pretty`.
+**Common render flags:** `--format <svg|html>`, `--backend <auto|canvas>` (HTML only, default `auto`), `--no-controls` (HTML only; hides interactive chart controls below the canvas), `--show-summary` (HTML only; displays semantic summary and status text below the canvas), `--width <n>`, `--height <n>`, `--title <text>`, `--description <text>`, `--background <color|transparent|none>` (`"none"` sets `null`), `--no-labels`, `--out`, `--pretty`.
 
 | View       | Default size | View-specific flags                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -171,4 +171,22 @@ synvista render <parallel|circular|density|micro|dotplot|linked> <file|-> [optio
 | `density`  | 1000 × 240   | `--side <query\|subject>` (default `query`), `--assembly <id>`, `--sequence <id>`, `--start <n>` & `--end <n>` (paired; require `--sequence`), `--region-mode <contained\|overlap>`, `--metric <feature-count\|anchor-count>`, `--mode` / `--style <heatmap\|bars>`, `--binning <auto\|fixed-count\|fixed-size>`, `--bin-count <n>`, `--bin-size <n>`, `--brush-start <n>` & `--brush-end <n>` (paired), `--no-ticks`, `--no-tick-labels`                                                                                |
 | `micro`    | 1200 × 480   | **Either** `--block <id>` **or** all three of `--query-seq`, `--query-start`, `--query-end` (HTML derives the first query sequence domain if omitted); optional `--query-assembly`, `--subject-seq`/`--subject-start`/`--subject-end` (all three together) + `--subject-assembly`, `--region-mode`, `--scale-mode <independent\|shared>`, `--glyph <arrow\|rect>`, `--opacity`, `--pair-id <id>`, `--score-definition <id>` (+ `--direction`, `--source`, `--missing-score`, `--ties`), `--no-ticks`, `--no-tick-labels` |
 | `dotplot`  | 900 × 900    | `--color-by <uniform\|orientation\|score>`, `--score-definition <id>`, `--one-best-hit` (requires `--score-definition`; enables `--direction`, `--missing-score`, `--ties`), `--source <id>`, `--tag <tag>`, `--in-block-only`, `--block <id>`, `--query-seq <id>`, `--subject-seq <id>`, `--point-radius <n>`, `--opacity <n>`, `--max-vector-points <n>` (default `25000`), `--overflow-policy <error\|truncate\|allow>` (default `error`), `--no-gridlines`                                                           |
-| `linked`   | 1200 × 840   | Interactive HTML only (rejects `--format svg` with exit `2`): 3-panel synchronized Macrosynteny + Density + Microsynteny report supporting `--selected-block <id>`, `--side <query\|subject>`, `--metric <feature-count\|anchor-count>`, `--mode` / `--style <heatmap\|bars>`, `--binning <auto\|fixed-count\|fixed-size>`, `--bin-count <n>`, `--bin-size <n>`                                                                                                                                                          |
+| `linked`   | 1200 × 760   | Interactive HTML only (rejects `--format svg` with exit `2`): 3-panel synchronized Macrosynteny + Density + Microsynteny report supporting `--selected-block <id>`, `--side <query\|subject>`, `--metric <feature-count\|anchor-count>`, `--mode` / `--style <heatmap\|bars>`, `--binning <auto\|fixed-count\|fixed-size>`, `--bin-count <n>`, `--bin-size <n>`                                                                                                                                                          |
+
+### `synvista example`
+
+List, resolve, or materialize the six bundled synthetic example files shipped in `@synvista/core/examples/` (`mixed-orientations.json`, `declared-vs-contained.json`, `linked-inversion.json`, `mcscan-query.bed`, `mcscan-subject.bed`, `mcscan-seed.anchors`):
+
+```sh
+synvista example list [--pretty]
+synvista example path <name>
+synvista example copy [dir] [--file <name>] [--force] [--pretty]
+```
+
+| Subcommand / flag | Default     | Description                                                               |
+| ----------------- | ----------- | ------------------------------------------------------------------------- |
+| `list`            | —           | Print JSON inventory (`name`, `kind`, `description`, `bytes`, `path`)     |
+| `path <name>`     | —           | Print the absolute filesystem path of one bundled example to `stdout`     |
+| `copy [dir]`      | `.`         | Copy bundled examples into `[dir]` and print a SHA-256 JSON receipt       |
+| `--file <name>`   | All 6 files | Repeatable filter limiting `copy` to specific bundled example filenames   |
+| `--force`         | `false`     | Overwrite existing files in `[dir]` instead of failing with exit code `2` |

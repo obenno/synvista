@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { base, icon, title, version } from "./paths.mjs";
 import { datasets } from "./datasets.mjs";
 import { build } from "vite";
-import { getDemoSceneById } from "../../demo/src/scenes.ts";
 import { withConsumer } from "./consumer.mjs";
 import { renderCoverArt } from "./cover-art.mjs";
 
@@ -22,23 +21,12 @@ copyFileSync("docs/site/gallery.js", join(out, "gallery-source.js"));
 for (const [view, generate] of Object.entries(datasets)) {
   writeFileSync(join(out, `${view}.json`), JSON.stringify(generate()));
 }
-for (const file of readdirSync("docs/site/examples")) {
-  copyFileSync(
-    join("docs/site/examples", file),
-    join(out, file === "index.html" ? "starter.html" : file),
-  );
+for (const file of readdirSync("packages/core/examples")) {
+  copyFileSync(join("packages/core/examples", file), join(out, file));
 }
-writeFileSync(
-  join(out, "comparison.json"),
-  JSON.stringify(getDemoSceneById("synthetic-mixed").dataset),
-);
-writeFileSync(
-  join(out, "reference-scores.json"),
-  JSON.stringify(getDemoSceneById("reference-scores").dataset),
-);
 await withConsumer(async (root) => {
   renderCoverArt(root, out);
-  copyFileSync(join(out, "comparison.json"), join(root, "comparison.json"));
+  copyFileSync(join(out, "mixed-orientations.json"), join(root, "mixed-orientations.json"));
   writeFileSync(
     join(out, "cover.svg"),
     execFileSync(
@@ -46,7 +34,7 @@ await withConsumer(async (root) => {
       [
         "render",
         "circular",
-        "comparison.json",
+        "mixed-orientations.json",
         "--width",
         "560",
         "--height",
@@ -60,7 +48,7 @@ await withConsumer(async (root) => {
     ),
   );
   copyFileSync("docs/site/gallery.js", join(root, "gallery.js"));
-  copyFileSync("docs/site/examples/browser.ts", join(root, "browser.ts"));
+  copyFileSync("docs/site/retry.ts", join(root, "browser.ts"));
   await build({
     root,
     configFile: false,

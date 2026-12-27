@@ -8,7 +8,7 @@ SynVista plots relationships supplied by MCscan or a compatible caller. To inter
 <section id="coordinates">
 ## Coordinates and identity
 
-Open the [live color retry example](browser.html) in a JavaScript-enabled browser, or render the same three blocks and five anchor pairs headlessly with the [CLI pipeline](quick-starts.html#cli) using <a download href="comparison.json">comparison.json</a>.
+Open [Interactive error recovery](browser.html) in a JavaScript-enabled browser, or render the same three blocks and five anchor pairs headlessly with the [CLI pipeline](quick-starts.html#cli) using the bundled `mixed-orientations.json` dataset.
 
 In parallel views, the query assembly (`syn-query`) appears above the subject assembly (`syn-subject`). Reference sequence IDs belong to a genome assembly, and annotation feature IDs belong to an annotation set. Quote both identifiers when reporting a locus: `syn-query:QChr1` or `syn-query-genes:qg3`. Display labels never establish identity.
 
@@ -40,7 +40,7 @@ Move across the block list with the arrow keys to compare the flanking forward b
 
 The [Node pair-counting example](counts.html) combines BED features with seed and lifted anchor observations. One **anchor pair** represents the unique ordered link between one query feature and one subject feature; multiple **anchor observations** from separate sources can support that same pair.
 
-Querying the first block of <a download href="reference-scores.json">reference-scores.json</a> answers two distinct biological questions:
+Querying the first block of the bundled `declared-vs-contained.json` dataset (`@synvista/core/examples/declared-vs-contained.json`) answers two distinct biological questions:
 
 | Selection | Pairs | Observations |
 | --------- | ----- | ------------ |
@@ -70,8 +70,8 @@ By default, SynVista treats raw anchor score tokens as opaque and retains every 
   follow one block from macrosynteny through gene density into microsynteny. Switch between
   **Genes** (`feature-count`) and **Anchor pairs** (`anchor-count`), and drag a rectangular brush to
   narrow the query interval. To wire these views together in TypeScript or Shiny, see [Link charts
-  in an application](linking.html). To inspect genome-wide diagonals, open [Dotplot](dotplot.html),
-  where each point plots one anchor pair's midpoints.
+  across views](linking.html). To inspect genome-wide diagonals, open [Dotplot](dotplot.html), where
+  each point plots one anchor pair's midpoints.
 </div>
 
 <div id="caption">

@@ -1,10 +1,9 @@
 ---
-title: Save standalone HTML from R
-description: Install the synvista R package from R-universe, verify version compatibility, build an interactive parallel widget from JSON, and save standalone HTML.
+title: Plot synteny in R
+description: Install the synvista R package from R-universe with pak, inspect interactive widgets in the R console or Viewer, and save standalone HTML reports.
 ---
 
 import { Code } from "@astrojs/starlight/components";
-import Sample from "../../components/Sample.astro";
 import { version } from "../../../paths.mjs";
 
 export const installR = [
@@ -12,8 +11,8 @@ export const installR = [
   '  repo <- "https://obenno.r-universe.dev"',
   '  packages <- available.packages(repos = repo, type = "source")',
   `  stopifnot(packages["synvista", "Version"] == "${version}")`,
-  '  install.packages("synvista", repos = repo, type = "source",',
-  "                   available = packages, dependencies = FALSE)",
+  "  pak::repo_add(obenno = repo)",
+  '  pak::pkg_install("synvista")',
   "}",
 ].join("\n");
 
@@ -27,22 +26,23 @@ Create an interactive parallel synteny widget in R and save it as a self-contain
 ## Prerequisites
 
 - **R runtime:** R `>=4.1.0` and `Rscript` configured to use the same writable library path.
-- **Environment:** A POSIX shell and a JavaScript-enabled browser.
-- **R dependencies:** Install the required runtime packages (plus `jsonlite` for the sample script) from CRAN or your configured repository:
+- **Environment:** An interactive R session (or POSIX shell) and a JavaScript-enabled browser.
+- **R dependencies:** Install `pak` (once, if not already installed) and the required runtime packages (plus `jsonlite`):
 
 ```r
-install.packages(c("digest", "htmltools", "htmlwidgets", "shiny", "jsonlite"))
+install.packages("pak")
+pak::pkg_install(c("digest", "htmltools", "htmlwidgets", "shiny", "jsonlite"))
 ```
 
 ## Install SynVista
 
-Install the `synvista` source package from the **obenno R-universe** after confirming that the repository publishes version {version}:
+Register the **obenno R-universe** repository, confirm it publishes version {version}, and install `synvista` with `pak`:
 
 <Code lang="r" code={installR} />
 
 If the version assertion fails, switch to the guide matching the published version or install from source.
 
-**Optional — install from a source checkout:** From the root of a [SynVista checkout](https://github.com/obenno/synvista) at v{version}, run `R CMD INSTALL r` in a shell instead of installing from R-universe.
+**Optional — install from a source checkout:** From the root of a [SynVista checkout](https://github.com/obenno/synvista) at v{version}, run `pak::local_install("r")` in R (or `R CMD INSTALL r` in a shell) instead of installing from R-universe.
 
 ## Verify the R package
 
@@ -54,21 +54,29 @@ Both commands should finish with no errors. If `packageVersion("synvista")` repo
 
 ## Save and open the widget
 
-1. Save <a href="comparison.json" download>comparison.json</a> and `standalone.R` into a fresh writable directory.
+1. Paste and run the following commands directly in your R console to load the bundled `mixed-orientations.json` dataset via [`synvista_example()`](reference.html#synvista_example):
 
-   <Sample file="standalone.R" language="r" />
+   ```r
+   library(synvista)
 
-2. Run the script from that directory in your shell:
+   # Load the bundled three-block comparison dataset
+   ds <- read_synvista_json(synvista_example("mixed-orientations.json"))
 
-   ```sh
-   Rscript standalone.R
+   # Build an interactive parallel synteny widget
+   figure <- synvista_parallel(ds, height = 560)
+
+   # Save as standalone HTML (keep plot_files/ beside plot.html)
+   htmlwidgets::saveWidget(figure, "plot.html", selfcontained = FALSE)
    ```
 
-3. Open `plot.html` in a browser and confirm three ribbons appear. Focus the block list and press the arrow keys to cycle block selection.
-4. Keep the companion `plot_files/` directory beside `plot.html` when sharing the report. If the chart renders blank, see [Chart stays blank](troubleshooting.html#chart-stays-blank).
+   In an interactive RStudio or Positron session, evaluate `figure` to inspect the widget directly in the Viewer pane without writing to disk. Run `synvista_example()` with no arguments to list all bundled example datasets.
+
+2. Open `plot.html` in a browser and confirm three ribbons appear. Focus the block list and press the arrow keys to cycle block selection.
+3. Keep the companion `plot_files/` directory beside `plot.html` when sharing the report. If the chart renders blank, see [Chart stays blank](troubleshooting.html#chart-stays-blank).
 
 ## Next steps
 
-- Build a reactive dashboard with proxy updates in [Retry a Shiny update](shiny.html).
+- Customize palettes, track geometry, and view styles in [Customize plot styles](styling.html#customize-styles-in-r-and-shiny).
+- Build a reactive dashboard with proxy updates in [Build a Shiny app with SynVista](shiny.html).
 - Review widget defaults and option precedence in [Chart options & recovery](chart-options.html).
-- Browse all 20 exported R functions in the [R API index](reference.html#R).
+- Browse all 21 exported R functions in the [R API index](reference.html#R).

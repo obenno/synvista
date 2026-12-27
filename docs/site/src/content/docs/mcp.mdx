@@ -1,14 +1,14 @@
 ---
-title: Summarize a dataset with MCP
-description: Run a local Model Context Protocol client over stdio against synvista-mcp, summarize a SynVista dataset, and verify the three-block response.
+title: Connect an AI agent with MCP
+description: Run a local Model Context Protocol client over stdio against synvista-mcp, configure an MCP host, and verify structured dataset summaries.
 ---
 
 import { Code } from "@astrojs/starlight/components";
-import Sample from "../../components/Sample.astro";
 import mcp from "../../../../../packages/mcp/package.json";
+import { version } from "../../../paths.mjs";
 
 export const runMcpClient = [
-  `npm install @modelcontextprotocol/sdk@${mcp.dependencies["@modelcontextprotocol/sdk"]}`,
+  `npm install @synvista/core@${version} @modelcontextprotocol/sdk@${mcp.dependencies["@modelcontextprotocol/sdk"]}`,
   "node client.mjs",
 ].join("\n");
 
@@ -25,24 +25,54 @@ export const hostConfig = JSON.stringify(
   2,
 );
 
-Query a local SynVista dataset through the Model Context Protocol (MCP) stdio server (`synvista-mcp`). The sample client spawns the server as a child process, calls `summarize_dataset` over stdio, prints the block count, and closes the transport cleanly.
+Query a local SynVista dataset through the Model Context Protocol (MCP) stdio server (`synvista-mcp`). The client below spawns the server as a child process against the bundled `mixed-orientations.json` dataset in `@synvista/core/examples/`, calls `summarize_dataset` over stdio, prints the block count, and closes the transport cleanly.
 
 ## Prerequisites
 
-- **Installed MCP server:** Ensure `synvista-mcp` (`@synvista/mcp`) is installed globally or available on your `PATH` (see [Install SynVista with npm](setup.html)), with permission to spawn local child processes.
+- **Installed MCP server:** Ensure `synvista-mcp` (`@synvista/mcp`) is installed globally or available on your `PATH` (see [Install SynVista](setup.html#ai-agents-and-mcp-hosts)), with permission to spawn local child processes.
 - **Working directory:** Keep only files you intend to expose inside the directory passed to `--allow-root`.
-- **Example files:** Download <a href="comparison.json" download>comparison.json</a> and `client.mjs` into that working directory.
-- **MCP SDK access:** Keep access to the npm registry or a populated npm cache to install `@modelcontextprotocol/sdk`.
-
-<Sample file="client.mjs" language="js" />
+- **MCP SDK access:** Keep access to the npm registry or a populated npm cache to install `@synvista/core` and `@modelcontextprotocol/sdk`.
 
 ## Run the client
 
-1. Install the pinned MCP TypeScript SDK and execute the client script in your project directory:
+1. Create `client.mjs` in your working directory:
+
+   ```js title="client.mjs"
+   import { realpathSync } from "node:fs";
+   import { createRequire } from "node:module";
+   import { dirname } from "node:path";
+   import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+   import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+   const require = createRequire(import.meta.url);
+   const datasetPath = realpathSync(
+     require.resolve("@synvista/core/examples/mixed-orientations.json"),
+   );
+
+   const client = new Client({ name: "mixed-orientations", version: "1.0.0" });
+   try {
+     await client.connect(
+       new StdioClientTransport({
+         command: "synvista-mcp",
+         args: ["--allow-root", dirname(datasetPath)],
+       }),
+     );
+     const result = await client.callTool({
+       name: "summarize_dataset",
+       arguments: { datasetPath },
+     });
+     if (result.isError) throw new Error(JSON.stringify(result.content));
+     console.log(result.structuredContent.summary.counts.blocks, "blocks");
+   } finally {
+     await client.close();
+   }
+   ```
+
+2. Install the pinned packages and run the client in your working directory:
 
    <Code lang="sh" code={runMcpClient} />
 
-2. Verify the output: confirm the client prints `3 blocks` and exits with status `0`. If the server returns `path-not-allowed`, see [MCP reports path-not-allowed](troubleshooting.html#mcp-reports-path-not-allowed).
+3. Verify the output: confirm the client prints `3 blocks` and exits with status `0`. If the server returns `path-not-allowed`, see [MCP reports path-not-allowed](troubleshooting.html#mcp-reports-path-not-allowed).
 
 ## Configure an MCP host
 

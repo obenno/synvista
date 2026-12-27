@@ -17,7 +17,7 @@ function closeExample() {
 }
 
 async function mount(run: number) {
-  const input = await (await fetch("comparison.json")).json();
+  const input = await (await fetch("mixed-orientations.json")).json();
   if (run !== generation) return;
   const data = prepareDataset(input);
   if (!data.ok) throw Error(JSON.stringify(data.diagnostics));

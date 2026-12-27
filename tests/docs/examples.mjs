@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { delimiter, join } from "node:path";
-import { copyFileSync, readdirSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { withConsumer, read, packages, version } from "../../docs/site/consumer.mjs";
 import { guide } from "../../docs/site/paths.mjs";
@@ -25,7 +25,6 @@ assert(index.startsWith(`# SynVista ${label}\n`));
 assert(index.includes(`(${guide}reference.md)`));
 assert(read(join(dist, "export.md")).includes(`version ${version}`));
 for (const file of readdirSync(dist).filter((name) => name.endsWith(".html"))) {
-  if (file === "starter.html") continue;
   const page = read(join(dist, file));
   assert(page.includes(`SynVista ${label}</title>`), file);
   if (file === "404.html") continue;
@@ -45,7 +44,8 @@ assert.match(setup, /npm ls --depth=0/);
 const r = read(join(dist, "r.md"));
 assert(r.includes('"https://obenno.r-universe.dev"'));
 assert(r.includes(`packages["synvista", "Version"] == "${version}"`));
-assert(r.includes('install.packages("synvista", repos = repo, type = "source"'));
+assert(r.includes("pak::repo_add(obenno = repo)"));
+assert(r.includes('pak::pkg_install("synvista")'));
 assert(r.includes(`as.character(packageVersion("synvista")) == "${version}"`));
 
 await withConsumer(async (cwd) => {
@@ -71,28 +71,42 @@ await withConsumer(async (cwd) => {
     "-e",
     'import { schemaVersion } from "@synvista/core"; console.log(schemaVersion)',
   ]).trim();
-  assert.equal(JSON.parse(read(join(dist, "comparison.json"))).schemaVersion, schema);
+  assert.equal(JSON.parse(read(join(dist, "mixed-orientations.json"))).schemaVersion, schema);
   assert(read(join(dist, "inputs.md")).includes(`\`schemaVersion\` set to \`${schema}\``));
   console.log("PASS npm install targets and local version check");
-  for (const file of ["comparison.json", "pipeline.sh"])
-    copyFileSync(join(dist, file), join(cwd, file));
-  const receipts = run("sh", ["pipeline.sh"]);
-  assert.match(receipts, /"ok":\s*true/);
-  assert.match(read(join(cwd, "figure.svg")), /<svg/);
-  console.log("PASS CLI pipeline and SVG");
-  for (const name of ["query.bed", "subject.bed", "seed.anchors", "plot.sh"]) {
-    copyFileSync(join(dist, name), join(cwd, name));
-  }
-  run("sh", ["plot.sh"]);
+  const quickStartsMd = read(join(dist, "quick-starts.md"));
+  const shBlocks = [...quickStartsMd.matchAll(/```sh\n([\s\S]*?)\n```/g)].map(([, code]) => code);
+  assert.equal(shBlocks.length, 3, "quick-starts.md should contain 3 inline sh command blocks");
+  const [convertCmd, pipelineCmd, htmlCmd] = shBlocks;
+  run("sh", ["-eu", "-c", convertCmd]);
   const converted = JSON.parse(read(join(cwd, "blocks.json")));
   assert.deepEqual(converted.blocks.map((b) => b.orientation).sort(), ["forward", "reverse"]);
   assert.equal(converted.anchorPairs.length, 6);
   assert.match(read(join(cwd, "blocks.svg")), /<svg/);
-  console.log("PASS prepared MCscan inputs to canonical JSON and SVG");
-  copyFileSync(join(dist, "client.mjs"), join(cwd, "client.mjs"));
+  console.log("PASS bundled MCscan examples to canonical JSON and SVG");
+  const receipts = run("sh", ["-eu", "-c", pipelineCmd]);
+  assert.match(receipts, /"ok":\s*true/);
+  assert.match(read(join(cwd, "figure.svg")), /<svg/);
+  console.log("PASS CLI pipeline and SVG");
+  const htmlReceipt = JSON.parse(run("sh", ["-eu", "-c", htmlCmd]));
+  assert.equal(htmlReceipt.ok, true);
+  assert.equal(htmlReceipt.format, "html");
+  assert.match(read(join(cwd, "synteny-report.html")), /SynVistaBrowser/);
+  console.log("PASS standalone interactive HTML CLI command");
+  const codeBlocks = (file, lang) =>
+    [
+      ...read(join(dist, file)).matchAll(new RegExp("```" + lang + "\\n([\\s\\S]*?)\\n```", "g")),
+    ].map(([, code]) => code);
+  const [clientCode] = codeBlocks("mcp.md", "js");
+  assert(clientCode?.includes("summarize_dataset"), "mcp.md should embed client.mjs snippet");
+  writeFileSync(join(cwd, "client.mjs"), `${clientCode}\n`);
   assert.match(run(process.execPath, ["client.mjs"]), /3 blocks/);
   console.log("PASS local stdio MCP tools");
-  copyFileSync(join(dist, "browser.ts"), join(cwd, "browser.ts"));
+  const [htmlCode] = codeBlocks("typescript.md", "html");
+  const [tsCode] = codeBlocks("typescript.md", "ts");
+  assert(htmlCode?.includes('src="./browser.ts"'));
+  assert(tsCode?.includes("@synvista/core/examples/mixed-orientations.json"));
+  writeFileSync(join(cwd, "browser.ts"), `${tsCode}\n`);
   run(join(process.cwd(), "node_modules/.bin/tsc"), [
     "--noEmit",
     "--strict",
@@ -100,13 +114,15 @@ await withConsumer(async (cwd) => {
     "ESNext",
     "--moduleResolution",
     "bundler",
+    "--resolveJsonModule",
     "--target",
     "ES2022",
     "browser.ts",
   ]);
   console.log("PASS TypeScript");
-  for (const file of ["counts.mjs", "reference-scores.json"])
-    copyFileSync(join(dist, file), join(cwd, file));
+  const [countsCode] = codeBlocks("counts.md", "js");
+  assert(countsCode?.includes("selectRegions"), "counts.md should embed counts.mjs snippet");
+  writeFileSync(join(cwd, "counts.mjs"), `${countsCode}\n`);
   assert.equal(run(process.execPath, ["counts.mjs"]).trim(), "Declared 8 11\nContained 7 10");
   console.log("PASS declared vs. contained example");
   const html = read(join(dist, "reference.html"));

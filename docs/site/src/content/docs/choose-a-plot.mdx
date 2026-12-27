@@ -1,5 +1,5 @@
 ---
-title: Visualize synteny
+title: Overview
 description: Choose a SynVista plot, runtime target, or AI agent prompt for prepared MCscan or canonical 0.1.0 synteny datasets across browser, CLI, MCP, and R/Shiny.
 tableOfContents: false
 ---
@@ -60,10 +60,10 @@ Each interactive gallery module opens with its own synthetic dataset in a JavaSc
 Choose a track by role and runtime target. Every adapter reads the same [canonical `0.1.0` data contract](schema-reference.html) so visual plots, shell pipelines, R widgets, and agent queries report identical coordinates and counts.
 
 - **Researchers — CLI figures & offline reports (`@synvista/cli`):** Convert BED and anchor files or canonical JSON into pure vector SVG or self-contained offline interactive HTML (including 3-panel `linked` reports) from shell or HPC pipelines. Start with [Plot synteny from the command line](quick-starts.html) and the [CLI reference](cli-reference.html).
-- **Researchers — R, Quarto & Shiny (`synvista` R package, no npm needed):** Embed interactive widgets in Quarto/R Markdown, save standalone HTML reports, or build reactive Shiny dashboards with `synvistaProxy()` and client-side linking. Start with [Save standalone HTML from R](r.html) or [Retry a Shiny update](shiny.html).
-- **AI agents & MCP hosts (`@synvista/mcp`):** Expose 13 bounded, schema-validated tools over stdio with path containment, LRU caching, inline SVG, file-based interactive HTML (`render_html`), and read-only inline MCP Apps charts (`show_plot` + `ui://synvista/viewer.html`) for multi-turn analysis. Start with [Summarize a dataset with MCP](mcp.html) and the [MCP server reference](mcp-reference.html).
-- **Developers — browser applications (`@synvista/core` + `@synvista/browser`):** Embed five WebGL2/Canvas 2D charts, optional cross-view linking, standalone `<script>` bundles (`@synvista/browser/bundle`), and SVG/PNG exports in TypeScript or Vite apps. Start with [Install SynVista with npm](setup.html), [Draw a chart in TypeScript](typescript.html), and [Chart options & recovery](chart-options.html).
-- **Developers — headless queries & MCscan ingestion (`@synvista/core` + `@synvista/mcscan`):** Parse BED/anchors/`.chrom.sizes`/`.fai` files in ES2022 or Node and run indexed block, region, or one-best-hit queries. Start with [Count anchor pairs with Node](counts.html) and [Schema & input formats](schema-reference.html).
+- **Researchers — R, Quarto & Shiny (`synvista` R package, no npm needed):** Embed interactive widgets in Quarto/R Markdown, save standalone HTML reports, or build reactive Shiny dashboards with `synvistaProxy()` and client-side linking. Start with [Plot synteny in R](r.html) or [Build a Shiny app with SynVista](shiny.html).
+- **AI agents & MCP hosts (`@synvista/mcp`):** Expose 13 bounded, schema-validated tools over stdio with path containment, LRU caching, inline SVG, file-based interactive HTML (`render_html`), and read-only inline MCP Apps charts (`show_plot` + `ui://synvista/viewer.html`) for multi-turn analysis. Start with [Connect an AI agent with MCP](mcp.html) and the [MCP server reference](mcp-reference.html).
+- **Developers — browser applications (`@synvista/core` + `@synvista/browser`):** Embed five WebGL2/Canvas 2D charts, optional cross-view linking, standalone `<script>` bundles (`@synvista/browser/bundle`), and SVG/PNG exports in TypeScript or Vite apps. Start with [Install SynVista](setup.html#browser-apps-and-node-queries), [Embed a chart in TypeScript](typescript.html), and [Chart options & recovery](chart-options.html).
+- **Developers — headless queries & MCscan ingestion (`@synvista/core` + `@synvista/mcscan`):** Parse BED/anchors/`.chrom.sizes`/`.fai` files in ES2022 or Node and run indexed block, region, or one-best-hit queries. Start with [Query synteny datasets in Node](counts.html) and [Schema & input formats](schema-reference.html).
 
 ## Use with an AI agent
 

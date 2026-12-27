@@ -1,29 +1,20 @@
 import { test, expect } from "@playwright/test";
-import { readFile } from "node:fs/promises";
 import { version } from "../../docs/site/paths.mjs";
 
 const home = `v${version}/`;
 
-test("the versioned quick starts serve the original downloads and link to the R API", async ({
+test("the versioned quick starts use bundled examples without downloads and link to the R API", async ({
   page,
-  baseURL,
 }) => {
-  for (const [slug, file, url] of [
-    ["typescript", "index.html", "starter.html"],
-    ["r", "standalone.R", "standalone.R"],
-  ]) {
+  for (const slug of ["r", "shiny", "typescript", "counts", "mcp", "quick-starts"]) {
     await page.goto(home + slug + ".html");
-    const pending = page.waitForEvent("download");
-    await page.getByRole("link", { name: `Download ${file}` }).click();
-    const download = await pending;
-    expect(download.url()).toBe(baseURL + home + url);
-    expect(download.suggestedFilename()).toBe(file);
-    const source = await readFile(`docs/site/examples/${file}`, "utf8");
-    expect(await readFile(await download.path(), "utf8")).toBe(source);
+    await expect(page.locator("main a[download]")).toHaveCount(0);
   }
+  await page.goto(home + "r.html");
   await page.getByRole("link", { name: "R API index" }).click();
   await expect(page).toHaveURL(home + "reference.html#R");
   await expect(page.locator("#synvista_parallel")).toHaveText("synvista_parallel");
+  await expect(page.locator("#synvista_example")).toHaveText("synvista_example");
 });
 
 test("search indexes release instructions without obsolete publication notices", async ({
@@ -105,19 +96,45 @@ test("Markdown index exposes complete executable examples without navigation", a
   const md = await source.text();
   expect(md).toContain('import { prepareDataset } from "@synvista/core";');
   expect(md).not.toMatch(/Skip to content|\.astro["']|Select theme/);
-  for (const [slug, files] of Object.entries({
-    "quick-starts": ["plot.sh", "pipeline.sh"],
-    typescript: ["starter.html", "browser.ts"],
-    mcp: ["client.mjs"],
-    counts: ["counts.mjs"],
-    r: ["standalone.R"],
-    shiny: ["app.R"],
+  const quickStarts = await (await page.request.get(home + "quick-starts.md")).text();
+  expect(quickStarts).toContain("synvista example copy .");
+  expect(quickStarts).toContain("synvista convert --query-bed mcscan-query.bed");
+  expect(quickStarts).toContain("synvista validate - < mixed-orientations.json");
+  expect(quickStarts).toContain("synvista render linked mixed-orientations.json --format html");
+  expect(quickStarts).not.toMatch(/plot\.sh|pipeline\.sh/);
+  for (const [slug, expectedSnippets] of Object.entries({
+    typescript: [
+      '<script type="module" src="./browser.ts"></script>',
+      "@synvista/core/examples/mixed-orientations.json",
+      "createParallelChart(host,",
+    ],
+    mcp: [
+      'name: "summarize_dataset"',
+      'command: "synvista-mcp"',
+      "@synvista/core/examples/mixed-orientations.json",
+    ],
+    counts: [
+      "@synvista/core/examples/declared-vs-contained.json",
+      "selectBlock(ds, input.blocks[0].id)",
+      "selectRegions(ds,",
+    ],
+    r: [
+      'read_synvista_json(synvista_example("mixed-orientations.json"))',
+      "htmlwidgets::saveWidget(figure,",
+    ],
+    shiny: [
+      'read_synvista_json(synvista_example("mixed-orientations.json"))',
+      "synvistaProxy(",
+      "shinyApp(ui, server)",
+    ],
   })) {
     const mirror = await (await page.request.get(home + slug + ".md")).text();
-    for (const file of files) {
-      const source = await (await page.request.get(home + file)).text();
-      expect(mirror).toContain(`\n${source.trimEnd()}\n\`\`\``);
+    for (const snippet of expectedSnippets) {
+      expect(mirror).toContain(snippet);
     }
+    expect(mirror).not.toMatch(
+      /Download (?:standalone\.R|app\.R|counts\.mjs|client\.mjs|browser\.ts|index\.html)/,
+    );
   }
 });
 

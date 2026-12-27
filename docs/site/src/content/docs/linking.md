@@ -1,5 +1,5 @@
 ---
-title: Link charts in an application
+title: Link charts across views
 description: Connect macrosynteny, density, and microsynteny charts in TypeScript or Shiny using public linking helpers, with loop guards and clean disposal.
 ---
 
@@ -7,9 +7,9 @@ Connect a macrosynteny chart, a density track, and a microsynteny view so select
 
 ## Prerequisites
 
-- **Dataset with blocks, features, and anchor pairs:** Download [linked.json](linked.json) (or supply your own canonical `0.1.0` dataset). Every linked chart must share the same dataset revision and use a compatible `side` / `densitySide` (`"query"` or `"subject"`).
-- **TypeScript / Browser:** Complete [Draw a chart in TypeScript](typescript.html). Run the browser snippet inside an `async` function or ES module with `rawDataset` loaded from `linked.json` and `macroHost`, `densityHost`, and `microHost` bound to three visible positive-width DOM containers (see the complete reference wiring in [gallery-source.js](gallery-source.js)).
-- **R / Shiny:** Complete [Save standalone HTML from R](r.html) and [Retry a Shiny update](shiny.html), and define matching `synvistaOutput()` and `renderSynvista()` outputs for all three participating widget IDs.
+- **Dataset with blocks, features, and anchor pairs:** Use the bundled `linked-inversion.json` example (`@synvista/core/examples/linked-inversion.json` in TypeScript/Node, `synvista_example("linked-inversion.json")` in R, or `synvista example copy .` from the CLI), or supply your own canonical `0.1.0` dataset. Every linked chart must share the same dataset revision and use a compatible `side` / `densitySide` (`"query"` or `"subject"`).
+- **TypeScript / Browser:** Complete [Embed a chart in TypeScript](typescript.html). Run the browser snippet inside an `async` function or ES module with `macroHost`, `densityHost`, and `microHost` bound to three visible positive-width DOM containers (see the complete reference wiring in [gallery-source.js](gallery-source.js)).
+- **R / Shiny:** Complete [Plot synteny in R](r.html) and [Build a Shiny app with SynVista](shiny.html), and define matching `synvistaOutput()` and `renderSynvista()` outputs for all three participating widget IDs.
 
 ## Prepare three views in TypeScript
 
@@ -21,6 +21,7 @@ Prepare the dataset once with [`prepareDataset`](reference.html#prepareDataset) 
 
 ```ts
 import { prepareDataset } from "@synvista/core";
+import rawDataset from "@synvista/core/examples/linked-inversion.json";
 import {
   createParallelChart,
   createDensityChart,
@@ -40,13 +41,17 @@ const density = await createDensityChart(densityHost, {
   side: "query",
   metric: "feature-count",
   displayMode: "heatmap",
-  binning: { mode: "fixed-count", binCount: 48 },
+  binning: { mode: "fixed-count", count: 48 },
 });
 const micro = await createMicroChart(microHost, {
   dataset,
   label: "Microsynteny",
   height: 280,
-  queryRegion: { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 7800000 },
+  queryRegion: {
+    sequence: { assemblyId: "linked-query", sequenceId: "Q" },
+    start: 0,
+    end: 7800000,
+  },
 });
 if (!macro.ok || !density.ok || !micro.ok) throw new Error("Chart mount failed");
 
@@ -61,7 +66,7 @@ const link = linkMacroDensityMicro({
 });
 ```
 
-2. Drive and verify the linked workflow on [linked.json](linked.json):
+2. Drive and verify the linked workflow on `linked-inversion.json`:
    - Call `macro.value.selectBlock("inversion")`: the density track narrows to `Q [5000000,6200000)` with 28 genes, and microsynteny renders 28 genes and 24 ribbons.
    - Switch metrics with `await density.value.update({ options: { metric: "anchor-count" } })` to count declared anchor pairs by query feature start while keeping the active brush.
    - Narrow microsynteny by dragging the density brush or calling `density.value.setBrushWindow({ start: 5300000, end: 5900000 })`: microsynteny updates to 14 query genes and 12 ribbons. Call `micro.value.resetZoom()` on block or brush changes to show the full selected window.
@@ -77,13 +82,13 @@ micro.value.dispose();
 
 ## Link charts in R and Shiny
 
-Load a dataset with blocks, features, and anchor pairs (`linked.json`), declare all three participating `synvistaOutput()` slots, and attach [`synvista_link_macro_density_micro()`](reference.html#synvista_link_macro_density_micro) (or [`synvista_link_density_micro()`](reference.html#synvista_link_density_micro)) to one participating widget:
+Load the bundled `linked-inversion.json` dataset via [`synvista_example()`](reference.html#synvista_example), declare all three participating `synvistaOutput()` slots, and attach [`synvista_link_macro_density_micro()`](reference.html#synvista_link_macro_density_micro) (or [`synvista_link_density_micro()`](reference.html#synvista_link_density_micro)) to one participating widget:
 
 ```r
 library(shiny)
 library(synvista)
 
-ds <- read_synvista_json("linked.json")
+ds <- read_synvista_json(synvista_example("linked-inversion.json"))
 
 links <- list(
   synvista_link_macro_density_micro(
