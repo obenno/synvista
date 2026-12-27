@@ -31,11 +31,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./bundle": "./dist/bundle/synvista-browser.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "build:esm": "tsc -p tsconfig.json",
+    "build:bundle": "tsc -p tsconfig.bundle.json --noEmit && vite build --config vite.config.ts",
+    "build": "npm run build:esm && npm run build:bundle",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.bundle.json --noEmit"
   },
   "dependencies": {
     "@synvista/core": "0.1.0",

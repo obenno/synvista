@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { DatasetCache } from "../src/cache.js";
 import { createFilesystemPolicy } from "../src/security.js";
@@ -21,7 +22,7 @@ afterEach(async () => {
 });
 
 describe("@synvista/mcp Slice 1: tool discovery, load_dataset, validate_dataset, summarize_dataset", () => {
-  test("publishes all 10 tools with explicit inputSchema, outputSchema, and annotations", async () => {
+  test("publishes all 13 tools with explicit inputSchema, outputSchema, and annotations", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
     const conn = await connectInMemoryMcp({ allowRoots: [ws.dir] });
@@ -31,13 +32,16 @@ describe("@synvista/mcp Slice 1: tool discovery, load_dataset, validate_dataset,
     const names = tools.map((t) => t.name).sort();
     expect(names).toEqual([
       "convert_mcscan",
+      "fetch_app_dataset",
       "list_blocks",
       "load_dataset",
       "lookup_feature",
       "reduce_one_best_hit",
+      "render_html",
       "render_svg",
       "select_block",
       "select_regions",
+      "show_plot",
       "summarize_dataset",
       "validate_dataset",
     ]);
@@ -236,7 +240,7 @@ describe("@synvista/mcp Slice 2: bounded LRU cache and automatic file-change inv
     if (!a.ok) throw new Error(a.message);
 
     const pending = cache.resolveFromRef(policy, a.entry.datasetRef);
-    const b = cache.putMcscanDataset(a.entry.prepared, [], "b");
+    const b = cache.putMcscanDataset(a.entry.prepared, a.entry.dataset, [], "b");
     expect(await pending).toMatchObject({ ok: false, code: "unknown-dataset-ref" });
     expect(cache.getStats()).toMatchObject({ size: 1, hits: 0, evictions: 1, invalidations: 0 });
     expect(await cache.resolveFromRef(policy, a.entry.datasetRef)).toMatchObject({ ok: false });
@@ -889,5 +893,258 @@ describe("@synvista/mcp Slice 5: render_svg across all 5 views, inline cap, and 
         `expected non-empty diagnostics for ${call.name}`,
       ).toBe(true);
     }
+  });
+});
+
+describe("@synvista/mcp Slice 8: render_html standalone interactive HTML", () => {
+  test("renders from datasetPath, cached datasetRef, convert_mcscan datasetRef, and linked view", async () => {
+    const ws = await createTempWorkspace();
+    const outDir = await createTempWorkspace();
+    cleanups.push(ws.cleanup, outDir.cleanup);
+
+    const dataset = createScoredCanonicalDataset();
+    const datasetPath = await ws.writeJson("dataset.json", dataset);
+    const qBed = await ws.writeText("q.bed", "chr1\t0\t100\tq1\t0\t+\nchr1\t150\t250\tq2\t0\t+\n");
+    const sBed = await ws.writeText("s.bed", "chr1\t0\t100\ts1\t0\t+\nchr1\t150\t250\ts2\t0\t+\n");
+    const seed = await ws.writeText("seed.anchors", "###\nq1\ts1\t100\nq2\ts2\t80\n");
+
+    const conn = await connectInMemoryMcp({ allowRoots: [ws.dir], outputDir: outDir.dir });
+    cleanups.push(conn.close);
+
+    // 1. datasetPath -> parallel HTML
+    const fromPath = await conn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        width: 800,
+        height: 450,
+        title: "Parallel Interactive",
+        outputPath: "parallel.html",
+      },
+    });
+    expect(fromPath.isError, JSON.stringify(fromPath.content)).not.toBe(true);
+    const fromPathData = fromPath.structuredContent as {
+      datasetRef: { refId: string };
+      cacheHit: boolean;
+      mode: string;
+      artifact: {
+        path: string;
+        bytes: number;
+        sha256: string;
+        format: string;
+        view: string;
+        width: number;
+        height: number;
+        warnings: unknown[];
+      };
+    };
+    expect(fromPathData.cacheHit).toBe(false);
+    expect(fromPathData.mode).toBe("file");
+    expect(fromPathData.artifact.format).toBe("html");
+    expect(fromPathData.artifact.view).toBe("parallel");
+    expect(fromPathData.artifact.width).toBe(800);
+    expect(fromPathData.artifact.height).toBe(450);
+
+    const parallelHtml = await readFile(fromPathData.artifact.path, "utf8");
+    expect(parallelHtml.startsWith("<!DOCTYPE html>\n")).toBe(true);
+    expect(parallelHtml).toContain("SynVistaBrowser");
+    expect(fromPathData.artifact.bytes).toBe(Buffer.byteLength(parallelHtml, "utf8"));
+    expect(fromPathData.artifact.sha256).toBe(
+      createHash("sha256").update(Buffer.from(parallelHtml, "utf8")).digest("hex"),
+    );
+
+    // 2. cached datasetRef -> linked view with selectedBlockId
+    const linkedRes = await conn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetRef: fromPathData.datasetRef.refId,
+        view: "linked",
+        backend: "canvas",
+        options: { selectedBlockId: dataset.blocks[0]!.id, metric: "anchor-count" },
+        outputPath: "linked.html",
+      },
+    });
+    expect(linkedRes.isError, JSON.stringify(linkedRes.content)).not.toBe(true);
+    const linkedData = linkedRes.structuredContent as {
+      cacheHit: boolean;
+      artifact: { path: string; view: string; format: string };
+    };
+    expect(linkedData.cacheHit).toBe(true);
+    expect(linkedData.artifact.view).toBe("linked");
+    expect(linkedData.artifact.format).toBe("html");
+    const linkedHtml = await readFile(linkedData.artifact.path, "utf8");
+    expect(linkedHtml).toContain("synvista-chart-macro");
+    expect(linkedHtml).toContain("synvista-chart-density");
+    expect(linkedHtml).toContain("synvista-chart-micro");
+
+    // 3. convert_mcscan datasetRef -> micro HTML (auto-derived queryRegion)
+    const convRes = await conn.client.callTool({
+      name: "convert_mcscan",
+      arguments: {
+        datasetId: "mcscan-html",
+        queryBedPath: qBed,
+        subjectBedPath: sBed,
+        seedAnchorsPath: seed,
+        queryAssemblyId: "Q",
+        subjectAssemblyId: "S",
+      },
+    });
+    expect(convRes.isError, JSON.stringify(convRes.content)).not.toBe(true);
+    const convRef = (convRes.structuredContent as { datasetRef: { refId: string } }).datasetRef
+      .refId;
+
+    const microRes = await conn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetRef: convRef,
+        view: "micro",
+        outputPath: "mcscan-micro.html",
+      },
+    });
+    expect(microRes.isError, JSON.stringify(microRes.content)).not.toBe(true);
+    const microPath = (microRes.structuredContent as { artifact: { path: string } }).artifact.path;
+    const microHtml = await readFile(microPath, "utf8");
+    expect(microHtml).toContain("mcscan-html");
+
+    // 4. invalid selectedBlockId or invalid queryRegion fails cleanly without writing a file
+    const badBlockPath = join(outDir.dir, "never-written-block.html");
+    const badBlock = await conn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetRef: fromPathData.datasetRef.refId,
+        view: "linked",
+        options: { selectedBlockId: "no-such-block" },
+        outputPath: badBlockPath,
+      },
+    });
+    expect(badBlock.isError).toBe(true);
+    await expect(readFile(badBlockPath)).rejects.toMatchObject({ code: "ENOENT" });
+
+    const badRegionPath = join(outDir.dir, "never-written-region.html");
+    const badRegion = await conn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetRef: fromPathData.datasetRef.refId,
+        view: "micro",
+        options: {
+          queryRegion: {
+            sequence: { assemblyId: "asmQ", sequenceId: "no-seq" },
+            start: 0,
+            end: 10,
+          },
+        },
+        outputPath: badRegionPath,
+      },
+    });
+    expect(badRegion.isError).toBe(true);
+    await expect(readFile(badRegionPath)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  test("enforces write-disabled, overwrite protection, symlink/outside-root guards, and XSS escaping", async () => {
+    const ws = await createTempWorkspace();
+    const outDir = await createTempWorkspace();
+    const outside = await createTempWorkspace();
+    cleanups.push(ws.cleanup, outDir.cleanup, outside.cleanup);
+
+    const xss = "</script><script>alert(1)</script>";
+    const base = createScoredCanonicalDataset();
+    const poisoned = {
+      ...base,
+      features: base.features.map((f, idx) => (idx === 0 ? { ...f, label: xss } : f)),
+    };
+    const datasetPath = await ws.writeJson("xss.json", poisoned);
+
+    // 1. Read-only mode -> write-disabled
+    const roConn = await connectInMemoryMcp({ allowRoots: [ws.dir] });
+    cleanups.push(roConn.close);
+    const { tools: roTools } = await roConn.client.listTools();
+    expect(roTools.find((t) => t.name === "render_html")?.annotations?.readOnlyHint).toBe(true);
+
+    const roRes = await roConn.client.callTool({
+      name: "render_html",
+      arguments: { datasetPath, view: "parallel", outputPath: join(ws.dir, "nope.html") },
+    });
+    expect(roRes.isError).toBe(true);
+    expect(parseErrorPayload(roRes).error.code).toBe("write-disabled");
+
+    // 2. Write-enabled mode -> file-exists / overwrite / symlink / outside-root / XSS
+    const rwConn = await connectInMemoryMcp({ allowRoots: [ws.dir], outputDir: outDir.dir });
+    cleanups.push(rwConn.close);
+    const { tools: rwTools } = await rwConn.client.listTools();
+    expect(rwTools.find((t) => t.name === "render_html")?.annotations?.readOnlyHint).toBe(false);
+
+    const first = await rwConn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        title: xss,
+        description: `Desc ${xss}`,
+        outputPath: "report.html",
+      },
+    });
+    expect(first.isError, JSON.stringify(first.content)).not.toBe(true);
+    const reportPath = (first.structuredContent as { artifact: { path: string } }).artifact.path;
+    const html = await readFile(reportPath, "utf8");
+    expect(html).not.toContain(xss);
+    expect(html).toContain("&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;");
+    const payloadMatch =
+      /<script id="synvista-payload" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+    expect(payloadMatch).not.toBeNull();
+    const payload = JSON.parse(payloadMatch![1]!) as {
+      title: string;
+      dataset: { features: Array<{ label?: string }> };
+    };
+    expect(payload.title).toBe(xss);
+    expect(payload.dataset.features[0]?.label).toBe(xss);
+
+    const dup = await rwConn.client.callTool({
+      name: "render_html",
+      arguments: { datasetPath, view: "parallel", outputPath: "report.html" },
+    });
+    expect(dup.isError).toBe(true);
+    expect(parseErrorPayload(dup).error.code).toBe("file-exists");
+
+    const overwritten = await rwConn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetPath,
+        view: "dotplot",
+        outputPath: "report.html",
+        overwrite: true,
+      },
+    });
+    expect(overwritten.isError, JSON.stringify(overwritten.content)).not.toBe(true);
+
+    // Outside root rejected
+    const outsideRes = await rwConn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        outputPath: join(outside.dir, "escape.html"),
+      },
+    });
+    expect(outsideRes.isError).toBe(true);
+    expect(parseErrorPayload(outsideRes).error.code).toBe("path-not-allowed");
+
+    // Symlink escape rejected
+    const victim = await outside.writeText("victim.html", "KEEP");
+    await symlink(victim, join(outDir.dir, "symlink-escape.html"));
+    const symRes = await rwConn.client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        outputPath: "symlink-escape.html",
+        overwrite: true,
+      },
+    });
+    expect(symRes.isError).toBe(true);
+    expect(["path-not-allowed", "symlink-not-allowed"]).toContain(
+      parseErrorPayload(symRes).error.code,
+    );
+    expect(await readFile(victim, "utf8")).toBe("KEEP");
   });
 });

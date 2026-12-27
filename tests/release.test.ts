@@ -70,21 +70,32 @@ test("the private workspace targets six public packages and one matching R widge
   expect(read("r/NEWS.md").split("\n")[0]).toBe(`# synvista ${version}`);
 });
 
-test("the standalone widget carries every bundled dependency's redistribution notice", () => {
-  const file = "packages/shiny/dist/bundle/synvista-shiny.js";
-  const widget = read(file);
-  const map = JSON.parse(read(`${file}.map`));
-  const modules = new Set<string>();
-  for (const path of map.sources as string[]) {
-    const name = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(path)?.[1];
-    if (name) modules.add(name);
+test("the standalone widget and browser bundles carry every bundled dependency's redistribution notice", () => {
+  for (const file of [
+    "packages/shiny/dist/bundle/synvista-shiny.js",
+    "packages/browser/dist/bundle/synvista-browser.js",
+  ]) {
+    const bundle = read(file);
+    const map = JSON.parse(read(`${file}.map`));
+    const modules = new Set<string>();
+    for (const path of map.sources as string[]) {
+      const name = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(path)?.[1];
+      if (name) modules.add(name);
+    }
+    expect(modules.has("pixi.js"), file).toBe(true);
+    for (const name of modules) {
+      const dir = `node_modules/${name}`;
+      const license = read(`${dir}/${name === "colord" ? "LICENSE.md" : "LICENSE"}`).trim();
+      expect(bundle.includes(license), `${file}: Missing ${name} license`).toBe(true);
+    }
+    expect(bundle.includes(read("LICENSE").trim()), file).toBe(true);
+    expect(bundle.includes("//# sourceMappingURL="), file).toBe(false);
   }
-  expect(modules.has("pixi.js")).toBe(true);
-  for (const name of modules) {
-    const dir = `node_modules/${name}`;
-    const license = read(`${dir}/${name === "colord" ? "LICENSE.md" : "LICENSE"}`).trim();
-    expect(widget.includes(license), `Missing ${name} license`).toBe(true);
+
+  const browserBundle = read("packages/browser/dist/bundle/synvista-browser.js");
+  const browserMap = read("packages/browser/dist/bundle/synvista-browser.js.map");
+  for (const pkg of ["cli", "mcp"]) {
+    expect(read(`packages/${pkg}/dist/assets/synvista-browser.js`)).toBe(browserBundle);
+    expect(read(`packages/${pkg}/dist/assets/synvista-browser.js.map`)).toBe(browserMap);
   }
-  expect(widget.includes(read("LICENSE").trim())).toBe(true);
-  expect(widget.includes("//# sourceMappingURL=")).toBe(false);
 });

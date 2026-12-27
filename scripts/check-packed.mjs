@@ -111,7 +111,10 @@ function assertStandardPackInventory(pack, pkgName, requiredPaths = []) {
 }
 
 function assertBrowserPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/browser");
+  assertStandardPackInventory(pack, "@synvista/browser", [
+    "dist/bundle/synvista-browser.js",
+    "dist/bundle/synvista-browser.js.map",
+  ]);
 }
 
 function assertMcscanPackInventory(pack) {
@@ -131,11 +134,21 @@ function assertShinyPackInventory(pack) {
 }
 
 function assertCliPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/cli", ["dist/bin.js", "dist/bin.js.map"]);
+  assertStandardPackInventory(pack, "@synvista/cli", [
+    "dist/bin.js",
+    "dist/bin.js.map",
+    "dist/assets/synvista-browser.js",
+    "dist/assets/synvista-browser.js.map",
+  ]);
 }
 
 function assertMcpPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/mcp", ["dist/bin.js", "dist/bin.js.map"]);
+  assertStandardPackInventory(pack, "@synvista/mcp", [
+    "dist/bin.js",
+    "dist/bin.js.map",
+    "dist/assets/synvista-browser.js",
+    "dist/assets/synvista-browser.js.map",
+  ]);
 }
 
 async function packWorkspace(pkgName, tarballsDir, assertInventory) {

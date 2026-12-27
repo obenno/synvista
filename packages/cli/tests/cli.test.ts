@@ -1379,3 +1379,217 @@ describe("@synvista/cli — render (all 5 views), dotplot overflow, and piped wo
     expect(removedFlag.stdout).toBe("");
   });
 });
+
+function assertStandaloneHtml(html: string, expectedView: string): Record<string, unknown> {
+  expect(html.startsWith("<!DOCTYPE html>\n")).toBe(true);
+  expect(html).toContain("SynVistaBrowser");
+  expect(html).toContain('role="alert"');
+  expect(html).toContain("Save SVG");
+  expect(html).toContain("Save PNG");
+  expect(html).not.toMatch(/<script[^>]+src=/i);
+  expect(html).not.toMatch(/<link[^>]+href=/i);
+  const match = /<script id="synvista-payload" type="application\/json">([\s\S]*?)<\/script>/.exec(
+    html,
+  );
+  expect(match).not.toBeNull();
+  const payload = JSON.parse(match![1]!) as Record<string, unknown>;
+  expect(payload.view).toBe(expectedView);
+  return payload;
+}
+
+describe("@synvista/cli — render --format html (all 6 views), receipts, flags, and XSS safety", () => {
+  test("renders all 6 views as standalone interactive HTML on stdout", async () => {
+    const datasetJson = makeSampleDatasetJson();
+    const cases: Array<{ view: string; args: string[] }> = [
+      {
+        view: "parallel",
+        args: ["render", "parallel", "-", "--format", "html", "--width", "820", "--height", "420"],
+      },
+      {
+        view: "circular",
+        args: [
+          "render",
+          "circular",
+          "-",
+          "--format",
+          "html",
+          "--allocation",
+          "half-circle",
+          "--backend",
+          "canvas",
+        ],
+      },
+      {
+        view: "density",
+        args: [
+          "render",
+          "density",
+          "-",
+          "--format",
+          "html",
+          "--side",
+          "query",
+          "--metric",
+          "anchor-count",
+        ],
+      },
+      {
+        // Micro HTML auto-derives queryRegion when omitted
+        view: "micro",
+        args: ["render", "micro", "-", "--format", "html"],
+      },
+      {
+        view: "dotplot",
+        args: ["render", "dotplot", "-", "--format", "html", "--color-by", "orientation"],
+      },
+      {
+        // Linked defaults to html without needing --format html
+        view: "linked",
+        args: [
+          "render",
+          "linked",
+          "-",
+          "--metric",
+          "anchor-count",
+          "--style",
+          "heatmap",
+          "--binning",
+          "auto",
+        ],
+      },
+    ];
+
+    for (const c of cases) {
+      const res = await execCli(c.args, datasetJson);
+      expect(res.code, `view=${c.view} stderr=${res.stderr}`).toBe(0);
+      expect(res.stderr).toBe("");
+      const payload = assertStandaloneHtml(res.stdout, c.view);
+      if (c.view === "circular") {
+        expect(payload.backend).toBe("canvas");
+      }
+      if (c.view === "parallel" || c.view === "circular") {
+        expect(res.stdout).toContain('data-action="layout"');
+      }
+      if (c.view === "linked") {
+        expect(res.stdout).toContain("synvista-chart-macro");
+        expect(res.stdout).toContain("synvista-chart-density");
+        expect(res.stdout).toContain("synvista-chart-micro");
+        expect(res.stdout).toContain("Clear brush");
+      }
+    }
+  });
+
+  test("render --format html --out writes HTML file and prints SHA-256 RenderReceipt JSON", async () => {
+    const dir = await makeTempDir();
+    const datasetJson = makeSampleDatasetJson();
+    const dataset = JSON.parse(datasetJson) as SyntenyDataset;
+    const blockId = dataset.blocks[0]!.id;
+    const outPath = join(dir, "linked.html");
+
+    const res = await execCli(
+      [
+        "render",
+        "linked",
+        "-",
+        "--selected-block",
+        blockId,
+        "--backend",
+        "canvas",
+        "--out",
+        outPath,
+      ],
+      datasetJson,
+    );
+    expect(res.code, res.stderr).toBe(0);
+    expect(res.stderr).toBe("");
+
+    const receipt = JSON.parse(res.stdout) as {
+      ok: boolean;
+      format: string;
+      path: string;
+      bytes: number;
+      sha256: string;
+      view: string;
+      width: number;
+      height: number;
+      warnings: unknown[];
+    };
+    expect(receipt.ok).toBe(true);
+    expect(receipt.format).toBe("html");
+    expect(receipt.path).toBe(outPath);
+    expect(receipt.view).toBe("linked");
+    expect(Array.isArray(receipt.warnings)).toBe(true);
+
+    const html = await readFile(outPath, "utf8");
+    expect(receipt.bytes).toBe(Buffer.byteLength(html, "utf8"));
+    expect(receipt.sha256).toBe(sha256Hex(html));
+    const payload = assertStandaloneHtml(html, "linked");
+    expect(payload.backend).toBe("canvas");
+    expect((payload.options as Record<string, unknown>).selectedBlockId).toBe(blockId);
+  });
+
+  test("rejects linked --format svg, invalid --format/--backend, --backend with svg, and unknown --selected-block", async () => {
+    const datasetJson = makeSampleDatasetJson();
+
+    const linkedSvg = await execCli(["render", "linked", "-", "--format", "svg"], datasetJson);
+    expect(linkedSvg.code).toBe(2);
+    expect(linkedSvg.stdout).toBe("");
+
+    const badFormat = await execCli(["render", "parallel", "-", "--format", "pdf"], datasetJson);
+    expect(badFormat.code).toBe(2);
+    expect(badFormat.stdout).toBe("");
+
+    const badBackend = await execCli(
+      ["render", "parallel", "-", "--format", "html", "--backend", "webgpu"],
+      datasetJson,
+    );
+    expect(badBackend.code).toBe(2);
+    expect(badBackend.stdout).toBe("");
+
+    const backendOnSvg = await execCli(
+      ["render", "parallel", "-", "--format", "svg", "--backend", "canvas"],
+      datasetJson,
+    );
+    expect(backendOnSvg.code).toBe(2);
+    expect(backendOnSvg.stdout).toBe("");
+
+    const missingBlock = await execCli(
+      ["render", "linked", "-", "--selected-block", "no-such-block"],
+      datasetJson,
+    );
+    expect(missingBlock.code).toBe(1);
+    expect(missingBlock.stdout).toBe("");
+  });
+
+  test("escapes XSS payloads in title, description, and dataset feature labels", async () => {
+    const xss = "</script><script>alert(1)</script>";
+    const base = JSON.parse(makeSampleDatasetJson()) as SyntenyDataset;
+    const poisoned = {
+      ...base,
+      features: base.features.map((f, idx) => (idx === 0 ? { ...f, label: xss } : f)),
+    };
+
+    const res = await execCli(
+      [
+        "render",
+        "parallel",
+        "-",
+        "--format",
+        "html",
+        "--title",
+        xss,
+        "--description",
+        `Desc ${xss} & "quotes"`,
+      ],
+      JSON.stringify(poisoned),
+    );
+    expect(res.code, res.stderr).toBe(0);
+    const html = res.stdout;
+    expect(html).not.toContain(xss);
+    expect(html).toContain("&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;");
+    const payload = assertStandaloneHtml(html, "parallel");
+    expect(payload.title).toBe(xss);
+    const embeddedDataset = payload.dataset as SyntenyDataset;
+    expect(embeddedDataset.features[0]?.label).toBe(xss);
+  });
+});

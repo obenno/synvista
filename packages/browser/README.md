@@ -6,6 +6,8 @@ Instance-local multi-view browser synteny visualization package for SynVista, co
 
 Bare ESM `import("@synvista/browser")` defers all DOM, Canvas, `ResizeObserver`, and PixiJS WebGL access until a chart factory executes, so SSR/Node environments import cleanly without browser globals. Public `dist/**/*.d.ts` declarations emit zero `pixi.js` types and compile cleanly under `skipLibCheck: false`.
 
+For environments without a JS bundler, `@synvista/browser/bundle` (`dist/bundle/synvista-browser.js`) ships a self-contained, Shiny-free IIFE exposing `globalThis.SynVistaBrowser` (all five chart factories, `prepareDataset`, `summarizeDataset`, `listBlocks`, `selectBlock`, linking helpers, `downloadBlob`, and palettes) with embedded third-party license notices.
+
 ## Chart Factories
 
 All five views are independent typed factories sharing uniform ADR 0007 rendering (PixiJS `8.23.0` WebGL2 primary with corrective lobe decomposition, automatic native Canvas 2D fallback and 8-step `webglcontextlost` recovery, zero-size suspend/resume, atomic `update()`, revision fingerprint protection, XSS-safe hover tooltips, accessible controls, and idempotent `dispose()`).

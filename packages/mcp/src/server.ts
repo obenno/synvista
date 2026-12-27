@@ -32,6 +32,8 @@ import {
   type MicroSvgOptions,
   type OneBestHitRequest,
   type ParallelSvgOptions,
+  type PreparedDataset,
+  type Region,
   type RegionRequest,
 } from "@synvista/core";
 import {
@@ -44,11 +46,14 @@ import {
 } from "@synvista/mcscan";
 import { z } from "zod";
 import { DatasetCache, type CachedInputFile } from "./cache.js";
+import { serializeStandaloneHtml, type StandaloneHtmlView } from "./html.js";
+import { MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, serializeMcpAppViewerHtml } from "./mcp-app.js";
 import {
   anchorObservationOutputSchema,
   anchorPairOutputSchema,
   annotationFeatureOutputSchema,
   datasetCountsSchema,
+  datasetRefInputSchema,
   datasetRefOutputSchema,
   datasetSourceInputShape,
   datasetSummaryOutputSchema,
@@ -155,6 +160,275 @@ function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+const DEFAULT_HTML_DIMENSIONS: Readonly<
+  Record<StandaloneHtmlView, { readonly width: number; readonly height: number }>
+> = {
+  parallel: { width: 1200, height: 640 },
+  circular: { width: 900, height: 900 },
+  density: { width: 1000, height: 240 },
+  micro: { width: 1200, height: 480 },
+  dotplot: { width: 900, height: 900 },
+  linked: { width: 1200, height: 760 },
+};
+
+const interactiveViewSchema = z.enum([
+  "parallel",
+  "circular",
+  "density",
+  "micro",
+  "dotplot",
+  "linked",
+]);
+
+const viewerDescriptorSchema = z.object({
+  view: interactiveViewSchema,
+  width: z.number(),
+  height: z.number(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  backend: z.enum(["auto", "canvas"]),
+  options: z.record(z.string(), z.unknown()),
+});
+
+function deriveDefaultMicroQueryRegion(prepared: PreparedDataset): Region | null {
+  const summary = summarizeDataset(prepared);
+  for (const seq of summary.query) {
+    if (seq.displayDomain && seq.displayDomain.end > seq.displayDomain.start) {
+      return {
+        sequence: { ...seq.sequence },
+        start: seq.displayDomain.start,
+        end: seq.displayDomain.end,
+      };
+    }
+  }
+  return null;
+}
+
+function validateInteractiveView(
+  prepared: PreparedDataset,
+  args: {
+    readonly view: StandaloneHtmlView;
+    readonly width?: number | undefined;
+    readonly height?: number | undefined;
+    readonly options?: Readonly<Record<string, unknown>> | undefined;
+  },
+):
+  | {
+      readonly ok: true;
+      readonly width: number;
+      readonly height: number;
+      readonly options: Record<string, unknown>;
+      readonly warnings: Diagnostic[];
+    }
+  | { readonly ok: false; readonly error: ToolErrorResult } {
+  const rawOptions: Record<string, unknown> = args.options ? { ...args.options } : {};
+  const defaults = DEFAULT_HTML_DIMENSIONS[args.view];
+  const rawWidth = args.width ?? rawOptions.width ?? defaults.width;
+  const rawHeight = args.height ?? rawOptions.height ?? defaults.height;
+  if (typeof rawWidth !== "number" || !Number.isFinite(rawWidth) || rawWidth <= 0) {
+    return {
+      ok: false,
+      error: toolError("invalid-option", "width must be a positive finite number."),
+    };
+  }
+  if (typeof rawHeight !== "number" || !Number.isFinite(rawHeight) || rawHeight <= 0) {
+    return {
+      ok: false,
+      error: toolError("invalid-option", "height must be a positive finite number."),
+    };
+  }
+  const width = rawWidth;
+  const height = rawHeight;
+  const warnings: Diagnostic[] = [];
+
+  if (
+    (args.view === "parallel" || args.view === "circular" || args.view === "linked") &&
+    rawOptions.selectedBlockId !== undefined
+  ) {
+    if (typeof rawOptions.selectedBlockId !== "string" || rawOptions.selectedBlockId.length === 0) {
+      return {
+        ok: false,
+        error: toolError("invalid-option", "options.selectedBlockId must be a non-empty string."),
+      };
+    }
+    const sel = selectBlock(prepared, rawOptions.selectedBlockId);
+    if (!sel.ok) {
+      return {
+        ok: false,
+        error: toolError(
+          sel.diagnostics[0]?.code ?? "select-block-failed",
+          sel.diagnostics[0]?.message ?? "Selected block not found.",
+          { diagnostics: mapCoreDiagnostics(sel.diagnostics) },
+        ),
+      };
+    }
+  }
+
+  switch (args.view) {
+    case "parallel": {
+      const geo = layoutParallel(prepared, {
+        ...rawOptions,
+        width,
+        height,
+      } as LayoutOptions);
+      if (!geo.ok) {
+        return {
+          ok: false,
+          error: toolError(
+            geo.diagnostics[0]?.code ?? "layout-failed",
+            geo.diagnostics[0]?.message ?? "Parallel layout failed.",
+            { diagnostics: mapCoreDiagnostics(geo.diagnostics) },
+          ),
+        };
+      }
+      warnings.push(...geo.diagnostics);
+      break;
+    }
+    case "circular": {
+      const geo = layoutCircular(prepared, {
+        ...rawOptions,
+        width,
+        height,
+      } as CircularLayoutOptions);
+      if (!geo.ok) {
+        return {
+          ok: false,
+          error: toolError(
+            geo.diagnostics[0]?.code ?? "layout-failed",
+            geo.diagnostics[0]?.message ?? "Circular layout failed.",
+            { diagnostics: mapCoreDiagnostics(geo.diagnostics) },
+          ),
+        };
+      }
+      warnings.push(...geo.diagnostics);
+      break;
+    }
+    case "density": {
+      const geo = layoutDensity(prepared, {
+        ...rawOptions,
+        width,
+        height,
+      } as DensityLayoutOptions);
+      if (!geo.ok) {
+        return {
+          ok: false,
+          error: toolError(
+            geo.diagnostics[0]?.code ?? "layout-failed",
+            geo.diagnostics[0]?.message ?? "Density layout failed.",
+            { diagnostics: mapCoreDiagnostics(geo.diagnostics) },
+          ),
+        };
+      }
+      warnings.push(...geo.diagnostics);
+      break;
+    }
+    case "micro": {
+      if (rawOptions.queryRegion === undefined) {
+        const derived = deriveDefaultMicroQueryRegion(prepared);
+        if (!derived) {
+          return {
+            ok: false,
+            error: toolError(
+              "invalid-option",
+              "Dataset has no query sequence with a positive displayDomain; specify options.queryRegion.",
+            ),
+          };
+        }
+        rawOptions.queryRegion = derived;
+      }
+      const geo = layoutMicro(prepared, {
+        ...rawOptions,
+        width,
+        height,
+      } as MicroLayoutOptions);
+      if (!geo.ok) {
+        return {
+          ok: false,
+          error: toolError(
+            geo.diagnostics[0]?.code ?? "layout-failed",
+            geo.diagnostics[0]?.message ?? "Micro layout failed.",
+            { diagnostics: mapCoreDiagnostics(geo.diagnostics) },
+          ),
+        };
+      }
+      warnings.push(...geo.diagnostics);
+      break;
+    }
+    case "dotplot": {
+      const geo = layoutDotplot(prepared, {
+        ...rawOptions,
+        width,
+        height,
+      } as DotplotLayoutOptions);
+      if (!geo.ok) {
+        return {
+          ok: false,
+          error: toolError(
+            geo.diagnostics[0]?.code ?? "layout-failed",
+            geo.diagnostics[0]?.message ?? "Dotplot layout failed.",
+            { diagnostics: mapCoreDiagnostics(geo.diagnostics) },
+          ),
+        };
+      }
+      warnings.push(...geo.diagnostics);
+      break;
+    }
+    case "linked": {
+      const macroGeo = layoutParallel(prepared, {
+        width,
+        height: 320,
+        ...(rawOptions.opacity !== undefined ? { opacity: rawOptions.opacity } : {}),
+        ...(rawOptions.visibleBlockIds !== undefined
+          ? { visibleBlockIds: rawOptions.visibleBlockIds }
+          : {}),
+      } as LayoutOptions);
+      if (!macroGeo.ok) {
+        return {
+          ok: false,
+          error: toolError(
+            macroGeo.diagnostics[0]?.code ?? "layout-failed",
+            macroGeo.diagnostics[0]?.message ?? "Linked parallel layout failed.",
+            { diagnostics: mapCoreDiagnostics(macroGeo.diagnostics) },
+          ),
+        };
+      }
+      const densityGeo = layoutDensity(prepared, {
+        width,
+        height: 120,
+        ...(rawOptions.side !== undefined ? { side: rawOptions.side } : {}),
+        ...(rawOptions.metric !== undefined ? { metric: rawOptions.metric } : {}),
+        ...(rawOptions.displayMode !== undefined ? { displayMode: rawOptions.displayMode } : {}),
+        ...(rawOptions.binning !== undefined ? { binning: rawOptions.binning } : {}),
+      } as DensityLayoutOptions);
+      if (!densityGeo.ok) {
+        return {
+          ok: false,
+          error: toolError(
+            densityGeo.diagnostics[0]?.code ?? "layout-failed",
+            densityGeo.diagnostics[0]?.message ?? "Linked density layout failed.",
+            { diagnostics: mapCoreDiagnostics(densityGeo.diagnostics) },
+          ),
+        };
+      }
+      const hasMicroRegion =
+        listBlocks(prepared).length > 0 || deriveDefaultMicroQueryRegion(prepared) !== null;
+      if (!hasMicroRegion) {
+        return {
+          ok: false,
+          error: toolError(
+            "invalid-option",
+            "Dataset has no blocks or query sequence with a positive displayDomain for linked view.",
+          ),
+        };
+      }
+      warnings.push(...macroGeo.diagnostics, ...densityGeo.diagnostics);
+      break;
+    }
+  }
+
+  return { ok: true, width, height, options: rawOptions, warnings };
+}
+
 async function readMcscanSource(
   policy: ResolvedFilesystemPolicy,
   filePath: string,
@@ -191,6 +465,37 @@ export function createSynvistaMcpServer(
     name: options?.name ?? SERVER_NAME,
     version: options?.version ?? SERVER_VERSION,
   });
+
+  // Static MCP Apps (SEP-1865) interactive viewer resource
+  server.registerResource(
+    "synvista-viewer",
+    MCP_APP_RESOURCE_URI,
+    {
+      title: "SynVista Interactive Viewer",
+      description:
+        "Self-contained offline interactive SynVista viewer (SEP-1865 MCP App) supporting parallel, circular, density, micro, dotplot, and linked views.",
+      mimeType: MCP_APP_MIME_TYPE,
+      _meta: {
+        ui: {
+          csp: {},
+        },
+      },
+    },
+    async () => ({
+      contents: [
+        {
+          uri: MCP_APP_RESOURCE_URI,
+          mimeType: MCP_APP_MIME_TYPE,
+          text: serializeMcpAppViewerHtml(),
+          _meta: {
+            ui: {
+              csp: {},
+            },
+          },
+        },
+      ],
+    }),
+  );
 
   const writeCapableAnnotations = {
     readOnlyHint: !policy.canWrite,
@@ -477,6 +782,7 @@ export function createSynvistaMcpServer(
 
       const cached = cache.putMcscanDataset(
         prepared.value,
+        converted.dataset,
         prepared.diagnostics,
         converted.dataset.revision,
         inputFiles,
@@ -1419,6 +1725,294 @@ export function createSynvistaMcpServer(
       };
       return toolOk(
         `Rendered inline ${args.view} SVG (${outWidth}x${outHeight}, ${bytes} bytes, sha256=${sha256.slice(0, 12)}).`,
+        data,
+      );
+    },
+  );
+
+  // 11. render_html
+  server.registerTool(
+    "render_html",
+    {
+      title: "Render Standalone Interactive HTML",
+      description:
+        "Render a self-contained offline interactive HTML visualization (parallel, circular, density, micro, dotplot, or linked) to disk via outputPath (requires --output-dir or --allow-write). MCP Apps hosts can also display it inline.",
+      inputSchema: {
+        ...datasetSourceInputShape,
+        view: interactiveViewSchema.describe("SynVista chart view to render interactively"),
+        width: z
+          .number()
+          .finite()
+          .positive()
+          .optional()
+          .describe("Viewport width in px (defaults by view)"),
+        height: z
+          .number()
+          .finite()
+          .positive()
+          .optional()
+          .describe("Viewport height in px (defaults by view)"),
+        title: z.string().optional().describe("HTML title and heading"),
+        description: z.string().optional().describe("Optional figure subtitle/description"),
+        backend: z
+          .enum(["auto", "canvas"])
+          .optional()
+          .describe("Preferred browser rendering backend (default auto)"),
+        options: z
+          .record(z.string(), z.unknown())
+          .optional()
+          .describe(
+            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy)",
+          ),
+        outputPath: z
+          .string()
+          .min(1)
+          .describe("Destination HTML file path within --output-dir or --allow-write (required)"),
+        overwrite: z
+          .boolean()
+          .optional()
+          .describe("Allow overwriting an existing outputPath (default false)"),
+      },
+      outputSchema: {
+        datasetRef: datasetRefOutputSchema,
+        cacheHit: z.boolean(),
+        mode: z.literal("file"),
+        artifact: z.object({
+          path: z.string().min(1),
+          bytes: z.number().int().min(0),
+          sha256: z.string().min(1),
+          format: z.literal("html"),
+          view: interactiveViewSchema,
+          width: z.number(),
+          height: z.number(),
+          warnings: z.array(diagnosticOutputSchema),
+        }),
+        viewer: viewerDescriptorSchema,
+      },
+      annotations: writeCapableAnnotations,
+      _meta: {
+        ui: {
+          resourceUri: MCP_APP_RESOURCE_URI,
+        },
+      },
+    },
+    async (args) => {
+      if (!policy.canWrite) {
+        return toolError(
+          "write-disabled",
+          "Disk writes are disabled. Start synvista-mcp with --output-dir <dir> or --allow-write to render standalone HTML files.",
+        );
+      }
+
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
+
+      const validated = validateInteractiveView(resolved.entry.prepared, args);
+      if (!validated.ok) return validated.error;
+
+      const { width, height, options: rawOptions, warnings } = validated;
+      const backend = args.backend ?? "auto";
+
+      const html = serializeStandaloneHtml({
+        dataset: resolved.entry.dataset,
+        view: args.view,
+        width,
+        height,
+        ...(args.title !== undefined ? { title: args.title } : {}),
+        ...(args.description !== undefined ? { description: args.description } : {}),
+        backend,
+        options: rawOptions,
+        svgOptions: {
+          ...(args.title !== undefined ? { title: args.title } : {}),
+          ...(args.description !== undefined ? { description: args.description } : {}),
+        },
+      });
+
+      const writeRes = await writeUtf8WithinPolicy(
+        policy,
+        args.outputPath,
+        html,
+        args.overwrite === true,
+      );
+      if (!writeRes.ok) {
+        return toolError(writeRes.code, writeRes.message);
+      }
+
+      const data = {
+        datasetRef: { ...resolved.entry.datasetRef },
+        cacheHit: resolved.cacheHit,
+        mode: "file" as const,
+        artifact: {
+          path: writeRes.receipt.path,
+          bytes: writeRes.receipt.bytes,
+          sha256: writeRes.receipt.sha256,
+          format: "html" as const,
+          view: args.view,
+          width,
+          height,
+          warnings: mapCoreDiagnostics(warnings),
+        },
+        viewer: {
+          view: args.view,
+          width,
+          height,
+          ...(args.title !== undefined ? { title: args.title } : {}),
+          ...(args.description !== undefined ? { description: args.description } : {}),
+          backend,
+          options: cloneJson(rawOptions),
+        },
+      };
+      return toolOk(
+        `Rendered ${args.view} interactive HTML (${width}x${height}, ${writeRes.receipt.bytes} bytes, sha256=${writeRes.receipt.sha256.slice(0, 12)}) to ${writeRes.receipt.path}.`,
+        data,
+      );
+    },
+  );
+
+  // 12. show_plot
+  server.registerTool(
+    "show_plot",
+    {
+      title: "Show Interactive Plot (Inline MCP App)",
+      description:
+        "Validate and prepare an interactive SynVista chart (parallel, circular, density, micro, dotplot, or linked) for inline MCP Apps rendering in read-only mode without writing files to disk.",
+      inputSchema: {
+        ...datasetSourceInputShape,
+        view: interactiveViewSchema.describe("SynVista chart view to display interactively"),
+        width: z
+          .number()
+          .finite()
+          .positive()
+          .optional()
+          .describe("Viewport width in px (defaults by view)"),
+        height: z
+          .number()
+          .finite()
+          .positive()
+          .optional()
+          .describe("Viewport height in px (defaults by view)"),
+        title: z.string().optional().describe("Viewer title and heading"),
+        description: z.string().optional().describe("Optional figure subtitle/description"),
+        backend: z
+          .enum(["auto", "canvas"])
+          .optional()
+          .describe("Preferred browser rendering backend (default auto)"),
+        options: z
+          .record(z.string(), z.unknown())
+          .optional()
+          .describe(
+            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy)",
+          ),
+      },
+      outputSchema: {
+        datasetRef: datasetRefOutputSchema,
+        cacheHit: z.boolean(),
+        mode: z.literal("inline-ui"),
+        view: interactiveViewSchema,
+        width: z.number(),
+        height: z.number(),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        backend: z.enum(["auto", "canvas"]),
+        options: z.record(z.string(), z.unknown()),
+        warnings: z.array(diagnosticOutputSchema),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
+      _meta: {
+        ui: {
+          resourceUri: MCP_APP_RESOURCE_URI,
+          visibility: ["model", "app"],
+        },
+      },
+    },
+    async (args) => {
+      const resolved = await resolveDatasetOrError(args);
+      if (!resolved.ok) return resolved.error;
+
+      const validated = validateInteractiveView(resolved.entry.prepared, args);
+      if (!validated.ok) return validated.error;
+
+      const { width, height, options: rawOptions, warnings } = validated;
+      const backend = args.backend ?? "auto";
+
+      const data = {
+        datasetRef: { ...resolved.entry.datasetRef },
+        cacheHit: resolved.cacheHit,
+        mode: "inline-ui" as const,
+        view: args.view,
+        width,
+        height,
+        ...(args.title !== undefined ? { title: args.title } : {}),
+        ...(args.description !== undefined ? { description: args.description } : {}),
+        backend,
+        options: cloneJson(rawOptions),
+        warnings: mapCoreDiagnostics(warnings),
+      };
+
+      return toolOk(
+        `Prepared inline interactive ${args.view} chart (${width}x${height}) for dataset "${data.datasetRef.datasetId}" (${data.datasetRef.refId}). If your MCP client does not support inline MCP Apps UI, use render_html (with --output-dir) for a standalone HTML file or render_svg for vector SVG.`,
+        data,
+      );
+    },
+  );
+
+  // 13. fetch_app_dataset
+  server.registerTool(
+    "fetch_app_dataset",
+    {
+      title: "Fetch Cached Dataset for MCP App Viewer",
+      description:
+        "App-only tool invoked by the ui://synvista/viewer.html MCP App iframe to retrieve a cached canonical dataset by datasetRef after re-verifying file SHA-256 hashes and byte caps.",
+      inputSchema: {
+        datasetRef: datasetRefInputSchema,
+      },
+      outputSchema: {
+        datasetRef: datasetRefOutputSchema,
+        cacheHit: z.boolean(),
+        bytes: z.number().int().min(0),
+        dataset: z.record(z.string(), z.unknown()),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
+      _meta: {
+        ui: {
+          resourceUri: MCP_APP_RESOURCE_URI,
+          visibility: ["app"],
+        },
+      },
+    },
+    async (args) => {
+      const resolved = await cache.resolveFromRef(policy, args.datasetRef);
+      if (!resolved.ok) {
+        return toolError(resolved.code, resolved.message, {
+          ...(resolved.diagnostics !== undefined
+            ? { diagnostics: mapCoreDiagnostics(resolved.diagnostics) }
+            : {}),
+        });
+      }
+
+      const serialized = JSON.stringify(resolved.entry.dataset);
+      const bytes = Buffer.byteLength(serialized, "utf8");
+      if (bytes > policy.maxAppDatasetBytes) {
+        return toolError(
+          "app-dataset-limit-exceeded",
+          `Cached dataset "${resolved.entry.datasetRef.datasetId}" (${bytes} bytes) exceeds maxAppDatasetBytes (${policy.maxAppDatasetBytes}). Restart synvista-mcp with a larger --max-app-dataset-bytes value or use render_html.`,
+          {
+            bytes,
+            maxAppDatasetBytes: policy.maxAppDatasetBytes,
+            datasetRef: { ...resolved.entry.datasetRef },
+          },
+        );
+      }
+
+      const data = {
+        datasetRef: { ...resolved.entry.datasetRef },
+        cacheHit: resolved.cacheHit,
+        bytes,
+        dataset: JSON.parse(serialized) as Record<string, unknown>,
+      };
+
+      return toolOk(
+        `Served cached dataset "${data.datasetRef.datasetId}" (${data.datasetRef.refId}, ${bytes} bytes) to MCP App viewer.`,
         data,
       );
     },

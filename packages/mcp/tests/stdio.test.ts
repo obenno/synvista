@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { afterEach, describe, expect, test } from "vitest";
-import { parseCliArgs } from "../src/index.js";
+import { MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, parseCliArgs } from "../src/index.js";
 import { createScoredCanonicalDataset, createTempWorkspace } from "./helpers.js";
 
 const execFileAsync = promisify(execFile);
@@ -36,6 +36,8 @@ describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subproces
       "1024",
       "--max-read-bytes",
       "4096",
+      "--max-app-dataset-bytes",
+      "8192",
     ]);
     expect(parsed.help).toBe(false);
     expect(parsed.version).toBe(false);
@@ -46,6 +48,7 @@ describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subproces
       maxCacheEntries: 32,
       maxInlineSvgBytes: 1024,
       maxReadBytes: 4096,
+      maxAppDatasetBytes: 8192,
     });
 
     expect(parseCliArgs(["--help"]).help).toBe(true);
@@ -60,6 +63,7 @@ describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subproces
     expect(helpRes.stdout).toBe("");
     expect(helpRes.stderr).toContain("synvista-mcp");
     expect(helpRes.stderr).toContain("--allow-root");
+    expect(helpRes.stderr).toContain("--max-app-dataset-bytes");
 
     const verRes = await execFileAsync(process.execPath, [binPath, "--version"]);
     expect(verRes.stdout).toBe("");
@@ -101,7 +105,25 @@ describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subproces
     await client.connect(transport);
 
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(10);
+    expect(tools).toHaveLength(13);
+
+    const { resources } = await client.listResources();
+    const viewerResource = resources.find((r) => r.uri === MCP_APP_RESOURCE_URI);
+    expect(viewerResource).toBeDefined();
+    expect(viewerResource?.mimeType).toBe(MCP_APP_MIME_TYPE);
+
+    const readViewer = await client.readResource({ uri: MCP_APP_RESOURCE_URI });
+    expect(readViewer.contents).toHaveLength(1);
+    const viewerContent = readViewer.contents[0] as {
+      uri: string;
+      mimeType?: string;
+      text?: string;
+      _meta?: { ui?: { csp?: Record<string, unknown> } };
+    };
+    expect(viewerContent.mimeType).toBe(MCP_APP_MIME_TYPE);
+    expect(viewerContent.text?.startsWith("<!DOCTYPE html>\n")).toBe(true);
+    expect(viewerContent.text).toContain("SynVistaBrowser");
+    expect(viewerContent._meta?.ui?.csp).toEqual({});
 
     const loadRes = await client.callTool({
       name: "load_dataset",
@@ -109,6 +131,30 @@ describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subproces
     });
     expect(loadRes.isError, JSON.stringify(loadRes.content)).not.toBe(true);
     const refId = (loadRes.structuredContent as { datasetRef: { refId: string } }).datasetRef.refId;
+
+    const previewRes = await client.callTool({
+      name: "show_plot",
+      arguments: { datasetRef: refId, view: "linked", title: "Stdio Inline Preview" },
+    });
+    expect(previewRes.isError, JSON.stringify(previewRes.content)).not.toBe(true);
+    expect(previewRes.structuredContent).toMatchObject({
+      mode: "inline-ui",
+      view: "linked",
+      title: "Stdio Inline Preview",
+      cacheHit: true,
+    });
+
+    const fetchRes = await client.callTool({
+      name: "fetch_app_dataset",
+      arguments: { datasetRef: refId },
+    });
+    expect(fetchRes.isError, JSON.stringify(fetchRes.content)).not.toBe(true);
+    const fetchData = fetchRes.structuredContent as {
+      bytes: number;
+      dataset: { datasetId: string };
+    };
+    expect(fetchData.bytes).toBeGreaterThan(100);
+    expect(fetchData.dataset.datasetId).toBe("mcp-scored-test");
 
     const sumRes = await client.callTool({
       name: "summarize_dataset",
@@ -135,6 +181,22 @@ describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subproces
       .path;
     expect(writtenPath).toContain("stdio-figure.svg");
     expect(await readFile(writtenPath, "utf8")).toContain("<svg");
+
+    const htmlRes = await client.callTool({
+      name: "render_html",
+      arguments: {
+        datasetRef: refId,
+        view: "linked",
+        outputPath: "stdio-linked.html",
+      },
+    });
+    expect(htmlRes.isError, JSON.stringify(htmlRes.content)).not.toBe(true);
+    const writtenHtmlPath = (htmlRes.structuredContent as { artifact: { path: string } }).artifact
+      .path;
+    expect(writtenHtmlPath).toContain("stdio-linked.html");
+    const htmlText = await readFile(writtenHtmlPath, "utf8");
+    expect(htmlText.startsWith("<!DOCTYPE html>\n")).toBe(true);
+    expect(htmlText).toContain("SynVistaBrowser");
 
     // Security guard active over stdio
     const blockedRes = await client.callTool({

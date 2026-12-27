@@ -4,12 +4,14 @@ import {
   layoutDotplot,
   layoutMicro,
   layoutParallel,
+  listBlocks,
   selectBlock,
   serializeCircularSvg,
   serializeDensitySvg,
   serializeDotplotSvg,
   serializeMicroSvg,
   serializeParallelSvg,
+  summarizeDataset,
   type CircularArcAllocation,
   type CircularLayoutOptions,
   type CircularSvgOptions,
@@ -35,6 +37,7 @@ import {
   type OneBestHitRequest,
   type OneBestHitTies,
   type ParallelSvgOptions,
+  type PreparedDataset,
   type Region,
   type RegionMode,
   type SvgSerializeBaseOptions,
@@ -52,6 +55,7 @@ import {
   type ParsedCommandArgs,
 } from "../args.js";
 import { subcommandHelpText } from "../help.js";
+import { serializeStandaloneHtml, type StandaloneHtmlBackend } from "../html.js";
 import { formatJson, loadPreparedDataset, writeArtifactFile, writeOutput } from "../io.js";
 import {
   domainError,
@@ -59,15 +63,18 @@ import {
   usageError,
   type CliContext,
   type CliExitCode,
+  type RenderFormat,
   type RenderReceipt,
+  type RenderView,
 } from "../types.js";
 
-const RENDER_VIEWS = ["parallel", "circular", "density", "micro", "dotplot"] as const;
-type RenderView = (typeof RENDER_VIEWS)[number];
+const RENDER_VIEWS = ["parallel", "circular", "density", "micro", "dotplot", "linked"] as const;
 
 const COMMON_RENDER_OPTIONS = {
   help: { type: "boolean", short: "h" },
   input: { type: "string" },
+  format: { type: "string" },
+  backend: { type: "string" },
   width: { type: "string" },
   height: { type: "string" },
   title: { type: "string" },
@@ -77,6 +84,36 @@ const COMMON_RENDER_OPTIONS = {
   out: { type: "string", short: "o" },
   pretty: { type: "boolean" },
 } as const;
+
+function resolveFormatAndBackend(
+  values: ParsedCommandArgs["values"],
+  defaultFormat: RenderFormat,
+  command: string,
+): { readonly format: RenderFormat; readonly backend: StandaloneHtmlBackend } {
+  const format =
+    parseEnumFlag(getStringFlag(values, "format"), ["svg", "html"] as const, "format", command) ??
+    defaultFormat;
+  const rawBackend = getStringFlag(values, "backend");
+  const backend = parseEnumFlag(rawBackend, ["auto", "canvas"] as const, "backend", command);
+  if (format === "svg" && rawBackend !== undefined) {
+    throw usageError("Option --backend is only supported with --format html.", command);
+  }
+  return { format, backend: backend ?? "auto" };
+}
+
+function deriveDefaultMicroQueryRegion(prepared: PreparedDataset): Region | null {
+  const summary = summarizeDataset(prepared);
+  for (const seq of summary.query) {
+    if (seq.displayDomain && seq.displayDomain.end > seq.displayDomain.start) {
+      return {
+        sequence: { ...seq.sequence },
+        start: seq.displayDomain.start,
+        end: seq.displayDomain.end,
+      };
+    }
+  }
+  return null;
+}
 
 function buildBaseSvgOptions(values: ParsedCommandArgs["values"]): SvgSerializeBaseOptions {
   const title = getStringFlag(values, "title");
@@ -95,8 +132,9 @@ function buildBaseSvgOptions(values: ParsedCommandArgs["values"]): SvgSerializeB
 async function emitRenderOutput(
   ctx: CliContext,
   view: RenderView,
+  format: RenderFormat,
   artifact: {
-    readonly svg: string;
+    readonly content: string;
     readonly width: number;
     readonly height: number;
     readonly totalPoints?: number;
@@ -108,9 +146,10 @@ async function emitRenderOutput(
 ): Promise<CliExitCode> {
   const command = `render ${view}`;
   if (options.out !== undefined) {
-    const written = await writeArtifactFile(options.out, artifact.svg, command);
+    const written = await writeArtifactFile(options.out, artifact.content, command);
     const receipt: RenderReceipt = {
       ok: true,
+      format,
       path: written.path,
       bytes: written.bytes,
       sha256: written.sha256,
@@ -126,7 +165,7 @@ async function emitRenderOutput(
     return EXIT_OK;
   }
 
-  writeOutput(ctx.stdout, artifact.svg);
+  writeOutput(ctx.stdout, artifact.content);
   return EXIT_OK;
 }
 
@@ -157,6 +196,7 @@ async function renderParallel(argv: readonly string[], ctx: CliContext): Promise
     getStringFlag(parsed.values, "input"),
     command,
   );
+  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width =
     parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 1200;
   const height =
@@ -181,7 +221,7 @@ async function renderParallel(argv: readonly string[], ctx: CliContext): Promise
   const visibleBlocks = getStringArrayFlag(parsed.values, "visible-block");
   const selectedBlock = getStringFlag(parsed.values, "selected-block");
 
-  const { prepared } = await loadPreparedDataset(source, ctx, command);
+  const { dataset, prepared } = await loadPreparedDataset(source, ctx, command);
   const layoutOpts: LayoutOptions = {
     width,
     height,
@@ -203,8 +243,56 @@ async function renderParallel(argv: readonly string[], ctx: CliContext): Promise
     );
   }
 
+  const out = getStringFlag(parsed.values, "out");
+  const pretty = getBoolFlag(parsed.values, "pretty");
+  const baseSvgOpts = buildBaseSvgOptions(parsed.values);
+
+  if (format === "html") {
+    if (selectedBlock !== undefined) {
+      const sel = selectBlock(prepared, selectedBlock);
+      if (!sel.ok) {
+        throw domainError(
+          sel.diagnostics[0]?.code ?? "select-block-failed",
+          sel.diagnostics[0]?.message ?? `Selected block "${selectedBlock}" not found.`,
+          sel.diagnostics,
+          command,
+        );
+      }
+    }
+    const html = serializeStandaloneHtml({
+      dataset,
+      view: "parallel",
+      width,
+      height,
+      ...(baseSvgOpts.title !== undefined ? { title: baseSvgOpts.title } : {}),
+      ...(baseSvgOpts.description !== undefined ? { description: baseSvgOpts.description } : {}),
+      backend,
+      options: {
+        ...(opacity !== undefined ? { opacity } : {}),
+        ...(gap !== undefined ? { gap } : {}),
+        ...(trackHeight !== undefined ? { trackHeight } : {}),
+        ...(horizontalPadding !== undefined ? { horizontalPadding } : {}),
+        ...(verticalPadding !== undefined ? { verticalPadding } : {}),
+        ...(visibleBlocks.length > 0 ? { visibleBlockIds: [...visibleBlocks] } : {}),
+        ...(selectedBlock !== undefined ? { selectedBlockId: selectedBlock } : {}),
+      },
+      svgOptions: baseSvgOpts as Readonly<Record<string, unknown>>,
+    });
+    return emitRenderOutput(
+      ctx,
+      "parallel",
+      "html",
+      { content: html, width, height },
+      geom.diagnostics,
+      {
+        pretty,
+        ...(out !== undefined ? { out } : {}),
+      },
+    );
+  }
+
   const svgOpts: ParallelSvgOptions = {
-    ...buildBaseSvgOptions(parsed.values),
+    ...baseSvgOpts,
     ...(selectedBlock !== undefined ? { selectedBlockId: selectedBlock } : {}),
   };
   const svgRes = serializeParallelSvg(geom.value, svgOpts);
@@ -217,13 +305,13 @@ async function renderParallel(argv: readonly string[], ctx: CliContext): Promise
     );
   }
 
-  const out = getStringFlag(parsed.values, "out");
   return emitRenderOutput(
     ctx,
     "parallel",
-    svgRes.value,
+    "svg",
+    { content: svgRes.value.svg, width: svgRes.value.width, height: svgRes.value.height },
     [...geom.diagnostics, ...svgRes.diagnostics],
-    { pretty: getBoolFlag(parsed.values, "pretty"), ...(out !== undefined ? { out } : {}) },
+    { pretty, ...(out !== undefined ? { out } : {}) },
   );
 }
 
@@ -258,6 +346,7 @@ async function renderCircular(argv: readonly string[], ctx: CliContext): Promise
     getStringFlag(parsed.values, "input"),
     command,
   );
+  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width = parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 900;
   const height =
     parsePositiveNumber(getStringFlag(parsed.values, "height"), "height", command) ?? 900;
@@ -286,7 +375,7 @@ async function renderCircular(argv: readonly string[], ctx: CliContext): Promise
   const noTicks = getBoolFlag(parsed.values, "no-ticks");
   const noTickLabels = getBoolFlag(parsed.values, "no-tick-labels");
 
-  const { prepared } = await loadPreparedDataset(source, ctx, command);
+  const { dataset, prepared } = await loadPreparedDataset(source, ctx, command);
   const layoutOpts: CircularLayoutOptions = {
     width,
     height,
@@ -310,8 +399,62 @@ async function renderCircular(argv: readonly string[], ctx: CliContext): Promise
     );
   }
 
+  const out = getStringFlag(parsed.values, "out");
+  const pretty = getBoolFlag(parsed.values, "pretty");
+  const baseSvgOpts = buildBaseSvgOptions(parsed.values);
+
+  if (format === "html") {
+    if (selectedBlock !== undefined) {
+      const sel = selectBlock(prepared, selectedBlock);
+      if (!sel.ok) {
+        throw domainError(
+          sel.diagnostics[0]?.code ?? "select-block-failed",
+          sel.diagnostics[0]?.message ?? `Selected block "${selectedBlock}" not found.`,
+          sel.diagnostics,
+          command,
+        );
+      }
+    }
+    const html = serializeStandaloneHtml({
+      dataset,
+      view: "circular",
+      width,
+      height,
+      ...(baseSvgOpts.title !== undefined ? { title: baseSvgOpts.title } : {}),
+      ...(baseSvgOpts.description !== undefined ? { description: baseSvgOpts.description } : {}),
+      backend,
+      options: {
+        ...(allocation !== undefined ? { arcAllocation: allocation } : {}),
+        ...(ringThickness !== undefined ? { ringThickness } : {}),
+        ...(padding !== undefined ? { padding } : {}),
+        ...(startAngle !== undefined ? { startAngle } : {}),
+        ...(opacity !== undefined ? { opacity } : {}),
+        ...(visibleBlocks.length > 0 ? { visibleBlockIds: [...visibleBlocks] } : {}),
+        ...(querySeqs.length > 0 ? { querySequenceIds: [...querySeqs] } : {}),
+        ...(subjectSeqs.length > 0 ? { subjectSequenceIds: [...subjectSeqs] } : {}),
+        ...(selectedBlock !== undefined ? { selectedBlockId: selectedBlock } : {}),
+      },
+      svgOptions: {
+        ...baseSvgOpts,
+        ...(noTicks ? { includeTicks: false } : {}),
+        ...(noTickLabels ? { includeTickLabels: false } : {}),
+      },
+    });
+    return emitRenderOutput(
+      ctx,
+      "circular",
+      "html",
+      { content: html, width, height },
+      geom.diagnostics,
+      {
+        pretty,
+        ...(out !== undefined ? { out } : {}),
+      },
+    );
+  }
+
   const svgOpts: CircularSvgOptions = {
-    ...buildBaseSvgOptions(parsed.values),
+    ...baseSvgOpts,
     ...(selectedBlock !== undefined ? { selectedBlockId: selectedBlock } : {}),
     ...(noTicks ? { includeTicks: false } : {}),
     ...(noTickLabels ? { includeTickLabels: false } : {}),
@@ -326,13 +469,13 @@ async function renderCircular(argv: readonly string[], ctx: CliContext): Promise
     );
   }
 
-  const out = getStringFlag(parsed.values, "out");
   return emitRenderOutput(
     ctx,
     "circular",
-    svgRes.value,
+    "svg",
+    { content: svgRes.value.svg, width: svgRes.value.width, height: svgRes.value.height },
     [...geom.diagnostics, ...svgRes.diagnostics],
-    { pretty: getBoolFlag(parsed.values, "pretty"), ...(out !== undefined ? { out } : {}) },
+    { pretty, ...(out !== undefined ? { out } : {}) },
   );
 }
 
@@ -372,6 +515,7 @@ async function renderDensity(argv: readonly string[], ctx: CliContext): Promise<
     getStringFlag(parsed.values, "input"),
     command,
   );
+  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width =
     parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 1000;
   const height =
@@ -506,8 +650,52 @@ async function renderDensity(argv: readonly string[], ctx: CliContext): Promise<
 
   const noTicks = getBoolFlag(parsed.values, "no-ticks");
   const noTickLabels = getBoolFlag(parsed.values, "no-tick-labels");
+  const out = getStringFlag(parsed.values, "out");
+  const pretty = getBoolFlag(parsed.values, "pretty");
+  const baseSvgOpts = buildBaseSvgOptions(parsed.values);
+
+  if (format === "html") {
+    const html = serializeStandaloneHtml({
+      dataset,
+      view: "density",
+      width,
+      height,
+      ...(baseSvgOpts.title !== undefined ? { title: baseSvgOpts.title } : {}),
+      ...(baseSvgOpts.description !== undefined ? { description: baseSvgOpts.description } : {}),
+      backend,
+      options: {
+        side: resolvedSide,
+        ...(sequenceRef !== undefined && region === undefined ? { sequence: sequenceRef } : {}),
+        ...(region !== undefined ? { region } : {}),
+        ...(regionMode !== undefined ? { regionMode } : {}),
+        ...(metric !== undefined ? { metric } : {}),
+        ...(displayMode !== undefined ? { displayMode } : {}),
+        ...(binning !== undefined ? { binning } : {}),
+        ...(brushStart !== undefined && brushEnd !== undefined
+          ? { initialBrush: { start: brushStart, end: brushEnd } }
+          : {}),
+      },
+      svgOptions: {
+        ...baseSvgOpts,
+        ...(noTicks ? { includeTicks: false } : {}),
+        ...(noTickLabels ? { includeTickLabels: false } : {}),
+      },
+    });
+    return emitRenderOutput(
+      ctx,
+      "density",
+      "html",
+      { content: html, width, height },
+      geom.diagnostics,
+      {
+        pretty,
+        ...(out !== undefined ? { out } : {}),
+      },
+    );
+  }
+
   const svgOpts: DensitySvgOptions = {
-    ...buildBaseSvgOptions(parsed.values),
+    ...baseSvgOpts,
     ...(brushStart !== undefined && brushEnd !== undefined
       ? { brushWindow: { start: brushStart, end: brushEnd }, includeBrush: true }
       : {}),
@@ -524,13 +712,13 @@ async function renderDensity(argv: readonly string[], ctx: CliContext): Promise<
     );
   }
 
-  const out = getStringFlag(parsed.values, "out");
   return emitRenderOutput(
     ctx,
     "density",
-    svgRes.value,
+    "svg",
+    { content: svgRes.value.svg, width: svgRes.value.width, height: svgRes.value.height },
     [...geom.diagnostics, ...svgRes.diagnostics],
-    { pretty: getBoolFlag(parsed.values, "pretty"), ...(out !== undefined ? { out } : {}) },
+    { pretty, ...(out !== undefined ? { out } : {}) },
   );
 }
 
@@ -575,6 +763,7 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
     getStringFlag(parsed.values, "input"),
     command,
   );
+  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width =
     parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 1200;
   const height =
@@ -615,7 +804,7 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
       command,
     );
   }
-  if (blockId === undefined && !hasAnyQuery) {
+  if (format === "svg" && blockId === undefined && !hasAnyQuery) {
     throw usageError(
       "Micro render requires --query-seq, --query-start, and --query-end (or --block <id>).",
       command,
@@ -726,13 +915,32 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
       start: sel.value.block.subject.start,
       end: sel.value.block.subject.end,
     };
-  } else {
+  } else if (hasAnyQuery) {
     const queryAssembly = queryAssemblyFlag ?? dataset.comparison.query.assemblyId;
     queryRegion = {
       sequence: { assemblyId: queryAssembly, sequenceId: querySeq! },
       start: queryStart!,
       end: queryEnd!,
     };
+  } else {
+    const derived = deriveDefaultMicroQueryRegion(prepared);
+    if (!derived) {
+      throw domainError(
+        "invalid-option",
+        "Dataset has no query sequence with a positive displayDomain; specify --block or --query-seq/--query-start/--query-end.",
+        [
+          {
+            code: "invalid-option",
+            severity: "error",
+            path: "queryRegion",
+            message:
+              "Dataset has no query sequence with a positive displayDomain; specify --block or --query-seq/--query-start/--query-end.",
+          },
+        ],
+        command,
+      );
+    }
+    queryRegion = derived;
   }
 
   if (hasAnySubject) {
@@ -770,8 +978,50 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
 
   const noTicks = getBoolFlag(parsed.values, "no-ticks");
   const noTickLabels = getBoolFlag(parsed.values, "no-tick-labels");
+  const out = getStringFlag(parsed.values, "out");
+  const pretty = getBoolFlag(parsed.values, "pretty");
+  const baseSvgOpts = buildBaseSvgOptions(parsed.values);
+
+  if (format === "html") {
+    const html = serializeStandaloneHtml({
+      dataset,
+      view: "micro",
+      width,
+      height,
+      ...(baseSvgOpts.title !== undefined ? { title: baseSvgOpts.title } : {}),
+      ...(baseSvgOpts.description !== undefined ? { description: baseSvgOpts.description } : {}),
+      backend,
+      options: {
+        queryRegion,
+        ...(subjectRegion !== undefined ? { subjectRegion } : {}),
+        ...(regionMode !== undefined ? { regionMode } : {}),
+        ...(scaleMode !== undefined ? { scaleMode } : {}),
+        ...(glyph !== undefined ? { glyph } : {}),
+        ...(opacity !== undefined ? { opacity } : {}),
+        ...(pairIds.length > 0 ? { pairIds: [...pairIds] } : {}),
+        ...(oneBestHit !== undefined ? { oneBestHit } : {}),
+      },
+      svgOptions: {
+        ...baseSvgOpts,
+        ...(noTicks ? { includeTicks: false } : {}),
+        ...(noTickLabels ? { includeTickLabels: false } : {}),
+      },
+    });
+    return emitRenderOutput(
+      ctx,
+      "micro",
+      "html",
+      { content: html, width, height },
+      geom.diagnostics,
+      {
+        pretty,
+        ...(out !== undefined ? { out } : {}),
+      },
+    );
+  }
+
   const svgOpts: MicroSvgOptions = {
-    ...buildBaseSvgOptions(parsed.values),
+    ...baseSvgOpts,
     ...(noTicks ? { includeTicks: false } : {}),
     ...(noTickLabels ? { includeTickLabels: false } : {}),
   };
@@ -785,13 +1035,13 @@ async function renderMicro(argv: readonly string[], ctx: CliContext): Promise<Cl
     );
   }
 
-  const out = getStringFlag(parsed.values, "out");
   return emitRenderOutput(
     ctx,
     "micro",
-    svgRes.value,
+    "svg",
+    { content: svgRes.value.svg, width: svgRes.value.width, height: svgRes.value.height },
     [...geom.diagnostics, ...svgRes.diagnostics],
-    { pretty: getBoolFlag(parsed.values, "pretty"), ...(out !== undefined ? { out } : {}) },
+    { pretty, ...(out !== undefined ? { out } : {}) },
   );
 }
 
@@ -832,6 +1082,7 @@ async function renderDotplot(argv: readonly string[], ctx: CliContext): Promise<
     getStringFlag(parsed.values, "input"),
     command,
   );
+  const { format, backend } = resolveFormatAndBackend(parsed.values, "svg", command);
   const width = parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 900;
   const height =
     parsePositiveNumber(getStringFlag(parsed.values, "height"), "height", command) ?? 900;
@@ -907,7 +1158,7 @@ async function renderDotplot(argv: readonly string[], ctx: CliContext): Promise<
         }
       : undefined;
 
-  const { prepared } = await loadPreparedDataset(inputSource, ctx, command);
+  const { dataset, prepared } = await loadPreparedDataset(inputSource, ctx, command);
   const layoutOpts: DotplotLayoutOptions = {
     width,
     height,
@@ -934,8 +1185,54 @@ async function renderDotplot(argv: readonly string[], ctx: CliContext): Promise<
     );
   }
 
+  const out = getStringFlag(parsed.values, "out");
+  const pretty = getBoolFlag(parsed.values, "pretty");
+  const baseSvgOpts = buildBaseSvgOptions(parsed.values);
+
+  if (format === "html") {
+    const html = serializeStandaloneHtml({
+      dataset,
+      view: "dotplot",
+      width,
+      height,
+      ...(baseSvgOpts.title !== undefined ? { title: baseSvgOpts.title } : {}),
+      ...(baseSvgOpts.description !== undefined ? { description: baseSvgOpts.description } : {}),
+      backend,
+      options: {
+        ...(colorBy !== undefined ? { colorBy } : {}),
+        ...(scoreDefId !== undefined ? { scoreDefinitionId: scoreDefId } : {}),
+        ...(oneBestHit !== undefined ? { oneBestHit } : {}),
+        ...(sourceId !== undefined ? { sourceId } : {}),
+        ...(tag !== undefined ? { tag } : {}),
+        ...(inBlockOnly ? { inBlockOnly: true } : {}),
+        ...(blockIds.length > 0 ? { blockIds: [...blockIds] } : {}),
+        ...(querySeqs.length > 0 ? { querySequenceIds: [...querySeqs] } : {}),
+        ...(subjectSeqs.length > 0 ? { subjectSequenceIds: [...subjectSeqs] } : {}),
+        ...(pointRadius !== undefined ? { pointRadius } : {}),
+        ...(opacity !== undefined ? { opacity } : {}),
+      },
+      svgOptions: {
+        ...baseSvgOpts,
+        ...(maxVectorPoints !== undefined ? { maxVectorPoints } : {}),
+        ...(overflowPolicy !== undefined ? { overflowPolicy } : {}),
+        ...(noGridlines ? { includeGridlines: false } : {}),
+      },
+    });
+    return emitRenderOutput(
+      ctx,
+      "dotplot",
+      "html",
+      { content: html, width, height },
+      geom.diagnostics,
+      {
+        pretty,
+        ...(out !== undefined ? { out } : {}),
+      },
+    );
+  }
+
   const svgOpts: DotplotSvgOptions = {
-    ...buildBaseSvgOptions(parsed.values),
+    ...baseSvgOpts,
     ...(maxVectorPoints !== undefined ? { maxVectorPoints } : {}),
     ...(overflowPolicy !== undefined ? { overflowPolicy } : {}),
     ...(noGridlines ? { includeGridlines: false } : {}),
@@ -950,13 +1247,227 @@ async function renderDotplot(argv: readonly string[], ctx: CliContext): Promise<
     );
   }
 
-  const out = getStringFlag(parsed.values, "out");
   return emitRenderOutput(
     ctx,
     "dotplot",
-    svgRes.value,
+    "svg",
+    {
+      content: svgRes.value.svg,
+      width: svgRes.value.width,
+      height: svgRes.value.height,
+      totalPoints: svgRes.value.totalPoints,
+      emittedPoints: svgRes.value.emittedPoints,
+      truncated: svgRes.value.truncated,
+    },
     [...geom.diagnostics, ...svgRes.diagnostics],
-    { pretty: getBoolFlag(parsed.values, "pretty"), ...(out !== undefined ? { out } : {}) },
+    { pretty, ...(out !== undefined ? { out } : {}) },
+  );
+}
+
+async function renderLinked(argv: readonly string[], ctx: CliContext): Promise<CliExitCode> {
+  const command = "render linked";
+  const parsed = parseCommandArgs(
+    argv,
+    {
+      ...COMMON_RENDER_OPTIONS,
+      "selected-block": { type: "string" },
+      side: { type: "string" },
+      metric: { type: "string" },
+      mode: { type: "string" },
+      style: { type: "string" },
+      binning: { type: "string" },
+      "bin-count": { type: "string" },
+      "bin-size": { type: "string" },
+      opacity: { type: "string" },
+      "visible-block": { type: "string", multiple: true },
+    },
+    command,
+  );
+
+  if (getBoolFlag(parsed.values, "help")) {
+    writeOutput(ctx.stdout, subcommandHelpText("render")!);
+    return EXIT_OK;
+  }
+
+  const source = resolveDatasetSource(
+    parsed.positionals,
+    getStringFlag(parsed.values, "input"),
+    command,
+  );
+  const { format, backend } = resolveFormatAndBackend(parsed.values, "html", command);
+  if (format === "svg") {
+    throw usageError(
+      'Linked view does not support "--format svg"; use "--format html" (default).',
+      command,
+    );
+  }
+
+  const width =
+    parsePositiveNumber(getStringFlag(parsed.values, "width"), "width", command) ?? 1200;
+  const height =
+    parsePositiveNumber(getStringFlag(parsed.values, "height"), "height", command) ?? 760;
+  const selectedBlock = getStringFlag(parsed.values, "selected-block");
+  const side =
+    parseEnumFlag(
+      getStringFlag(parsed.values, "side"),
+      ["query", "subject"] as const,
+      "side",
+      command,
+    ) ?? "query";
+  const metric: DensityMetric =
+    parseEnumFlag(
+      getStringFlag(parsed.values, "metric"),
+      ["feature-count", "anchor-count"] as const,
+      "metric",
+      command,
+    ) ?? "feature-count";
+  const modeFlag: DensityDisplayMode | undefined = parseEnumFlag(
+    getStringFlag(parsed.values, "mode"),
+    ["heatmap", "bars"] as const,
+    "mode",
+    command,
+  );
+  const styleFlag: DensityDisplayMode | undefined = parseEnumFlag(
+    getStringFlag(parsed.values, "style"),
+    ["heatmap", "bars"] as const,
+    "style",
+    command,
+  );
+  if (modeFlag !== undefined && styleFlag !== undefined && modeFlag !== styleFlag) {
+    throw usageError("Conflicting values for --mode and --style.", command);
+  }
+  const displayMode: DensityDisplayMode = modeFlag ?? styleFlag ?? "heatmap";
+
+  const binningMode: DensityBinningMode | undefined = parseEnumFlag(
+    getStringFlag(parsed.values, "binning"),
+    ["auto", "fixed-count", "fixed-size"] as const,
+    "binning",
+    command,
+  );
+  const binCount = parseNonNegativeInt(
+    getStringFlag(parsed.values, "bin-count"),
+    "bin-count",
+    command,
+  );
+  const binSize = parseNonNegativeInt(
+    getStringFlag(parsed.values, "bin-size"),
+    "bin-size",
+    command,
+  );
+  const binning: DensityBinningOptions =
+    binningMode !== undefined || binCount !== undefined || binSize !== undefined
+      ? {
+          mode:
+            binningMode ??
+            (binCount !== undefined
+              ? "fixed-count"
+              : binSize !== undefined
+                ? "fixed-size"
+                : "auto"),
+          ...(binCount !== undefined ? { count: binCount } : {}),
+          ...(binSize !== undefined ? { size: binSize } : {}),
+        }
+      : { mode: "auto" };
+
+  const opacity = parseFiniteNumber(getStringFlag(parsed.values, "opacity"), "opacity", command);
+  const visibleBlocks = getStringArrayFlag(parsed.values, "visible-block");
+
+  const { dataset, prepared } = await loadPreparedDataset(source, ctx, command);
+
+  if (selectedBlock !== undefined) {
+    const sel = selectBlock(prepared, selectedBlock);
+    if (!sel.ok) {
+      throw domainError(
+        sel.diagnostics[0]?.code ?? "select-block-failed",
+        sel.diagnostics[0]?.message ?? `Selected block "${selectedBlock}" not found.`,
+        sel.diagnostics,
+        command,
+      );
+    }
+  }
+
+  const macroGeom = layoutParallel(prepared, {
+    width,
+    height: 320,
+    ...(opacity !== undefined ? { opacity } : {}),
+    ...(visibleBlocks.length > 0 ? { visibleBlockIds: [...visibleBlocks] } : {}),
+  });
+  if (!macroGeom.ok) {
+    throw domainError(
+      macroGeom.diagnostics[0]?.code ?? "layout-failed",
+      macroGeom.diagnostics[0]?.message ?? "Linked parallel layout failed.",
+      macroGeom.diagnostics,
+      command,
+    );
+  }
+
+  const densityGeom = layoutDensity(prepared, {
+    width,
+    height: 120,
+    side,
+    metric,
+    displayMode,
+    binning,
+  });
+  if (!densityGeom.ok) {
+    throw domainError(
+      densityGeom.diagnostics[0]?.code ?? "layout-failed",
+      densityGeom.diagnostics[0]?.message ?? "Linked density layout failed.",
+      densityGeom.diagnostics,
+      command,
+    );
+  }
+
+  const hasMicroRegion =
+    listBlocks(prepared).length > 0 || deriveDefaultMicroQueryRegion(prepared) !== null;
+  if (!hasMicroRegion) {
+    throw domainError(
+      "invalid-option",
+      "Dataset has no blocks or query sequence with a positive displayDomain for linked view.",
+      [
+        {
+          code: "invalid-option",
+          severity: "error",
+          path: "queryRegion",
+          message:
+            "Dataset has no blocks or query sequence with a positive displayDomain for linked view.",
+        },
+      ],
+      command,
+    );
+  }
+
+  const out = getStringFlag(parsed.values, "out");
+  const pretty = getBoolFlag(parsed.values, "pretty");
+  const baseSvgOpts = buildBaseSvgOptions(parsed.values);
+
+  const html = serializeStandaloneHtml({
+    dataset,
+    view: "linked",
+    width,
+    height,
+    ...(baseSvgOpts.title !== undefined ? { title: baseSvgOpts.title } : {}),
+    ...(baseSvgOpts.description !== undefined ? { description: baseSvgOpts.description } : {}),
+    backend,
+    options: {
+      ...(selectedBlock !== undefined ? { selectedBlockId: selectedBlock } : {}),
+      side,
+      metric,
+      displayMode,
+      binning,
+      ...(opacity !== undefined ? { opacity } : {}),
+      ...(visibleBlocks.length > 0 ? { visibleBlockIds: [...visibleBlocks] } : {}),
+    },
+    svgOptions: baseSvgOpts as Readonly<Record<string, unknown>>,
+  });
+
+  return emitRenderOutput(
+    ctx,
+    "linked",
+    "html",
+    { content: html, width, height },
+    [...macroGeom.diagnostics, ...densityGeom.diagnostics],
+    { pretty, ...(out !== undefined ? { out } : {}) },
   );
 }
 
@@ -978,6 +1489,8 @@ export async function runRender(argv: readonly string[], ctx: CliContext): Promi
       return renderMicro(rest, ctx);
     case "dotplot":
       return renderDotplot(rest, ctx);
+    case "linked":
+      return renderLinked(rest, ctx);
     default:
       throw usageError(
         `Unknown render view "${view}". Expected one of: ${RENDER_VIEWS.join(", ")}.`,

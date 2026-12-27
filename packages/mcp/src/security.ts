@@ -4,6 +4,7 @@ import { lstat, mkdir, open, realpath, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { TextDecoder } from "node:util";
 import {
+  DEFAULT_MAX_APP_DATASET_BYTES,
   DEFAULT_MAX_INLINE_SVG_BYTES,
   DEFAULT_MAX_READ_BYTES,
   type SynvistaMcpServerOptions,
@@ -55,6 +56,7 @@ export interface ResolvedFilesystemPolicy {
   readonly canWrite: boolean;
   readonly maxReadBytes: number;
   readonly maxInlineSvgBytes: number;
+  readonly maxAppDatasetBytes: number;
 }
 
 function isErrnoCode(err: unknown, code: string): boolean {
@@ -204,12 +206,16 @@ export function createFilesystemPolicy(
   const allowWrite = options?.allowWrite === true;
   const maxReadBytes = options?.maxReadBytes ?? DEFAULT_MAX_READ_BYTES;
   const maxInlineSvgBytes = options?.maxInlineSvgBytes ?? DEFAULT_MAX_INLINE_SVG_BYTES;
+  const maxAppDatasetBytes = options?.maxAppDatasetBytes ?? DEFAULT_MAX_APP_DATASET_BYTES;
 
   if (!Number.isSafeInteger(maxReadBytes) || maxReadBytes <= 0) {
     throw new RangeError("maxReadBytes must be a positive safe integer.");
   }
   if (!Number.isSafeInteger(maxInlineSvgBytes) || maxInlineSvgBytes <= 0) {
     throw new RangeError("maxInlineSvgBytes must be a positive safe integer.");
+  }
+  if (!Number.isSafeInteger(maxAppDatasetBytes) || maxAppDatasetBytes <= 0) {
+    throw new RangeError("maxAppDatasetBytes must be a positive safe integer.");
   }
 
   return {
@@ -219,6 +225,7 @@ export function createFilesystemPolicy(
     canWrite: allowWrite || outputDirRaw !== undefined,
     maxReadBytes,
     maxInlineSvgBytes,
+    maxAppDatasetBytes,
   };
 }
 
