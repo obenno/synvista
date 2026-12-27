@@ -115,7 +115,7 @@ async function mountViewerInSandboxedHost(
 <html lang="en">
 <head><meta charset="utf-8"><title>SEP-1865 Host Harness</title></head>
 <body style="margin:0;padding:8px;background:#e2e8f0;">
-  <iframe id="mcp-app-frame" sandbox="allow-scripts" style="width:980px;height:900px;border:0;"></iframe>
+  <iframe id="mcp-app-frame" sandbox="allow-scripts allow-downloads" style="width:980px;height:900px;border:0;"></iframe>
 </body>
 </html>`);
 
