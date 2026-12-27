@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-12-27T15:44:17Z",
+  "updated_at": "2026-12-27T15:53:50Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -74,9 +74,9 @@
       "normalized_sha256": "12fe9a2252260f3f044653b87e9b66280f120b414189b9142fcedeefb1f1c154"
     },
     "aoci.code.txt": {
-      "sha256": "4fe9c9c8d6384fced49e26a099d1fa567dbeab690e579872cbd2176b63e18432",
-      "size": 577406,
-      "normalized_sha256": "4fe9c9c8d6384fced49e26a099d1fa567dbeab690e579872cbd2176b63e18432"
+      "sha256": "a17178a8c1fedcca58a8418da008680893fc430a6650ded112c226c662e33c52",
+      "size": 577400,
+      "normalized_sha256": "a17178a8c1fedcca58a8418da008680893fc430a6650ded112c226c662e33c52"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
@@ -5180,9 +5180,9 @@
       "normalized_sha256": "fa3ea21d6892e908b9b0fe0f25cf300e6849f064fdccb62d8473fa14cf0f1fef"
     },
     "tests/browser/mcp-app-viewer.spec.ts": {
-      "sha256": "62ce019c09e399e6b80d3c658cd0d5cfaa438cad5e7369741d144789118a97c5",
-      "size": 20962,
-      "normalized_sha256": "62ce019c09e399e6b80d3c658cd0d5cfaa438cad5e7369741d144789118a97c5"
+      "sha256": "144867f5f52f38ed44ec9a5c2d6567fc255183e0fb1398ce1c71ac2ea8094425",
+      "size": 20978,
+      "normalized_sha256": "144867f5f52f38ed44ec9a5c2d6567fc255183e0fb1398ce1c71ac2ea8094425"
     },
     "tests/browser/micro-chart.spec.ts": {
       "sha256": "b187c10db0b677612c66d703936d594018889c4982ed748d25ea4c4452e4246c",
