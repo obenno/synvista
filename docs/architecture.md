@@ -125,12 +125,19 @@ The [M4 verification report](verification/m4-verification.md) links each impleme
 - `synvista_dataset()` derives an omitted or `NULL` revision from the normalized columnar data. Explicit revisions and canonical JSON keep their supplied identities. Charts reject conflicting content under the same dataset ID and revision.
 - Integrated live Shiny Playwright E2E (`tests/shiny-e2e/`), 6-package packed tarball consumers (`scripts/check-packed.mjs`), and R+Node GitHub Actions CI (`.github/workflows/ci.yml`).
 
-### 5. Release readiness (Planned — Post-M4 / M5)
+### 5. Visualization quality, documentation, and first public release (Done — M5, `v0.1.0`)
 
-- Execute deferred cross-OS/Safari/physical-display verification matrices (Windows/macOS Chrome & Firefox, macOS Safari, physical displays).
-- Evaluate canonical schema `0.2.0` exon/transcript subfeature hierarchies and streamable HTTP MCP transport if required by downstream workloads.
-- Confirm npm scope ownership, R-universe registration for `r/` at the approved immutable release ref, published documentation/examples, attribution and versioned schema compatibility.
-- Promote internally tested `dev` changes to `main` for public releases.
+The [M5 verification report](verification/m5-verification.md) and [M5-T05 platform matrix](verification/m5-platforms.md) consolidate `#70`–`#77` and live public verification of `v0.1.0` (`c1d4d57`).
+
+- Audited five-view usability (`#71`), verified publication exports and keyboard/responsive controls (`#72`), and added pre-commit option diagnostics and Shiny error recovery (`#73`).
+- Delivered the versioned Astro Starlight guide (`/synvista/v0.1.0/`), R `pkgdown` site (`/synvista/r/`), 6 bundled examples (`@synvista/core/examples/*`, `synvista example`, `synvista_example()`), standalone offline HTML (`@synvista/browser/bundle`, CLI `--format html`, MCP `render_html`), read-only MCP Apps inline viewer (`ui://synvista/viewer.html`, 13 tools), 5-view `showControls`/`showSummary` toggles, and non-looping Shiny auto-height (`#74`).
+- Published `v0.1.0` across GitHub Releases (`SHA256SUMS`), all six public `@synvista/*` npm packages (`latest`), GitHub Pages, and R-universe (`obenno.r-universe.dev`), plus SHA-pinned OIDC publishing in `.github/workflows/release.yml` (`#76`, `#77`).
+- Qualified native Linux/Windows/macOS browsers (`#75`, closed `2026-12-28` under explicit maintainer amendment); landed the `probeWebGL2Health()` pre-lost WebGL2 guard on `dev` (`bc6d759`) for `v0.1.1`.
+
+### 6. Post-M5 follow-up (Planned — `v0.1.1+`)
+
+- Promote `dev` (`probeWebGL2Health()` Safari WebGL2 fallback guard) to `main` and cut `v0.1.1`; run physical-display Linux, bare-metal Mac Safari Metal WebGL2, and external researcher usability sessions when hardware/participants are available.
+- Evaluate canonical schema `0.2.0` exon/transcript subfeature hierarchies, additional genomics parsers (`.simple`/`.anchors.new`/GFF3/GTF/BLAST), headless PNG in CLI/MCP, Streamable HTTP MCP with remote auth/TLS, and CRAN submission if required by downstream workloads.
 
 ## Primary-source guidance
 

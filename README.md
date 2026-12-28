@@ -112,7 +112,7 @@ const created = await createParallelChart(document.getElementById("chart")!, {
 - **Input formats:** `@synvista/mcscan` covers BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai`. Additional formats (`.simple`, `.anchors.new`, GFF3/GTF, BLAST/LAST) are out of scope.
 - **Headless export & MCP transport:** `@synvista/cli` and `@synvista/mcp` export pure vector SVG and self-contained interactive HTML (no headless PNG rasterization). `@synvista/mcp` provides stdio and programmatic transports (Streamable HTTP + remote auth remain deferred).
 - **WebGL fallback:** A chart instance that falls back from WebGL2 to Canvas 2D stays on Canvas 2D for its lifetime.
-- **Platform verification:** Automated CI runs Chromium, Firefox, and WebKit on Linux across Node `22.12.0` / `24` and R `4.4+`; native macOS/Windows/Safari qualification is tracked separately.
+- **Platform verification:** Automated CI runs Chromium, Firefox, and WebKit on Linux across Node `22.12.0` / `24` and R `4.4+`; native Linux, Windows 11 VM, and macOS `15.8.3` (Chrome/Firefox/Safari) qualification and disclosed caveats are recorded in [M5-T05 platform qualification](docs/verification/m5-platforms.md) and the [M5 verification report](docs/verification/m5-verification.md) (virtualized macOS Safari `auto`-mode WebGL2 fix merged on `dev` for `v0.1.1`).
 
 ## Local Development
 
