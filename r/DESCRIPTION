@@ -4,7 +4,7 @@ Version: 0.1.0
 URL: https://obenno.github.io/synvista/r/, https://github.com/obenno/synvista
 BugReports: https://github.com/obenno/synvista/issues
 Authors@R:
-    person("obenno", role = c("aut", "cre"), email = "obenno@users.noreply.github.com")
+    person(given = "Zhixia", family = "Xiao", role = c("aut", "cre"), email = "obenno@users.noreply.github.com")
 Description: Provides interactive 'htmlwidgets' and 'Shiny' bindings for
     'SynVista' comparative-genomics synteny visualizations, including parallel
     macro-synteny, circular chord, 1D density brush, micro-synteny, and 2D
@@ -27,3 +27,4 @@ Suggests:
     withr
 Config/testthat/edition: 3
 RoxygenNote: 7.3.3
+X-schema.org-keywords: synteny, comparative-genomics, bioinformatics, genomics, visualization, shiny, htmlwidgets

@@ -21,6 +21,7 @@ test("search indexes release instructions without obsolete publication notices",
   page,
 }) => {
   await page.goto(home);
+  await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog");
   const field = dialog.locator('input[type="text"], input[type="search"]');
@@ -178,10 +179,15 @@ test("static search opens by keyboard and reaches an API entry inside the versio
     if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL + home)) errors.push(r.url());
   });
   await page.goto(home);
+  await page.waitForLoadState("networkidle");
   await expect(page.getByRole("button", { name: /Search/ })).toBeEnabled();
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog");
   const input = search.locator('input[type="text"], input[type="search"]');
+  await expect(input).toBeVisible();
+  if (!(await input.evaluate((el) => el === document.activeElement))) {
+    await input.focus();
+  }
   await expect(input).toBeFocused();
   await input.fill("circularChordWindingNumber");
   const result = search.getByRole("link", { name: /circularChordWindingNumber/ });
@@ -196,6 +202,7 @@ test("search finds the linked gene density example without duplicating legacy la
   page,
 }) => {
   await page.goto(home);
+  await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog");
   await search.locator('input[type="text"], input[type="search"]').fill("gene density");

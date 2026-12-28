@@ -2,12 +2,12 @@
 
 `synvista` provides idiomatic `htmlwidgets` and Shiny bindings for SynVista's
 five interactive comparative-genomics synteny views (`parallel`, `circular`,
-`density`, `micro`, and `dotplot`), backed by the `@synvista/shiny` browser
-bundle ([ADR 0008](https://github.com/obenno/synvista/blob/main/docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)).
+`density`, `micro`, and `dotplot`)—directly in R, Quarto, R Markdown, and
+Shiny with no Node.js installation required.
 
 ## Installation
 
-Install `pak` (once) and the `synvista` package from `https://obenno.r-universe.dev`:
+Install `pak` (once) and install `synvista` from `https://obenno.r-universe.dev`:
 
 ```r
 install.packages("pak")
@@ -16,8 +16,22 @@ pak::pkg_install("synvista")
 stopifnot(as.character(packageVersion("synvista")) == "0.1.0")
 ```
 
-The bundled script includes SynVista and third-party license notices. Keep
-these with redistributed copies of the script.
+## Quick Start
+
+Load one of the bundled canonical `0.1.0` JSON example datasets with
+`synvista_example()` and render an interactive macrosynteny plot:
+
+```r
+library(synvista)
+
+ds <- read_synvista_json(synvista_example("mixed-orientations.json"))
+synvista_parallel(ds)
+```
+
+For full walkthroughs of all five views, styling, hiding controls, and linked
+Shiny apps, see the [Get started](https://obenno.github.io/synvista/r/articles/synvista.html)
+and [Customize styles and build Shiny apps](https://obenno.github.io/synvista/r/articles/shiny-and-styling.html)
+articles.
 
 ## Key APIs
 
@@ -38,25 +52,38 @@ these with redistributed copies of the script.
 - **Client-side cross-view linking:** `synvista_link_density_micro()` and
   `synvista_link_macro_density_micro()`.
 
-## Dataset revisions
+## Dataset Revisions
 
 For reactive data, keep `dataset_id` stable and rebuild with `synvista_dataset()`
-when the inputs change. Omitting `revision` or passing `NULL` generates an
-`r:` revision from the SHA-256 digest of the normalized R columns, metadata and
-provenance. Rebuilding identical data reuses its revision. Row order matters.
-Rebuild after edits so the revision stays in sync with the data.
+when inputs change. Omitting `revision` or passing `NULL` derives an `r:`
+revision from the SHA-256 digest of the normalized R columns, metadata, and
+provenance. Rebuilding identical data reuses its revision, while row order
+changes produce a new revision.
 
-If you supply `revision = "release-1"`, use a new value for each changed
-snapshot. The browser rejects conflicting revisions and keeps the previous
-chart. Canonical JSON retains its supplied revision.
+If you supply an explicit `revision = "release-1"`, increment it for each
+changed snapshot; the widget rejects conflicting revisions and keeps the
+previous chart. Canonical JSON retains its supplied revision.
 
-## Chart options and recovery
+## Chart Options & Recovery
 
-Use `synvista_parallel(ds, colors = list(forwardFill = "#2962aa"))` at creation.
-For an existing Shiny proxy use `synvista_update(proxy, options = list(colors = list(forwardFill = "#2962aa")))`.
-The widget displays invalid fields and Shiny reports them in `<outputId>_status`.
-See [defaults and custom settings for five views](https://github.com/obenno/synvista/blob/main/docs/chart-options.md) and
-the [runnable R examples](https://github.com/obenno/synvista/blob/main/docs/examples/five-views.R).
+Pass visual overrides at creation time—for example:
+
+```r
+synvista_parallel(ds, colors = list(forwardFill = "#2962aa"))
+```
+
+Hide the interactive controls below a canvas with `showControls = FALSE`, or
+enable coordinate/status text readouts with `showSummary = TRUE`. On a mounted
+Shiny chart, send partial updates with:
+
+```r
+synvista_update(proxy, options = list(colors = list(forwardFill = "#2962aa")))
+```
+
+Invalid option updates surface diagnostics on the widget and in
+`input$<outputId>_status` without discarding the current selection. See
+[defaults and custom settings for five views](https://github.com/obenno/synvista/blob/main/docs/chart-options.md)
+and the [runnable R examples](https://github.com/obenno/synvista/blob/main/docs/examples/five-views.R).
 
 ## Quick Shiny Example
 
@@ -112,33 +139,21 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-## Local Development & Verification
+## Checking the R Package Locally
 
-Sync browser assets from `@synvista/shiny` (repository root):
+From the `r/` package directory in R:
 
-```bash
-npm run shiny:sync
-npm run shiny:sync:check
+```r
+devtools::document()
+devtools::test()
+devtools::check()
+pkgdown::build_site()
 ```
 
-Run R documentation, unit tests, `R CMD check`, and live Shiny Playwright E2E
-in the isolated `r/pixi.toml` environment (leaving root `pixi.toml` and
-`pixi.lock` untouched):
+## Scope & License
 
-```bash
-pixi run --manifest-path r/pixi.toml document
-pixi run --manifest-path r/pixi.toml test
-pixi run --manifest-path r/pixi.toml check
-pixi run --manifest-path r/pixi.toml pkgdown
-npm run test:shiny-e2e
-```
-
-## Scope & Limits
-
-- `synvista` does not duplicate MCscan file parsing in R; pass canonical `0.1.0`
-  JSON via `read_synvista_json()` (e.g., generated by `synvista convert` from
-  `@synvista/cli`) or build datasets from tidy R data frames with
-  `synvista_dataset()`.
-- Legacy ShinySyn message names and outbound input shapes are intentionally
-  dropped per [ADR 0008](https://github.com/obenno/synvista/blob/main/docs/adr/0008-standard-shiny-htmlwidgets-protocol.md).
-- Public availability requires separate R-universe release approval.
+- `synvista` ingests canonical `0.1.0` JSON via `read_synvista_json()` or tidy
+  R data frames via `synvista_dataset()`, and does not duplicate MCscan file
+  parsing in R.
+- MIT License. The bundled widget script includes SynVista and third-party
+  license notices; keep them with redistributed copies.

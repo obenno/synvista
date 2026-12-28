@@ -278,10 +278,26 @@ main:has(.gallery) .content-panel + .content-panel {
   color: var(--sl-color-text);
   color-scheme: light;
   border: 1px solid var(--sl-color-hairline);
-  padding: 0.5rem;
+  padding: 0;
+  overflow: hidden;
   border-radius: 0.35rem;
   line-height: 1.4;
   font-size: 0.95rem;
+}
+.plot [data-role="block-list"] {
+  width: calc(100% - 1rem) !important;
+  margin: 0.45rem 0.5rem 0.35rem;
+}
+.plot [data-role="clear-selection"] {
+  margin: 0 0.5rem 0.5rem;
+}
+.plot
+  :is(
+    [data-role="density-controls"],
+    [data-role="dotplot-controls"],
+    [data-role="micro-controls"]
+  ) {
+  padding: 0.45rem 0.5rem 0.5rem;
 }
 .plot:empty {
   display: none;
@@ -403,9 +419,6 @@ main:has(.gallery) .content-panel + .content-panel {
   .finding {
     font-size: 1.1rem;
     margin-block: 0.75rem;
-  }
-  .plot {
-    padding: 0.3rem;
   }
   .sheet output {
     font-size: 0.77rem;
