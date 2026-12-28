@@ -42,7 +42,9 @@
 
 ## LOG
 
-2026-12-28T01:57Z M5-NPM-OIDC[WMV]: D:Rename .github/workflows/publish-npm.yml to .github/workflows/release.yml and bind publish job to GitHub environment npm-publish for npm OIDC Trusted Publishing. | C:Top-level permissions:{}; environment:npm-publish + id-token:write on publish only; unset NODE_AUTH_TOKEN/NPM_TOKEN; exact v<version> tag check. | F:.github/workflows/release.yml | V:Prettier, YAML parse, PR CI | L:Promote to main and dispatch tag v0.1.0.
+2026-12-28T02:16Z M5-RELEASE[AMV]: D:Release v0.1.0 (@c1d4d57) across GitHub Release, Pages (/synvista/ & /synvista/r/), R-universe (obenno.r-universe.dev), and all 6 @synvista/*@0.1.0 npm packages; fix release.yml live smoke to resolve block ID via listBlocks(). | C:Tag v0.1.0 stays pinned at c1d4d57; all 6 live npm tarballs match Release SHA256SUMS byte-for-byte. | F:.github/workflows/release.yml, DEVELOPMENT.md | V:Pages 52206726633, R-universe 52135380093, npm audit signatures + live smoke | L:Native macOS/Win/Safari #75; future v0.1.1+ publishes via release.yml OIDC.
+
+2026-12-28T01:57Z M5-NPM-OIDC[AMV]: D:Rename .github/workflows/publish-npm.yml to .github/workflows/release.yml and bind publish job to GitHub environment npm-publish for npm OIDC Trusted Publishing. | C:Top-level permissions:{}; environment:npm-publish + id-token:write on publish only; unset NODE_AUTH_TOKEN/NPM_TOKEN; exact v<version> tag check. | F:.github/workflows/release.yml | V:Prettier, YAML parse, PR #80 CI + dry-run 52206757449 | L:Ready for v0.1.1+ OIDC publishes.
 
 2026-12-28T01:40Z M5-NPM-OIDC[XMV]: D:Add SHA-pinned .github/workflows/publish-npm.yml for GitHub Actions npm OIDC Trusted Publishing (release + workflow_dispatch with tag & dry_run, --provenance, build-once tarball handoff via SHA256SUMS, idempotent 3-stage publish core->browser/mcscan->shiny/cli/mcp, and live registry smoke). | C:Top-level permissions:{}; id-token:write on publish only; unset NODE_AUTH_TOKEN/NPM_TOKEN; exact case-sensitive v<version> tag check. | F:.github/workflows/publish-npm.yml | V:Prettier, YAML parse, PR CI + dry_run dispatch | L:Superseded by release.yml rename.
 

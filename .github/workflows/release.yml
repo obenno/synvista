@@ -263,13 +263,15 @@ jobs:
           ./node_modules/.bin/synvista render parallel mixed-orientations.json --out parallel.svg >/dev/null
           test -s parallel.svg
           node --input-type=module -e '
-            import { prepareDataset, selectBlock } from "@synvista/core";
+            import { prepareDataset, listBlocks, selectBlock } from "@synvista/core";
             import ds from "@synvista/core/examples/declared-vs-contained.json" with { type: "json" };
             const p = prepareDataset(ds);
             if (!p.ok) throw new Error("prepare failed");
-            const b = selectBlock(p.value, "block-1");
+            const blocks = listBlocks(p.value);
+            if (blocks.length < 1) throw new Error("no blocks");
+            const b = selectBlock(p.value, blocks[0].id);
             if (!b.ok || b.value.pairs.length !== 8 || b.value.observations.length !== 11) {
               throw new Error("unexpected counts");
             }
-            console.log("Live @synvista/core OK:", b.value.pairs.length, b.value.observations.length);
+            console.log("Live @synvista/core OK:", blocks[0].id, b.value.pairs.length, b.value.observations.length);
           '
