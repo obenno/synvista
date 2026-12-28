@@ -1,0 +1,274 @@
+name: Publish npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Exact release tag to publish (e.g. v0.1.0)"
+        required: true
+        type: string
+      dry_run:
+        description: "Build, verify, and run npm publish --dry-run without publishing"
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: publish-npm-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      npm_tag: ${{ steps.meta.outputs.npm_tag }}
+      target_tag: ${{ steps.meta.outputs.target_tag }}
+      artifact_name: ${{ steps.meta.outputs.artifact_name }}
+    steps:
+      - name: Resolve target tag
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TARGET_TAG="$INPUT_TAG"
+          else
+            TARGET_TAG="$RELEASE_TAG"
+          fi
+          if [[ ! "$TARGET_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release tag format: $TARGET_TAG" >&2
+            exit 1
+          fi
+          printf 'target_tag=%s\n' "$TARGET_TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ steps.resolve.outputs.target_tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Ensure pinned npm 11.17.0 for OIDC Trusted Publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(npm --version)" != "11.17.0" ]; then
+            npm install -g npm@11.17.0
+          fi
+          npm --version
+
+      - name: Verify exact tag and derive npm dist-tag
+        id: meta
+        env:
+          TARGET_TAG: ${{ steps.resolve.outputs.target_tag }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")).version')
+          if [ "$TARGET_TAG" != "v${VERSION}" ]; then
+            echo "Tag mismatch: expected v${VERSION}, got ${TARGET_TAG}" >&2
+            exit 1
+          fi
+          COMMIT_SHA=$(git rev-parse HEAD)
+          case "$VERSION" in
+            *-rc.*|*-rc) NPM_TAG="rc" ;;
+            *-beta.*|*-beta) NPM_TAG="beta" ;;
+            *-alpha.*|*-alpha) NPM_TAG="alpha" ;;
+            *-*) NPM_TAG="next" ;;
+            *) NPM_TAG="latest" ;;
+          esac
+          printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
+          printf 'npm_tag=%s\n' "$NPM_TAG" >> "$GITHUB_OUTPUT"
+          printf 'target_tag=%s\n' "$TARGET_TAG" >> "$GITHUB_OUTPUT"
+          printf 'artifact_name=npm-tarballs-%s-%s\n' "$COMMIT_SHA" "$RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - name: Install, build, and verify workspaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          npm run shiny:sync:check
+          npm run pack:check
+          npx vitest run tests/release.test.ts
+
+      - name: Pack verified tarballs and rehearse publish dry-run
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          NPM_TAG: ${{ steps.meta.outputs.npm_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf release-tarballs
+          mkdir -p release-tarballs
+          for pkg in core browser mcscan shiny cli mcp; do
+            npm pack --workspace="@synvista/${pkg}" --pack-destination=release-tarballs
+            tarball="./release-tarballs/synvista-${pkg}-${VERSION}.tgz"
+            test -f "$tarball"
+            npm publish "$tarball" --dry-run --offline --ignore-scripts --access public --tag "$NPM_TAG"
+          done
+          (cd release-tarballs && sha256sum synvista-*-"${VERSION}".tgz > SHA256SUMS && cat SHA256SUMS)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.meta.outputs.artifact_name }}
+          path: release-tarballs
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+
+      - name: Ensure npm 11.17.0 for OIDC Trusted Publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(npm --version)" != "11.17.0" ]; then
+            npm install -g npm@11.17.0
+          fi
+          npm --version
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: release-tarballs
+
+      - name: Verify artifact checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd release-tarballs && sha256sum -c SHA256SUMS)
+
+      - name: Publish six @synvista packages via OIDC in dependency order
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          NPM_TAG: ${{ needs.build.outputs.npm_tag }}
+          IS_PRIVATE: ${{ github.event.repository.private }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset NODE_AUTH_TOKEN NPM_TOKEN
+          REGISTRY="https://registry.npmjs.org/"
+
+          publish_one() {
+            local pkg="$1"
+            local tarball="./release-tarballs/synvista-${pkg}-${VERSION}.tgz"
+            local expected_sha
+            expected_sha=$(sha256sum "$tarball" | awk '{print $1}')
+
+            if npm view "@synvista/${pkg}@${VERSION}" version --registry="$REGISTRY" >/dev/null 2>&1; then
+              local live_url
+              live_url=$(npm view "@synvista/${pkg}@${VERSION}" dist.tarball --registry="$REGISTRY")
+              curl -fsSL "$live_url" -o "$RUNNER_TEMP/live-${pkg}.tgz"
+              local live_sha
+              live_sha=$(sha256sum "$RUNNER_TEMP/live-${pkg}.tgz" | awk '{print $1}')
+              if [ "$live_sha" != "$expected_sha" ]; then
+                echo "Published @synvista/${pkg}@${VERSION} SHA-256 mismatch: live=$live_sha expected=$expected_sha" >&2
+                exit 1
+              fi
+              echo "Skipping already-published @synvista/${pkg}@${VERSION} (SHA-256 verified)"
+              return 0
+            fi
+
+            local args=(publish "$tarball" --access public --tag "$NPM_TAG" --registry="$REGISTRY")
+            if [ "$IS_PRIVATE" = "false" ]; then
+              args+=(--provenance)
+            fi
+            npm "${args[@]}"
+          }
+
+          wait_visible() {
+            local pkg="$1"
+            local attempt
+            for attempt in $(seq 1 24); do
+              if npm view "@synvista/${pkg}@${VERSION}" version --registry="$REGISTRY" >/dev/null 2>&1; then
+                echo "Visible: @synvista/${pkg}@${VERSION}"
+                return 0
+              fi
+              sleep 5
+            done
+            echo "Timed out waiting for @synvista/${pkg}@${VERSION} on npm" >&2
+            exit 1
+          }
+
+          # Stage 1: core
+          publish_one core
+          wait_visible core
+
+          # Stage 2: browser & mcscan
+          publish_one browser
+          publish_one mcscan
+          wait_visible browser
+          wait_visible mcscan
+
+          # Stage 3: shiny, cli, mcp
+          publish_one shiny
+          publish_one cli
+          publish_one mcp
+          wait_visible shiny
+          wait_visible cli
+          wait_visible mcp
+
+      - name: Verify live install from registry.npmjs.org
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset NODE_AUTH_TOKEN NPM_TOKEN
+          verify_dir="$RUNNER_TEMP/live-verify"
+          rm -rf "$verify_dir"
+          mkdir -p "$verify_dir"
+          cd "$verify_dir"
+          npm init -y >/dev/null
+          npm install --save-exact --registry=https://registry.npmjs.org/ \
+            "@synvista/core@${VERSION}" \
+            "@synvista/browser@${VERSION}" \
+            "@synvista/mcscan@${VERSION}" \
+            "@synvista/shiny@${VERSION}" \
+            "@synvista/cli@${VERSION}" \
+            "@synvista/mcp@${VERSION}"
+          npm ls --depth=0
+          ./node_modules/.bin/synvista --version
+          ./node_modules/.bin/synvista-mcp --version 2>&1
+          ./node_modules/.bin/synvista example copy . >/dev/null
+          ./node_modules/.bin/synvista render parallel mixed-orientations.json --out parallel.svg >/dev/null
+          test -s parallel.svg
+          node --input-type=module -e '
+            import { prepareDataset, selectBlock } from "@synvista/core";
+            import ds from "@synvista/core/examples/declared-vs-contained.json" with { type: "json" };
+            const p = prepareDataset(ds);
+            if (!p.ok) throw new Error("prepare failed");
+            const b = selectBlock(p.value, "block-1");
+            if (!b.ok || b.value.pairs.length !== 8 || b.value.observations.length !== 11) {
+              throw new Error("unexpected counts");
+            }
+            console.log("Live @synvista/core OK:", b.value.pairs.length, b.value.observations.length);
+          '
