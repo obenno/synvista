@@ -2,7 +2,7 @@
 
 All six prerequisite tickets for [Milestone 5 (#70)](https://github.com/obenno/synvista/issues/70) (`M5-T01` #71 through `M5-T06` #76) are complete and closed, with `M5-T05` (#75) closed under an explicit `2026-12-28` maintainer amendment. This report consolidates the T01–T06 evidence, live public verification of npm, GitHub Pages, and R-universe on `2026-12-28` (UTC), and remaining limits for [maintainer sign-off (#77)](https://github.com/obenno/synvista/issues/77) and closure of [#70](https://github.com/obenno/synvista/issues/70).
 
-- **Status:** **READY FOR MAINTAINER SIGN-OFF** (closes `#77` and `#70` upon review and merge to `dev`).
+- **Status:** **SIGNED OFF ON `2026-12-28` (UTC)** — Maintainer approved M5-T07 (`#77`) and parent Milestone 5 (`#70`) sign-off over `v0.1.0` (`c1d4d57`), live npm/Pages/R-universe verification, and the `2026-12-28` M5-T05 (`#75`) amendment. PR `#86` CI [52261451691](https://github.com/obenno/synvista/actions/runs/52261451691) passed 4/4 (`docs`, `checks (22.12.0)`, `checks (24)`, `r-shiny`).
 - **Published Release:** Tag [`v0.1.0`](https://github.com/obenno/synvista/releases/tag/v0.1.0) (`c1d4d5789dc610f1d74d5be4a8f14ed062bf6e82`, published `2026-12-27T16:02:29Z`).
 - **Maintainer Amendments:**
   - `2026-12-24` ([#70](https://github.com/obenno/synvista/issues/70), [#77](https://github.com/obenno/synvista/issues/77)): R-universe (`obenno.r-universe.dev`, `r/`) is the sole R release destination; target `0.1.0` across `synvista` and all six `@synvista/*` npm packages (`latest`); GitHub Project Pages at `/synvista/`.
@@ -126,4 +126,4 @@ Verified live on `2026-12-28` UTC via `https://obenno.r-universe.dev/api/package
 
 ## 5. Maintainer Sign-Off
 
-Pending maintainer review of this report and PR merge to `dev` to close [M5-T07 (#77)](https://github.com/obenno/synvista/issues/77) and [Milestone 5 (#70)](https://github.com/obenno/synvista/issues/70).
+**Signed off on 2026-12-28 (UTC).** The maintainer approved closing [M5-T07 (#77)](https://github.com/obenno/synvista/issues/77) and [Milestone 5 (#70)](https://github.com/obenno/synvista/issues/70) based on the published `v0.1.0` (`c1d4d57`) release artifacts, live public verification across npm, GitHub Pages, and R-universe, PR `#86` 4/4 CI ([52261451691](https://github.com/obenno/synvista/actions/runs/52261451691)), and the explicit `2026-12-28` `#75`/`#70` maintainer amendment. The `probeWebGL2Health()` Safari WebGL2 fallback guard remains queued on `dev` (`bc6d759`) for `v0.1.1`.
