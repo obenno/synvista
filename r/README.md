@@ -1,4 +1,4 @@
-# synvista (R package)
+# synvista <img src="man/figures/logo.svg" align="right" height="139" alt="" />
 
 `synvista` provides idiomatic `htmlwidgets` and Shiny bindings for SynVista's
 five interactive comparative-genomics synteny views (`parallel`, `circular`,
