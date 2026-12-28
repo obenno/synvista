@@ -11,7 +11,7 @@ import {
   type Region,
   type RegionMode,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   DensityBrushChangeEvent,
   DensityBrushRange,
@@ -153,8 +153,8 @@ export interface LinkMacroDensityMicroOptions extends Omit<LinkDensityMicroOptio
   readonly macro: LinkableMacroChart;
   /**
    * How a selected macro block resolves anchor pairs:
-   * - `"block"` (default): delegates to `@synvista/core` `selectBlock` (block membership pairs).
-   * - `"region"`: delegates to `@synvista/core` `selectRegions` over the block's query & subject intervals.
+   * - `"block"` (default): delegates to `@axonflux/synvista-core` `selectBlock` (block membership pairs).
+   * - `"region"`: delegates to `@axonflux/synvista-core` `selectRegions` over the block's query & subject intervals.
    */
   readonly selectionMode?: MacroSelectionMode;
   /**

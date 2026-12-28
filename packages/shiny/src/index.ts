@@ -1,5 +1,5 @@
 /**
- * Standard `htmlwidgets` and Shiny JavaScript bridge for SynVista (`@synvista/shiny`).
+ * Standard `htmlwidgets` and Shiny JavaScript bridge for SynVista (`@axonflux/synvista-shiny`).
  *
  * Bare ESM import is strictly free of browser/Shiny globals and emits zero `pixi.js`
  * types in `dist/**\/*.d.ts`.

@@ -9,7 +9,7 @@ import {
   summarizeDataset,
   validateDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 
 const root = process.cwd();
 

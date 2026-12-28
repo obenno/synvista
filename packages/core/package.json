@@ -1,6 +1,6 @@
 {
-  "name": "@synvista/core",
-  "version": "0.1.0",
+  "name": "@axonflux/synvista-core",
+  "version": "0.2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/obenno/synvista.git",

@@ -42,7 +42,7 @@ An \code{htmlwidget} of class \code{c("synvista", "htmlwidget")}.
 }
 \description{
 Renders an interactive 2D anchor-pair dotplot with brush zoom, color modes,
-and viewport reporting backed by \verb{@synvista/shiny} and \verb{@synvista/browser}.
+and viewport reporting backed by \verb{@axonflux/synvista-shiny} and \verb{@axonflux/synvista-browser}.
 }
 \examples{
 ds <- synvista_dataset(

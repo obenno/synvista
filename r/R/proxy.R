@@ -368,7 +368,7 @@ synvista_reset_zoom <- function(proxy) {
 #' @param proxy A proxy object created by [synvistaProxy()].
 #' @param format Export format: `"svg"` or `"png"`.
 #' @param filename Optional output filename for client-side download.
-#' @param download Logical; trigger browser download via `@synvista/browser`
+#' @param download Logical; trigger browser download via `@axonflux/synvista-browser`
 #'   `downloadBlob()` (default `TRUE`).
 #' @param options Named list of view-specific export options. The default
 #'   dotplot SVG limit is 25000 visible points. On a `resource-limit` error,

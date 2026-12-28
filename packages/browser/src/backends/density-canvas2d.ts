@@ -1,4 +1,8 @@
-import { densityBpToX, interpolateDensityHexColor, type DensityGeometry } from "@synvista/core";
+import {
+  densityBpToX,
+  interpolateDensityHexColor,
+  type DensityGeometry,
+} from "@axonflux/synvista-core";
 import type { DensityRenderFrameState } from "../density-types.js";
 import type { RendererAdapter, RendererCallbacks, RendererInitResult } from "../renderer-types.js";
 

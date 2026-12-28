@@ -20,7 +20,7 @@ afterEach(async () => {
   }
 });
 
-describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subprocess", () => {
+describe("@axonflux/synvista-mcp Slice 7: CLI flags and real synvista-mcp stdio subprocess", () => {
   test("parseCliArgs supports repeatable --allow-root and numeric bounds", () => {
     const parsed = parseCliArgs([
       "--allow-root",
@@ -67,7 +67,7 @@ describe("@synvista/mcp Slice 7: CLI flags and real synvista-mcp stdio subproces
 
     const verRes = await execFileAsync(process.execPath, [binPath, "--version"]);
     expect(verRes.stdout).toBe("");
-    expect(verRes.stderr.trim()).toBe("synvista-mcp 0.1.0");
+    expect(verRes.stderr.trim()).toBe("synvista-mcp 0.2.0");
 
     let exitCode: number | undefined;
     let stderrText = "";

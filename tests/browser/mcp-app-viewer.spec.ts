@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { expect, test, type Page } from "@playwright/test";
-import { convertMcscan } from "@synvista/mcscan";
+import { convertMcscan } from "@axonflux/synvista-mcscan";
 import {
   MCP_APP_MIME_TYPE,
   MCP_APP_RESOURCE_URI,
   createSynvistaMcpServer,
   type SynvistaMcpServerOptions,
-} from "@synvista/mcp";
+} from "@axonflux/synvista-mcp";
 
 interface HostLog {
   initialize: Record<string, unknown> | null;

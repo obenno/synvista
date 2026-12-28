@@ -1,4 +1,4 @@
-import type { MicroGeometry } from "@synvista/core";
+import type { MicroGeometry } from "@axonflux/synvista-core";
 import { createMicroCanvas2DAdapter } from "./backends/micro-canvas2d.js";
 import { createMicroPixiWebGLAdapter } from "./backends/micro-pixi-webgl.js";
 import { createBackendSupervisor, type BackendRecoverySupervisor } from "./backend-supervisor.js";
@@ -64,7 +64,7 @@ export async function createMicroChartInternal(
  * Create an independent SynVista microsynteny chart instance inside `container`.
  *
  * Defers all browser DOM, Canvas, and PixiJS WebGL access until invoked so importing
- * `@synvista/browser` without browser globals is safe.
+ * `@axonflux/synvista-browser` without browser globals is safe.
  */
 export async function createMicroChart(
   container: HTMLElement,

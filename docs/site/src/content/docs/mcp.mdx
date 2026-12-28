@@ -8,7 +8,7 @@ import mcp from "../../../../../packages/mcp/package.json";
 import { version } from "../../../paths.mjs";
 
 export const runMcpClient = [
-  `npm install @synvista/core@${version} @modelcontextprotocol/sdk@${mcp.dependencies["@modelcontextprotocol/sdk"]}`,
+  `npm install @axonflux/synvista-core@${version} @modelcontextprotocol/sdk@${mcp.dependencies["@modelcontextprotocol/sdk"]}`,
   "node client.mjs",
 ].join("\n");
 
@@ -25,13 +25,13 @@ export const hostConfig = JSON.stringify(
   2,
 );
 
-Query a local SynVista dataset through the Model Context Protocol (MCP) stdio server (`synvista-mcp`). The client below spawns the server as a child process against the bundled `mixed-orientations.json` dataset in `@synvista/core/examples/`, calls `summarize_dataset` over stdio, prints the block count, and closes the transport cleanly.
+Query a local SynVista dataset through the Model Context Protocol (MCP) stdio server (`synvista-mcp`). The client below spawns the server as a child process against the bundled `mixed-orientations.json` dataset in `@axonflux/synvista-core/examples/`, calls `summarize_dataset` over stdio, prints the block count, and closes the transport cleanly.
 
 ## Prerequisites
 
-- **Installed MCP server:** Ensure `synvista-mcp` (`@synvista/mcp`) is installed globally or available on your `PATH` (see [Install SynVista](setup.html#ai-agents-and-mcp-hosts)), with permission to spawn local child processes.
+- **Installed MCP server:** Ensure `synvista-mcp` (`@axonflux/synvista-mcp`) is installed globally or available on your `PATH` (see [Install SynVista](setup.html#ai-agents-and-mcp-hosts)), with permission to spawn local child processes.
 - **Working directory:** Keep only files you intend to expose inside the directory passed to `--allow-root`.
-- **MCP SDK access:** Keep access to the npm registry or a populated npm cache to install `@synvista/core` and `@modelcontextprotocol/sdk`.
+- **MCP SDK access:** Keep access to the npm registry or a populated npm cache to install `@axonflux/synvista-core` and `@modelcontextprotocol/sdk`.
 
 ## Run the client
 
@@ -46,7 +46,7 @@ Query a local SynVista dataset through the Model Context Protocol (MCP) stdio se
 
    const require = createRequire(import.meta.url);
    const datasetPath = realpathSync(
-     require.resolve("@synvista/core/examples/mixed-orientations.json"),
+     require.resolve("@axonflux/synvista-core/examples/mixed-orientations.json"),
    );
 
    const client = new Client({ name: "mixed-orientations", version: "1.0.0" });

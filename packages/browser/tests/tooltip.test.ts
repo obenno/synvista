@@ -1,4 +1,4 @@
-import type { ReadonlyBlock } from "@synvista/core";
+import type { ReadonlyBlock } from "@axonflux/synvista-core";
 import { describe, expect, it } from "vitest";
 import {
   formatBlockTooltip,

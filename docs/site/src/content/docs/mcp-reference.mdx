@@ -3,7 +3,7 @@ title: MCP server reference
 description: Reference for synvista-mcp CLI flags, programmatic factory, LRU dataset caching, path security policy, error codes, MCP Apps inline viewer, and all 13 schema-validated MCP tools.
 ---
 
-`@synvista/mcp` exposes the `synvista-mcp` stdio server binary and the programmatic [`createSynvistaMcpServer`](reference.html#createSynvistaMcpServer) factory built on `@modelcontextprotocol/sdk` `1.32.3` for Node.js `>=22.12.0`. All MCP JSON-RPC frames travel over `stdout`; CLI help, version, and startup errors go to `stderr` (usage errors exit `2`; fatal runtime errors exit `1`).
+`@axonflux/synvista-mcp` exposes the `synvista-mcp` stdio server binary and the programmatic [`createSynvistaMcpServer`](reference.html#createSynvistaMcpServer) factory built on `@modelcontextprotocol/sdk` `1.32.3` for Node.js `>=22.12.0`. All MCP JSON-RPC frames travel over `stdout`; CLI help, version, and startup errors go to `stderr` (usage errors exit `2`; fatal runtime errors exit `1`).
 
 ## Server CLI flags and programmatic options
 
@@ -19,7 +19,7 @@ description: Reference for synvista-mcp CLI flags, programmatic factory, LRU dat
 | `--max-read-bytes <n>`        | `maxReadBytes`       | Positive integer | `134217728` (128 MiB)   | Per-file read size ceiling enforced while streaming                                                  |
 | `--max-app-dataset-bytes <n>` | `maxAppDatasetBytes` | Positive integer | `33554432` (32 MiB)     | Maximum UTF-8 JSON size served to the MCP App viewer iframe by `fetch_app_dataset`                   |
 | `--help` / `-h`               | N/A                  | Boolean          | `false`                 | Prints usage to `stderr` and exits `0`                                                               |
-| `--version` / `-v`            | `version`            | Boolean / string | `"0.1.0"`               | Prints `synvista-mcp 0.1.0` to `stderr` and exits `0`                                                |
+| `--version` / `-v`            | `version`            | Boolean / string | `"0.2.0"`               | Prints `synvista-mcp 0.2.0` to `stderr` and exits `0`                                                |
 | N/A                           | `name`               | String           | `"synvista-mcp"`        | Reported MCP server name                                                                             |
 
 `createSynvistaMcpServer(options?)` returns `{ server, getCacheStats }` where `getCacheStats()` returns `{ size, maxEntries, hits, misses, invalidations, evictions }`.
@@ -60,7 +60,7 @@ Tools that inspect an existing dataset accept **exactly one** of `datasetPath` (
 - **Error payload:** Tool errors return `isError: true` with JSON text `{ "error": { "code": "...", "message": "..." } }`:
   - **Filesystem policy:** `invalid-path`, `path-not-allowed`, `symlink-not-allowed`, `write-disabled`, `file-exists`, `file-not-found`, `file-too-large`, `invalid-utf8`, `io-error`.
   - **Cache and input:** `invalid-input`, `invalid-json`, `validation-failed`, `unknown-dataset-ref`, `stale-dataset-ref`.
-  - **Tool execution:** `mcscan-conversion-failed`, `lookup-failed`, `select-block-failed`, `select-regions-failed`, `reduce-failed`, `layout-failed`, `serialize-failed`, `svg-inline-limit-exceeded`, `app-dataset-limit-exceeded`, plus forwarded `@synvista/core` diagnostic codes.
+  - **Tool execution:** `mcscan-conversion-failed`, `lookup-failed`, `select-block-failed`, `select-regions-failed`, `reduce-failed`, `layout-failed`, `serialize-failed`, `svg-inline-limit-exceeded`, `app-dataset-limit-exceeded`, plus forwarded `@axonflux/synvista-core` diagnostic codes.
 
 ## MCP tool reference
 
@@ -88,6 +88,6 @@ Every successful tool returns both text JSON in `content[0].text` and typed `str
 
 `synvista-mcp` registers the static MCP Apps (`SEP-1865`, protocol `2026-01-26`) resource `ui://synvista/viewer.html` (`mimeType: "text/html;profile=mcp-app"`, empty `_meta.ui.csp: {}` for zero external network requests):
 
-- **How it renders:** When an MCP-Apps host executes `show_plot` or `render_html`, it opens `ui://synvista/viewer.html` in a sandboxed iframe and delivers the compact `structuredContent` via `ui/notifications/tool-result`. The iframe then calls app-only `fetch_app_dataset` over the host `postMessage` bridge to retrieve the cached dataset and mount `@synvista/browser/bundle` charts without putting raw dataset JSON in LLM context.
+- **How it renders:** When an MCP-Apps host executes `show_plot` or `render_html`, it opens `ui://synvista/viewer.html` in a sandboxed iframe and delivers the compact `structuredContent` via `ui/notifications/tool-result`. The iframe then calls app-only `fetch_app_dataset` over the host `postMessage` bridge to retrieve the cached dataset and mount `@axonflux/synvista-browser/bundle` charts without putting raw dataset JSON in LLM context.
 - **Interactive context sync:** Selecting a macro block, brushing a density region, focusing or selecting a micro feature, or zooming a dotplot emits debounced `ui/update-model-context` updates so the agent can act on the user's current selection on the next turn.
 - **Sizing, theme, and teardown:** The viewer reports intrinsic size via `ui/notifications/size-changed`, respects `ui/notifications/host-context-changed` (safe-area padding and theme attributes while keeping plot backgrounds white), and disposes active WebGL/Canvas resources on `ui/resource-teardown`.

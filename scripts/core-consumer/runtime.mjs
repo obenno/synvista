@@ -30,7 +30,7 @@ for (const asset of [
   "dotplot-geometry",
 ]) {
   const schema = JSON.parse(
-    await readFile(require.resolve(`@synvista/core/schemas/${asset}.schema.json`), "utf8"),
+    await readFile(require.resolve(`@axonflux/synvista-core/schemas/${asset}.schema.json`), "utf8"),
   );
   assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
 }
@@ -40,12 +40,15 @@ for (const example of [
   "linked-inversion.json",
 ]) {
   const parsed = JSON.parse(
-    await readFile(require.resolve(`@synvista/core/examples/${example}`), "utf8"),
+    await readFile(require.resolve(`@axonflux/synvista-core/examples/${example}`), "utf8"),
   );
   assert.equal(parsed.schemaVersion, "0.1.0");
 }
 for (const textExample of ["mcscan-query.bed", "mcscan-subject.bed", "mcscan-seed.anchors"]) {
-  const content = await readFile(require.resolve(`@synvista/core/examples/${textExample}`), "utf8");
+  const content = await readFile(
+    require.resolve(`@axonflux/synvista-core/examples/${textExample}`),
+    "utf8",
+  );
   assert.ok(content.trim().length > 0);
 }
 for (const name of [
@@ -64,7 +67,7 @@ for (const name of [
 ])
   Object.defineProperty(globalThis, name, { configurable: true, value: undefined });
 
-const core = await import("@synvista/core");
+const core = await import("@axonflux/synvista-core");
 assert.deepEqual(Object.keys(core).sort(), [
   "DEFAULT_DENSITY_SVG_COLORS",
   "DEFAULT_DOTPLOT_MAX_VECTOR_POINTS",

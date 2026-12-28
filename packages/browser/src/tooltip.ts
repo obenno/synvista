@@ -7,7 +7,7 @@
  * host bounds, and accesses DOM APIs only after `mountHoverTooltip(host)` runs.
  */
 
-import type { ReadonlyBlock } from "@synvista/core";
+import type { ReadonlyBlock } from "@axonflux/synvista-core";
 
 export interface TooltipAnchor {
   readonly x: number;

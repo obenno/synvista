@@ -1,4 +1,4 @@
-export { listBlocks, prepareDataset, selectBlock, summarizeDataset } from "@synvista/core";
+export { listBlocks, prepareDataset, selectBlock, summarizeDataset } from "@axonflux/synvista-core";
 export {
   DEFAULT_CHART_COLORS,
   DEFAULT_DENSITY_COLORS,

@@ -11,7 +11,7 @@ import {
   type CircularLayoutOptions,
   type PreparedDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type { CircularDomProjection, CircularViewportPort } from "./circular-dom.js";
 import type { DomSyncOptions, HostContainerValidation, ValidatedHostContainer } from "./dom.js";
 import { exportCircularPng, exportCircularSvg } from "./export.js";
@@ -529,7 +529,7 @@ function resolvePreparedDataset(
           "invalid-prepared",
           "error",
           ["dataset"],
-          "Supplied object is not a valid @synvista/core PreparedDataset handle.",
+          "Supplied object is not a valid @axonflux/synvista-core PreparedDataset handle.",
         ),
       ]);
     }

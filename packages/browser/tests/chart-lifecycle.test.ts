@@ -3,7 +3,7 @@ import {
   prepareDataset,
   selectBlock as coreSelectBlock,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import { createParallelChartInternal } from "../src/chart.js";
 import {
   HEX_COLOR_PATTERN,
@@ -153,7 +153,7 @@ describe("createParallelChart: creation, validation, semantics, and two-chart is
     expect(unkSummary).not.toBeNull();
     expect(unkSummary!.textContent).toContain("zero-based half-open");
 
-    // Select block via API and verify core-resolved details match @synvista/core
+    // Select block via API and verify core-resolved details match @axonflux/synvista-core
     const unkBlockId = unkRaw.blocks[0]!.id;
     const selRes = unkChart.selectBlock(unkBlockId);
     expect(selRes.ok).toBe(true);

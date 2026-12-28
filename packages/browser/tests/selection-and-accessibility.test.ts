@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { layoutParallel, prepareDataset, selectBlock as coreSelectBlock } from "@synvista/core";
+import {
+  layoutParallel,
+  prepareDataset,
+  selectBlock as coreSelectBlock,
+} from "@axonflux/synvista-core";
 import {
   createParallelChart,
   type SelectionChangeEvent,

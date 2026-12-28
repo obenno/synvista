@@ -7,7 +7,7 @@ import {
   type DatasetSummary,
   type PreparedDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   createParallelChart,
   DEFAULT_CHART_COLORS,
@@ -22,7 +22,7 @@ import {
   type ParallelChart,
   type ParallelChartOptions,
   type SelectionChangeEvent,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 import {
   SYNVISTA_COLUMNAR_FORMAT,
   SYNVISTA_PROXY_MESSAGE_TYPE,
@@ -34,13 +34,13 @@ import {
   type SynvistaColumnarEnvelope,
   type SynvistaProxyMessage,
   type SynvistaWidgetPayload,
-} from "@synvista/shiny";
+} from "@axonflux/synvista-shiny";
 // @ts-expect-error internal browser modules are not exported
-import { createParallelChartInternal } from "@synvista/browser/dist/chart.js";
+import { createParallelChartInternal } from "@axonflux/synvista-browser/dist/chart.js";
 // @ts-expect-error internal core modules are not exported
-import { buildPreparedIndex } from "@synvista/core/dist/prepared-index.js";
+import { buildPreparedIndex } from "@axonflux/synvista-core/dist/prepared-index.js";
 // @ts-expect-error internal shiny modules are not exported
-import { createSynvistaWidget as internalShinyWidget } from "@synvista/shiny/dist/widget.js";
+import { createSynvistaWidget as internalShinyWidget } from "@axonflux/synvista-shiny/dist/widget.js";
 
 export async function verifyPublicBrowserTypes(
   container: HTMLElement,

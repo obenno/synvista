@@ -1,4 +1,4 @@
-import type { DensityGeometry } from "@synvista/core";
+import type { DensityGeometry } from "@axonflux/synvista-core";
 import { createBackendSupervisor, type BackendRecoverySupervisor } from "./backend-supervisor.js";
 import { createDensityCanvas2DAdapter } from "./backends/density-canvas2d.js";
 import { createDensityPixiWebGLAdapter } from "./backends/density-pixi-webgl.js";
@@ -66,7 +66,7 @@ export async function createDensityChartInternal(
  * Create an independent SynVista 1D genomic density + interactive brush chart instance inside `container`.
  *
  * Defers all browser DOM, Canvas, and PixiJS WebGL access until invoked so importing
- * `@synvista/browser` without browser globals is safe.
+ * `@axonflux/synvista-browser` without browser globals is safe.
  */
 export async function createDensityChart(
   container: HTMLElement,

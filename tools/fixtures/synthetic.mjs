@@ -1,4 +1,9 @@
-import { prepareDataset, selectBlock, selectRegions, summarizeDataset } from "@synvista/core";
+import {
+  prepareDataset,
+  selectBlock,
+  selectRegions,
+  summarizeDataset,
+} from "@axonflux/synvista-core";
 import { endpoints, synthetic, value } from "./ledger.mjs";
 import { sha256 } from "../../scripts/fixtures/files.mjs";
 

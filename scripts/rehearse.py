@@ -77,8 +77,8 @@ def inventory(folder, version):
     records = {}
     for short in (*WORKSPACES, "synvista"):
         is_r = short == "synvista"
-        name = short if is_r else f"@synvista/{short}"
-        filename = f"synvista_{version}.tar.gz" if is_r else f"synvista-{short}-{version}.tgz"
+        name = short if is_r else f"@axonflux/synvista-{short}"
+        filename = f"synvista_{version}.tar.gz" if is_r else f"axonflux-synvista-{short}-{version}.tgz"
         path = folder / filename
         files = inspect(path, "synvista" if is_r else "package")
         if is_r:
@@ -179,7 +179,7 @@ def verify(folder, commit, version):
     require(manifest["bundle"] == {"path": "r/" + WIDGET, **bundle}, "Wrong registry bundle")
     packages = inventory(folder, version)
     require(packages == manifest["packages"], "Archive or inventory drift")
-    for pkg, path in [("synvista", WIDGET), ("@synvista/shiny", "dist/bundle/synvista-shiny.js")]:
+    for pkg, path in [("synvista", WIDGET), ("@axonflux/synvista-shiny", "dist/bundle/synvista-shiny.js")]:
         file, = [i for i in packages[pkg]["files"] if i["path"] == path]
         require(file["sha256"] == bundle["sha256"], f"Wrong bundle in {pkg}")
     print(f"Local registry: {entry} -> {pin}; version {version}; bundle {bundle}")

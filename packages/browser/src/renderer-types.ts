@@ -1,4 +1,4 @@
-import type { ParallelGeometry } from "@synvista/core";
+import type { ParallelGeometry } from "@axonflux/synvista-core";
 import type { ActiveBackend, BrowserDiagnostic } from "./types.js";
 import type { ResolvedChartStyle } from "./validation.js";
 
@@ -92,7 +92,7 @@ export interface BackendStatePort<TGeometry = ParallelGeometry, TFrameState = Re
 
 /**
  * Internal adapter injection seam for testing fallback, context-loss, and pre-commit staging.
- * Never exported from `@synvista/browser` public `index.ts`.
+ * Never exported from `@axonflux/synvista-browser` public `index.ts`.
  */
 export interface InternalChartAdapters<
   TGeometry = ParallelGeometry,

@@ -1,4 +1,4 @@
-import { summarizeDataset, type PreparedDataset, type Region } from "@synvista/core";
+import { summarizeDataset, type PreparedDataset, type Region } from "@axonflux/synvista-core";
 import {
   createCircularChart,
   createDensityChart,
@@ -28,7 +28,7 @@ import {
   type ParallelChart,
   type ParallelChartOptions,
   type ParallelChartUpdateOptions,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 import { prepareSynvistaPayload } from "./columnar.js";
 import { createWidgetAlert } from "./widget-alert.js";
 import { widgetFields } from "./widget-fields.js";

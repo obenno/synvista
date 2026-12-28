@@ -68,9 +68,9 @@ import {
   type SyntenyDataset,
   type ValidationResult,
   type ValidationSuccess,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 // @ts-expect-error implementation modules are not exported
-import { buildPreparedIndex } from "@synvista/core/dist/prepared-index.js";
+import { buildPreparedIndex } from "@axonflux/synvista-core/dist/prepared-index.js";
 
 export function consumer(
   input: SyntenyDataset,

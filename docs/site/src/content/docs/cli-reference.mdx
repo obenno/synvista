@@ -3,7 +3,7 @@ title: CLI reference
 description: Complete reference for the synvista CLI binary, global flags, stdin piping, exit codes, SHA-256 receipts, and all ten subcommands for SVG, HTML, and bundled examples.
 ---
 
-`@synvista/cli` provides the zero-parser-dependency `synvista` command-line binary (and programmatic [`runCli`](reference.html#runCli) entry point) for Node.js `>=22.12.0`. The CLI reads no environment variables, converts MCscan files, validates and queries canonical `0.1.0` JSON, and renders pure-vector SVG or standalone interactive HTML headlessly.
+`@axonflux/synvista-cli` provides the zero-parser-dependency `synvista` command-line binary (and programmatic [`runCli`](reference.html#runCli) entry point) for Node.js `>=22.12.0`. The CLI reads no environment variables, converts MCscan files, validates and queries canonical `0.1.0` JSON, and renders pure-vector SVG or standalone interactive HTML headlessly.
 
 ## Global flags and stdin rules
 
@@ -16,7 +16,7 @@ synvista <command> [options]
 | Flag                | Alias | Type        | Scope                         | Behavior                                                                                                       |
 | ------------------- | ----- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `--help`            | `-h`  | Boolean     | Root and all subcommands      | Prints usage to `stdout` and exits `0` (`help` command also supported)                                         |
-| `--version`         | `-v`  | Boolean     | Root                          | Prints `synvista 0.1.0` to `stdout` and exits `0`                                                              |
+| `--version`         | `-v`  | Boolean     | Root                          | Prints `synvista 0.2.0` to `stdout` and exits `0`                                                              |
 | `--pretty`          | None  | Boolean     | All commands                  | Pretty-prints JSON output and `stderr` error envelopes with 2-space indentation                                |
 | `--out <file>`      | `-o`  | Path        | All data/render commands      | Writes the primary JSON, SVG, or HTML artifact to `<file>` and prints a SHA-256 receipt to `stdout`            |
 | `--input <file\|->` | None  | Path or `-` | All commands except `convert` | Reads canonical JSON from `<file>` or `stdin` (`-`); mutually exclusive with a positional `<file\|->` argument |
@@ -29,7 +29,7 @@ synvista <command> [options]
 
 ## Exit codes and error envelope
 
-`synvista` maps every command outcome to three exit codes exported from `@synvista/cli`:
+`synvista` maps every command outcome to three exit codes exported from `@axonflux/synvista-cli`:
 
 | Exit code | Exported constant        | Meaning                                                                                                                                               |
 | --------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -156,7 +156,7 @@ Apply opt-in one-best-hit reduction on scored anchor pairs.
 
 ### `synvista render`
 
-Render standalone pure vector SVG (`--format svg`, default for the five single views; zero `<foreignObject>`, zero DOM required) or self-contained offline interactive HTML (`--format html`, default for `linked`; embeds `@synvista/browser/bundle` and an XSS-safe JSON payload with built-in **Save SVG** and **Save PNG** controls):
+Render standalone pure vector SVG (`--format svg`, default for the five single views; zero `<foreignObject>`, zero DOM required) or self-contained offline interactive HTML (`--format html`, default for `linked`; embeds `@axonflux/synvista-browser/bundle` and an XSS-safe JSON payload with built-in **Save SVG** and **Save PNG** controls):
 
 ```sh
 synvista render <parallel|circular|density|micro|dotplot|linked> <file|-> [options]
@@ -175,7 +175,7 @@ synvista render <parallel|circular|density|micro|dotplot|linked> <file|-> [optio
 
 ### `synvista example`
 
-List, resolve, or materialize the six bundled synthetic example files shipped in `@synvista/core/examples/` (`mixed-orientations.json`, `declared-vs-contained.json`, `linked-inversion.json`, `mcscan-query.bed`, `mcscan-subject.bed`, `mcscan-seed.anchors`):
+List, resolve, or materialize the six bundled synthetic example files shipped in `@axonflux/synvista-core/examples/` (`mixed-orientations.json`, `declared-vs-contained.json`, `linked-inversion.json`, `mcscan-query.bed`, `mcscan-subject.bed`, `mcscan-seed.anchors`):
 
 ```sh
 synvista example list [--pretty]

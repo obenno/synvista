@@ -42,7 +42,7 @@ An \code{htmlwidget} of class \code{c("synvista", "htmlwidget")}.
 }
 \description{
 Renders an interactive circular chord macro-synteny visualization backed by
-\verb{@synvista/shiny} and \verb{@synvista/browser}.
+\verb{@axonflux/synvista-shiny} and \verb{@axonflux/synvista-browser}.
 }
 \examples{
 ds <- synvista_dataset(

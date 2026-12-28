@@ -32,7 +32,7 @@ export async function withConsumer(run) {
   for (const name of packages) {
     const path = `packages/${name}/package.json`;
     const manifest = JSON.parse(read(path));
-    assert.equal(manifest.name, `@synvista/${name}`, path);
+    assert.equal(manifest.name, `@axonflux/synvista-${name}`, path);
     assert.equal(manifest.version, release, `${path} must match package.json`);
   }
   const cwd = mkdtempSync(join(tmpdir(), "synvista-guide-"));
@@ -51,9 +51,9 @@ export async function withConsumer(run) {
         );
     const dependencies = {};
     for (const name of packages) {
-      const id = `@synvista/${name}`;
+      const id = `@axonflux/synvista-${name}`;
       if (archives) {
-        const file = `synvista-${name}-${version}.tgz`;
+        const file = `axonflux-synvista-${name}-${version}.tgz`;
         copyFileSync(retained(file), join(cwd, file));
         dependencies[id] = `file:${file}`;
         continue;

@@ -1,4 +1,4 @@
-import type { GeometryRibbon, ParallelGeometry } from "@synvista/core";
+import type { GeometryRibbon, ParallelGeometry } from "@axonflux/synvista-core";
 import {
   decomposeRibbonToPolygons,
   type Point2D,
@@ -20,7 +20,7 @@ import {
 import { probeWebGL2Health, type WebGL2HealthProbe } from "./webgl-health.js";
 
 /**
- * Minimal internal runtime surface of `pixi.js@8.23.0` so `@synvista/browser`
+ * Minimal internal runtime surface of `pixi.js@8.23.0` so `@axonflux/synvista-browser`
  * never leaks third-party WebGPU/PixiJS types into public declarations and stays
  * strictly lazy-loaded on browser chart creation.
  */
@@ -176,7 +176,7 @@ function destroyPendingRenderer(r: {
 
 async function loadPixiModule(): Promise<PixiModuleLike> {
   // Literal dynamic import allows Vite/Rollup to bundle pixi.js as a lazy chunk
-  // while keeping bare Node ESM import of @synvista/browser free of PixiJS side effects.
+  // while keeping bare Node ESM import of @axonflux/synvista-browser free of PixiJS side effects.
   const mod = (await import("pixi.js")) as unknown as PixiModuleLike;
   return mod;
 }

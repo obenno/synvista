@@ -1,5 +1,10 @@
 import { isDeepStrictEqual } from "node:util";
-import { prepareDataset, selectBlock, selectRegions, summarizeDataset } from "@synvista/core";
+import {
+  prepareDataset,
+  selectBlock,
+  selectRegions,
+  summarizeDataset,
+} from "@axonflux/synvista-core";
 
 export function value(result) {
   if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));

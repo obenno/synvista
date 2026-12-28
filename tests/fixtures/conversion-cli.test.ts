@@ -52,7 +52,7 @@ beforeAll(() => {
       filter: (source) => basename(source) !== ".external",
     });
   }
-  mkdirSync(join(workspace, "node_modules/@synvista"), { recursive: true });
+  mkdirSync(join(workspace, "node_modules/@axonflux"), { recursive: true });
   for (const dependency of [".bin", "@noble", "zod"])
     symlinkSync(
       join(root, "node_modules", dependency),
@@ -61,7 +61,7 @@ beforeAll(() => {
     );
   symlinkSync(
     join(workspace, "packages/core"),
-    join(workspace, "node_modules/@synvista/core"),
+    join(workspace, "node_modules/@axonflux/synvista-core"),
     "junction",
   );
 });

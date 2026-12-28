@@ -17,11 +17,11 @@ test("the local rehearsal binds the simulated ref and limits R tar differences t
 test("a retained consumer rejects missing and changed tarballs before installation", () => {
   const dir = mkdtempSync(join(tmpdir(), "synvista-retained-"));
   try {
-    const filename = "synvista-core-0.1.0.tgz";
+    const filename = "axonflux-synvista-core-0.2.0.tgz";
     const pack = { filename, sha256: "0".repeat(64) };
     writeFileSync(
       join(dir, "manifest.json"),
-      JSON.stringify({ version: "0.1.0", packages: { "@synvista/core": pack } }),
+      JSON.stringify({ version: "0.2.0", packages: { "@axonflux/synvista-core": pack } }),
     );
     function rejected(message: RegExp) {
       const result = spawnSync(
@@ -32,9 +32,9 @@ test("a retained consumer rejects missing and changed tarballs before installati
       expect(result.status).toBe(1);
       expect(result.stderr).toMatch(message);
     }
-    rejected(/ENOENT.*synvista-core-0\.1\.0\.tgz/);
+    rejected(/ENOENT.*axonflux-synvista-core-0\.2\.0\.tgz/);
     writeFileSync(join(dir, filename), "changed");
-    rejected(/@synvista\/core: retained archive changed/);
+    rejected(/@axonflux\/synvista-core: retained archive changed/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -43,7 +43,7 @@ test("a retained consumer rejects missing and changed tarballs before installati
 test("the private workspace targets six public packages and one matching R widget", () => {
   const root = JSON.parse(read("package.json"));
   expect(root.private).toBe(true);
-  const version = "0.1.0";
+  const version = "0.2.0";
   expect(root.version).toBe(version);
   const packages = ["core", "browser", "mcscan", "shiny", "cli", "mcp"];
   expect(root.workspaces).toEqual(packages.map((name) => `packages/${name}`));
@@ -52,7 +52,7 @@ test("the private workspace targets six public packages and one matching R widge
     const directory = `packages/${name}`;
     const pkg = JSON.parse(read(`${directory}/package.json`));
     expect(pkg).toMatchObject({
-      name: `@synvista/${name}`,
+      name: `@axonflux/synvista-${name}`,
       version,
       license: "MIT",
       repository: { directory, url: "git+https://github.com/obenno/synvista.git" },
@@ -61,7 +61,7 @@ test("the private workspace targets six public packages and one matching R widge
     expect(pkg.private).not.toBe(true);
     expect(lock[directory]).toMatchObject({ version, dependencies: pkg.dependencies });
     for (const [id, range] of Object.entries(pkg.dependencies)) {
-      if (id.startsWith("@synvista/")) expect(range, `${name}: ${id}`).toBe(version);
+      if (id.startsWith("@axonflux/synvista-")) expect(range, `${name}: ${id}`).toBe(version);
     }
     expect(read(`${directory}/LICENSE`)).toBe(read("LICENSE"));
   }

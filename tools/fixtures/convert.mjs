@@ -2,7 +2,7 @@ import { mkdir, realpath, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { validateDataset } from "@synvista/core";
+import { validateDataset } from "@axonflux/synvista-core";
 import { openVerifiedManifest, sha256 } from "../../scripts/fixtures/files.mjs";
 import { convertFixtureText, version } from "./converter.ts";
 import { compactLedger } from "./ledger.mjs";

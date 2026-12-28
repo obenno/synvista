@@ -19,7 +19,7 @@ synvista_export(
 
 \item{filename}{Optional output filename for client-side download.}
 
-\item{download}{Logical; trigger browser download via \verb{@synvista/browser}
+\item{download}{Logical; trigger browser download via \verb{@axonflux/synvista-browser}
 \code{downloadBlob()} (default \code{TRUE}).}
 
 \item{options}{Named list of view-specific export options. The default

@@ -35,7 +35,7 @@ for (const file of readdirSync(dist).filter((name) => name.endsWith(".html"))) {
 console.log(`PASS ${label} redirect, metadata, Markdown and API index`);
 
 const setup = read(join(dist, "setup.md"));
-const pins = setup.match(/@synvista\/[a-z]+@[^\s]+/g) ?? [];
+const pins = setup.match(/@axonflux\/synvista-[a-z]+@[^\s]+/g) ?? [];
 const { workspaces } = JSON.parse(read("package.json"));
 const expected = workspaces.map((path) => JSON.parse(read(`${path}/package.json`)).name);
 assert.deepEqual(pins.sort(), expected.map((name) => `${name}@${version}`).sort());
@@ -52,7 +52,8 @@ await withConsumer(async (cwd) => {
   if (process.env.SYNVISTA_DOCS_ARCHIVES) {
     for (const pkg of packages) {
       assert.equal(
-        JSON.parse(read(join(cwd, "node_modules/@synvista", pkg, "package.json"))).version,
+        JSON.parse(read(join(cwd, "node_modules/@axonflux", `synvista-${pkg}`, "package.json")))
+          .version,
         version,
       );
     }
@@ -69,7 +70,7 @@ await withConsumer(async (cwd) => {
   const schema = run(process.execPath, [
     "--input-type=module",
     "-e",
-    'import { schemaVersion } from "@synvista/core"; console.log(schemaVersion)',
+    'import { schemaVersion } from "@axonflux/synvista-core"; console.log(schemaVersion)',
   ]).trim();
   assert.equal(JSON.parse(read(join(dist, "mixed-orientations.json"))).schemaVersion, schema);
   assert(read(join(dist, "inputs.md")).includes(`\`schemaVersion\` set to \`${schema}\``));
@@ -105,7 +106,7 @@ await withConsumer(async (cwd) => {
   const [htmlCode] = codeBlocks("typescript.md", "html");
   const [tsCode] = codeBlocks("typescript.md", "ts");
   assert(htmlCode?.includes('src="./browser.ts"'));
-  assert(tsCode?.includes("@synvista/core/examples/mixed-orientations.json"));
+  assert(tsCode?.includes("@axonflux/synvista-core/examples/mixed-orientations.json"));
   writeFileSync(join(cwd, "browser.ts"), `${tsCode}\n`);
   run(join(process.cwd(), "node_modules/.bin/tsc"), [
     "--noEmit",
@@ -137,7 +138,7 @@ await withConsumer(async (cwd) => {
             run(process.execPath, [
               "--input-type=module",
               "-e",
-              `console.log(JSON.stringify(Object.keys(await import("@synvista/${name}"))))`,
+              `console.log(JSON.stringify(Object.keys(await import("@axonflux/synvista-${name}"))))`,
             ]),
           );
     assert.deepEqual(entries.sort(), exports.sort(), `API coverage: ${name}`);

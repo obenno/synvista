@@ -1,4 +1,4 @@
-import type { DotplotAxisSequence, DotplotDomain } from "@synvista/core";
+import type { DotplotAxisSequence, DotplotDomain } from "@axonflux/synvista-core";
 import type { DotplotRenderScene } from "./dotplot-spatial.js";
 import type { TooltipContent } from "./tooltip.js";
 import type { ActiveBackend, BrowserDiagnostic, ChartLifecycleState } from "./types.js";

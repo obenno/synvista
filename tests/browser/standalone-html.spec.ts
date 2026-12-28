@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { EXIT_OK, runCli } from "@synvista/cli";
-import { convertMcscan } from "@synvista/mcscan";
+import { EXIT_OK, runCli } from "@axonflux/synvista-cli";
+import { convertMcscan } from "@axonflux/synvista-mcscan";
 
 function makeSampleDatasetJson(): string {
   const queryBed = [

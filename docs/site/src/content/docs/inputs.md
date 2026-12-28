@@ -9,7 +9,7 @@ SynVista visualizes synteny relationships supplied by MCscan or a compatible cal
 
 Supply a SynVista dataset with `schemaVersion` set to `0.1.0`. The schema version stays independent of the package release version and your dataset `revision`.
 
-- Inspect the bundled [mixed-orientations.json](mixed-orientations.json) example (`@synvista/core/examples/mixed-orientations.json`, `synvista example copy .`, or `synvista_example("mixed-orientations.json")` in R) for a valid minimal dataset containing three blocks and five anchor pairs.
+- Inspect the bundled [mixed-orientations.json](mixed-orientations.json) example (`@axonflux/synvista-core/examples/mixed-orientations.json`, `synvista example copy .`, or `synvista_example("mixed-orientations.json")` in R) for a valid minimal dataset containing three blocks and five anchor pairs.
 - Validate any JSON file before plotting using the [CLI validation pipeline](quick-starts.html#cli).
 - Check all 18 required top-level fields and strict validation rules in [Schema & input formats](schema-reference.html).
 
@@ -31,4 +31,4 @@ Verify these boundary rules before converting:
 - **Optional lifted anchors (`.lifted.anchors`):** Pass one or more lifted anchor files with `--lifted` (CLI) or `liftedAnchors` (API). SynVista maps lifted groups to seed blocks by unanimous exclusive shared pairs rather than group order.
 - **Optional full sequence lengths (`.chrom.sizes` or `.fai`):** Pass two-column `.chrom.sizes` or five-column `.fai` TSV files to supply full reference sequence lengths. Without full lengths, SynVista displays the [data extent](guide.html#coordinates) covering supplied features and block intervals.
 
-For full column specifications, score parsing rules, and `@synvista/mcscan/node` file-loader guards, see [Schema & input formats](schema-reference.html#mcscan-input-formats).
+For full column specifications, score parsing rules, and `@axonflux/synvista-mcscan/node` file-loader guards, see [Schema & input formats](schema-reference.html#mcscan-input-formats).

@@ -14,7 +14,7 @@ import {
   type RegionMode,
   type SequenceRef,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   formatDensityBinTooltip,
   type DensityDomProjection,

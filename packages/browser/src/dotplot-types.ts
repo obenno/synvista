@@ -9,7 +9,7 @@ import type {
   ReadonlyFeature,
   SvgFontOptions,
   SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   ActiveBackend,
   BackendPreference,

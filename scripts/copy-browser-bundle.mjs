@@ -19,7 +19,7 @@ const sourceMap = resolve(sourceDir, mapName);
 
 if (!existsSync(sourceBundle) || !existsSync(sourceMap)) {
   console.error(
-    `Missing built @synvista/browser bundle at ${sourceDir}. Run "npm run build --workspace @synvista/browser" first.`,
+    `Missing built @axonflux/synvista-browser bundle at ${sourceDir}. Run "npm run build --workspace @axonflux/synvista-browser" first.`,
   );
   process.exit(1);
 }

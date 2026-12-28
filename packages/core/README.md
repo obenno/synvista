@@ -1,6 +1,6 @@
-# @synvista/core
+# @axonflux/synvista-core
 
-Target version: `0.1.0` (ESM). After publication, install with `npm install @synvista/core@0.1.0`. For local verification from the repository, run `npm run test:packed-core`.
+Target version: `0.2.0` (ESM). After publication, install with `npm install @axonflux/synvista-core@0.2.0`. For local verification from the repository, run `npm run test:packed-core`.
 
 Host-neutral canonical data validation, immutable preparation, indexed biological queries, opt-in one-best-hit reduction, pure multi-view geometry layouts, and standalone vector SVG serialization for SynVista ([S1](https://github.com/obenno/synvista/issues/2), [M3](https://github.com/obenno/synvista/issues/46)).
 
@@ -48,7 +48,7 @@ All serializers run in pure ES2022 without DOM globals, escape XML special chara
 
 ## Structural versus semantic validation
 
-The package exports 23 Draft 2020-12 JSON Schema documents under `@synvista/core/schemas/*.schema.json`:
+The package exports 23 Draft 2020-12 JSON Schema documents under `@axonflux/synvista-core/schemas/*.schema.json`:
 
 - Core & selection (11): `dataset`, `dataset-reference`, `diagnostic`, `validation-result`, `annotation-feature`, `feature-ref`, `dataset-summary`, `block-id`, `block-selection`, `region-request`, `region-selection`
 - One-best-hit reduction (2): `one-best-hit-request`, `one-best-hit-reduction`

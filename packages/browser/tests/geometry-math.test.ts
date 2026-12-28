@@ -6,7 +6,7 @@ import {
   prepareDataset,
   type GeometryRibbon,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   createRibbonHitIndex,
   decomposeRibbonToPolygons,

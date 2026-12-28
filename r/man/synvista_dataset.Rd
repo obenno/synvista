@@ -95,7 +95,7 @@ ready to pass to widget constructors or \code{\link[=synvista_update]{synvista_u
 \description{
 Validates tidy R data frames against canonical \verb{0.1.0} coordinate and enum
 rules and encodes them into the compact \code{"synvista-columnar/1"} wire envelope
-consumed directly by \verb{@synvista/shiny}.
+consumed directly by \verb{@axonflux/synvista-shiny}.
 }
 \details{
 Column names may use idiomatic R \code{snake_case} (for example \code{assembly_id},

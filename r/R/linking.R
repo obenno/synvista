@@ -175,9 +175,9 @@ normalize_links_wire <- function(links, arg = "links") {
 
 #' Declare a client-side density-to-micro cross-view link
 #'
-#' Creates a declarative link specification consumed by `@synvista/shiny`'s
+#' Creates a declarative link specification consumed by `@axonflux/synvista-shiny`'s
 #' client-side link registry, wiring a density widget's 1D brush directly to a
-#' micro-synteny widget via `@synvista/browser`'s `linkDensityMicro()` without
+#' micro-synteny widget via `@axonflux/synvista-browser`'s `linkDensityMicro()` without
 #' Shiny server round-trips.
 #'
 #' @param density_id Output ID (or `elementId`) of the density widget.
@@ -250,9 +250,9 @@ synvista_link_density_micro <- function(
 #' Declare a client-side macro-density-micro cross-view link
 #'
 #' Creates a declarative three-view link specification consumed by
-#' `@synvista/shiny`'s link registry, wiring a macro widget (`parallel` or
+#' `@axonflux/synvista-shiny`'s link registry, wiring a macro widget (`parallel` or
 #' `circular`), a `density` widget, and a `micro` widget via
-#' `@synvista/browser`'s `linkMacroDensityMicro()`.
+#' `@axonflux/synvista-browser`'s `linkMacroDensityMicro()`.
 #'
 #' @param macro_id Output ID (or `elementId`) of the macro (`parallel` or
 #'   `circular`) widget.

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import type { ReadonlyDataset } from "@synvista/core";
+import type { ReadonlyDataset } from "@axonflux/synvista-core";
 
 export type StandaloneHtmlView =
   "parallel" | "circular" | "density" | "micro" | "dotplot" | "linked";

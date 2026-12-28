@@ -42,7 +42,7 @@ An \code{htmlwidget} of class \code{c("synvista", "htmlwidget")}.
 }
 \description{
 Renders an interactive 1D genomic density heatmap/bar view with brush window
-selection backed by \verb{@synvista/shiny} and \verb{@synvista/browser}.
+selection backed by \verb{@axonflux/synvista-shiny} and \verb{@axonflux/synvista-browser}.
 }
 \examples{
 ds <- synvista_dataset(

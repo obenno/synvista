@@ -1,4 +1,9 @@
-import type { MicroFeatureGlyph, MicroGeometry, MicroRibbon, MicroTrack } from "@synvista/core";
+import type {
+  MicroFeatureGlyph,
+  MicroGeometry,
+  MicroRibbon,
+  MicroTrack,
+} from "@axonflux/synvista-core";
 import { microLayoutToScreenX, microPlotFrame } from "./micro-math.js";
 import type {
   MicroSelectionReference,

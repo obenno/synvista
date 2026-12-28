@@ -4,7 +4,7 @@ import {
   serializeDensitySvg,
   type DensityGeometry,
   type PreparedDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   DensityBrushWindow,
   DensityPngExportOptions,

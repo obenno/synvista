@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { prepareDataset } from "@synvista/core";
+import { prepareDataset } from "@axonflux/synvista-core";
 import { createPixiWebGLAdapter, type PixiModuleLike } from "../src/backends/pixi-webgl.js";
 import { createParallelChartInternal } from "../src/chart.js";
 import {

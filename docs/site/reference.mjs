@@ -186,4 +186,4 @@ export const sections = {
   },
 };
 
-export const title = (name) => (name === "R" ? "R · synvista" : `@synvista/${name}`);
+export const title = (name) => (name === "R" ? "R · synvista" : `@axonflux/synvista-${name}`);

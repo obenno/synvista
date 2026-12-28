@@ -1,4 +1,4 @@
-import type { PreparedDataset } from "@synvista/core";
+import type { PreparedDataset } from "@axonflux/synvista-core";
 import {
   linkDensityMicro,
   linkMacroDensityMicro,
@@ -10,7 +10,7 @@ import {
   type LinkableDensityChart,
   type LinkableMacroChart,
   type LinkableMicroChart,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 import {
   fromCoreOrBrowserDiagnostic,
   makeShinyDiagnostic,

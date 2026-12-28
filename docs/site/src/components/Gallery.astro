@@ -18,13 +18,13 @@ const inlineEntries = (value) =>
 
 let snippet;
 if (link) {
-  snippet = `import { prepareDataset } from "@synvista/core";
+  snippet = `import { prepareDataset } from "@axonflux/synvista-core";
 import {
   createParallelChart,
   createDensityChart,
   createMicroChart,
   linkMacroDensityMicro,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 import data from "./${source}.json";
 
 const prepared = prepareDataset(data);
@@ -57,8 +57,8 @@ macro.value.selectBlock("${block}");
 // Dispose the link before disposing the charts:
 // activeLink.dispose(); macro.value.dispose(); density.value.dispose(); micro.value.dispose();`;
 } else if (view === "gallery") {
-  snippet = `import { prepareDataset } from "@synvista/core";
-import { createParallelChart, createCircularChart } from "@synvista/browser";
+  snippet = `import { prepareDataset } from "@axonflux/synvista-core";
+import { createParallelChart, createCircularChart } from "@axonflux/synvista-browser";
 import data from "./${source}.json";
 
 const host = document.getElementById("chart")!;
@@ -82,8 +82,8 @@ ${inlineEntries(settings.circular)},
 if (circular.ok && selected) circular.value.selectBlock(selected);`;
 } else {
   const fn = factory(source);
-  snippet = `import { prepareDataset } from "@synvista/core";
-import { ${fn} } from "@synvista/browser";
+  snippet = `import { prepareDataset } from "@axonflux/synvista-core";
+import { ${fn} } from "@axonflux/synvista-browser";
 import data from "./${source}.json";
 
 const prepared = prepareDataset(data);
@@ -134,7 +134,7 @@ if (!created.ok) throw new Error(created.diagnostics[0]?.message);`;
     </div>
     <details>
       <summary>Reproduce this plot</summary>
-      <p><strong>Example data:</strong> Synthetic · gallery-{source} · r1 — <a href={`${source}.json`} download>{source}.json</a>{link && <> (also bundled as <code>linked-inversion.json</code> via <code>@synvista/core/examples/</code> and <code>synvista_example()</code>)</>}</p>
+      <p><strong>Example data:</strong> Synthetic · gallery-{source} · r1 — <a href={`${source}.json`} download>{source}.json</a>{link && <> (also bundled as <code>linked-inversion.json</code> via <code>@axonflux/synvista-core/examples/</code> and <code>synvista_example()</code>)</>}</p>
       {entry === 'circular' && <p>Earlier exchange example: <a href="circular.json" download>circular.json</a></p>}
       {gap && <p>Original gap data: <a href="density.json" download>density.json</a></p>}
       <p>Follow <a href="typescript.html">Embed a chart in TypeScript</a>, place the downloaded JSON beside your script, and prepare it with <a href="reference.html#prepareDataset"><code>prepareDataset</code></a>. Width follows the container, no reduction applies, and genomic intervals use <a href="guide.html#coordinates">half-open coordinates</a>. See <a href="export.html">Export and caption a figure</a>{link && <> and <a href="linking.html">Link charts across views</a></>}.</p>

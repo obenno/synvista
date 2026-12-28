@@ -1,4 +1,4 @@
-import type { Diagnostic as CoreDiagnostic, GeometryRibbon } from "@synvista/core";
+import type { Diagnostic as CoreDiagnostic, GeometryRibbon } from "@axonflux/synvista-core";
 import type {
   BrowserDiagnostic,
   BrowserDiagnosticCode,

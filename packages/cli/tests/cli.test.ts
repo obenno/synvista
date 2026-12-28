@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, test } from "vitest";
-import { validateDataset, type SyntenyDataset } from "@synvista/core";
-import { convertMcscan } from "@synvista/mcscan";
+import { validateDataset, type SyntenyDataset } from "@axonflux/synvista-core";
+import { convertMcscan } from "@axonflux/synvista-mcscan";
 import { EXIT_OK, runCli } from "../src/index.js";
 
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
@@ -100,7 +100,7 @@ function makeSampleDatasetJson(): string {
   return JSON.stringify(res.dataset);
 }
 
-describe("@synvista/cli — help, version, exit codes, and validate", () => {
+describe("@axonflux/synvista-cli — help, version, exit codes, and validate", () => {
   test("--help and --version exit 0", async () => {
     const helpRes = await execCli(["--help"]);
     expect(helpRes.code).toBe(0);
@@ -113,7 +113,7 @@ describe("@synvista/cli — help, version, exit codes, and validate", () => {
     const verRes = await execCli(["--version"]);
     expect(verRes.code).toBe(0);
     expect(verRes.stderr).toBe("");
-    expect(verRes.stdout.trim()).toBe("synvista 0.1.0");
+    expect(verRes.stdout.trim()).toBe("synvista 0.2.0");
   });
 
   test("unknown subcommand and unknown flag exit 2 with structured stderr JSON", async () => {
@@ -270,7 +270,7 @@ async function writeMcscanFixtureFiles(dir: string): Promise<{
   return { queryBed, subjectBed, seed, lifted, querySizes, subjectSizes };
 }
 
-describe("@synvista/cli — convert", () => {
+describe("@axonflux/synvista-cli — convert", () => {
   test.each(["queryBed", "subjectBed", "seed", "lifted", "querySizes", "subjectSizes"] as const)(
     "convert accepts %s on stdin with source provenance",
     async (key) => {
@@ -526,7 +526,7 @@ function makeMultiHitScoredDatasetJson(): string {
   return JSON.stringify(res.dataset);
 }
 
-describe("@synvista/cli — query commands (summarize, blocks, lookup, select, reduce)", () => {
+describe("@axonflux/synvista-cli — query commands (summarize, blocks, lookup, select, reduce)", () => {
   test("summarize emits dataset metadata and summarizeDataset output from file and stdin", async () => {
     const dir = await makeTempDir();
     const datasetJson = makeSampleDatasetJson();
@@ -869,7 +869,7 @@ function assertPureVectorSvg(svg: string, expectedWidth?: number, expectedHeight
   }
 }
 
-describe("@synvista/cli — render (all 5 views), dotplot overflow, and piped workflow", () => {
+describe("@axonflux/synvista-cli — render (all 5 views), dotplot overflow, and piped workflow", () => {
   test("renders all 5 views as standalone pure-vector SVG on stdout (zero foreignObject)", async () => {
     const datasetJson = makeSampleDatasetJson();
 
@@ -1397,7 +1397,7 @@ function assertStandaloneHtml(html: string, expectedView: string): Record<string
   return payload;
 }
 
-describe("@synvista/cli — render --format html (all 6 views), receipts, flags, and XSS safety", () => {
+describe("@axonflux/synvista-cli — render --format html (all 6 views), receipts, flags, and XSS safety", () => {
   test("renders all 6 views as standalone interactive HTML on stdout", async () => {
     const datasetJson = makeSampleDatasetJson();
     const cases: Array<{ view: string; args: string[] }> = [
@@ -1622,7 +1622,7 @@ describe("@synvista/cli — render --format html (all 6 views), receipts, flags,
   });
 });
 
-describe("@synvista/cli — example (list, path, copy)", () => {
+describe("@axonflux/synvista-cli — example (list, path, copy)", () => {
   test("lists, resolves, and copies all 6 bundled examples with overwrite protection", async () => {
     const listed = await execCli(["example", "list"]);
     expect(listed.code, listed.stderr).toBe(0);

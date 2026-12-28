@@ -4,7 +4,7 @@
 
 [Documentation & Live Gallery](https://obenno.github.io/synvista/) · [R Package Docs (`pkgdown`)](https://obenno.github.io/synvista/r/) · [R-universe (`synvista`)](https://obenno.r-universe.dev/synvista) · [GitHub Releases](https://github.com/obenno/synvista/releases)
 
-SynVista validates, queries, and visualizes synteny across scales—from whole-genome dotplots and macro-synteny ribbons (parallel or circular) down to 1D density brushing and gene-level microsynteny. A single host-neutral canonical `0.1.0` data contract (`@synvista/core`) powers six npm packages and an idiomatic R `htmlwidgets` / Shiny package (`synvista`) with zero Node.js required for R users.
+SynVista validates, queries, and visualizes synteny across scales—from whole-genome dotplots and macro-synteny ribbons (parallel or circular) down to 1D density brushing and gene-level microsynteny. A single host-neutral canonical `0.1.0` data contract (`@axonflux/synvista-core`) powers six npm packages and an idiomatic R `htmlwidgets` / Shiny package (`synvista`) with zero Node.js required for R users.
 
 ## Five Interactive Views
 
@@ -19,12 +19,12 @@ SynVista validates, queries, and visualizes synteny across scales—from whole-g
 | Workflow                           | Install                                                                                 | Primary Entrypoint                                                                                                              |
 | ---------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | **R / Shiny / Quarto**             | `pak::repo_add(obenno = "https://obenno.r-universe.dev"); pak::pkg_install("synvista")` | `synvista_parallel()`, `synvista_circular()`, `synvista_density()`, `synvista_micro()`, `synvista_dotplot()`, `synvistaProxy()` |
-| **Shell Pipelines & Offline HTML** | `npm install -g @synvista/cli`                                                          | `synvista convert`, `validate`, `select`, `render` (`--format svg` / `--format html`), `example`                                |
-| **AI Agents (MCP & MCP Apps)**     | `npm install -g @synvista/mcp`                                                          | `synvista-mcp` stdio server (13 tools + inline `show_plot` viewer `ui://synvista/viewer.html`)                                  |
-| **Browser & TypeScript Apps**      | `npm install @synvista/core @synvista/browser`                                          | `prepareDataset()`, `create*Chart()`, `linkMacroDensityMicro()`, `exportSvg()` / `exportPng()`                                  |
-| **MCscan Parsers (JS/TS)**         | `npm install @synvista/core @synvista/mcscan`                                           | `parseBed()`, `parseAnchors()`, `parseChromSizes()`, `convertMcscan()`, `@synvista/mcscan/node`                                 |
+| **Shell Pipelines & Offline HTML** | `npm install -g @axonflux/synvista-cli`                                                 | `synvista convert`, `validate`, `select`, `render` (`--format svg` / `--format html`), `example`                                |
+| **AI Agents (MCP & MCP Apps)**     | `npm install -g @axonflux/synvista-mcp`                                                 | `synvista-mcp` stdio server (13 tools + inline `show_plot` viewer `ui://synvista/viewer.html`)                                  |
+| **Browser & TypeScript Apps**      | `npm install @axonflux/synvista-core @axonflux/synvista-browser`                        | `prepareDataset()`, `create*Chart()`, `linkMacroDensityMicro()`, `exportSvg()` / `exportPng()`                                  |
+| **MCscan Parsers (JS/TS)**         | `npm install @axonflux/synvista-core @axonflux/synvista-mcscan`                         | `parseBed()`, `parseAnchors()`, `parseChromSizes()`, `convertMcscan()`, `@axonflux/synvista-mcscan/node`                        |
 
-See [Usage Scenarios](docs/usage-scenarios.md) and the [Setup Guide](https://obenno.github.io/synvista/v0.1.0/setup.html) for full details.
+See [Usage Scenarios](docs/usage-scenarios.md) and the [Setup Guide](https://obenno.github.io/synvista/v0.2.0/setup.html) for full details.
 
 ## Quick Starts
 
@@ -45,7 +45,7 @@ Explore all five views, styling, and live `synvistaProxy()` Shiny apps in the [R
 ### CLI (SVG & Self-Contained Interactive HTML)
 
 ```sh
-npm install -g @synvista/cli
+npm install -g @axonflux/synvista-cli
 
 # Copy the 6 bundled example datasets into the current directory
 synvista example copy .
@@ -64,7 +64,7 @@ synvista render linked linked-inversion.json --format html --out explorer.html
 ### AI Agents (MCP Server)
 
 ```sh
-npm install -g @synvista/mcp
+npm install -g @axonflux/synvista-mcp
 synvista-mcp --allow-root /path/to/datasets --output-dir /path/to/figures
 ```
 
@@ -73,9 +73,9 @@ synvista-mcp --allow-root /path/to/datasets --output-dir /path/to/figures
 ### TypeScript & Browser
 
 ```ts
-import { prepareDataset } from "@synvista/core";
-import dataset from "@synvista/core/examples/mixed-orientations.json" with { type: "json" };
-import { createParallelChart } from "@synvista/browser";
+import { prepareDataset } from "@axonflux/synvista-core";
+import dataset from "@axonflux/synvista-core/examples/mixed-orientations.json" with { type: "json" };
+import { createParallelChart } from "@axonflux/synvista-browser";
 
 const prepared = prepareDataset(dataset);
 if (!prepared.ok) throw new Error(prepared.diagnostics[0]?.message);
@@ -88,16 +88,16 @@ const created = await createParallelChart(document.getElementById("chart")!, {
 
 ## Packages
 
-| Package             | Registry             | Responsibility                                                                                                                                                                                                                    | Docs                                         |
-| ------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `@synvista/core`    | npm (`0.1.0`)        | Host-neutral `0.1.0` validation, immutable handles, queries, `reduceOneBestHit`, 5 pure layouts, SVG serializers, 23 JSON Schemas, 6 bundled examples                                                                             | [Core README](packages/core/README.md)       |
-| `@synvista/browser` | npm (`0.1.0`)        | 5 interactive WebGL2/Canvas 2D charts ([ADR 0007](docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md)), cross-view linking, SVG/PNG export, standalone `@synvista/browser/bundle` IIFE | [Browser README](packages/browser/README.md) |
-| `@synvista/mcscan`  | npm (`0.1.0`)        | Host-neutral BED / `.anchors` / `.lifted.anchors` / `.chrom.sizes` / `.fai` parsers + `@synvista/mcscan/node` guarded file loader                                                                                                 | [MCscan README](packages/mcscan/README.md)   |
-| `@synvista/cli`     | npm (`0.1.0`)        | `synvista` CLI for conversion, validation, queries, `example`, vector SVG, and offline interactive HTML                                                                                                                           | [CLI README](packages/cli/README.md)         |
-| `@synvista/mcp`     | npm (`0.1.0`)        | `synvista-mcp` stdio server + `createSynvistaMcpServer()` with 13 tools and offline MCP Apps viewer                                                                                                                               | [MCP README](packages/mcp/README.md)         |
-| `@synvista/shiny`   | npm (`0.1.0`)        | `htmlwidgets` / Shiny JS bridge ([ADR 0008](docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)), `synvista-columnar/1` codec, `synvista:proxy`, linking registry                                                               | [Shiny README](packages/shiny/README.md)     |
-| `synvista` (`r/`)   | R-universe (`0.1.0`) | Idiomatic R `htmlwidgets` + Shiny package (`synvista_dataset`, `read_synvista_json`, `synvista_example`, 5 widgets, `synvistaProxy`, linking)                                                                                     | [R Package README](r/README.md)              |
-| `demo/`             | Repo only            | Multi-view linked Vite showcase app (`npm run demo`)                                                                                                                                                                              | `npm run demo`                               |
+| Package                      | Registry             | Responsibility                                                                                                                                                                                                                             | Docs                                         |
+| ---------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `@axonflux/synvista-core`    | npm (`0.2.0`)        | Host-neutral `0.1.0` validation, immutable handles, queries, `reduceOneBestHit`, 5 pure layouts, SVG serializers, 23 JSON Schemas, 6 bundled examples                                                                                      | [Core README](packages/core/README.md)       |
+| `@axonflux/synvista-browser` | npm (`0.2.0`)        | 5 interactive WebGL2/Canvas 2D charts ([ADR 0007](docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md)), cross-view linking, SVG/PNG export, standalone `@axonflux/synvista-browser/bundle` IIFE | [Browser README](packages/browser/README.md) |
+| `@axonflux/synvista-mcscan`  | npm (`0.2.0`)        | Host-neutral BED / `.anchors` / `.lifted.anchors` / `.chrom.sizes` / `.fai` parsers + `@axonflux/synvista-mcscan/node` guarded file loader                                                                                                 | [MCscan README](packages/mcscan/README.md)   |
+| `@axonflux/synvista-cli`     | npm (`0.2.0`)        | `synvista` CLI for conversion, validation, queries, `example`, vector SVG, and offline interactive HTML                                                                                                                                    | [CLI README](packages/cli/README.md)         |
+| `@axonflux/synvista-mcp`     | npm (`0.2.0`)        | `synvista-mcp` stdio server + `createSynvistaMcpServer()` with 13 tools and offline MCP Apps viewer                                                                                                                                        | [MCP README](packages/mcp/README.md)         |
+| `@axonflux/synvista-shiny`   | npm (`0.2.0`)        | `htmlwidgets` / Shiny JS bridge ([ADR 0008](docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)), `synvista-columnar/1` codec, `synvista:proxy`, linking registry                                                                        | [Shiny README](packages/shiny/README.md)     |
+| `synvista` (`r/`)            | R-universe (`0.2.0`) | Idiomatic R `htmlwidgets` + Shiny package (`synvista_dataset`, `read_synvista_json`, `synvista_example`, 5 widgets, `synvistaProxy`, linking)                                                                                              | [R Package README](r/README.md)              |
+| `demo/`                      | Repo only            | Multi-view linked Vite showcase app (`npm run demo`)                                                                                                                                                                                       | `npm run demo`                               |
 
 ## Coordinate & Data Conventions
 
@@ -106,13 +106,13 @@ const created = await createParallelChart(document.getElementById("chart")!, {
 - **Shared scale by default:** Parallel and Circular macro views default to equal base-pair scale across query and subject; Circular also offers `arcAllocation: "half-circle"`, and Microsynteny defaults to `scaleMode: "independent"` with opt-in `"shared"`.
 - **Explicit unknowns:** Unknown block orientations render uncrossed with dashed outlines; unknown feature strands keep neutral styling rather than assuming `+`.
 
-## Current Scope & Limits (`v0.1.0`)
+## Current Scope & Limits (`v0.2.0`)
 
 - **Canonical schema `0.1.0`:** Exon/transcript subfeature hierarchies (`0.2.0`) are deferred.
-- **Input formats:** `@synvista/mcscan` covers BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai`. Additional formats (`.simple`, `.anchors.new`, GFF3/GTF, BLAST/LAST) are out of scope.
-- **Headless export & MCP transport:** `@synvista/cli` and `@synvista/mcp` export pure vector SVG and self-contained interactive HTML (no headless PNG rasterization). `@synvista/mcp` provides stdio and programmatic transports (Streamable HTTP + remote auth remain deferred).
+- **Input formats:** `@axonflux/synvista-mcscan` covers BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai`. Additional formats (`.simple`, `.anchors.new`, GFF3/GTF, BLAST/LAST) are out of scope.
+- **Headless export & MCP transport:** `@axonflux/synvista-cli` and `@axonflux/synvista-mcp` export pure vector SVG and self-contained interactive HTML (no headless PNG rasterization). `@axonflux/synvista-mcp` provides stdio and programmatic transports (Streamable HTTP + remote auth remain deferred).
 - **WebGL fallback:** A chart instance that falls back from WebGL2 to Canvas 2D stays on Canvas 2D for its lifetime.
-- **Platform verification:** Automated CI runs Chromium, Firefox, and WebKit on Linux across Node `22.12.0` / `24` and R `4.4+`; native Linux, Windows 11 VM, and macOS `15.8.3` (Chrome/Firefox/Safari) qualification and disclosed caveats are recorded in [M5-T05 platform qualification](docs/verification/m5-platforms.md) and the [M5 verification report](docs/verification/m5-verification.md) (virtualized macOS Safari `auto`-mode WebGL2 fix merged on `dev` for `v0.1.1`).
+- **Platform verification:** Automated CI runs Chromium, Firefox, and WebKit on Linux across Node `22.12.0` / `24` and R `4.4+`; native Linux, Windows 11 VM, and macOS `15.8.3` (Chrome/Firefox/Safari) qualification and disclosed caveats are recorded in [M5-T05 platform qualification](docs/verification/m5-platforms.md) and the [M5 verification report](docs/verification/m5-verification.md) (`v0.2.0` ships the pre-flight `probeWebGL2Health()` Canvas 2D fallback guard for virtualized macOS Safari).
 
 ## Local Development
 

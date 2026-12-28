@@ -266,7 +266,7 @@ function microSequence(page: Page) {
     const api = (
       window as Window & {
         SynVistaShiny?: {
-          getWidget(id: string): import("@synvista/shiny").SynvistaWidgetController | null;
+          getWidget(id: string): import("@axonflux/synvista-shiny").SynvistaWidgetController | null;
         };
       }
     ).SynVistaShiny;

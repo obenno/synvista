@@ -13,10 +13,10 @@ function checked(result) {
 // Only the layout and print palette differ. No chart runtime ships on the cover.
 export function renderCoverArt(root, out) {
   const load = createRequire(join(root, "package.json"));
-  const core = load("@synvista/core");
+  const core = load("@axonflux/synvista-core");
   // Use the macro and dotplot defaults. Carry their orientation colors into
   // the micro illustration only; live features keep the library strand palette.
-  const { forwardFill, reverseFill } = load("@synvista/browser").DEFAULT_CHART_COLORS;
+  const { forwardFill, reverseFill } = load("@axonflux/synvista-browser").DEFAULT_CHART_COLORS;
   const prepared = (data) => checked(core.prepareDataset(data));
   const save = (file, result) => writeFileSync(join(out, `${file}.svg`), checked(result).svg);
   const circular = checked(

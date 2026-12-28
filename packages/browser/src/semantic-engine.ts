@@ -9,7 +9,7 @@ import {
   type ParallelGeometry,
   type PreparedDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   DomProjection,
   DomSyncOptions,
@@ -454,7 +454,7 @@ function resolvePreparedDataset(
           "invalid-prepared",
           "error",
           ["dataset"],
-          "Supplied object is not a valid @synvista/core PreparedDataset handle.",
+          "Supplied object is not a valid @axonflux/synvista-core PreparedDataset handle.",
         ),
       ]);
     }

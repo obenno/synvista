@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { TextDecoder } from "node:util";
-import { prepareDataset, type PreparedDataset, type ReadonlyDataset } from "@synvista/core";
+import {
+  prepareDataset,
+  type PreparedDataset,
+  type ReadonlyDataset,
+} from "@axonflux/synvista-core";
 import {
   domainError,
   ioError,

@@ -6,7 +6,7 @@ import {
   selectBlock,
   summarizeDataset,
   validateDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import { convertMcscan, sha256Utf8 } from "../src/index.js";
 
 const BASE_QUERY_BED = [
@@ -563,7 +563,7 @@ describe("convertMcscan — opaque scores default & opt-in scoreDefinition integ
     expect(scoreWarnings.every((w) => w.severity === "warning")).toBe(true);
     expect(scoreWarnings.map((w) => w.row)).toEqual([5, 6]);
 
-    // End-to-end integration with @synvista/core reduceOneBestHit() & layoutDotplot({ colorBy: "score" }).
+    // End-to-end integration with @axonflux/synvista-core reduceOneBestHit() & layoutDotplot({ colorBy: "score" }).
     const prepared = prepareDataset(res.dataset);
     expect(prepared.ok).toBe(true);
     if (!prepared.ok) return;

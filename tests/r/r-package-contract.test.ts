@@ -8,7 +8,7 @@ import {
   summarizeDataset,
   validateDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   createLinkRegistry,
   createSynvistaBridge,
@@ -16,7 +16,7 @@ import {
   unpackSynvistaPayload,
   type SynvistaLinkDeclaration,
   type SynvistaWidgetPayload,
-} from "@synvista/shiny";
+} from "@axonflux/synvista-shiny";
 import { createHostElement } from "../../packages/shiny/tests/helpers/test-env.js";
 
 const ROOT = process.cwd();
@@ -83,7 +83,7 @@ function runRScript(scriptPath: string): { status: number | null; stdout: string
   return { status: res.status, stdout: res.stdout, stderr: res.stderr };
 }
 
-describe("R synvista package <-> @synvista/shiny <-> @synvista/core wire contract", () => {
+describe("R synvista package <-> @axonflux/synvista-shiny <-> @axonflux/synvista-core wire contract", () => {
   test.skipIf(R_RUNNER === null && !REQUIRE_R)(
     "R synvista_dataset(), read_synvista_json(), widgets, links, and proxy messages unpack and validate cleanly in TypeScript",
     async () => {
@@ -372,7 +372,7 @@ writeLines(json_text, ${JSON.stringify(outPath)}, useBytes = TRUE)
       if (!preparedExample.ok) throw new Error(JSON.stringify(preparedExample.diagnostics));
       expect(selectBlock(preparedExample.value, "blk-1").ok).toBe(true);
 
-      // 1. Full 12-collection R dataset unpacks and validates cleanly through @synvista/core
+      // 1. Full 12-collection R dataset unpacks and validates cleanly through @axonflux/synvista-core
       const unpackedFull = unpackSynvistaPayload(emitted.ds_full);
       expect(unpackedFull.ok, JSON.stringify(unpackedFull)).toBe(true);
       if (!unpackedFull.ok) return;
@@ -427,7 +427,7 @@ writeLines(json_text, ${JSON.stringify(outPath)}, useBytes = TRUE)
       if (!unpackedPassthrough.ok) return;
       expect(unpackedPassthrough.value).toEqual(canonicalFixture);
 
-      // 5. Declarative cross-view link declarations accepted by @synvista/shiny link registry
+      // 5. Declarative cross-view link declarations accepted by @axonflux/synvista-shiny link registry
       const registry = createLinkRegistry();
       expect(registry.registerLink(emitted.link_dm).ok).toBe(true);
       expect(registry.registerLink(emitted.link_mdm).ok).toBe(true);

@@ -8,7 +8,7 @@ import type {
   RegionMode,
   SequenceRef,
   SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   ActiveBackend,
   BackendPreference,

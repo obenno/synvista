@@ -4,7 +4,7 @@ import {
   type Diagnostic,
   type PreparedDataset,
   type ReadonlyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   readUtf8WithinPolicy,
   statAndHashWithinPolicy,

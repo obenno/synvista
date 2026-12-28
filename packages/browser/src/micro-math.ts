@@ -5,7 +5,7 @@ import type {
   MicroGeometry,
   MicroPoint,
   MicroRibbon,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   decomposeRibbonToPolygons,
   distanceToRibbonBoundary,

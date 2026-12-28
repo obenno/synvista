@@ -12,7 +12,7 @@ import {
   summarizeDataset,
   validateDataset,
   type PreparedDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   BrowserResult,
   ChartEventMap,
@@ -20,7 +20,7 @@ import type {
   ParallelChart,
   ParallelChartOptions,
   ParallelChartUpdateInput,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 import {
   DEMO_SCENES,
   createInvalidUpdateProbe,
@@ -422,7 +422,7 @@ describe("DemoWorkspace mount concurrency (B7) and atomic revision / selectionch
     }> = [];
 
     vi.resetModules();
-    vi.doMock("@synvista/browser", () =>
+    vi.doMock("@axonflux/synvista-browser", () =>
       makeFakeStubBrowserModule(
         (_host: HTMLElement, opts: ParallelChartOptions) =>
           new Promise<BrowserResult<ParallelChart>>((resolve) => {
@@ -452,7 +452,7 @@ describe("DemoWorkspace mount concurrency (B7) and atomic revision / selectionch
       expect(c1.getDisposed()).toBe(true);
       expect(c2.getDisposed()).toBe(false);
     } finally {
-      vi.doUnmock("@synvista/browser");
+      vi.doUnmock("@axonflux/synvista-browser");
       vi.resetModules();
       if (prevDoc === undefined) delete (globalThis as { document?: unknown }).document;
       else (globalThis as { document?: unknown }).document = prevDoc;
@@ -471,7 +471,7 @@ describe("DemoWorkspace mount concurrency (B7) and atomic revision / selectionch
     let coreDetailsEl!: FakeElement;
 
     vi.resetModules();
-    vi.doMock("@synvista/browser", () =>
+    vi.doMock("@axonflux/synvista-browser", () =>
       makeFakeStubBrowserModule(async (_host: HTMLElement, opts: ParallelChartOptions) => {
         const fake = makeFakeChart(
           "chart-b8",
@@ -550,7 +550,7 @@ describe("DemoWorkspace mount concurrency (B7) and atomic revision / selectionch
       expect(lastRequestedRevision).toContain("-rev2");
       expect(detailsDuringSelectionChange).toContain("-rev2");
     } finally {
-      vi.doUnmock("@synvista/browser");
+      vi.doUnmock("@axonflux/synvista-browser");
       vi.resetModules();
       if (prevDoc === undefined) delete (globalThis as { document?: unknown }).document;
       else (globalThis as { document?: unknown }).document = prevDoc;

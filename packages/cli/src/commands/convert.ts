@@ -1,6 +1,6 @@
 import { basename } from "node:path";
-import type { ScoreDefinitionInput } from "@synvista/mcscan";
-import { loadMcscanFiles, type LoadMcscanRoleFilesInput } from "@synvista/mcscan/node";
+import type { ScoreDefinitionInput } from "@axonflux/synvista-mcscan";
+import { loadMcscanFiles, type LoadMcscanRoleFilesInput } from "@axonflux/synvista-mcscan/node";
 import {
   getBoolFlag,
   getStringArrayFlag,

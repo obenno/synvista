@@ -58,7 +58,7 @@ function resolveExamplePath(name: string, command: string): string {
     throw usageError(`Unknown example "${name}". Available examples: ${valid}.`, command);
   }
   try {
-    return require.resolve(`@synvista/core/examples/${name}`);
+    return require.resolve(`@axonflux/synvista-core/examples/${name}`);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     throw ioError(`Bundled example "${name}" could not be resolved: ${message}`, command, name);

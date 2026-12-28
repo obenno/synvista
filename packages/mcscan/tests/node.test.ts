@@ -9,7 +9,7 @@ import {
   summarizeDataset,
   validateDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   loadAnchorsFile,
   loadBedFile,
@@ -37,7 +37,7 @@ afterEach(async () => {
   }
 });
 
-describe("@synvista/mcscan/node — readUtf8File", () => {
+describe("@axonflux/synvista-mcscan/node — readUtf8File", () => {
   test("reads UTF-8 file with exact sha256 and metadata", async () => {
     const dir = await makeTempDir("synvista-mcscan-");
     const file = join(dir, "sample.bed");
@@ -270,7 +270,7 @@ describe("@synvista/mcscan/node — readUtf8File", () => {
   });
 });
 
-describe("@synvista/mcscan/node — convenience parsers & loadMcscanFiles", () => {
+describe("@axonflux/synvista-mcscan/node — convenience parsers & loadMcscanFiles", () => {
   test("matches committed T03/T05 compact canonical datasets across unfiltered and referenceFiltered modes", async () => {
     const casesRaw = JSON.parse(
       await readFile(join(COMPACT_INPUTS, "cases.json"), "utf8"),
@@ -474,8 +474,8 @@ describe("@synvista/mcscan/node — convenience parsers & loadMcscanFiles", () =
       expect(content).not.toMatch(/reference\s+types=/);
     }
 
-    const mainPkg = await import("@synvista/mcscan");
-    const nodePkg = await import("@synvista/mcscan/node");
+    const mainPkg = await import("@axonflux/synvista-mcscan");
+    const nodePkg = await import("@axonflux/synvista-mcscan/node");
     expect(typeof mainPkg.convertMcscan).toBe("function");
     expect(typeof mainPkg.parseBed).toBe("function");
     expect(typeof mainPkg.parseAnchors).toBe("function");
