@@ -1,3 +1,8 @@
+# synvista 0.2.1
+
+- Align version metadata with the `@axonflux/synvista-*@0.2.1` npm package
+  README refresh and OIDC Trusted Publishing release.
+
 # synvista 0.2.0
 
 - Migrate bundled SynVista JavaScript packages to the `@axonflux/synvista-*`

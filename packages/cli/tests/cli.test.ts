@@ -113,7 +113,7 @@ describe("@axonflux/synvista-cli — help, version, exit codes, and validate", (
     const verRes = await execCli(["--version"]);
     expect(verRes.code).toBe(0);
     expect(verRes.stderr).toBe("");
-    expect(verRes.stdout.trim()).toBe("synvista 0.2.0");
+    expect(verRes.stdout.trim()).toBe("synvista 0.2.1");
   });
 
   test("unknown subcommand and unknown flag exit 2 with structured stderr JSON", async () => {

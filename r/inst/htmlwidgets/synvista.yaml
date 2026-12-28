@@ -1,5 +1,5 @@
 dependencies:
   - name: synvista
-    version: 0.2.0
+    version: 0.2.1
     src: htmlwidgets/lib/synvista
     script: synvista-shiny.js

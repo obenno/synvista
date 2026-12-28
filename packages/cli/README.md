@@ -1,20 +1,34 @@
 # @axonflux/synvista-cli
 
-Zero-parser-dependency Node (`>=22.12.0`) command-line interface (`synvista`) for converting MCscan outputs, validating and querying canonical `0.1.0` synteny datasets, and rendering pure-vector SVG or self-contained offline interactive HTML figures.
+Zero-parser-dependency Node (`>=22.12.0`) command-line interface (`synvista`) for converting MCscan outputs, validating and querying canonical `0.1.0` synteny datasets, and rendering pure-vector SVG or self-contained offline interactive HTML figures for [SynVista](https://obenno.github.io/synvista/).
+
+[Documentation](https://obenno.github.io/synvista/) · [CLI Reference](https://obenno.github.io/synvista/v0.2.1/cli-reference.html) · [Quick Starts](https://obenno.github.io/synvista/v0.2.1/quick-starts.html) · [GitHub](https://github.com/obenno/synvista)
 
 Built on `@axonflux/synvista-core`, `@axonflux/synvista-mcscan`, and Node built-ins (`node:util` `parseArgs`, `node:fs/promises`, `node:crypto`), plus a build-time-copied `@axonflux/synvista-browser/bundle` asset for `--format html` (zero `pixi.js` npm dependencies).
 
-## Installation & Usage
+## Installation & Quick Start
 
-After publication, run `npm install @axonflux/synvista-cli@0.2.0` and `npx --no-install synvista --version`. In a checkout, `npm run test:packed` tests the local archive.
+```sh
+npm install -g @axonflux/synvista-cli
+synvista --version
 
-```bash
-synvista <command> [options]
+# Copy all 6 bundled synthetic example datasets into the current directory
+synvista example copy .
+
+# Convert MCscan BED + anchors -> canonical JSON -> pure vector SVG
+synvista convert \
+  --query-bed mcscan-query.bed \
+  --subject-bed mcscan-subject.bed \
+  --seed mcscan-seed.anchors \
+  | synvista render parallel - --out macro.svg
+
+# Render a self-contained offline 3-panel interactive HTML explorer
+synvista render linked linked-inversion.json --format html --out explorer.html
 ```
 
-All dataset-consuming commands accept either a file path (`<file>` or `--input <file>`) or `-` to read UTF-8 JSON from `stdin`, enabling composable pipelines:
+All dataset-consuming commands accept either a file path (`<file>` or `--input <file>`) or `-` to read UTF-8 JSON from `stdin`, enabling composable shell and HPC pipelines:
 
-```bash
+```sh
 synvista convert \
   --query-bed query.bed \
   --subject-bed subject.bed \
@@ -151,7 +165,9 @@ On exit `1` or `2`, `stdout` remains empty and `stderr` receives a structured JS
 
 `@axonflux/synvista-cli` also exports `runCli(argv, options?)`, `CLI_VERSION`, exit code constants (`EXIT_OK`, `EXIT_DOMAIN_ERROR`, `EXIT_USAGE_OR_IO_ERROR`), and receipt/envelope TypeScript types from its main entrypoint (`dist/index.js` + `dist/index.d.ts`).
 
-## Scope & Limits
+## Scope & License
 
-- `synvista render` emits pure-vector SVG (`--format svg`) via `@axonflux/synvista-core` or self-contained offline interactive HTML (`--format html`) embedding `@axonflux/synvista-browser/bundle` (with client-side SVG and 2× PNG download buttons); headless PNG rasterization remains out of scope.
+- `synvista render` emits pure-vector SVG (`--format svg`) via `@axonflux/synvista-core` or self-contained offline interactive HTML (`--format html`) embedding `@axonflux/synvista-browser/bundle` (with client-side SVG and 2× PNG download buttons); headless PNG rasterization is out of scope.
 - `synvista convert` supports BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` via `@axonflux/synvista-mcscan` targeting canonical schema `0.1.0`.
+
+MIT License — see [LICENSE](https://github.com/obenno/synvista/blob/main/LICENSE).

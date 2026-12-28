@@ -1,5 +1,10 @@
 # SynVista changelog
 
+## 0.2.1
+
+- **Package READMEs for `npmjs.com` (`@axonflux/synvista-*`):** Rewrote all six `packages/*/README.md` files for public npm consumers—removing stale pre-release/milestone phrasing, replacing broken relative `../../docs/` links with absolute GitHub/Pages URLs, and adding copy-paste Quick Starts using bundled examples.
+- **OIDC Trusted Publishing & version sync:** First release published end-to-end via GitHub Actions OIDC Trusted Publishing (`release.yml` + `--provenance`) across all six `@axonflux/synvista-*@0.2.1` packages, with R package `synvista` (`0.2.1`) and research guide (`/synvista/v0.2.1/`) aligned.
+
 ## 0.2.0
 
 - **Breaking — npm scope migration to `@axonflux`:** Publish all six npm workspaces under the `@axonflux` organization scope as `@axonflux/synvista-core`, `@axonflux/synvista-browser`, `@axonflux/synvista-mcscan`, `@axonflux/synvista-shiny`, `@axonflux/synvista-cli`, and `@axonflux/synvista-mcp` (deprecating the initial `@synvista/*@0.1.0` packages in favor of `@axonflux/synvista-*`). Canonical dataset schema remains `0.1.0`, CLI/MCP binaries remain `synvista` and `synvista-mcp`, and the R package remains `synvista` on `https://obenno.r-universe.dev`.
