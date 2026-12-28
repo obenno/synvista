@@ -282,7 +282,23 @@ async function runCommonChecks(driver, name, harnessUrl, shinyUrl, outDir) {
   await driver.goto(`${harnessUrl}?autorun=1`);
   const harnessReport = await waitForEval(driver, "window.__m5QualificationReport || null", 45_000);
   if (!harnessReport) {
-    throw new Error(`Timed out waiting for __m5QualificationReport in ${name}`);
+    let diag = null;
+    try {
+      diag = await driver.evaluate(
+        "({ href: location.href, readyState: document.readyState, hasSV: Boolean(window.SynVistaBrowser), status: document.getElementById('status-line')?.textContent, progress: window.__m5Progress || null, bodyLen: document.body?.innerHTML?.length || 0 })",
+      );
+    } catch (e) {
+      diag = { evalError: String(e) };
+    }
+    try {
+      const b64 = await driver.screenshotBase64();
+      if (b64) {
+        await writeFile(path.join(outDir, `${name}-timeout.png`), Buffer.from(b64, "base64"));
+      }
+    } catch {}
+    throw new Error(
+      `Timed out waiting for __m5QualificationReport in ${name}; diag=${JSON.stringify(diag)}`,
+    );
   }
 
   let keyActionError = null;

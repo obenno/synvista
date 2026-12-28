@@ -407,12 +407,25 @@
           await disposeLiveCharts();
 
           const checks = [];
+          const progress = [];
+          window.__m5Progress = progress;
+          const step = (label) => {
+            progress.push({ t: Date.now(), label });
+            statusLine.textContent = "Step: " + label;
+          };
           const record = (name, ok, detail, warn = false) => {
             checks.push({ name, status: ok ? "pass" : warn ? "warn" : "fail", detail });
+            progress.push({
+              t: Date.now(),
+              recorded: name,
+              status: ok ? "pass" : warn ? "warn" : "fail",
+            });
             renderChecks(checks);
           };
 
+          step("probeWebGL");
           const webgl = probeWebGL();
+          step("fetchDataset");
           const rawDataset = await (await fetch("/dataset.json")).json();
           const preparedRes = SV.prepareDataset(rawDataset);
           if (!preparedRes.ok) {
@@ -457,22 +470,26 @@
           }
 
           // 1. Mount all 5 packaged views
+          step("mount:parallel");
           const pRes = await SV.createParallelChart(hostParallel, {
             dataset: prepared,
             label: "M5-T05 Parallel",
             height: 260,
           });
+          step("mount:circular");
           const cRes = await SV.createCircularChart(hostCircular, {
             dataset: prepared,
             label: "M5-T05 Circular",
             height: 300,
           });
+          step("mount:density");
           const dRes = await SV.createDensityChart(hostDensity, {
             dataset: prepared,
             label: "M5-T05 Density",
             height: 130,
             metric: "anchor-count",
           });
+          step("mount:micro");
           const mRes = await SV.createMicroChart(hostMicro, {
             dataset: prepared,
             label: "M5-T05 Micro",
@@ -486,6 +503,7 @@
               end: 1500000,
             },
           });
+          step("mount:dotplot");
           const dotRes = await SV.createDotplotChart(hostDotplot, {
             dataset: prepared,
             label: "M5-T05 Dotplot",
@@ -698,6 +716,7 @@
           });
 
           // 8. SVG & PNG exports across all 5 views
+          step("exports");
           const exportSummary = {};
           let allExportsOk = true;
           for (const [name, ch] of [
@@ -735,6 +754,7 @@
           record("svgAndPngExports", allExportsOk, exportSummary);
 
           // 9. Forced Canvas 2D fallback
+          step("canvas2dFallback");
           const canvasRes = await SV.createParallelChart(hostCanvas, {
             dataset: prepared,
             label: "M5-T05 Canvas Fallback",
@@ -751,6 +771,7 @@
           });
 
           // 10. Real WEBGL_lose_context recovery & isolation
+          step("webglContextLossRecovery");
           const recARes = await SV.createParallelChart(hostRecA, {
             dataset: prepared,
             label: "M5-T05 Recovery A",
