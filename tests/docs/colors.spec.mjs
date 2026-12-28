@@ -8,6 +8,7 @@ test("the mark and illustrated examples carry the chart palette", async ({ reque
   expect(mark, "mark").toContain("#4f8df7");
   expect(mark, "mark").toContain("#e76262");
   expect(mark, "mark").toContain("#8e6cf5");
+  expect(mark, "mark").toContain("stroke-dasharray");
   for (const name of [
     "circle",
     "circle-dark",

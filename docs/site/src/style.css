@@ -302,6 +302,13 @@ main:has(.gallery) .content-panel + .content-panel {
 .plot:empty {
   display: none;
 }
+[data-sheet="dotplot"] .plot {
+  max-width: 32rem;
+  margin-inline: auto;
+}
+[data-sheet="dotplot"] .plot [data-role="dotplot-controls"] label {
+  flex: 1 1 42% !important;
+}
 .sheet {
   position: relative;
 }

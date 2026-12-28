@@ -206,6 +206,9 @@ async function mount() {
       const host = document.createElement("div");
       sheet.querySelector(".plot").append(host);
       const options = JSON.parse(panel.querySelector(`[data-settings="${key}"]`).textContent);
+      if (key === "dotplot" && host.clientWidth > 0) {
+        options.height = Math.min(options.height, Math.max(260, Math.round(host.clientWidth - 12)));
+      }
       const chart = check(await views[key].create(host, { dataset: prepared, ...options }));
       if (run !== generation) {
         chart.dispose();

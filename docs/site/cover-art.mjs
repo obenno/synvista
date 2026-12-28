@@ -23,28 +23,33 @@ export function renderCoverArt(root, out) {
     core.layoutCircular(prepared(datasets.circular()), {
       width: 600,
       height: 600,
-      padding: 46,
+      padding: 64,
       gapAngle: 0.035,
       roleGapAngle: 0.16,
-      ringThickness: 22,
-      tickTargetCount: 64,
+      ringThickness: 14,
+      tickTargetCount: 36,
     }),
   );
+  const appFont = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   for (const dark of [false, true]) {
-    const ink = dark ? "#dce9ff" : "#182f52";
     save(
       dark ? "circle-dark" : "circle",
       core.serializeCircularSvg(circular, {
         background: null,
-        includeTickLabels: false,
-        opacity: dark ? 0.84 : 0.7,
-        trackStrokeWidth: 0,
-        font: { size: 18, weight: 500, family: "Georgia, serif", color: ink },
+        includeTickLabels: true,
+        opacity: dark ? 0.72 : 0.62,
+        trackStrokeWidth: 1,
+        font: {
+          size: 13,
+          weight: 700,
+          family: appFont,
+          color: dark ? "#e2e8f0" : "#0f172a",
+        },
         colors: {
-          trackQueryFill: dark ? "#91beff" : "#174ea6",
-          trackSubjectFill: dark ? "#ff9597" : "#be3648",
-          trackStroke: ink,
-          tickLabelColor: ink,
+          trackQueryFill: dark ? "#94a3b8" : "#cbd5e1",
+          trackSubjectFill: dark ? "#64748b" : "#94a3b8",
+          trackStroke: dark ? "#cbd5e1" : "#334155",
+          tickLabelColor: dark ? "#94a3b8" : "#475569",
         },
       }),
     );
