@@ -4,8 +4,11 @@ import { version } from "../../docs/site/paths.mjs";
 const home = `v${version}/`;
 
 test("the mark and illustrated examples carry the chart palette", async ({ request }) => {
+  const mark = await (await request.get(`${home}mark.svg`)).text();
+  expect(mark, "mark").toContain("#4f8df7");
+  expect(mark, "mark").toContain("#e76262");
+  expect(mark, "mark").toContain("#8e6cf5");
   for (const name of [
-    "mark",
     "circle",
     "circle-dark",
     "macro-preview",

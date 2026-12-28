@@ -554,7 +554,7 @@ test("root, guide and every downloadable HTML page resolve the same SVG favicon"
   page,
   baseURL,
 }) => {
-  const icon = `${baseURL}${home}mark.svg?circular`;
+  const icon = `${baseURL}${home}mark.svg?ribbon`;
   const response = await page.request.get(icon);
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("image/svg+xml");
@@ -581,7 +581,7 @@ test("Project Pages opens the versioned research guide with skip navigation", as
   await expect(page.getByRole("banner").getByText(`v${version}`, { exact: true })).toBeVisible();
   const brand = page.getByRole("banner").getByRole("link", { name: "SynVista" });
   const icon = page.locator('link[rel="icon"]');
-  await expect(icon).toHaveAttribute("href", /\.svg\?circular$/);
+  await expect(icon).toHaveAttribute("href", /\.svg\?ribbon$/);
   await expect(brand.locator("img")).toHaveAttribute("src", await icon.getAttribute("href"));
   expect(await brand.locator("img").evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await page.keyboard.press("Tab");

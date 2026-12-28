@@ -1,8 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <g fill="none" stroke-width="4">
-    <path stroke="#3b82f6" d="M2.14 14A14 14 0 0 1 14 2.14M18 2.14A14 14 0 0 1 29.86 14"/>
-    <path stroke="#ef4444" d="M2.14 18A14 14 0 0 0 14 29.86M18 29.86A14 14 0 0 0 29.86 18"/>
-  </g>
-  <path fill="#3b82f6" d="M6.46 13A10 10 0 0 1 14 6.2Q12 16 16 26A10 10 0 0 1 7.34 21Q10 16 6.46 13Z"/>
-  <path fill="#ef4444" d="M17.5 6.11A10 10 0 0 1 25.54 13L19 25.54A10 10 0 0 0 25.54 19Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="syn-blue" x1="6" y1="15" x2="22" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#85b6ff"/>
+      <stop offset="100%" stop-color="#4f8df7"/>
+    </linearGradient>
+    <linearGradient id="syn-red" x1="22" y1="15" x2="42" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f89292"/>
+      <stop offset="100%" stop-color="#e76262"/>
+    </linearGradient>
+    <linearGradient id="syn-violet" x1="42" y1="15" x2="58" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#baa0fb"/>
+      <stop offset="100%" stop-color="#8e6cf5"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#syn-blue)" d="M 6.5 16 L 17.5 16 C 17.5 29, 21.5 35, 21.5 48 L 10.5 48 C 10.5 35, 6.5 29, 6.5 16 Z"/>
+  <path fill="url(#syn-red)" d="M 22.5 16 L 40 16 C 40 29.5, 24 34.5, 24 48 L 41.5 48 C 41.5 34.5, 22.5 29.5, 22.5 16 Z"/>
+  <path fill="url(#syn-violet)" d="M 44 16 L 53 16 C 53 29, 57.5 35, 57.5 48 L 48.5 48 C 48.5 35, 44 29, 44 16 Z"/>
+  <rect x="4" y="8" width="38" height="6.5" rx="3.25" fill="#8ea2bd" stroke="#475569" stroke-width="1"/>
+  <rect x="44" y="8" width="16" height="6.5" rx="3.25" fill="#8ea2bd" stroke="#475569" stroke-width="1"/>
+  <rect x="4" y="49.5" width="40" height="6.5" rx="3.25" fill="#8ea2bd" stroke="#475569" stroke-width="1"/>
+  <rect x="46" y="49.5" width="14" height="6.5" rx="3.25" fill="#8ea2bd" stroke="#475569" stroke-width="1"/>
 </svg>

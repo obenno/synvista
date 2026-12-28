@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="254" viewBox="0 0 220 254" fill="none"><metadata><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/"><rdf:Description><dc:creator>RealFaviconGenerator</dc:creator><dc:source>https://realfavicongenerator.net</dc:source></rdf:Description></rdf:RDF></metadata><defs>
+    <linearGradient id="syn-hex-bg" x1="20" y1="10" x2="200" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fcfdff"></stop>
+      <stop offset="100%" stop-color="#eef4ff"></stop>
+    </linearGradient>
+    <linearGradient id="syn-hex-blue" x1="52" y1="78" x2="88" y2="158" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#85b6ff"></stop>
+      <stop offset="100%" stop-color="#4f8df7"></stop>
+    </linearGradient>
+    <linearGradient id="syn-hex-red" x1="88" y1="78" x2="134" y2="158" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f89292"></stop>
+      <stop offset="100%" stop-color="#e76262"></stop>
+    </linearGradient>
+    <linearGradient id="syn-hex-violet" x1="140" y1="78" x2="170" y2="158" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#baa0fb"></stop>
+      <stop offset="100%" stop-color="#8e6cf5"></stop>
+    </linearGradient>
+  </defs><path fill="url(#syn-hex-bg)" stroke="#476082" stroke-width="8" stroke-linejoin="round" d="M 103 9.5 C 107.3 7, 112.7 7, 117 9.5 L 203 59.2 C 207.3 61.7, 210 66.3, 210 71.3 L 210 182.7 C 210 187.7, 207.3 192.3, 203 194.8 L 117 244.5 C 112.7 247, 107.3 247, 103 244.5 L 17 194.8 C 12.7 192.3, 10 187.7, 10 182.7 L 10 71.3 C 10 66.3, 12.7 61.7, 17 59.2 Z"></path><path stroke="#cbd5e1" stroke-width="1.5" stroke-linejoin="round" d="M 104 19.2 C 107.7 17.1, 112.3 17.1, 116 19.2 L 194.5 64.5 C 198.2 66.7, 200.5 70.6, 200.5 74.9 L 200.5 179.1 C 200.5 183.4, 198.2 187.3, 194.5 189.5 L 116 234.8 C 112.3 236.9, 107.7 236.9, 104 234.8 L 25.5 189.5 C 21.8 187.3, 19.5 183.4, 19.5 179.1 L 19.5 74.9 C 19.5 70.6, 21.8 66.7, 25.5 64.5 Z"></path><path fill="url(#syn-hex-blue)" d="M 52 80 L 76 80 C 76 112, 86 124, 86 156 L 62 156 C 62 124, 52 112, 52 80 Z"></path><path fill="url(#syn-hex-red)" d="M 88 80 L 130 80 C 130 112, 92 124, 92 156 L 134 156 C 134 124, 88 112, 88 80 Z"></path><path fill="url(#syn-hex-violet)" stroke="#6d4ad8" stroke-width="1.6" stroke-dasharray="4.5 3.5" stroke-linejoin="round" d="M 140 80 L 160 80 C 160 112, 170 124, 170 156 L 150 156 C 150 124, 140 112, 140 80 Z"></path><rect x="46" y="65" width="88" height="12" rx="6" fill="#9fb2cb" stroke="#475569" stroke-width="2"></rect><rect x="139" y="65" width="35" height="12" rx="6" fill="#9fb2cb" stroke="#475569" stroke-width="2"></rect><rect x="46" y="159" width="92" height="12" rx="6" fill="#9fb2cb" stroke="#475569" stroke-width="2"></rect><rect x="143" y="159" width="31" height="12" rx="6" fill="#9fb2cb" stroke="#475569" stroke-width="2"></rect><text x="110" y="206" text-anchor="middle" fill="#102445" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="700" font-size="28" letter-spacing="0.5">synvista</text></svg>
