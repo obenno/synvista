@@ -92,6 +92,6 @@ export const plates = {
     reading:
       "Each dot represents one anchor pair at its gene midpoints. Read query X to the right and subject Y upward, in accumulated bp across both chromosomes. Blue rises (forward), red falls (reverse).",
     keys: "Choose Isolate reverse or set both axes to 4000000–5000000 and press Apply bounds. Both viewport edges count. Reset zoom restores 140 pairs.",
-    options: { height: 365, colorBy: "orientation", pointRadius: 1.35 },
+    options: { height: 500, colorBy: "orientation", pointRadius: 1.6 },
   },
 };

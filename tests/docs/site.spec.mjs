@@ -395,6 +395,8 @@ test("the four modules support keyboard exploration and genuine SVG and PNG down
       await page.getByRole("button", { name: "Zoom in", exact: true }).press("Enter");
       await expect(output).toContainText("1.5×");
     } else {
+      const box = await page.locator("canvas").boundingBox();
+      expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(32);
       await expect(output).toContainText("140 pairs");
       await page.getByRole("button", { name: "Isolate reverse" }).press("Enter");
       await expect(output).toContainText("25 pairs");
@@ -554,7 +556,7 @@ test("root, guide and every downloadable HTML page resolve the same SVG favicon"
   page,
   baseURL,
 }) => {
-  const icon = `${baseURL}${home}mark.svg?ribbon`;
+  const icon = `${baseURL}${home}mark.svg?ribbon2`;
   const response = await page.request.get(icon);
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("image/svg+xml");
@@ -581,7 +583,7 @@ test("Project Pages opens the versioned research guide with skip navigation", as
   await expect(page.getByRole("banner").getByText(`v${version}`, { exact: true })).toBeVisible();
   const brand = page.getByRole("banner").getByRole("link", { name: "SynVista" });
   const icon = page.locator('link[rel="icon"]');
-  await expect(icon).toHaveAttribute("href", /\.svg\?ribbon$/);
+  await expect(icon).toHaveAttribute("href", /\.svg\?ribbon2$/);
   await expect(brand.locator("img")).toHaveAttribute("src", await icon.getAttribute("href"));
   expect(await brand.locator("img").evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await page.keyboard.press("Tab");

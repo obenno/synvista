@@ -14,4 +14,4 @@ export const origin = (process.env.SYNVISTA_DOCS_ORIGIN ?? "https://obenno.githu
 );
 export const guide = `${base}v${version}/`;
 // Refresh cached tabs while retaining the standalone example's mark.svg download.
-export const icon = "mark.svg?ribbon";
+export const icon = "mark.svg?ribbon2";
