@@ -278,8 +278,15 @@ async function waitForEval(driver, expr, timeoutMs = 35_000, pollMs = 150) {
   return null;
 }
 
-async function runCommonChecks(driver, name, harnessUrl, shinyUrl, outDir) {
-  await driver.goto(`${harnessUrl}?autorun=1`);
+async function runCommonChecks(
+  driver,
+  name,
+  harnessUrl,
+  shinyUrl,
+  outDir,
+  { harnessQuery = "autorun=1", shinyQuery = "" } = {},
+) {
+  await driver.goto(`${harnessUrl}?${harnessQuery}`);
   const harnessReport = await waitForEval(driver, "window.__m5QualificationReport || null", 45_000);
   if (!harnessReport) {
     let diag = null;
@@ -324,7 +331,7 @@ async function runCommonChecks(driver, name, harnessUrl, shinyUrl, outDir) {
   } catch {}
 
   // Live Shiny round-trip
-  await driver.goto(shinyUrl);
+  await driver.goto(shinyQuery ? `${shinyUrl}?${shinyQuery}` : shinyUrl);
   const ready = await waitForEval(
     driver,
     `(() => {
@@ -605,9 +612,38 @@ try {
       );
       try {
         await wd.setWindowSize(1280, 900);
+        // 3a. Safari 27.2 with forced canvas backend (verifies all 5 views, linking, exports, Shiny ?canvas on Apple Safari)
+        const safariCanvas = await runCommonChecks(
+          wd,
+          "safari-canvas",
+          srv.url,
+          shiny.url,
+          outDir,
+          {
+            harnessQuery: "autorun=1&backend=canvas",
+            shinyQuery: "canvas",
+          },
+        );
+        // 3b. Safari 27.2 default auto backend probe (records exact behavior on VM Paravirtualized Graphics)
+        srv.clearStepLog();
+        let safariAuto = null;
+        try {
+          safariAuto = await runCommonChecks(wd, "safari-auto", srv.url, shiny.url, outDir, {
+            harnessQuery: "autorun=1",
+          });
+        } catch (autoErr) {
+          safariAuto = {
+            pass: false,
+            error: String(autoErr),
+            serverSteps: srv.getStepLog(),
+          };
+        }
         results.safari = {
           capabilities,
-          ...(await runCommonChecks(wd, "safari", srv.url, shiny.url, outDir)),
+          canvasMode: safariCanvas,
+          autoMode: safariAuto,
+          pass: Boolean(safariCanvas.pass),
+          autoModePass: Boolean(safariAuto?.pass),
         };
       } finally {
         tryExec("/usr/sbin/screencapture", ["-x", path.join(outDir, "safari-desktop.png")]);

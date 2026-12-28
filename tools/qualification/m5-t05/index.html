@@ -309,6 +309,7 @@
             const lose = gl.getExtension("WEBGL_lose_context");
             const info = {
               webgl2: true,
+              isContextLost: typeof gl.isContextLost === "function" ? gl.isContextLost() : null,
               vendor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
               renderer: dbg
                 ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
@@ -428,7 +429,9 @@
             renderChecks(checks);
           };
 
-          step("probeWebGL");
+          const requestedBackend =
+            new URLSearchParams(location.search).get("backend") === "canvas" ? "canvas" : "auto";
+          step("probeWebGL:" + JSON.stringify(probeWebGL()) + ":req=" + requestedBackend);
           const webgl = probeWebGL();
           step("fetchDataset");
           const rawDataset = await (await fetch("/dataset.json")).json();
@@ -480,12 +483,15 @@
             dataset: prepared,
             label: "M5-T05 Parallel",
             height: 260,
+            backend: requestedBackend,
           });
+          step("mounted:parallel:" + (pRes.ok ? pRes.value.getStatus().activeBackend : "err"));
           step("mount:circular");
           const cRes = await SV.createCircularChart(hostCircular, {
             dataset: prepared,
             label: "M5-T05 Circular",
             height: 300,
+            backend: requestedBackend,
           });
           step("mount:density");
           const dRes = await SV.createDensityChart(hostDensity, {
@@ -493,12 +499,14 @@
             label: "M5-T05 Density",
             height: 130,
             metric: "anchor-count",
+            backend: requestedBackend,
           });
           step("mount:micro");
           const mRes = await SV.createMicroChart(hostMicro, {
             dataset: prepared,
             label: "M5-T05 Micro",
             height: 260,
+            backend: requestedBackend,
             queryRegion: {
               sequence: {
                 assemblyId: rawDataset.comparison.query.assemblyId,
@@ -513,6 +521,7 @@
             dataset: prepared,
             label: "M5-T05 Dotplot",
             height: 300,
+            backend: requestedBackend,
           });
 
           const fiveOk = pRes.ok && cRes.ok && dRes.ok && mRes.ok && dotRes.ok;
@@ -781,13 +790,13 @@
             dataset: prepared,
             label: "M5-T05 Recovery A",
             height: 150,
-            backend: "auto",
+            backend: requestedBackend,
           });
           const recBRes = await SV.createParallelChart(hostRecB, {
             dataset: prepared,
             label: "M5-T05 Recovery B",
             height: 150,
-            backend: "auto",
+            backend: requestedBackend,
           });
           let recoveryDetail = { supported: false };
           let recoveryOk = false;
