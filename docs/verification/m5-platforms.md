@@ -159,7 +159,7 @@ Executed via one-off GitHub Actions run [`52247725526`](https://github.com/obenn
 ### Actionable Finding for `v0.1.1` (Caught by Real Safari `27.2`)
 
 - **Root cause:** On paravirtualized macOS graphics (`Apple Paravirtualized Graphics Device`, 64 MB VRAM), Safari `27.2`'s `canvas.getContext("webgl2")` returns a non-null `WebGL2RenderingContext` whose `isContextLost()` is already `true` (`vendor: null`, `renderer: null`). In `v0.1.0`, `@synvista/browser` invokes PixiJS `glRenderer.init()` without pre-checking `gl.isContextLost()` on a probe canvas, hanging Safari's WebContent process instead of cleanly falling back to `canvas2d`.
-- **Remediation (post-`v0.1.0` / `v0.1.1`):** Add a lightweight `isWebGL2Healthy()` pre-flight guard before PixiJS initialization in `packages/browser/src/backends/` (treat `!gl || gl.isContextLost()` as unsupported and fall back immediately to `canvas2d`), and wire `backend = backend()` to all 5 widgets in `tests/shiny-e2e/app.R`.
+- **Remediation (implemented on `verify/m5-t05-platforms`, targeting `dev` / `v0.1.1`):** Added `probeWebGL2Health()` (`packages/browser/src/backends/webgl-health.ts`) as a pre-flight guard across all 5 PixiJS WebGL adapters (rejecting `!gl`, `gl.isContextLost() === true`, or null `RENDERER`/`VERSION` metadata and releasing the 1×1 probe context before calling PixiJS), wired `backend = backend()` to all 5 widgets in `tests/shiny-e2e/app.R`, synced `r/inst/htmlwidgets/lib/synvista/synvista-shiny.js`, and added 10 regression tests (`packages/browser/tests/webgl-health.test.ts`).
 
 ## 8. Automated Comparison Suites (`v0.1.0` Archives, `2026-12-28`)
 

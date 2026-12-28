@@ -205,15 +205,15 @@ server <- function(input, output, session) {
   })
 
   output$circular_plot <- renderSynvista({
-    synvista_circular(ds_canonical_json)
+    synvista_circular(ds_canonical_json, backend = backend())
   })
 
   output$density_plot <- renderSynvista({
-    synvista_density(ds_columnar)
+    synvista_density(ds_columnar, backend = backend())
   })
 
   output$micro_plot <- renderSynvista({
-    synvista_micro(ds_columnar)
+    synvista_micro(ds_columnar, backend = backend())
   })
 
   output$dotplot_plot <- renderSynvista({
