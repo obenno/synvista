@@ -1,17 +1,37 @@
 # @axonflux/synvista-mcp
 
-Model Context Protocol (MCP) stdio server (`synvista-mcp`) and programmatic server factory (`createSynvistaMcpServer`) for bounded, read-safe comparative-genomics synteny inspection, pure-vector SVG rendering, self-contained offline interactive HTML generation, and inline MCP Apps (`SEP-1865`) interactive chart rendering over SynVista canonical `0.1.0` datasets.
+Model Context Protocol (MCP) stdio server (`synvista-mcp`) and programmatic server factory (`createSynvistaMcpServer`) for bounded, read-safe comparative-genomics synteny inspection, pure-vector SVG rendering, self-contained offline interactive HTML generation, and inline MCP Apps (`SEP-1865`) interactive chart rendering over [SynVista](https://obenno.github.io/synvista/) canonical `0.1.0` datasets.
 
-Built on exact-pinned `@modelcontextprotocol/sdk`, `zod`, `@axonflux/synvista-core`, and `@axonflux/synvista-mcscan`.
+[Documentation](https://obenno.github.io/synvista/) · [MCP Guide](https://obenno.github.io/synvista/v0.2.1/mcp.html) · [MCP Reference](https://obenno.github.io/synvista/v0.2.1/mcp-reference.html) · [GitHub](https://github.com/obenno/synvista)
 
-## CLI Usage (`synvista-mcp`)
+Built on `@modelcontextprotocol/sdk`, `zod`, `@axonflux/synvista-core`, and `@axonflux/synvista-mcscan`, plus a build-time-copied `@axonflux/synvista-browser/bundle` asset for offline HTML and MCP Apps (zero `pixi.js` npm dependencies). Requires Node.js `>=22.12.0`.
 
-After publication, run `npm install @axonflux/synvista-mcp@0.2.0` and `npx --no-install synvista-mcp --version`. In a checkout, `npm run test:packed` tests the local archive.
+## Installation & CLI Usage (`synvista-mcp`)
+
+```sh
+npm install -g @axonflux/synvista-mcp
+synvista-mcp --version
+synvista-mcp --allow-root /path/to/datasets --output-dir /path/to/figures
+```
 
 `synvista-mcp` speaks MCP JSON-RPC exclusively over `StdioServerTransport` (`process.stdin` / `process.stdout`). All CLI diagnostics, `--help`, and `--version` output go to `process.stderr` so `process.stdout` never carries non-protocol bytes.
 
-```bash
-synvista-mcp --allow-root /path/to/datasets --output-dir /path/to/figures
+### Host Configuration Example
+
+```json
+{
+  "mcpServers": {
+    "synvista": {
+      "command": "synvista-mcp",
+      "args": [
+        "--allow-root",
+        "/absolute/path/to/datasets",
+        "--output-dir",
+        "/absolute/path/to/figures"
+      ]
+    }
+  }
+}
 ```
 
 ### CLI Flags
@@ -85,7 +105,9 @@ Every tool publishes explicit JSON `inputSchema`, `outputSchema`, and MCP `annot
 - **Symlink & overwrite protection:** Writes reject symbolic links (including dangling symlinks and symlinked parent directories escaping write roots) and refuse to overwrite existing files unless `overwrite: true` is explicitly passed.
 - **Inline SVG cap:** When disk writes are disabled or `outputPath` is omitted, `render_svg` returns bounded inline pure-vector SVG with `artifact.path: null`. SVG exceeding `--max-inline-svg-bytes` fails with `svg-inline-limit-exceeded`. When writes are enabled and a path is supplied, write errors are reported directly.
 
-## Scope & Limits
+## Scope & License
 
-- Milestone 4 ships `StdioServerTransport` (`synvista-mcp`) and the programmatic `createSynvistaMcpServer()` factory; streamable HTTP transport and remote authentication/TLS remain deferred post-M4.
-- `render_svg` emits pure-vector SVG via `@axonflux/synvista-core`; headless PNG rasterization is out of scope in Milestone 4.
+- Ships `StdioServerTransport` (`synvista-mcp`) and the programmatic `createSynvistaMcpServer()` factory; Streamable HTTP transport and remote authentication/TLS are currently out of scope.
+- `render_svg` emits pure-vector SVG via `@axonflux/synvista-core` and `render_html`/`show_plot` provide interactive browser views with client-side SVG and 2× PNG export; headless PNG rasterization is out of scope.
+
+MIT License — see [LICENSE](https://github.com/obenno/synvista/blob/main/LICENSE).

@@ -1,7 +1,7 @@
 import type { Diagnostic } from "@axonflux/synvista-core";
 import type { McscanDiagnostic } from "@axonflux/synvista-mcscan";
 
-export const CLI_VERSION = "0.2.0";
+export const CLI_VERSION = "0.2.1";
 
 export const EXIT_OK = 0;
 export const EXIT_DOMAIN_ERROR = 1;

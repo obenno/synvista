@@ -1,14 +1,23 @@
 # @axonflux/synvista-shiny
 
-Target version: `0.2.0` (ESM). After publication, install with `npm install @axonflux/synvista-shiny@0.2.0`. For local verification from the repository, run `npm run test:packed`.
-Keep the license notices at the end of `dist/bundle/synvista-shiny.js` when redistributing the standalone widget.
+Standard `htmlwidgets` and Shiny JavaScript bridge for [SynVista](https://obenno.github.io/synvista/), implementing the `synvista-columnar/1` wire format, five-view widget lifecycle, `"synvista:proxy"` custom message protocol, and declarative client-side cross-view linking.
 
-Standard `htmlwidgets` and Shiny JavaScript bridge for SynVista ([M4](https://github.com/obenno/synvista/issues/60), [M4-T04](https://github.com/obenno/synvista/issues/64), [ADR 0008](../../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)).
+[Documentation](https://obenno.github.io/synvista/) · [R Package Docs (`pkgdown`)](https://obenno.github.io/synvista/r/) · [ADR 0008](https://github.com/obenno/synvista/blob/main/docs/adr/0008-standard-shiny-htmlwidgets-protocol.md) · [GitHub](https://github.com/obenno/synvista)
+
+> **R and Shiny users:** You do **not** need npm or this package directly. Install the `synvista` R package from [`https://obenno.r-universe.dev`](https://obenno.r-universe.dev/synvista), which already bundles the compiled widget runtime. Install `@axonflux/synvista-shiny` only for custom JS/bundler integrations.
+
+## Installation
+
+```sh
+npm install @axonflux/synvista-shiny
+```
+
+Keep the embedded third-party license notices at the end of `dist/bundle/synvista-shiny.js` when redistributing the standalone widget bundle.
 
 `@axonflux/synvista-shiny` distributes two artifacts:
 
 1. **Global-free ESM library (`dist/index.js`, `dist/index.d.ts`):** Safe to import in bare Node ESM with no `window`, `document`, or `Shiny` globals, and emits zero `pixi.js` / `@pixi/` references in `dist/**/*.d.ts` (`skipLibCheck: false`).
-2. **Self-contained browser IIFE bundle (`dist/bundle/synvista-shiny.js`, exported as `@axonflux/synvista-shiny/bundle`):** Bundles `@axonflux/synvista-core`, `@axonflux/synvista-browser`, and runtime dependencies into one deterministic script attaching `globalThis.SynVistaShiny` and auto-registering the `"synvista:proxy"` custom message handler when `window.Shiny` is present (safely no-oping in standalone HTML, Quarto, or R Markdown). Synced deterministically into `r/inst/htmlwidgets/lib/synvista/` via `npm run shiny:sync` and verified in CI by `npm run shiny:sync:check`.
+2. **Self-contained browser IIFE bundle (`dist/bundle/synvista-shiny.js`, exported as `@axonflux/synvista-shiny/bundle`):** Bundles `@axonflux/synvista-core`, `@axonflux/synvista-browser`, and runtime dependencies into one deterministic script attaching `globalThis.SynVistaShiny` and auto-registering the `"synvista:proxy"` custom message handler when `window.Shiny` is present (safely no-oping in standalone HTML, Quarto, or R Markdown).
 
 ## Wire Transport (`unpackSynvistaPayload` / `prepareSynvistaPayload`)
 
@@ -20,8 +29,6 @@ Widget `renderValue` payloads and proxy `update` messages accept any of:
 - A compact columnar envelope (`format: "synvista-columnar/1"`, `schemaVersion: "0.1.0"`) tailored for fast 100k-row R `jsonlite` serialization.
 
 ### `synvista-columnar/1` Envelope Schema
-
-Top-level fields:
 
 | Field              | Required | Description                                                                                                                                                                                                                                                                                        |
 | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,7 +57,6 @@ Every column in a table must be an equal-length array (`null` entries represent 
 ## Widget Lifecycle (`htmlwidgets`)
 
 ```js
-// r/inst/htmlwidgets/synvista.js
 HTMLWidgets.widget(window.SynVistaShiny.createHtmlWidgetFactory());
 ```
 
@@ -69,7 +75,8 @@ HTMLWidgets.widget(window.SynVistaShiny.createHtmlWidgetFactory());
 - Same-view `renderValue` calls perform atomic in-place `chart.update(...)`; invalid candidates preserve committed state.
 - Cross-view `renderValue` keeps the current chart until the new view mounts successfully, then disposes the old chart and reconciles its links.
 - For the lifetime of a widget, each committed `(datasetId, revision)` identifies the same content across all five views, including proxy updates. Give changed data a fresh revision. Rejected candidates do not reserve a revision.
-- Supply chart settings under `options` on both `renderValue` and proxy `update`. The widget displays validation and export errors even outside Shiny. See [option precedence, diagnostics and retry](../../docs/chart-options.md).
+- Supply chart settings under `options` on both `renderValue` and proxy `update`. The widget displays validation and export errors even outside Shiny. See the [Chart Options & Recovery Guide](https://obenno.github.io/synvista/v0.2.1/chart-options.html).
+- `createHtmlWidgetFactory()` automatically relaxes fixed `htmlwidgets` inline heights to `auto` on mount (restoring on dispose) so stacked Shiny widgets never overlap sibling controls.
 - `resize(width, height)` updates dimensions and calls `chart.resize()`.
 - `dispose()` and Shiny's `shiny:unbound` DOM event clean up listeners, unregister links without disposing sibling charts, and fence in-flight async mounts so late-resolving charts are immediately disposed.
 
@@ -118,7 +125,8 @@ bridge.registerLink({
 
 Links may also be declared in a widget's `renderValue({ links })` payload. The registry tolerates out-of-order widget mounting, dataset revision refreshes, cross-view switches, and participant disposal without leaking listeners or disposing sibling charts.
 
-## Scope & Limits
+## Scope & License
 
-- Per [ADR 0008](../../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md), legacy ShinySyn wire messages (`plotMacroSynteny`, `plotDotView`, `plotSelectedMicroSynteny`, `center_microSynteny`, `updateChrFontSize`), legacy outbound inputs (`selected_macroRegion`, 11-column `selected_anchors`), and `#marcoSynteny_download` are intentionally dropped.
-- Public npm publication and cross-OS native browser sign-off remain gated to Milestone 5.
+Per [ADR 0008](https://github.com/obenno/synvista/blob/main/docs/adr/0008-standard-shiny-htmlwidgets-protocol.md), legacy ShinySyn wire messages (`plotMacroSynteny`, `plotDotView`, `plotSelectedMicroSynteny`, `center_microSynteny`, `updateChrFontSize`), legacy outbound inputs (`selected_macroRegion`, 11-column `selected_anchors`), and `#marcoSynteny_download` are intentionally dropped.
+
+MIT License — see [LICENSE](https://github.com/obenno/synvista/blob/main/LICENSE).
