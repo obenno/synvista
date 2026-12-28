@@ -132,10 +132,25 @@ class CdpClient {
     });
     return new CdpClient(ws);
   }
-  send(method, params = {}) {
+  send(method, params = {}, timeoutMs = 30_000) {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          reject(new Error(`CDP ${method} timed out after ${timeoutMs}ms`));
+        }
+      }, timeoutMs);
+      this.pending.set(id, {
+        resolve: (v) => {
+          clearTimeout(timer);
+          resolve(v);
+        },
+        reject: (e) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      });
       this.ws.send(JSON.stringify({ id, method, params }));
     });
   }
@@ -186,11 +201,12 @@ class WebDriverClient {
     this.baseUrl = baseUrl;
     this.sessionId = sessionId;
   }
-  static async create(baseUrl, capabilities) {
+  static async create(baseUrl, capabilities, timeoutMs = 45_000) {
     const res = await fetch(`${baseUrl}/session`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ capabilities }),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const data = await res.json();
     if (!res.ok || !data.value?.sessionId) {
@@ -201,11 +217,12 @@ class WebDriverClient {
       capabilities: data.value.capabilities,
     };
   }
-  async req(method, suffix, body) {
+  async req(method, suffix, body, timeoutMs = 30_000) {
     const res = await fetch(`${this.baseUrl}/session/${this.sessionId}${suffix}`, {
       method,
       headers: { "content-type": "application/json" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(`WebDriver ${method} ${suffix}: ${JSON.stringify(data)}`);
@@ -241,7 +258,10 @@ class WebDriverClient {
   }
   async close() {
     try {
-      await fetch(`${this.baseUrl}/session/${this.sessionId}`, { method: "DELETE" });
+      await fetch(`${this.baseUrl}/session/${this.sessionId}`, {
+        method: "DELETE",
+        signal: AbortSignal.timeout(10_000),
+      });
     } catch {}
   }
 }
@@ -579,7 +599,7 @@ try {
       throw new Error(`${err.message}\nsafaridriver logs:\n${sdLogs}`);
     } finally {
       try {
-        sdProc.kill("SIGTERM");
+        sdProc.kill("SIGKILL");
       } catch {}
     }
     console.log(

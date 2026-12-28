@@ -61,6 +61,7 @@ jobs:
           (cd /tmp/v0.1.0-release && grep -v 'packages.json' SHA256SUMS | shasum -a 256 -c -)
 
       - name: Run M5-T05 macOS native Chrome, Firefox, and Safari qualification
+        timeout-minutes: 6
         run: |
           node tools/qualification/m5-t05/run-macos-native.mjs \
             --tarballs /tmp/v0.1.0-release \
