@@ -7,6 +7,7 @@ import {
 import { DEFAULT_DOTPLOT_COLORS, DOTPLOT_COLOR_KEYS } from "../dotplot-types.js";
 import type { RendererAdapter, RendererCallbacks, RendererInitResult } from "../renderer-types.js";
 import { hexToNumber } from "../validation.js";
+import { probeWebGL2Health } from "./webgl-health.js";
 import type { PixiModuleLike, PixiWebGLAdapterOptions } from "./pixi-webgl.js";
 
 interface PixiContainerLike {
@@ -112,8 +113,10 @@ function destroyPendingRenderer(r: {
 export function createDotplotPixiWebGLAdapter(
   options?: PixiWebGLAdapterOptions,
 ): RendererAdapter<DotplotRenderScene, DotplotRenderFrameState> {
+  const customLoadPixi = options?.loadPixi;
+  const customProbe = options?.probeWebGL2;
   const loadPixi: () => Promise<PixiModuleLike> =
-    options?.loadPixi ?? (async () => (await import("pixi.js")) as unknown as PixiModuleLike);
+    customLoadPixi ?? (async () => (await import("pixi.js")) as unknown as PixiModuleLike);
 
   let pixi: PixiModuleLike | null = null;
   let renderer: PixiWebGLRendererLike | null = null;
@@ -368,6 +371,16 @@ export function createDotplotPixiWebGLAdapter(
           activeBackend: null,
           reason: "PixiJS WebGL dotplot adapter has already been disposed.",
         };
+      }
+      if (!customLoadPixi || customProbe) {
+        const health = (customProbe ?? probeWebGL2Health)(host.ownerDocument ?? undefined);
+        if (!health.healthy) {
+          return {
+            supported: false,
+            activeBackend: null,
+            reason: health.reason ?? "WebGL2 unavailable",
+          };
+        }
       }
       let pendingRenderer: PixiWebGLRendererLike | null = null;
       try {

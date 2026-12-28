@@ -18,6 +18,7 @@ import {
 import type { RendererAdapter, RendererCallbacks, RendererInitResult } from "../renderer-types.js";
 import { hexToNumber } from "../validation.js";
 import type { PixiModuleLike, PixiWebGLAdapterOptions } from "./pixi-webgl.js";
+import { probeWebGL2Health } from "./webgl-health.js";
 
 interface PixiContainerLike {
   addChild(...children: unknown[]): void;
@@ -162,6 +163,7 @@ export function createMicroPixiWebGLAdapter(
   options?: PixiWebGLAdapterOptions,
 ): RendererAdapter<MicroGeometry, MicroRenderFrameState> {
   const customLoadPixi = options?.loadPixi;
+  const customProbe = options?.probeWebGL2;
   let pixi: PixiModuleLike | null = null;
   let renderer: InstanceType<PixiModuleLike["WebGLRenderer"]> | null = null;
   let stage: PixiContainerLike | null = null;
@@ -531,6 +533,16 @@ export function createMicroPixiWebGLAdapter(
           activeBackend: null,
           reason: "PixiJS WebGL micro adapter has already been disposed.",
         };
+      }
+      if (!customLoadPixi || customProbe) {
+        const health = (customProbe ?? probeWebGL2Health)(host.ownerDocument ?? undefined);
+        if (!health.healthy) {
+          return {
+            supported: false,
+            activeBackend: null,
+            reason: health.reason ?? "WebGL2 unavailable",
+          };
+        }
       }
       let pendingRenderer: InstanceType<PixiModuleLike["WebGLRenderer"]> | null = null;
       try {

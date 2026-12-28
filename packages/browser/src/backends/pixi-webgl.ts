@@ -17,6 +17,7 @@ import {
   hexToNumber,
   type ResolvedChartStyle,
 } from "../validation.js";
+import { probeWebGL2Health, type WebGL2HealthProbe } from "./webgl-health.js";
 
 /**
  * Minimal internal runtime surface of `pixi.js@8.23.0` so `@synvista/browser`
@@ -82,6 +83,7 @@ export interface PixiModuleLike {
 
 export interface PixiWebGLAdapterOptions {
   readonly loadPixi?: () => Promise<PixiModuleLike>;
+  readonly probeWebGL2?: WebGL2HealthProbe;
 }
 
 function styleSignature(style: ResolvedChartStyle): string {
@@ -181,6 +183,7 @@ async function loadPixiModule(): Promise<PixiModuleLike> {
 
 export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): RendererAdapter {
   const customLoadPixi = options?.loadPixi;
+  const customProbe = options?.probeWebGL2;
   let pixi: PixiModuleLike | null = null;
   let renderer: PixiWebGLRendererLike | null = null;
   let stage: PixiContainerLike | null = null;
@@ -465,6 +468,17 @@ export function createPixiWebGLAdapter(options?: PixiWebGLAdapterOptions): Rende
           activeBackend: null,
           reason: "Browser document unavailable for PixiJS WebGL initialization.",
         };
+      }
+
+      if (!customLoadPixi || customProbe) {
+        const health = (customProbe ?? probeWebGL2Health)(host.ownerDocument ?? undefined);
+        if (!health.healthy) {
+          return {
+            supported: false,
+            activeBackend: null,
+            reason: health.reason ?? "WebGL2 unavailable",
+          };
+        }
       }
 
       const initW = Math.max(1, Math.round(size.width));

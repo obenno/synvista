@@ -3,6 +3,7 @@ import type { DensityRenderFrameState } from "../density-types.js";
 import { DEFAULT_DENSITY_COLORS, densityStyleSignature } from "../density-validation.js";
 import type { RendererAdapter, RendererCallbacks, RendererInitResult } from "../renderer-types.js";
 import { hexToNumber } from "../validation.js";
+import { probeWebGL2Health } from "./webgl-health.js";
 import type { PixiModuleLike, PixiWebGLAdapterOptions } from "./pixi-webgl.js";
 
 interface PixiContainerLike {
@@ -81,7 +82,9 @@ function clearContainer(container: PixiContainerLike): void {
 export function createDensityPixiWebGLAdapter(
   options?: PixiWebGLAdapterOptions,
 ): RendererAdapter<DensityGeometry, DensityRenderFrameState> {
-  const loadPixi = options?.loadPixi ?? defaultLoadPixi;
+  const customLoadPixi = options?.loadPixi;
+  const customProbe = options?.probeWebGL2;
+  const loadPixi = customLoadPixi ?? defaultLoadPixi;
 
   let pixi: PixiModuleLike | null = null;
   let renderer: PixiWebGLRendererLike | null = null;
@@ -251,6 +254,17 @@ export function createDensityPixiWebGLAdapter(
     ): Promise<RendererInitResult> {
       if (disposed) {
         return { supported: false, activeBackend: null, reason: "Adapter already disposed" };
+      }
+
+      if (!customLoadPixi || customProbe) {
+        const health = (customProbe ?? probeWebGL2Health)(host.ownerDocument ?? undefined);
+        if (!health.healthy) {
+          return {
+            supported: false,
+            activeBackend: null,
+            reason: health.reason ?? "WebGL2 unavailable",
+          };
+        }
       }
 
       const initW = Math.max(1, Math.round(size.width > 0 ? size.width : 1));

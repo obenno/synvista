@@ -21,6 +21,7 @@ import {
   type ResolvedChartStyle,
 } from "../validation.js";
 import type { PixiModuleLike, PixiWebGLAdapterOptions } from "./pixi-webgl.js";
+import { probeWebGL2Health } from "./webgl-health.js";
 
 interface PixiContainerLike {
   addChild(...children: unknown[]): void;
@@ -232,6 +233,7 @@ export function createCircularPixiWebGLAdapter(
   options?: PixiWebGLAdapterOptions,
 ): RendererAdapter<CircularGeometry, RenderFrameState> {
   const customLoadPixi = options?.loadPixi;
+  const customProbe = options?.probeWebGL2;
   let pixi: PixiModuleLike | null = null;
   let renderer: PixiWebGLRendererLike | null = null;
   let stage: PixiContainerLike | null = null;
@@ -549,6 +551,17 @@ export function createCircularPixiWebGLAdapter(
           activeBackend: null,
           reason: "Browser document unavailable for PixiJS WebGL initialization.",
         };
+      }
+
+      if (!customLoadPixi || customProbe) {
+        const health = (customProbe ?? probeWebGL2Health)(host.ownerDocument ?? undefined);
+        if (!health.healthy) {
+          return {
+            supported: false,
+            activeBackend: null,
+            reason: health.reason ?? "WebGL2 unavailable",
+          };
+        }
       }
 
       const initW = Math.max(1, Math.round(size.width));
