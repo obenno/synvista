@@ -162,19 +162,24 @@ export async function startQualificationServer({
     shinyUrl,
   };
 
+  let latestReport = null;
+  const stepLog = [];
   const server = createServer(async (req, res) => {
     const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
     if (req.method === "GET" && (reqUrl.pathname === "/" || reqUrl.pathname === "/index.html")) {
+      stepLog.push({ t: new Date().toISOString(), http: "GET /" });
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(htmlBytes);
       return;
     }
     if (req.method === "GET" && reqUrl.pathname === "/synvista-browser.js") {
+      stepLog.push({ t: new Date().toISOString(), http: "GET /synvista-browser.js" });
       res.writeHead(200, { "content-type": "application/javascript; charset=utf-8" });
       res.end(assets.bundleBytes);
       return;
     }
     if (req.method === "GET" && reqUrl.pathname === "/dataset.json") {
+      stepLog.push({ t: new Date().toISOString(), http: "GET /dataset.json" });
       res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
       res.end(assets.datasetBytes);
       return;
@@ -184,11 +189,25 @@ export async function startQualificationServer({
       res.end(JSON.stringify(envPayload));
       return;
     }
+    if (req.method === "POST" && reqUrl.pathname === "/api/step") {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      try {
+        stepLog.push({
+          t: new Date().toISOString(),
+          ...JSON.parse(Buffer.concat(chunks).toString("utf8")),
+        });
+      } catch {}
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end('{"ok":true}');
+      return;
+    }
     if (req.method === "POST" && reqUrl.pathname === "/api/report") {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = Buffer.concat(chunks).toString("utf8");
       const report = JSON.parse(body);
+      latestReport = report;
       const slug = (report.browser?.label || report.browser?.platform || process.platform)
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
@@ -217,6 +236,12 @@ export async function startQualificationServer({
     url,
     port: actualPort,
     envPayload,
+    getStepLog: () => [...stepLog],
+    clearStepLog: () => {
+      stepLog.length = 0;
+      latestReport = null;
+    },
+    getLatestReport: () => latestReport,
     close: async () => {
       await new Promise((r) => server.close(() => r()));
       await assets.cleanup();

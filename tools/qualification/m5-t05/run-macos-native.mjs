@@ -584,6 +584,7 @@ try {
 
   // 3. macOS Native Safari (/usr/bin/safaridriver)
   console.log("[macos] Running native Safari via safaridriver...");
+  srv.clearStepLog();
   try {
     const sdPort = await allocatePort();
     let sdLogs = "";
@@ -609,10 +610,13 @@ try {
           ...(await runCommonChecks(wd, "safari", srv.url, shiny.url, outDir)),
         };
       } finally {
+        tryExec("/usr/sbin/screencapture", ["-x", path.join(outDir, "safari-desktop.png")]);
         await wd.close();
       }
     } catch (err) {
-      throw new Error(`${err.message}\nsafaridriver logs:\n${sdLogs}`);
+      throw new Error(
+        `${err.message}\nserverSteps=${JSON.stringify(srv.getStepLog())}\nlatestServerReport=${Boolean(srv.getLatestReport())}\nsafaridriver logs:\n${sdLogs}`,
+      );
     } finally {
       try {
         sdProc.kill("SIGKILL");
@@ -622,7 +626,12 @@ try {
       `[macos] safari: pass=${results.safari.pass} autoPass=${results.safari.harnessReport?.automatedPass} shiny=${results.safari.shinyReport?.pass}`,
     );
   } catch (err) {
-    results.safari = { pass: false, error: String(err) };
+    results.safari = {
+      pass: false,
+      error: String(err),
+      serverSteps: srv.getStepLog(),
+      latestServerReport: srv.getLatestReport(),
+    };
     console.error("[macos] safari failed:", err);
   }
 

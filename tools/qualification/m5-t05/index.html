@@ -412,6 +412,11 @@
           const step = (label) => {
             progress.push({ t: Date.now(), label });
             statusLine.textContent = "Step: " + label;
+            fetch("/api/step", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ step: label }),
+            }).catch(() => {});
           };
           const record = (name, ok, detail, warn = false) => {
             checks.push({ name, status: ok ? "pass" : warn ? "warn" : "fail", detail });
@@ -926,6 +931,11 @@
             manualChecks: collectManualChecks(),
           };
           window.__m5QualificationReport = lastReport;
+          fetch("/api/report", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(lastReport),
+          }).catch(() => {});
           reportPre.textContent = JSON.stringify(lastReport, null, 2);
           statusLine.textContent = allAutoPassed
             ? "ALL AUTOMATED CHECKS PASSED."
