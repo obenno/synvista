@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SynVista v0.1.0 — M5-T05 Native Browser Qualification Harness</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #cbd5e1;
+        --ink: #0f172a;
+        --muted: #475569;
+        --pass: #15803d;
+        --fail: #b91c1c;
+        --warn: #b45309;
+      }
+      body {
+        margin: 0;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.45;
+      }
+      h1,
+      h2,
+      h3 {
+        margin-top: 0;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      button {
+        padding: 8px 14px;
+        border: 1px solid #334155;
+        border-radius: 6px;
+        background: #0f172a;
+        color: #ffffff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #ffffff;
+        color: #0f172a;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px;
+      }
+      .host {
+        width: 100%;
+        min-height: 160px;
+        background: #ffffff;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .badge.pass {
+        background: #dcfce7;
+        color: var(--pass);
+      }
+      .badge.fail {
+        background: #fee2e2;
+        color: var(--fail);
+      }
+      .badge.warn {
+        background: #fef3c7;
+        color: var(--warn);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: top;
+      }
+      pre {
+        max-height: 260px;
+        overflow: auto;
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 12px;
+      }
+      .manual-list label {
+        display: block;
+        margin: 6px 0;
+        cursor: pointer;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 8px 0;
+      }
+      input[type="text"] {
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        min-width: 220px;
+      }
+    </style>
+    <script src="/synvista-browser.js"></script>
+  </head>
+  <body>
+    <h1>SynVista v0.1.0 — M5-T05 Native Browser Qualification</h1>
+
+    <div class="bar">
+      <button id="btn-run">Run Automated Checks</button>
+      <button id="btn-download-svg" class="secondary" disabled>Download Sample SVG</button>
+      <button id="btn-download-png" class="secondary" disabled>Download Sample PNG</button>
+      <button id="btn-save" class="secondary" disabled>Save Report JSON</button>
+      <span id="status-line">Ready.</span>
+      <a
+        id="shiny-link"
+        href="#"
+        target="_blank"
+        rel="noopener"
+        style="display: none; margin-left: auto"
+      >
+        Open Shiny Round-Trip App ↗
+      </a>
+    </div>
+
+    <div class="card" style="margin-bottom: 16px">
+      <h2>Environment &amp; Candidate Metadata</h2>
+      <div class="row">
+        <label>
+          Browser label (e.g. macOS Safari 18.2):
+          <input id="input-browser-label" type="text" placeholder="Auto-detected or custom label" />
+        </label>
+        <label>
+          Display / Power notes (e.g. 2560x1440@60 physical, AC):
+          <input
+            id="input-display-notes"
+            type="text"
+            placeholder="Resolution, refresh, physical/virtual, AC/battery"
+          />
+        </label>
+        <label>
+          Tester / Owner:
+          <input id="input-owner" type="text" placeholder="obenno" />
+        </label>
+      </div>
+      <div id="env-summary">Loading environment…</div>
+    </div>
+
+    <div class="card" style="margin-bottom: 16px">
+      <h2>Automated Check Results</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Check</th>
+            <th>Status</th>
+            <th>Observed Details</th>
+          </tr>
+        </thead>
+        <tbody id="results-body">
+          <tr>
+            <td colspan="3">Click "Run Automated Checks" to start.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-bottom: 16px">
+      <h2>Interactive / Manual Native Verification (Required for Human Sign-Off)</h2>
+      <p style="margin-top: 0; color: var(--muted)">
+        Interact directly with the live charts below using native mouse/trackpad and keyboard, then
+        check each item before saving the report.
+      </p>
+      <div class="manual-list">
+        <label
+          ><input type="checkbox" data-manual="pointerSelect" /> Pointer click selects a block on
+          Parallel &amp; Circular and updates linked Density/Micro.</label
+        >
+        <label
+          ><input type="checkbox" data-manual="keyboardSelect" /> Tab / Arrow / Enter keyboard
+          selection works with visible focus and no focus traps.</label
+        >
+        <label
+          ><input type="checkbox" data-manual="densityBrush" /> Pointer drag (or keyboard brush) on
+          Density updates Micro interval smoothly.</label
+        >
+        <label
+          ><input type="checkbox" data-manual="zoomReset" /> Micro zoom/pan and Dotplot 2D brush
+          zoom + Reset Zoom work cleanly.</label
+        >
+        <label
+          ><input type="checkbox" data-manual="downloads" /> Sample SVG and PNG download cleanly via
+          browser download manager and open with readable labels.</label
+        >
+        <label
+          ><input type="checkbox" data-manual="shinyRoundTrip" /> Live Shiny round-trip (all 5
+          views, proxy select/brush/viewport, invalid-update recovery, ?canvas) verified.</label
+        >
+      </div>
+    </div>
+
+    <h2>Live Packaged Views (v0.1.0)</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>1. Parallel (Linked Macro)</h3>
+        <div id="host-parallel" class="host" style="height: 280px"></div>
+      </div>
+      <div class="card">
+        <h3>2. Circular</h3>
+        <div id="host-circular" class="host" style="height: 320px"></div>
+      </div>
+      <div class="card">
+        <h3>3. Density (Linked)</h3>
+        <div id="host-density" class="host" style="height: 150px"></div>
+      </div>
+      <div class="card">
+        <h3>4. Microsynteny (Linked)</h3>
+        <div id="host-micro" class="host" style="height: 280px"></div>
+      </div>
+      <div class="card">
+        <h3>5. Dotplot</h3>
+        <div id="host-dotplot" class="host" style="height: 320px"></div>
+      </div>
+      <div class="card">
+        <h3>6. Canvas 2D Fallback &amp; Recovery Lab</h3>
+        <div id="host-canvas" class="host" style="height: 200px"></div>
+        <div id="host-recovery-a" class="host" style="height: 160px; margin-top: 8px"></div>
+        <div id="host-recovery-b" class="host" style="height: 160px; margin-top: 8px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Raw JSON Report</h2>
+      <pre id="report-json">{}</pre>
+    </div>
+
+    <script>
+      (function () {
+        const SV = window.SynVistaBrowser;
+        const resultsBody = document.getElementById("results-body");
+        const statusLine = document.getElementById("status-line");
+        const envSummary = document.getElementById("env-summary");
+        const reportPre = document.getElementById("report-json");
+        const btnRun = document.getElementById("btn-run");
+        const btnSave = document.getElementById("btn-save");
+        const btnSvg = document.getElementById("btn-download-svg");
+        const btnPng = document.getElementById("btn-download-png");
+        const shinyLink = document.getElementById("shiny-link");
+
+        let serverEnv = null;
+        let lastReport = null;
+        let liveCharts = null;
+        const pageErrors = [];
+
+        window.addEventListener("error", (ev) => {
+          pageErrors.push(ev.message || String(ev.error || ev));
+        });
+        window.addEventListener("unhandledrejection", (ev) => {
+          pageErrors.push(String(ev.reason || ev));
+        });
+
+        function sleep(ms) {
+          return new Promise((r) => setTimeout(r, ms));
+        }
+
+        function probeWebGL() {
+          try {
+            const c = document.createElement("canvas");
+            const gl = c.getContext("webgl2");
+            if (!gl) {
+              return { webgl2: false, vendor: null, renderer: null, loseContextSupported: false };
+            }
+            const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+            const lose = gl.getExtension("WEBGL_lose_context");
+            const info = {
+              webgl2: true,
+              vendor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
+              renderer: dbg
+                ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
+                : gl.getParameter(gl.RENDERER),
+              loseContextSupported: Boolean(lose),
+            };
+            if (lose) lose.loseContext();
+            return info;
+          } catch (err) {
+            return {
+              webgl2: false,
+              vendor: null,
+              renderer: null,
+              loseContextSupported: false,
+              error: String(err),
+            };
+          }
+        }
+
+        function renderChecks(checks) {
+          resultsBody.innerHTML = "";
+          for (const item of checks) {
+            const tr = document.createElement("tr");
+            const cls = item.status === "pass" ? "pass" : item.status === "warn" ? "warn" : "fail";
+            tr.innerHTML =
+              "<td><strong>" +
+              item.name +
+              '</strong></td><td><span class="badge ' +
+              cls +
+              '">' +
+              item.status.toUpperCase() +
+              "</span></td><td><code>" +
+              JSON.stringify(item.detail) +
+              "</code></td>";
+            resultsBody.appendChild(tr);
+          }
+        }
+
+        function collectManualChecks() {
+          const out = {};
+          document.querySelectorAll("input[data-manual]").forEach((el) => {
+            out[el.getAttribute("data-manual")] = Boolean(el.checked);
+          });
+          return out;
+        }
+
+        async function loadEnv() {
+          try {
+            const res = await fetch("/api/env");
+            serverEnv = await res.json();
+            if (serverEnv.shinyUrl) {
+              shinyLink.href = serverEnv.shinyUrl;
+              shinyLink.style.display = "inline";
+            }
+          } catch {
+            serverEnv = { note: "api/env unavailable" };
+          }
+          const webgl = probeWebGL();
+          envSummary.innerHTML =
+            "<code>UA=" +
+            navigator.userAgent +
+            " | DPR=" +
+            window.devicePixelRatio +
+            " | Screen=" +
+            screen.width +
+            "x" +
+            screen.height +
+            " | WebGL2=" +
+            webgl.webgl2 +
+            " (" +
+            (webgl.renderer || "none") +
+            ") | WEBGL_lose_context=" +
+            webgl.loseContextSupported +
+            "</code>";
+          return webgl;
+        }
+
+        async function disposeLiveCharts() {
+          if (!liveCharts) return;
+          try {
+            liveCharts.link?.dispose?.();
+          } catch {}
+          for (const ch of Object.values(liveCharts.charts || {})) {
+            try {
+              ch?.dispose?.();
+            } catch {}
+          }
+          liveCharts = null;
+        }
+
+        async function runAll() {
+          btnRun.disabled = true;
+          btnSave.disabled = true;
+          statusLine.textContent = "Running M5-T05 qualification suite…";
+          pageErrors.length = 0;
+          await disposeLiveCharts();
+
+          const checks = [];
+          const record = (name, ok, detail, warn = false) => {
+            checks.push({ name, status: ok ? "pass" : warn ? "warn" : "fail", detail });
+            renderChecks(checks);
+          };
+
+          const webgl = probeWebGL();
+          const rawDataset = await (await fetch("/dataset.json")).json();
+          const preparedRes = SV.prepareDataset(rawDataset);
+          if (!preparedRes.ok) {
+            record("prepareDataset", false, preparedRes.diagnostics);
+            btnRun.disabled = false;
+            return;
+          }
+          const prepared = preparedRes.value;
+          const blocks = SV.listBlocks(prepared);
+          const firstBlock = blocks[0];
+          const secondBlock = blocks[1] || blocks[0];
+          const firstQueryFeature = rawDataset.features.find(
+            (f) => f.annotationSetId === rawDataset.comparison.query.annotationSetId,
+          );
+          record("prepareDataset", true, {
+            datasetId: rawDataset.datasetId,
+            revision: rawDataset.revision,
+            blockCount: blocks.length,
+            firstBlockId: firstBlock?.id,
+          });
+
+          const hostParallel = document.getElementById("host-parallel");
+          const hostCircular = document.getElementById("host-circular");
+          const hostDensity = document.getElementById("host-density");
+          const hostMicro = document.getElementById("host-micro");
+          const hostDotplot = document.getElementById("host-dotplot");
+          const hostCanvas = document.getElementById("host-canvas");
+          const hostRecA = document.getElementById("host-recovery-a");
+          const hostRecB = document.getElementById("host-recovery-b");
+
+          for (const h of [
+            hostParallel,
+            hostCircular,
+            hostDensity,
+            hostMicro,
+            hostDotplot,
+            hostCanvas,
+            hostRecA,
+            hostRecB,
+          ]) {
+            h.innerHTML = "";
+          }
+
+          // 1. Mount all 5 packaged views
+          const pRes = await SV.createParallelChart(hostParallel, {
+            dataset: prepared,
+            label: "M5-T05 Parallel",
+            height: 260,
+          });
+          const cRes = await SV.createCircularChart(hostCircular, {
+            dataset: prepared,
+            label: "M5-T05 Circular",
+            height: 300,
+          });
+          const dRes = await SV.createDensityChart(hostDensity, {
+            dataset: prepared,
+            label: "M5-T05 Density",
+            height: 130,
+            metric: "anchor-count",
+          });
+          const mRes = await SV.createMicroChart(hostMicro, {
+            dataset: prepared,
+            label: "M5-T05 Micro",
+            height: 260,
+            queryRegion: {
+              sequence: {
+                assemblyId: rawDataset.comparison.query.assemblyId,
+                sequenceId: rawDataset.comparison.query.sequenceIds[0],
+              },
+              start: 0,
+              end: 1500000,
+            },
+          });
+          const dotRes = await SV.createDotplotChart(hostDotplot, {
+            dataset: prepared,
+            label: "M5-T05 Dotplot",
+            height: 300,
+          });
+
+          const fiveOk = pRes.ok && cRes.ok && dRes.ok && mRes.ok && dotRes.ok;
+          const backends = fiveOk
+            ? {
+                parallel: pRes.value.getStatus().activeBackend,
+                circular: cRes.value.getStatus().activeBackend,
+                density: dRes.value.getStatus().activeBackend,
+                micro: mRes.value.getStatus().activeBackend,
+                dotplot: dotRes.value.getStatus().activeBackend,
+              }
+            : null;
+          record("fiveViewsMount", fiveOk, {
+            ok: fiveOk,
+            backends,
+            states: fiveOk
+              ? {
+                  parallel: pRes.value.getStatus().state,
+                  circular: cRes.value.getStatus().state,
+                  density: dRes.value.getStatus().state,
+                  micro: mRes.value.getStatus().state,
+                  dotplot: dotRes.value.getStatus().state,
+                }
+              : null,
+          });
+          if (!fiveOk) {
+            record("fiveViewsMountDiagnostics", false, {
+              parallel: pRes.ok ? "ok" : pRes.diagnostics,
+              circular: cRes.ok ? "ok" : cRes.diagnostics,
+              density: dRes.ok ? "ok" : dRes.diagnostics,
+              micro: mRes.ok ? "ok" : mRes.diagnostics,
+              dotplot: dotRes.ok ? "ok" : dotRes.diagnostics,
+            });
+            window.__m5QualificationReport = {
+              schema: "synvista-m5-t05-native-report/1",
+              automatedPass: false,
+              checks,
+            };
+            btnRun.disabled = false;
+            return;
+          }
+
+          const parallel = pRes.value;
+          const circular = cRes.value;
+          const density = dRes.value;
+          const micro = mRes.value;
+          const dotplot = dotRes.value;
+
+          // 2. Link Macro -> Density -> Micro
+          let brushEvents = 0;
+          density.on("brushchange", () => {
+            brushEvents += 1;
+          });
+          const link = SV.linkMacroDensityMicro({
+            macro: parallel,
+            density,
+            micro,
+            dataset: prepared,
+            initialBrush: { kind: "full" },
+            onMacroDeselect: "reset-domain",
+          });
+          let linkOk = Boolean(link && typeof link.dispose === "function");
+          let linkedBrushWindow = null;
+          if (linkOk) {
+            const selRes = parallel.selectBlock(firstBlock.id);
+            const waitEnd = Date.now() + 2000;
+            while (Date.now() < waitEnd) {
+              linkedBrushWindow = density.getBrushWindow();
+              if (linkedBrushWindow !== null) break;
+              await sleep(40);
+            }
+            const clearRes = parallel.clearSelection();
+            const clearEnd = Date.now() + 2000;
+            while (Date.now() < clearEnd) {
+              const st = density.getStatus();
+              if (density.getBrushWindow() === null && st.domain && st.domain.start === 0) break;
+              await sleep(40);
+            }
+            linkOk =
+              selRes.ok &&
+              clearRes.ok &&
+              linkedBrushWindow !== null &&
+              density.getBrushWindow() === null;
+          }
+          record("linkedMacroDensityMicro", linkOk, {
+            selectedBlockId: firstBlock.id,
+            linkedBrushWindow,
+            clearedWindow: density.getBrushWindow(),
+            brushEvents,
+          });
+
+          // 3. Keyboard & DOM selection + focus + circular selection
+          const pSelectEl = hostParallel.querySelector("select");
+          let domSelectOk = false;
+          let selAfterDom = null;
+          if (pSelectEl) {
+            pSelectEl.focus();
+            const focused = document.activeElement === pSelectEl;
+            pSelectEl.value = secondBlock.id;
+            pSelectEl.dispatchEvent(new Event("change", { bubbles: true }));
+            await sleep(120);
+            selAfterDom = parallel.getSelection();
+            domSelectOk = focused && selAfterDom?.blockId === secondBlock.id;
+            parallel.clearSelection();
+            const restoreEnd = Date.now() + 2000;
+            while (Date.now() < restoreEnd) {
+              const st = density.getStatus();
+              if (density.getBrushWindow() === null && st.domain && st.domain.start === 0) break;
+              await sleep(40);
+            }
+          }
+          const cSel = circular.selectBlock(firstBlock.id);
+          record("keyboardDomAndCircularSelection", domSelectOk && cSel.ok, {
+            parallelSelection: selAfterDom,
+            circularSelection: circular.getSelection(),
+            hasSelectControl: Boolean(pSelectEl),
+          });
+
+          // 4. Density brushing
+          const brushSet = density.setBrushWindow({ start: 200000, end: 900000 });
+          await sleep(120);
+          const brushAfterSet = density.getBrushWindow();
+          const brushClr = density.clearBrush();
+          await sleep(80);
+          record("densityBrushing", brushSet.ok && brushClr.ok && brushAfterSet?.start === 200000, {
+            afterSet: brushAfterSet,
+            afterClear: density.getBrushWindow(),
+          });
+
+          // 5. Micro zoom, centerOnFeature, reset + Dotplot 2D zoom & reset
+          const mZoom = micro.setZoom({ scale: 2.5, translateX: -40 });
+          const mZoomAfter = micro.getZoom();
+          const mReset = micro.resetZoom();
+          const mCenter = firstQueryFeature
+            ? micro.centerOnFeature({
+                annotationSetId: firstQueryFeature.annotationSetId,
+                featureId: firstQueryFeature.id,
+              })
+            : { ok: false };
+          const dotBefore = dotplot.getVisiblePairIds();
+          const dotZoom = dotplot.setViewport({
+            xDomain: { start: 0, end: 3000000 },
+            yDomain: { start: 0, end: 3000000 },
+          });
+          const dotDuring = dotplot.getVisiblePairIds();
+          const dotReset = dotplot.resetZoom();
+          const dotAfterReset = dotplot.getStatus();
+          const zoomOk =
+            mZoom.ok &&
+            mZoomAfter.scale === 2.5 &&
+            mReset.ok &&
+            micro.getZoom().scale === 1 &&
+            mCenter.ok &&
+            dotBefore.ok &&
+            dotZoom.ok &&
+            dotDuring.ok &&
+            dotReset.ok &&
+            dotAfterReset.isZoomed === false;
+          record("zoomCenterAndReset", zoomOk, {
+            microScale: mZoomAfter.scale,
+            microResetScale: micro.getZoom().scale,
+            microCentered: mCenter.ok ? mCenter.value.feature.featureId : null,
+            dotplotVisibleBefore: dotBefore.ok ? dotBefore.value.totalVisible : null,
+            dotplotVisibleZoomed: dotDuring.ok ? dotDuring.value.totalVisible : null,
+            dotplotResetIsZoomed: dotAfterReset.isZoomed,
+          });
+
+          // 6. Resize check
+          const prevW = hostParallel.style.width;
+          const beforeW = parallel.getStatus().width;
+          hostParallel.style.width = "420px";
+          parallel.resize();
+          await sleep(80);
+          const narrowW = parallel.getStatus().width;
+          hostParallel.style.width = prevW || "";
+          parallel.resize();
+          await sleep(80);
+          const restoredW = parallel.getStatus().width;
+          record("resize", narrowW > 0 && narrowW <= 430 && restoredW > 0, {
+            beforeW,
+            narrowW,
+            restoredW,
+          });
+
+          // 7. Invalid update recovery (must fail cleanly and preserve valid state)
+          parallel.selectBlock(firstBlock.id);
+          const selBeforeInvalid = parallel.getSelection();
+          const badColorRes = await parallel.update({
+            options: { colors: { forwardFill: "not-a-hex" } },
+          });
+          const misplacedRes = await parallel.update({
+            options: { options: { opacity: 0.5 } },
+          });
+          const selAfterInvalid = parallel.getSelection();
+          const statusAfterInvalid = parallel.getStatus();
+          const invalidOk =
+            badColorRes.ok === false &&
+            misplacedRes.ok === false &&
+            statusAfterInvalid.state === "ready" &&
+            selAfterInvalid?.blockId === selBeforeInvalid?.blockId;
+          record("invalidUpdateRecovery", invalidOk, {
+            badColorCode: badColorRes.ok ? null : badColorRes.diagnostics?.[0]?.code,
+            misplacedCode: misplacedRes.ok ? null : misplacedRes.diagnostics?.[0]?.code,
+            preservedBlockId: selAfterInvalid?.blockId,
+            state: statusAfterInvalid.state,
+          });
+
+          // 8. SVG & PNG exports across all 5 views
+          const exportSummary = {};
+          let allExportsOk = true;
+          for (const [name, ch] of [
+            ["parallel", parallel],
+            ["circular", circular],
+            ["density", density],
+            ["micro", micro],
+            ["dotplot", dotplot],
+          ]) {
+            const svgRes = ch.exportSvg();
+            const pngRes = await ch.exportPng({ scale: 2 });
+            let pngMagicOk = false;
+            let pngBytes = 0;
+            if (pngRes.ok && pngRes.value.blob) {
+              const buf = new Uint8Array(await pngRes.value.blob.arrayBuffer());
+              pngBytes = buf.byteLength;
+              pngMagicOk =
+                buf.byteLength > 8 &&
+                buf[0] === 0x89 &&
+                buf[1] === 0x50 &&
+                buf[2] === 0x4e &&
+                buf[3] === 0x47;
+            }
+            const svgOk = svgRes.ok && svgRes.value.svg.includes("<svg");
+            const pngOk = pngRes.ok && pngMagicOk && pngRes.value.width > 0;
+            if (!svgOk || !pngOk) allExportsOk = false;
+            exportSummary[name] = {
+              svgOk,
+              svgBytes: svgRes.ok ? svgRes.value.svg.length : 0,
+              pngOk,
+              pngBytes,
+              pngDims: pngRes.ok ? `${pngRes.value.width}x${pngRes.value.height}` : null,
+            };
+          }
+          record("svgAndPngExports", allExportsOk, exportSummary);
+
+          // 9. Forced Canvas 2D fallback
+          const canvasRes = await SV.createParallelChart(hostCanvas, {
+            dataset: prepared,
+            label: "M5-T05 Canvas Fallback",
+            height: 180,
+            backend: "canvas",
+          });
+          const canvasOk =
+            canvasRes.ok &&
+            canvasRes.value.getStatus().activeBackend === "canvas2d" &&
+            canvasRes.value.selectBlock(firstBlock.id).ok;
+          record("canvas2dFallback", canvasOk, {
+            activeBackend: canvasRes.ok ? canvasRes.value.getStatus().activeBackend : null,
+            state: canvasRes.ok ? canvasRes.value.getStatus().state : null,
+          });
+
+          // 10. Real WEBGL_lose_context recovery & isolation
+          const recARes = await SV.createParallelChart(hostRecA, {
+            dataset: prepared,
+            label: "M5-T05 Recovery A",
+            height: 150,
+            backend: "auto",
+          });
+          const recBRes = await SV.createParallelChart(hostRecB, {
+            dataset: prepared,
+            label: "M5-T05 Recovery B",
+            height: 150,
+            backend: "auto",
+          });
+          let recoveryDetail = { supported: false };
+          let recoveryOk = false;
+          let recoveryWarn = false;
+          if (recARes.ok && recBRes.ok) {
+            const chartA = recARes.value;
+            const chartB = recBRes.value;
+            chartA.selectBlock(firstBlock.id);
+            const initialBackendA = chartA.getStatus().activeBackend;
+            const initialBackendB = chartB.getStatus().activeBackend;
+            const canvasA = hostRecA.querySelector("canvas");
+            if (initialBackendA === "pixi-webgl" && canvasA) {
+              const states = [];
+              chartA.on("statuschange", (ev) => states.push(ev.status.state));
+              const gl = canvasA.getContext("webgl2") || canvasA.getContext("webgl");
+              const loseExt = gl && gl.getExtension("WEBGL_lose_context");
+              if (loseExt) {
+                loseExt.loseContext();
+                const deadline = Date.now() + 5000;
+                while (Date.now() < deadline) {
+                  const st = chartA.getStatus();
+                  if (st.state === "ready" && st.activeBackend === "canvas2d") break;
+                  await sleep(50);
+                }
+                const afterA = chartA.getStatus();
+                const afterB = chartB.getStatus();
+                const hasContextLostDiag = afterA.diagnostics.some(
+                  (d) => d.code === "context-lost",
+                );
+                const selPreserved = chartA.getSelection()?.blockId === firstBlock.id;
+                const bIsolated =
+                  afterB.state === "ready" &&
+                  afterB.activeBackend === "pixi-webgl" &&
+                  afterB.diagnostics.length === 0;
+                recoveryOk =
+                  afterA.state === "ready" &&
+                  afterA.activeBackend === "canvas2d" &&
+                  hasContextLostDiag &&
+                  selPreserved &&
+                  bIsolated;
+                recoveryDetail = {
+                  supported: true,
+                  initialBackendA,
+                  initialBackendB,
+                  states,
+                  finalBackendA: afterA.activeBackend,
+                  finalStateA: afterA.state,
+                  hasContextLostDiag,
+                  selPreserved,
+                  bIsolated,
+                  finalBackendB: afterB.activeBackend,
+                };
+              } else {
+                recoveryWarn = true;
+                recoveryDetail = {
+                  supported: false,
+                  reason: "WEBGL_lose_context extension unavailable",
+                  initialBackendA,
+                };
+              }
+            } else {
+              recoveryWarn = true;
+              recoveryDetail = {
+                supported: false,
+                reason: "Chart A booted on non-WebGL backend",
+                initialBackendA,
+              };
+            }
+          }
+          record("webglContextLossRecovery", recoveryOk, recoveryDetail, recoveryWarn);
+
+          // 11. Teardown & recreate check (on the Canvas/Recovery charts; keep 5 views live for manual inspection)
+          let teardownOk = false;
+          let remainingCanvases = -1;
+          let recreatedBackend = null;
+          if (canvasRes.ok && recARes.ok && recBRes.ok) {
+            const d1 = canvasRes.value.dispose();
+            const d2 = recARes.value.dispose();
+            const d3 = recBRes.value.dispose();
+            remainingCanvases =
+              hostCanvas.querySelectorAll("canvas").length +
+              hostRecA.querySelectorAll("canvas").length +
+              hostRecB.querySelectorAll("canvas").length;
+            const recreate = await SV.createParallelChart(hostCanvas, {
+              dataset: prepared,
+              label: "M5-T05 Recreated Canvas",
+              height: 180,
+              backend: "canvas",
+            });
+            recreatedBackend = recreate.ok ? recreate.value.getStatus().activeBackend : null;
+            teardownOk =
+              d1.ok &&
+              d2.ok &&
+              d3.ok &&
+              canvasRes.value.getStatus().state === "disposed" &&
+              remainingCanvases === 0 &&
+              recreate.ok &&
+              recreatedBackend === "canvas2d";
+            if (recreate.ok) {
+              liveCharts = {
+                link,
+                charts: {
+                  parallel,
+                  circular,
+                  density,
+                  micro,
+                  dotplot,
+                  recreatedCanvas: recreate.value,
+                },
+              };
+            }
+          }
+          record("teardownAndRecreate", teardownOk, {
+            remainingCanvasesAfterDispose: remainingCanvases,
+            recreatedBackend,
+          });
+
+          record("zeroPageErrors", pageErrors.length === 0, {
+            pageErrors: [...pageErrors],
+          });
+
+          const allAutoPassed = checks.every((c) => c.status === "pass");
+          lastReport = {
+            schema: "synvista-m5-t05-native-report/1",
+            recordedAtUtc: new Date().toISOString(),
+            candidate: serverEnv?.candidate ?? { tag: "v0.1.0" },
+            host: serverEnv?.host ?? null,
+            browser: {
+              label: document.getElementById("input-browser-label").value.trim() || null,
+              displayNotes: document.getElementById("input-display-notes").value.trim() || null,
+              owner: document.getElementById("input-owner").value.trim() || null,
+              userAgent: navigator.userAgent,
+              platform: navigator.platform,
+              dpr: window.devicePixelRatio,
+              screen: `${screen.width}x${screen.height}`,
+              viewport: `${window.innerWidth}x${window.innerHeight}`,
+              webgl,
+            },
+            automatedPass: allAutoPassed,
+            checks,
+            manualChecks: collectManualChecks(),
+          };
+          window.__m5QualificationReport = lastReport;
+          reportPre.textContent = JSON.stringify(lastReport, null, 2);
+          statusLine.textContent = allAutoPassed
+            ? "ALL AUTOMATED CHECKS PASSED."
+            : "COMPLETED WITH FAILURES/WARNINGS — inspect table.";
+          btnRun.disabled = false;
+          btnSave.disabled = false;
+          btnSvg.disabled = false;
+          btnPng.disabled = false;
+        }
+
+        btnRun.addEventListener("click", () => {
+          runAll().catch((err) => {
+            statusLine.textContent = "Error: " + String(err);
+            btnRun.disabled = false;
+          });
+        });
+
+        btnSvg.addEventListener("click", () => {
+          if (!liveCharts?.charts?.parallel) return;
+          const res = liveCharts.charts.parallel.exportSvg({ title: "SynVista M5-T05 Sample" });
+          if (res.ok) {
+            SV.downloadBlob(
+              new Blob([res.value.svg], { type: "image/svg+xml;charset=utf-8" }),
+              "synvista-m5-t05-parallel.svg",
+            );
+          }
+        });
+
+        btnPng.addEventListener("click", async () => {
+          if (!liveCharts?.charts?.dotplot) return;
+          const res = await liveCharts.charts.dotplot.exportPng({ scale: 2 });
+          if (res.ok) {
+            SV.downloadBlob(res.value.blob, "synvista-m5-t05-dotplot.png");
+          }
+        });
+
+        btnSave.addEventListener("click", async () => {
+          if (!lastReport) return;
+          lastReport.browser.label =
+            document.getElementById("input-browser-label").value.trim() || null;
+          lastReport.browser.displayNotes =
+            document.getElementById("input-display-notes").value.trim() || null;
+          lastReport.browser.owner = document.getElementById("input-owner").value.trim() || null;
+          lastReport.manualChecks = collectManualChecks();
+          reportPre.textContent = JSON.stringify(lastReport, null, 2);
+          try {
+            const res = await fetch("/api/report", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(lastReport),
+            });
+            const data = await res.json();
+            statusLine.textContent = "Saved report to: " + data.savedPath;
+          } catch {
+            SV.downloadBlob(
+              new Blob([JSON.stringify(lastReport, null, 2)], { type: "application/json" }),
+              "synvista-m5-t05-report.json",
+            );
+            statusLine.textContent = "Downloaded report JSON via browser.";
+          }
+        });
+
+        loadEnv().then(() => {
+          if (new URLSearchParams(location.search).get("autorun") === "1") {
+            runAll().catch((err) => {
+              statusLine.textContent = "Error: " + String(err);
+              window.__m5QualificationReport = {
+                schema: "synvista-m5-t05-native-report/1",
+                automatedPass: false,
+                error: String(err),
+                pageErrors: [...pageErrors],
+              };
+              btnRun.disabled = false;
+            });
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
