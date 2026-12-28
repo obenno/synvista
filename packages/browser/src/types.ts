@@ -5,7 +5,7 @@ import type {
   PreparedDataset,
   SvgFontOptions,
   SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 
 export type BackendPreference = "auto" | "canvas";
 

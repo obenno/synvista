@@ -59,7 +59,7 @@ describe("scripts/sync-shiny-assets.mjs", () => {
     expect(`${driftCheck.stdout}\n${driftCheck.stderr}`).toMatch(/drift|mismatch/i);
   });
 
-  test("committed r/inst/htmlwidgets/lib/synvista/synvista-shiny.js matches built @synvista/shiny bundle", () => {
+  test("committed r/inst/htmlwidgets/lib/synvista/synvista-shiny.js matches built @axonflux/synvista-shiny bundle", () => {
     const check = spawnSync(process.execPath, [SCRIPT, "--check", "--no-build"], {
       cwd: ROOT,
       encoding: "utf8",

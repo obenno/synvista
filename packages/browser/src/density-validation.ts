@@ -1,4 +1,4 @@
-import { DEFAULT_DENSITY_SVG_COLORS } from "@synvista/core";
+import { DEFAULT_DENSITY_SVG_COLORS } from "@axonflux/synvista-core";
 import type {
   DensityChartColors,
   DensityBrushWindow,

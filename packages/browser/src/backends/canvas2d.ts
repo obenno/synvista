@@ -1,4 +1,8 @@
-import type { GeometryPathCommand, GeometryRibbon, ParallelGeometry } from "@synvista/core";
+import type {
+  GeometryPathCommand,
+  GeometryRibbon,
+  ParallelGeometry,
+} from "@axonflux/synvista-core";
 import type {
   RenderFrameState,
   RendererAdapter,

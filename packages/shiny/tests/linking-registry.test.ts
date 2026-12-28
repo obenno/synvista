@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { DensityChart, MicroChart } from "@synvista/browser";
+import type { DensityChart, MicroChart } from "@axonflux/synvista-browser";
 import { createSynvistaBridge, type ShinyDiagnostic } from "../src/index.js";
 import { createFakeShiny, createHostElement, makeTestDataset } from "./helpers/test-env.js";
 
-describe("@synvista/shiny declarative cross-view linking registry & htmlwidgets factory", () => {
+describe("@axonflux/synvista-shiny declarative cross-view linking registry & htmlwidgets factory", () => {
   it("activates macro-density-micro link across out-of-order mounts, cross-view switch, revision updates, and disposal/remount without disposing siblings", async () => {
     const shiny = createFakeShiny();
     const linkDiagnostics: Array<{ diagnostic: ShinyDiagnostic; linkId: string }> = [];

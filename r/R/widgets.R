@@ -87,7 +87,7 @@ create_synvista_widget <- function(
 #' Create a SynVista parallel macro-synteny widget
 #'
 #' Renders an interactive parallel-track macro-synteny visualization backed by
-#' `@synvista/shiny` and `@synvista/browser`.
+#' `@axonflux/synvista-shiny` and `@axonflux/synvista-browser`.
 #'
 #' @param dataset A dataset produced by [synvista_dataset()], a raw JSON object
 #'   from [read_synvista_json()], a raw canonical `0.1.0` JSON string, or a
@@ -139,7 +139,7 @@ synvista_parallel <- function(
 #' Create a SynVista circular macro-synteny widget
 #'
 #' Renders an interactive circular chord macro-synteny visualization backed by
-#' `@synvista/shiny` and `@synvista/browser`.
+#' `@axonflux/synvista-shiny` and `@axonflux/synvista-browser`.
 #'
 #' @inheritParams synvista_parallel
 #' @return An `htmlwidget` of class `c("synvista", "htmlwidget")`.
@@ -176,7 +176,7 @@ synvista_circular <- function(
 #' Create a SynVista 1D density brush widget
 #'
 #' Renders an interactive 1D genomic density heatmap/bar view with brush window
-#' selection backed by `@synvista/shiny` and `@synvista/browser`.
+#' selection backed by `@axonflux/synvista-shiny` and `@axonflux/synvista-browser`.
 #'
 #' @inheritParams synvista_parallel
 #' @return An `htmlwidget` of class `c("synvista", "htmlwidget")`.
@@ -213,8 +213,8 @@ synvista_density <- function(
 #' Create a SynVista micro-synteny widget
 #'
 #' Renders an interactive feature-level micro-synteny view with horizontal zoom,
-#' feature/pair selection, and focus centering backed by `@synvista/shiny` and
-#' `@synvista/browser`.
+#' feature/pair selection, and focus centering backed by `@axonflux/synvista-shiny` and
+#' `@axonflux/synvista-browser`.
 #'
 #' The default query spans the first query sequence with a display domain.
 #' To compare bases on the same scale, pass `scaleMode = "shared"`. The
@@ -259,7 +259,7 @@ synvista_micro <- function(
 #' Create a SynVista 2D dotplot widget
 #'
 #' Renders an interactive 2D anchor-pair dotplot with brush zoom, color modes,
-#' and viewport reporting backed by `@synvista/shiny` and `@synvista/browser`.
+#' and viewport reporting backed by `@axonflux/synvista-shiny` and `@axonflux/synvista-browser`.
 #'
 #' @inheritParams synvista_parallel
 #' @return An `htmlwidget` of class `c("synvista", "htmlwidget")`.

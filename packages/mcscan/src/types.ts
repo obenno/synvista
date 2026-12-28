@@ -1,4 +1,4 @@
-import type { SequenceRef, SyntenyDataset } from "@synvista/core";
+import type { SequenceRef, SyntenyDataset } from "@axonflux/synvista-core";
 
 export type McscanDiagnosticSeverity = "error" | "warning" | "info";
 

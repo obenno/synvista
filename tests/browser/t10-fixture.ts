@@ -18,7 +18,7 @@ import {
   type DensityGeometry,
   type MicroGeometry,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   SHINYSYN_CHART_STYLE,
   createCircularChart,

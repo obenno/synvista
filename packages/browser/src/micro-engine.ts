@@ -17,7 +17,7 @@ import {
   type Region,
   type RegionMode,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import { resolveChartSequenceLabels } from "./export.js";
 import {
   decodeMicroSelectionValue,

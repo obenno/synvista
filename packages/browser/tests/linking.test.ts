@@ -10,7 +10,7 @@ import {
   type PreparedDataset,
   type Region,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import { createParallelChartInternal } from "../src/chart.js";
 import { createCircularChartInternal } from "../src/circular-chart.js";
 import { createDensityChartInternal } from "../src/density-chart.js";

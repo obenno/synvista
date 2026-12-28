@@ -7,7 +7,7 @@ import {
   type PreparedDataset,
   type ReadonlyBlock,
   type SequenceSummary,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type { SurfaceMetrics } from "./renderer-types.js";
 import { formatBlockTooltip } from "./tooltip.js";
 import type {

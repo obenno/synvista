@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { SyntenyDataset } from "@synvista/core";
+import type { SyntenyDataset } from "@axonflux/synvista-core";
 import { startT10FixtureServer, type FixtureServerHandle } from "./fixture-server.ts";
 
 let fixtureServer: FixtureServerHandle | null = null;

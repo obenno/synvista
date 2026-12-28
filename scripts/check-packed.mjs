@@ -101,15 +101,21 @@ function assertCorePackInventory(pack) {
         path,
       )
     ) {
-      throw new Error(`Unexpected file in @synvista/core tarball: ${path}`);
+      throw new Error(`Unexpected file in @axonflux/synvista-core tarball: ${path}`);
     }
   }
-  assertDistSourceMaps(pack, "@synvista/core");
+  assertDistSourceMaps(pack, "@axonflux/synvista-core");
   for (const schemaPath of EXPECTED_CORE_SCHEMAS) {
-    assert.ok(paths.has(schemaPath), `@synvista/core: missing shipped schema ${schemaPath}`);
+    assert.ok(
+      paths.has(schemaPath),
+      `@axonflux/synvista-core: missing shipped schema ${schemaPath}`,
+    );
   }
   for (const examplePath of EXPECTED_CORE_EXAMPLES) {
-    assert.ok(paths.has(examplePath), `@synvista/core: missing shipped example ${examplePath}`);
+    assert.ok(
+      paths.has(examplePath),
+      `@axonflux/synvista-core: missing shipped example ${examplePath}`,
+    );
   }
 }
 
@@ -127,14 +133,14 @@ function assertStandardPackInventory(pack, pkgName, requiredPaths = []) {
 }
 
 function assertBrowserPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/browser", [
+  assertStandardPackInventory(pack, "@axonflux/synvista-browser", [
     "dist/bundle/synvista-browser.js",
     "dist/bundle/synvista-browser.js.map",
   ]);
 }
 
 function assertMcscanPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/mcscan", [
+  assertStandardPackInventory(pack, "@axonflux/synvista-mcscan", [
     "dist/node.js",
     "dist/node.js.map",
     "dist/node.d.ts",
@@ -143,14 +149,14 @@ function assertMcscanPackInventory(pack) {
 }
 
 function assertShinyPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/shiny", [
+  assertStandardPackInventory(pack, "@axonflux/synvista-shiny", [
     "dist/bundle/synvista-shiny.js",
     "dist/bundle/synvista-shiny.js.map",
   ]);
 }
 
 function assertCliPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/cli", [
+  assertStandardPackInventory(pack, "@axonflux/synvista-cli", [
     "dist/bin.js",
     "dist/bin.js.map",
     "dist/assets/synvista-browser.js",
@@ -159,7 +165,7 @@ function assertCliPackInventory(pack) {
 }
 
 function assertMcpPackInventory(pack) {
-  assertStandardPackInventory(pack, "@synvista/mcp", [
+  assertStandardPackInventory(pack, "@axonflux/synvista-mcp", [
     "dist/bin.js",
     "dist/bin.js.map",
     "dist/assets/synvista-browser.js",
@@ -259,13 +265,17 @@ export async function buildPackedBrowserConsumer(options = {}) {
       await mkdir(tarballsDir, { recursive: true });
       const packedCore = coreTgz
         ? null
-        : await packWorkspace("@synvista/core", tarballsDir, assertCorePackInventory);
+        : await packWorkspace("@axonflux/synvista-core", tarballsDir, assertCorePackInventory);
       const packedBrowser = browserTgz
         ? null
-        : await packWorkspace("@synvista/browser", tarballsDir, assertBrowserPackInventory);
+        : await packWorkspace(
+            "@axonflux/synvista-browser",
+            tarballsDir,
+            assertBrowserPackInventory,
+          );
       const packedShiny = shinyTgz
         ? null
-        : await packWorkspace("@synvista/shiny", tarballsDir, assertShinyPackInventory);
+        : await packWorkspace("@axonflux/synvista-shiny", tarballsDir, assertShinyPackInventory);
       coreTgz = coreTgz ?? packedCore.tgz;
       browserTgz = browserTgz ?? packedBrowser.tgz;
       shinyTgz = shinyTgz ?? packedShiny.tgz;
@@ -292,13 +302,13 @@ export async function buildPackedBrowserConsumer(options = {}) {
           private: true,
           type: "module",
           dependencies: {
-            "@synvista/core": `file:${coreTgz}`,
-            "@synvista/browser": `file:${browserTgz}`,
-            "@synvista/shiny": `file:${shinyTgz}`,
+            "@axonflux/synvista-core": `file:${coreTgz}`,
+            "@axonflux/synvista-browser": `file:${browserTgz}`,
+            "@axonflux/synvista-shiny": `file:${shinyTgz}`,
           },
           overrides: {
-            "@synvista/core": `file:${coreTgz}`,
-            "@synvista/browser": `file:${browserTgz}`,
+            "@axonflux/synvista-core": `file:${coreTgz}`,
+            "@axonflux/synvista-browser": `file:${browserTgz}`,
           },
         },
         null,
@@ -318,9 +328,9 @@ export async function buildPackedBrowserConsumer(options = {}) {
       consumerDir,
     );
     await assertRealInstalledDirs(consumerDir, [
-      "@synvista/core",
-      "@synvista/browser",
-      "@synvista/shiny",
+      "@axonflux/synvista-core",
+      "@axonflux/synvista-browser",
+      "@axonflux/synvista-shiny",
     ]);
     // Ensure zod stays absent from browser + shiny runtime install.
     let zodPresent = false;
@@ -546,10 +556,7 @@ async function main(argv) {
   async function acquire(name, inspect) {
     if (!retained) return packWorkspace(name, tarballsDir, inspect);
     const pack = manifest.packages[name];
-    assert.equal(
-      pack.filename,
-      `${name.replace("@synvista/", "synvista-")}-${manifest.version}.tgz`,
-    );
+    assert.equal(pack.filename, `${name.replace(/^@([^/]+)\//, "$1-")}-${manifest.version}.tgz`);
     assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
     const tgz = join(retained, pack.filename);
     const hash = await sha256File(tgz);
@@ -573,7 +580,7 @@ async function main(argv) {
     if (retained) {
       console.log(`Testing retained archives from ${manifest.commit}`);
     } else if (coreOnly) {
-      runNpm(["run", "build", "--workspace=@synvista/core", "--silent"], root);
+      runNpm(["run", "build", "--workspace=@axonflux/synvista-core", "--silent"], root);
     } else {
       runNpm(["run", "build", "--silent"], root);
     }
@@ -582,16 +589,16 @@ async function main(argv) {
       pack: corePack,
       tgz: coreTgz,
       hash: coreHash,
-    } = await acquire("@synvista/core", assertCorePackInventory);
+    } = await acquire("@axonflux/synvista-core", assertCorePackInventory);
 
     console.log(
       `Environment: Node ${process.version}, npm ${npmVersion}, ${process.platform}/${process.arch}`,
     );
     console.log(
-      `Tarball @synvista/core:    ${corePack.filename} (${coreHash.bytes} bytes) sha256=${coreHash.sha256}`,
+      `Tarball @axonflux/synvista-core:    ${corePack.filename} (${coreHash.bytes} bytes) sha256=${coreHash.sha256}`,
     );
 
-    // 1. DOM-free NodeNext TypeScript & host-free runtime consumer for @synvista/core
+    // 1. DOM-free NodeNext TypeScript & host-free runtime consumer for @axonflux/synvista-core
     await cp(join(root, "scripts/core-consumer"), nodeCoreDir, { recursive: true });
     await writeFile(
       join(nodeCoreDir, "package.json"),
@@ -600,7 +607,7 @@ async function main(argv) {
           private: true,
           type: "module",
           dependencies: {
-            "@synvista/core": `file:${coreTgz}`,
+            "@axonflux/synvista-core": `file:${coreTgz}`,
           },
         },
         null,
@@ -619,36 +626,36 @@ async function main(argv) {
       ],
       nodeCoreDir,
     );
-    await assertRealInstalledDirs(nodeCoreDir, ["@synvista/core"]);
+    await assertRealInstalledDirs(nodeCoreDir, ["@axonflux/synvista-core"]);
     runNode([tscBin, "-p", "tsconfig.json"], nodeCoreDir);
     runNode(["runtime.mjs"], nodeCoreDir);
     console.log(
-      "Consumer 1 PASS: DOM-free NodeNext TypeScript + host-free @synvista/core runtime.",
+      "Consumer 1 PASS: DOM-free NodeNext TypeScript + host-free @axonflux/synvista-core runtime.",
     );
 
     if (coreOnly) {
       return;
     }
 
-    const packedBrowser = await acquire("@synvista/browser", assertBrowserPackInventory);
-    const packedMcscan = await acquire("@synvista/mcscan", assertMcscanPackInventory);
-    const packedShiny = await acquire("@synvista/shiny", assertShinyPackInventory);
-    const packedCli = await acquire("@synvista/cli", assertCliPackInventory);
-    const packedMcp = await acquire("@synvista/mcp", assertMcpPackInventory);
+    const packedBrowser = await acquire("@axonflux/synvista-browser", assertBrowserPackInventory);
+    const packedMcscan = await acquire("@axonflux/synvista-mcscan", assertMcscanPackInventory);
+    const packedShiny = await acquire("@axonflux/synvista-shiny", assertShinyPackInventory);
+    const packedCli = await acquire("@axonflux/synvista-cli", assertCliPackInventory);
+    const packedMcp = await acquire("@axonflux/synvista-mcp", assertMcpPackInventory);
 
     for (const [label, entry] of [
-      ["@synvista/browser", packedBrowser],
-      ["@synvista/mcscan ", packedMcscan],
-      ["@synvista/shiny  ", packedShiny],
-      ["@synvista/cli    ", packedCli],
-      ["@synvista/mcp    ", packedMcp],
+      ["@axonflux/synvista-browser", packedBrowser],
+      ["@axonflux/synvista-mcscan ", packedMcscan],
+      ["@axonflux/synvista-shiny  ", packedShiny],
+      ["@axonflux/synvista-cli    ", packedCli],
+      ["@axonflux/synvista-mcp    ", packedMcp],
     ]) {
       console.log(
         `Tarball ${label}: ${entry.pack.filename} (${entry.hash.bytes} bytes) sha256=${entry.hash.sha256}`,
       );
     }
 
-    // 1b. Host-neutral DOM/Node-free TypeScript (skipLibCheck=false, types=[]) & runtime for @synvista/core + @synvista/mcscan
+    // 1b. Host-neutral DOM/Node-free TypeScript (skipLibCheck=false, types=[]) & runtime for @axonflux/synvista-core + @axonflux/synvista-mcscan
     const hostNeutralMcscanDir = join(workRoot, "host-neutral-mcscan");
     await mkdir(hostNeutralMcscanDir, { recursive: true });
     await cp(join(root, "scripts/packed-consumers/host-neutral-mcscan"), hostNeutralMcscanDir, {
@@ -661,11 +668,11 @@ async function main(argv) {
           private: true,
           type: "module",
           dependencies: {
-            "@synvista/core": `file:${coreTgz}`,
-            "@synvista/mcscan": `file:${packedMcscan.tgz}`,
+            "@axonflux/synvista-core": `file:${coreTgz}`,
+            "@axonflux/synvista-mcscan": `file:${packedMcscan.tgz}`,
           },
           overrides: {
-            "@synvista/core": `file:${coreTgz}`,
+            "@axonflux/synvista-core": `file:${coreTgz}`,
           },
         },
         null,
@@ -684,15 +691,18 @@ async function main(argv) {
       ],
       hostNeutralMcscanDir,
     );
-    await assertRealInstalledDirs(hostNeutralMcscanDir, ["@synvista/core", "@synvista/mcscan"]);
+    await assertRealInstalledDirs(hostNeutralMcscanDir, [
+      "@axonflux/synvista-core",
+      "@axonflux/synvista-mcscan",
+    ]);
     runNode([tscBin, "-p", "tsconfig.json"], hostNeutralMcscanDir);
     runNode(["runtime.mjs"], hostNeutralMcscanDir);
     console.log(
-      "Consumer 1b PASS: Host-neutral NodeNext TS (skipLibCheck=false, types=[]) + runtime for @synvista/core + @synvista/mcscan.",
+      "Consumer 1b PASS: Host-neutral NodeNext TS (skipLibCheck=false, types=[]) + runtime for @axonflux/synvista-core + @axonflux/synvista-mcscan.",
     );
 
     // 2. Bare Node ESM import of ALL 6 packages, recursive pixi.js .d.ts scan (browser + shiny),
-    //    @synvista/mcscan/node loader, synvista CLI bin, and synvista-mcp stdio JSON-RPC handshake.
+    //    @axonflux/synvista-mcscan/node loader, synvista CLI bin, and synvista-mcp stdio JSON-RPC handshake.
     const nodeAllDir = join(workRoot, "node-all");
     await mkdir(nodeAllDir, { recursive: true });
     await cp(join(root, "scripts/packed-consumers/node-all"), nodeAllDir, { recursive: true });
@@ -703,20 +713,20 @@ async function main(argv) {
           private: true,
           type: "module",
           dependencies: {
-            "@synvista/core": `file:${coreTgz}`,
-            "@synvista/browser": `file:${packedBrowser.tgz}`,
-            "@synvista/mcscan": `file:${packedMcscan.tgz}`,
-            "@synvista/shiny": `file:${packedShiny.tgz}`,
-            "@synvista/cli": `file:${packedCli.tgz}`,
-            "@synvista/mcp": `file:${packedMcp.tgz}`,
+            "@axonflux/synvista-core": `file:${coreTgz}`,
+            "@axonflux/synvista-browser": `file:${packedBrowser.tgz}`,
+            "@axonflux/synvista-mcscan": `file:${packedMcscan.tgz}`,
+            "@axonflux/synvista-shiny": `file:${packedShiny.tgz}`,
+            "@axonflux/synvista-cli": `file:${packedCli.tgz}`,
+            "@axonflux/synvista-mcp": `file:${packedMcp.tgz}`,
           },
           overrides: {
-            "@synvista/core": `file:${coreTgz}`,
-            "@synvista/browser": `file:${packedBrowser.tgz}`,
-            "@synvista/mcscan": `file:${packedMcscan.tgz}`,
-            "@synvista/shiny": `file:${packedShiny.tgz}`,
-            "@synvista/cli": `file:${packedCli.tgz}`,
-            "@synvista/mcp": `file:${packedMcp.tgz}`,
+            "@axonflux/synvista-core": `file:${coreTgz}`,
+            "@axonflux/synvista-browser": `file:${packedBrowser.tgz}`,
+            "@axonflux/synvista-mcscan": `file:${packedMcscan.tgz}`,
+            "@axonflux/synvista-shiny": `file:${packedShiny.tgz}`,
+            "@axonflux/synvista-cli": `file:${packedCli.tgz}`,
+            "@axonflux/synvista-mcp": `file:${packedMcp.tgz}`,
           },
         },
         null,
@@ -736,19 +746,19 @@ async function main(argv) {
       nodeAllDir,
     );
     await assertRealInstalledDirs(nodeAllDir, [
-      "@synvista/core",
-      "@synvista/browser",
-      "@synvista/mcscan",
-      "@synvista/shiny",
-      "@synvista/cli",
-      "@synvista/mcp",
+      "@axonflux/synvista-core",
+      "@axonflux/synvista-browser",
+      "@axonflux/synvista-mcscan",
+      "@axonflux/synvista-shiny",
+      "@axonflux/synvista-cli",
+      "@axonflux/synvista-mcp",
     ]);
     runNode(["runtime.mjs"], nodeAllDir);
     console.log(
       "Consumer 2 PASS: All 6 packed packages in Node ESM + zero pixi .d.ts leaks (browser & shiny) + synvista CLI & synvista-mcp stdio bins.",
     );
 
-    // 3. Browser bundler TypeScript consumer (@synvista/core + @synvista/browser + @synvista/shiny)
+    // 3. Browser bundler TypeScript consumer (@axonflux/synvista-core + @axonflux/synvista-browser + @axonflux/synvista-shiny)
     //    + Vite production build + Playwright verification (Chromium & Firefox)
     const browserBundlerDir = join(workRoot, "browser-bundler");
     const built = await buildPackedBrowserConsumer({

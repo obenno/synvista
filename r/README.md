@@ -13,7 +13,7 @@ Install `pak` (once) and install `synvista` from `https://obenno.r-universe.dev`
 install.packages("pak")
 pak::repo_add(obenno = "https://obenno.r-universe.dev")
 pak::pkg_install("synvista")
-stopifnot(as.character(packageVersion("synvista")) == "0.1.0")
+stopifnot(as.character(packageVersion("synvista")) == "0.2.0")
 ```
 
 ## Quick Start

@@ -68,9 +68,10 @@ jobs:
           cp -a docs/site/dist/synvista/. _site/
           cp -a r/docs/. _site/r/
           touch _site/.nojekyll
+          VERSION=$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")).version')
           test -f _site/index.html
-          test -f _site/v0.1.0/index.html
-          test -f _site/v0.1.0/llms.txt
+          test -f "_site/v${VERSION}/index.html"
+          test -f "_site/v${VERSION}/llms.txt"
           test -f _site/r/index.html
           test -f _site/r/articles/synvista.html
 

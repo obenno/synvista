@@ -18,7 +18,7 @@ import {
   type SourceMapping,
   type SyntenyBlock,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   SYNVISTA_COLUMNAR_FORMAT,
   fromCoreOrBrowserDiagnostic,
@@ -926,7 +926,7 @@ export function unpackSynvistaPayload(input: unknown): ShinyResult<SyntenyDatase
 
 /**
  * Unpacks (when needed) and prepares any supported Shiny dataset payload into an
- * immutable `@synvista/core` `PreparedDataset` handle in a single validation pass.
+ * immutable `@axonflux/synvista-core` `PreparedDataset` handle in a single validation pass.
  */
 export function prepareSynvistaPayload(input: unknown): ShinyResult<PreparedDataset> {
   if (isPreparedDatasetCandidate(input)) {

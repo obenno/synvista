@@ -7,17 +7,17 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const consumerDir = fileURLToPath(new URL("./", import.meta.url));
 
-for (const pkg of ["@synvista/core", "@synvista/mcscan"]) {
+for (const pkg of ["@axonflux/synvista-core", "@axonflux/synvista-mcscan"]) {
   const pkgDir = join(consumerDir, "node_modules", ...pkg.split("/"));
   assert.equal((await lstat(pkgDir)).isSymbolicLink(), false, `${pkg} must not be a symlink`);
 }
 
 assert.throws(() => require.resolve("zod"), { code: "MODULE_NOT_FOUND" });
-assert.throws(() => require.resolve("@synvista/mcscan/dist/parsers.js"), {
+assert.throws(() => require.resolve("@axonflux/synvista-mcscan/dist/parsers.js"), {
   code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
 });
 
-// Strip Node and DOM host globals before importing @synvista/core and @synvista/mcscan root.
+// Strip Node and DOM host globals before importing @axonflux/synvista-core and @axonflux/synvista-mcscan root.
 for (const name of [
   "process",
   "Buffer",
@@ -35,8 +35,8 @@ for (const name of [
   Object.defineProperty(globalThis, name, { configurable: true, value: undefined });
 }
 
-const core = await import("@synvista/core");
-const mcscan = await import("@synvista/mcscan");
+const core = await import("@axonflux/synvista-core");
+const mcscan = await import("@axonflux/synvista-mcscan");
 
 assert.deepEqual(Object.keys(mcscan).sort(), [
   "MCSCAN_CONVERTER_VERSION",

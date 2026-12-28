@@ -3,7 +3,7 @@ import type {
   MicroFeatureGlyph,
   MicroGeometry,
   MicroPoint,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   buildMicroRibbonScreenCommands,
   createMicroFeatureLookup,

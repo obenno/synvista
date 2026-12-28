@@ -1,4 +1,4 @@
-import type { ParallelGeometry } from "@synvista/core";
+import type { ParallelGeometry } from "@axonflux/synvista-core";
 import type {
   BackendStatePort,
   CandidateResourceHandle,

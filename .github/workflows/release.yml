@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Exact release tag to publish (e.g. v0.1.0)"
+        description: "Exact release tag to publish (e.g. v0.2.0)"
         required: true
         type: string
       dry_run:
@@ -118,12 +118,12 @@ jobs:
           rm -rf release-tarballs
           mkdir -p release-tarballs
           for pkg in core browser mcscan shiny cli mcp; do
-            npm pack --workspace="@synvista/${pkg}" --pack-destination=release-tarballs
-            tarball="./release-tarballs/synvista-${pkg}-${VERSION}.tgz"
+            npm pack --workspace="@axonflux/synvista-${pkg}" --pack-destination=release-tarballs
+            tarball="./release-tarballs/axonflux-synvista-${pkg}-${VERSION}.tgz"
             test -f "$tarball"
             npm publish "$tarball" --dry-run --offline --ignore-scripts --access public --tag "$NPM_TAG"
           done
-          (cd release-tarballs && sha256sum synvista-*-"${VERSION}".tgz > SHA256SUMS && cat SHA256SUMS)
+          (cd release-tarballs && sha256sum axonflux-synvista-*-"${VERSION}".tgz > SHA256SUMS && cat SHA256SUMS)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -167,7 +167,7 @@ jobs:
           set -euo pipefail
           (cd release-tarballs && sha256sum -c SHA256SUMS)
 
-      - name: Publish six @synvista packages via OIDC in dependency order
+      - name: Publish six @axonflux/synvista-* packages via OIDC in dependency order
         env:
           VERSION: ${{ needs.build.outputs.version }}
           NPM_TAG: ${{ needs.build.outputs.npm_tag }}
@@ -180,21 +180,21 @@ jobs:
 
           publish_one() {
             local pkg="$1"
-            local tarball="./release-tarballs/synvista-${pkg}-${VERSION}.tgz"
+            local tarball="./release-tarballs/axonflux-synvista-${pkg}-${VERSION}.tgz"
             local expected_sha
             expected_sha=$(sha256sum "$tarball" | awk '{print $1}')
 
-            if npm view "@synvista/${pkg}@${VERSION}" version --registry="$REGISTRY" >/dev/null 2>&1; then
+            if npm view "@axonflux/synvista-${pkg}@${VERSION}" version --registry="$REGISTRY" >/dev/null 2>&1; then
               local live_url
-              live_url=$(npm view "@synvista/${pkg}@${VERSION}" dist.tarball --registry="$REGISTRY")
+              live_url=$(npm view "@axonflux/synvista-${pkg}@${VERSION}" dist.tarball --registry="$REGISTRY")
               curl -fsSL "$live_url" -o "$RUNNER_TEMP/live-${pkg}.tgz"
               local live_sha
               live_sha=$(sha256sum "$RUNNER_TEMP/live-${pkg}.tgz" | awk '{print $1}')
               if [ "$live_sha" != "$expected_sha" ]; then
-                echo "Published @synvista/${pkg}@${VERSION} SHA-256 mismatch: live=$live_sha expected=$expected_sha" >&2
+                echo "Published @axonflux/synvista-${pkg}@${VERSION} SHA-256 mismatch: live=$live_sha expected=$expected_sha" >&2
                 exit 1
               fi
-              echo "Skipping already-published @synvista/${pkg}@${VERSION} (SHA-256 verified)"
+              echo "Skipping already-published @axonflux/synvista-${pkg}@${VERSION} (SHA-256 verified)"
               return 0
             fi
 
@@ -209,13 +209,13 @@ jobs:
             local pkg="$1"
             local attempt
             for attempt in $(seq 1 24); do
-              if npm view "@synvista/${pkg}@${VERSION}" version --registry="$REGISTRY" >/dev/null 2>&1; then
-                echo "Visible: @synvista/${pkg}@${VERSION}"
+              if npm view "@axonflux/synvista-${pkg}@${VERSION}" version --registry="$REGISTRY" >/dev/null 2>&1; then
+                echo "Visible: @axonflux/synvista-${pkg}@${VERSION}"
                 return 0
               fi
               sleep 5
             done
-            echo "Timed out waiting for @synvista/${pkg}@${VERSION} on npm" >&2
+            echo "Timed out waiting for @axonflux/synvista-${pkg}@${VERSION} on npm" >&2
             exit 1
           }
 
@@ -250,12 +250,12 @@ jobs:
           cd "$verify_dir"
           npm init -y >/dev/null
           npm install --save-exact --registry=https://registry.npmjs.org/ \
-            "@synvista/core@${VERSION}" \
-            "@synvista/browser@${VERSION}" \
-            "@synvista/mcscan@${VERSION}" \
-            "@synvista/shiny@${VERSION}" \
-            "@synvista/cli@${VERSION}" \
-            "@synvista/mcp@${VERSION}"
+            "@axonflux/synvista-core@${VERSION}" \
+            "@axonflux/synvista-browser@${VERSION}" \
+            "@axonflux/synvista-mcscan@${VERSION}" \
+            "@axonflux/synvista-shiny@${VERSION}" \
+            "@axonflux/synvista-cli@${VERSION}" \
+            "@axonflux/synvista-mcp@${VERSION}"
           npm ls --depth=0
           ./node_modules/.bin/synvista --version
           ./node_modules/.bin/synvista-mcp --version 2>&1
@@ -263,8 +263,8 @@ jobs:
           ./node_modules/.bin/synvista render parallel mixed-orientations.json --out parallel.svg >/dev/null
           test -s parallel.svg
           node --input-type=module -e '
-            import { prepareDataset, listBlocks, selectBlock } from "@synvista/core";
-            import ds from "@synvista/core/examples/declared-vs-contained.json" with { type: "json" };
+            import { prepareDataset, listBlocks, selectBlock } from "@axonflux/synvista-core";
+            import ds from "@axonflux/synvista-core/examples/declared-vs-contained.json" with { type: "json" };
             const p = prepareDataset(ds);
             if (!p.ok) throw new Error("prepare failed");
             const blocks = listBlocks(p.value);
@@ -273,5 +273,5 @@ jobs:
             if (!b.ok || b.value.pairs.length !== 8 || b.value.observations.length !== 11) {
               throw new Error("unexpected counts");
             }
-            console.log("Live @synvista/core OK:", blocks[0].id, b.value.pairs.length, b.value.observations.length);
+            console.log("Live @axonflux/synvista-core OK:", blocks[0].id, b.value.pairs.length, b.value.observations.length);
           '

@@ -5,7 +5,7 @@ import {
   schemaVersion,
   type MicroGeometry,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   buildMicroRibbonScreenCommands,
   createMicroFeatureLookup,

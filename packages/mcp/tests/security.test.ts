@@ -24,7 +24,7 @@ afterEach(async () => {
   }
 });
 
-describe("@synvista/mcp Slice 6: filesystem security boundaries", () => {
+describe("@axonflux/synvista-mcp Slice 6: filesystem security boundaries", () => {
   test("rejects path traversal and symlink escapes outside --allow-root", async () => {
     const allowed = await createTempWorkspace();
     const outside = await createTempWorkspace();

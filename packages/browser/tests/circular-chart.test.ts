@@ -4,7 +4,7 @@ import {
   prepareDataset,
   type CircularGeometry,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import { createCircularChartInternal } from "../src/circular-chart.js";
 import { SHINYSYN_CHART_STYLE, createCircularChart, createParallelChart } from "../src/index.js";
 import {

@@ -1,5 +1,5 @@
-import { prepareDataset } from "@synvista/core";
-import { createParallelChart, type ParallelChart } from "@synvista/browser";
+import { prepareDataset } from "@axonflux/synvista-core";
+import { createParallelChart, type ParallelChart } from "@axonflux/synvista-browser";
 
 const host = document.getElementById("chart")!;
 const notice = document.getElementById("error")!;

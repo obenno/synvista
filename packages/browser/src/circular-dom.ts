@@ -5,7 +5,7 @@ import {
   type CircularGeometry,
   type PreparedDataset,
   type ReadonlyBlock,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   formatBlockDetailsText,
   formatBlockOptionLabel,

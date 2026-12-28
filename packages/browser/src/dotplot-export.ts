@@ -3,7 +3,7 @@ import {
   serializeDotplotSvg,
   type DotplotAxisSequence,
   type PreparedDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   buildColorPaletteHex,
   materializeDotplotGeometry,

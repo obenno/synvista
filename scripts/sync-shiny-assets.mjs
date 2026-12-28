@@ -57,11 +57,11 @@ function buildShinyWorkspace() {
       "run",
       "build",
       "--workspace",
-      "@synvista/core",
+      "@axonflux/synvista-core",
       "--workspace",
-      "@synvista/browser",
+      "@axonflux/synvista-browser",
       "--workspace",
-      "@synvista/shiny",
+      "@axonflux/synvista-shiny",
     ],
     { cwd: ROOT, stdio: "inherit" },
   );
@@ -83,7 +83,7 @@ function main() {
 
   if (!existsSync(SOURCE_BUNDLE)) {
     process.stderr.write(
-      `Missing built @synvista/shiny bundle at ${relative(ROOT, SOURCE_BUNDLE)}. Run "npm run build" first.\n`,
+      `Missing built @axonflux/synvista-shiny bundle at ${relative(ROOT, SOURCE_BUNDLE)}. Run "npm run build" first.\n`,
     );
     process.exit(1);
   }

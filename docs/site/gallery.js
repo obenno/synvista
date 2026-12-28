@@ -1,4 +1,4 @@
-import { prepareDataset, selectBlock } from "@synvista/core";
+import { prepareDataset, selectBlock } from "@axonflux/synvista-core";
 import {
   createParallelChart,
   createCircularChart,
@@ -7,7 +7,7 @@ import {
   createDotplotChart,
   downloadBlob,
   linkMacroDensityMicro,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 
 const panel = document.querySelector(".plate");
 const sheets = panel.querySelectorAll(".sheet");

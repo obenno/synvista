@@ -4,7 +4,7 @@ import type {
   DotplotChartOptions,
   MicroChartOptions,
   ParallelChartOptions,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 import type { SynvistaViewType } from "./types.js";
 
 // Use the public chart contract (including mount-only keys). An added, missing

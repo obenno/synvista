@@ -1,4 +1,4 @@
-import { prepareDataset } from "@synvista/core";
+import { prepareDataset } from "@axonflux/synvista-core";
 import {
   createParallelChart,
   createCircularChart,
@@ -7,7 +7,7 @@ import {
   createDotplotChart,
   SHINYSYN_CHART_STYLE,
   type ParallelChart,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 
 // Pass the parsed tests/shiny-e2e/canonical-fixture.json. Mount one view per host.
 export function examples(host: HTMLElement, input: unknown, custom = false) {

@@ -11,7 +11,7 @@ import {
   type OneBestHitTies,
   type RegionMode,
   type RegionRequest,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   getBoolFlag,
   getStringArrayFlag,

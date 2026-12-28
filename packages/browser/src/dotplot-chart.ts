@@ -63,7 +63,7 @@ export async function createDotplotChartInternal(
  * Create an independent SynVista interactive 2D genome dotplot chart inside `container`.
  *
  * Defers all browser DOM, Canvas, and PixiJS WebGL access until invoked so importing
- * `@synvista/browser` without browser globals is safe.
+ * `@axonflux/synvista-browser` without browser globals is safe.
  */
 export async function createDotplotChart(
   container: HTMLElement,

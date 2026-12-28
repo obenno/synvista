@@ -1,6 +1,6 @@
 {
-  "name": "@synvista/mcp",
-  "version": "0.1.0",
+  "name": "@axonflux/synvista-mcp",
+  "version": "0.2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/obenno/synvista.git",
@@ -42,8 +42,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
-    "@synvista/core": "0.1.0",
-    "@synvista/mcscan": "0.1.0",
+    "@axonflux/synvista-core": "0.2.0",
+    "@axonflux/synvista-mcscan": "0.2.0",
     "zod": "4.6.7"
   }
 }

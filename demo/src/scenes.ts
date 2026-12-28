@@ -9,8 +9,8 @@ import {
   type PreparedDataset,
   type Region,
   type SyntenyDataset,
-} from "@synvista/core";
-import type { ParallelChartUpdateInput } from "@synvista/browser";
+} from "@axonflux/synvista-core";
+import type { ParallelChartUpdateInput } from "@axonflux/synvista-browser";
 import compactDatasetsJson from "../../fixtures/canonical/compact/datasets.json" with { type: "json" };
 
 interface CompactFixtureEntry {
@@ -699,7 +699,7 @@ export function getDemoSceneById(id: string): DemoScene | undefined {
 }
 
 /**
- * Resolves a valid initial query region for Density/Microsynteny panels purely via `@synvista/core`:
+ * Resolves a valid initial query region for Density/Microsynteny panels purely via `@axonflux/synvista-core`:
  * prefers the first declared block's query interval, falling back to the first query sequence display domain.
  */
 export function getDefaultMicroQueryRegion(prepared: PreparedDataset): Region | null {

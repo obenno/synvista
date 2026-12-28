@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { prepareDataset, type SyntenyDataset } from "@synvista/core";
+import { prepareDataset, type SyntenyDataset } from "@axonflux/synvista-core";
 import { createDotplotChartInternal } from "../src/dotplot-chart.js";
 import { createDotplotChart } from "../src/index.js";
 import type { DotplotRenderFrameState, DotplotRenderScene } from "../src/dotplot-spatial.js";

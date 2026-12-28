@@ -1,6 +1,6 @@
 Package: synvista
 Title: Interactive Synteny Visualization Widgets for R and Shiny
-Version: 0.1.0
+Version: 0.2.0
 URL: https://obenno.github.io/synvista/r/, https://github.com/obenno/synvista
 BugReports: https://github.com/obenno/synvista/issues
 Authors@R:

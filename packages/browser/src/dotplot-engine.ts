@@ -10,7 +10,7 @@ import {
   type DotplotScoreRange,
   type PreparedDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type { DotplotViewportPort } from "./dotplot-dom.js";
 import { exportDotplotPng, exportDotplotSvg } from "./dotplot-export.js";
 import { misplacedCreation, misplacedUpdate } from "./option-placement.js";

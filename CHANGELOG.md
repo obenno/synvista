@@ -1,5 +1,11 @@
 # SynVista changelog
 
+## 0.2.0
+
+- **Breaking — npm scope migration to `@axonflux`:** Publish all six npm workspaces under the `@axonflux` organization scope as `@axonflux/synvista-core`, `@axonflux/synvista-browser`, `@axonflux/synvista-mcscan`, `@axonflux/synvista-shiny`, `@axonflux/synvista-cli`, and `@axonflux/synvista-mcp` (deprecating the initial `@synvista/*@0.1.0` packages in favor of `@axonflux/synvista-*`). Canonical dataset schema remains `0.1.0`, CLI/MCP binaries remain `synvista` and `synvista-mcp`, and the R package remains `synvista` on `https://obenno.r-universe.dev`.
+- **Browser WebGL2 pre-flight health guard (`@axonflux/synvista-browser`, `@axonflux/synvista-shiny`, `synvista` R):** Add `probeWebGL2Health()` across all five PixiJS WebGL adapters so browsers or virtualized GPUs returning an already-lost WebGL2 context (observed on virtualized macOS Safari 27.2 during M5-T05 qualification) fall back cleanly to Canvas 2D without hanging (#75).
+- **Documentation:** Research guide updated to `/synvista/v0.2.0/` with `@axonflux/synvista-*` install pins and examples.
+
 ## 0.1.0
 
 - **Core and MCscan (`@synvista/core`, `@synvista/mcscan`):** Validate, fingerprint, query, and lay out immutable canonical `0.1.0` synteny datasets across five views with pure vector SVG serialization and 23 Draft 2020-12 JSON Schemas. Convert MCscan BED, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` inputs with exact BigInt orientation and explicit lifted-group mappings. Six synthetic example datasets ship off-root under `@synvista/core/examples/*`.

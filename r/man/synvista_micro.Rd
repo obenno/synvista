@@ -42,8 +42,8 @@ An \code{htmlwidget} of class \code{c("synvista", "htmlwidget")}.
 }
 \description{
 Renders an interactive feature-level micro-synteny view with horizontal zoom,
-feature/pair selection, and focus centering backed by \verb{@synvista/shiny} and
-\verb{@synvista/browser}.
+feature/pair selection, and focus centering backed by \verb{@axonflux/synvista-shiny} and
+\verb{@axonflux/synvista-browser}.
 }
 \details{
 The default query spans the first query sequence with a display domain.

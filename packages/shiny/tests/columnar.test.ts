@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { summarizeDataset, validateDataset, type SyntenyDataset } from "@synvista/core";
+import { summarizeDataset, validateDataset, type SyntenyDataset } from "@axonflux/synvista-core";
 import {
   SYNVISTA_COLUMNAR_FORMAT,
   packSynvistaColumnar,
@@ -356,7 +356,7 @@ describe("unpackSynvistaPayload & columnar transport", () => {
       expect(conflictRes.diagnostics.some((d) => d.code === "invalid-column")).toBe(true);
     }
 
-    // Semantic validation error propagated from @synvista/core (start >= end)
+    // Semantic validation error propagated from @axonflux/synvista-core (start >= end)
     const inverted = {
       ...mismatch,
       features: {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { SyntenyDataset } from "@synvista/core";
+import type { SyntenyDataset } from "@axonflux/synvista-core";
 import { loadCompactDatasets } from "../../packages/browser/tests/helpers/fake-dom.ts";
 import { startT10FixtureServer, type FixtureServerHandle } from "./fixture-server.ts";
 

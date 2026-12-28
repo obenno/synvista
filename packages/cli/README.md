@@ -1,12 +1,12 @@
-# @synvista/cli
+# @axonflux/synvista-cli
 
 Zero-parser-dependency Node (`>=22.12.0`) command-line interface (`synvista`) for converting MCscan outputs, validating and querying canonical `0.1.0` synteny datasets, and rendering pure-vector SVG or self-contained offline interactive HTML figures.
 
-Built on `@synvista/core`, `@synvista/mcscan`, and Node built-ins (`node:util` `parseArgs`, `node:fs/promises`, `node:crypto`), plus a build-time-copied `@synvista/browser/bundle` asset for `--format html` (zero `pixi.js` npm dependencies).
+Built on `@axonflux/synvista-core`, `@axonflux/synvista-mcscan`, and Node built-ins (`node:util` `parseArgs`, `node:fs/promises`, `node:crypto`), plus a build-time-copied `@axonflux/synvista-browser/bundle` asset for `--format html` (zero `pixi.js` npm dependencies).
 
 ## Installation & Usage
 
-After publication, run `npm install @synvista/cli@0.1.0` and `npx --no-install synvista --version`. In a checkout, `npm run test:packed` tests the local archive.
+After publication, run `npm install @axonflux/synvista-cli@0.2.0` and `npx --no-install synvista --version`. In a checkout, `npm run test:packed` tests the local archive.
 
 ```bash
 synvista <command> [options]
@@ -50,7 +50,7 @@ Without `--out`, writes canonical `0.1.0` JSON to `stdout`. With `--out`, writes
 
 ### `synvista validate <file|->`
 
-Strictly validate canonical `0.1.0` JSON via `@synvista/core`'s `validateDataset()`.
+Strictly validate canonical `0.1.0` JSON via `@axonflux/synvista-core`'s `validateDataset()`.
 
 - `--pass-through`: emit raw canonical `0.1.0` JSON instead of the `ValidationResult` envelope
 - `--summary-only`: omit `value` from the `ValidationResult` envelope
@@ -109,7 +109,7 @@ Run one-best-hit reduction (`reduceOneBestHit()`):
 
 ### `synvista render <parallel|circular|density|micro|dotplot|linked> <file|->`
 
-Render standalone pure-vector SVG (`--format svg`, default for the five single views; zero `<foreignObject>`) or self-contained offline interactive HTML (`--format html`, default for `linked`; embeds `@synvista/browser/bundle` and an XSS-safe JSON payload with built-in **Save SVG** / **Save PNG** controls).
+Render standalone pure-vector SVG (`--format svg`, default for the five single views; zero `<foreignObject>`) or self-contained offline interactive HTML (`--format html`, default for `linked`; embeds `@axonflux/synvista-browser/bundle` and an XSS-safe JSON payload with built-in **Save SVG** / **Save PNG** controls).
 
 - Without `--out`: emits raw SVG or HTML directly to `stdout`.
 - With `--out <file>`: writes SVG or HTML to `<file>` and prints a JSON artifact receipt (`ok`, `format`, `path`, `bytes`, `sha256`, `view`, `width`, `height`, `warnings`) to `stdout`.
@@ -123,7 +123,7 @@ Render standalone pure-vector SVG (`--format svg`, default for the five single v
 
 ### `synvista example <list|path|copy>`
 
-Inspect or materialize the six bundled example datasets shipped in `@synvista/core/examples/`:
+Inspect or materialize the six bundled example datasets shipped in `@axonflux/synvista-core/examples/`:
 
 - `synvista example list [--pretty]`: list all bundled examples (`mixed-orientations.json`, `declared-vs-contained.json`, `linked-inversion.json`, `mcscan-query.bed`, `mcscan-subject.bed`, `mcscan-seed.anchors`) with byte sizes and resolved paths.
 - `synvista example path <name>`: print the absolute path of one bundled example to `stdout`.
@@ -149,9 +149,9 @@ On exit `1` or `2`, `stdout` remains empty and `stderr` receives a structured JS
 
 ## Programmatic API
 
-`@synvista/cli` also exports `runCli(argv, options?)`, `CLI_VERSION`, exit code constants (`EXIT_OK`, `EXIT_DOMAIN_ERROR`, `EXIT_USAGE_OR_IO_ERROR`), and receipt/envelope TypeScript types from its main entrypoint (`dist/index.js` + `dist/index.d.ts`).
+`@axonflux/synvista-cli` also exports `runCli(argv, options?)`, `CLI_VERSION`, exit code constants (`EXIT_OK`, `EXIT_DOMAIN_ERROR`, `EXIT_USAGE_OR_IO_ERROR`), and receipt/envelope TypeScript types from its main entrypoint (`dist/index.js` + `dist/index.d.ts`).
 
 ## Scope & Limits
 
-- `synvista render` emits pure-vector SVG (`--format svg`) via `@synvista/core` or self-contained offline interactive HTML (`--format html`) embedding `@synvista/browser/bundle` (with client-side SVG and 2× PNG download buttons); headless PNG rasterization remains out of scope.
-- `synvista convert` supports BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` via `@synvista/mcscan` targeting canonical schema `0.1.0`.
+- `synvista render` emits pure-vector SVG (`--format svg`) via `@axonflux/synvista-core` or self-contained offline interactive HTML (`--format html`) embedding `@axonflux/synvista-browser/bundle` (with client-side SVG and 2× PNG download buttons); headless PNG rasterization remains out of scope.
+- `synvista convert` supports BED 4–6, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` via `@axonflux/synvista-mcscan` targeting canonical schema `0.1.0`.

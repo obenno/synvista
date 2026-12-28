@@ -426,7 +426,7 @@ normalize_provenance <- function(provenance, source_ids) {
 #'
 #' Validates tidy R data frames against canonical `0.1.0` coordinate and enum
 #' rules and encodes them into the compact `"synvista-columnar/1"` wire envelope
-#' consumed directly by `@synvista/shiny`.
+#' consumed directly by `@axonflux/synvista-shiny`.
 #'
 #' Column names may use idiomatic R `snake_case` (for example `assembly_id`,
 #' `query_start`, `membership_coverage`) or canonical `camelCase` (`assemblyId`,
@@ -1117,7 +1117,7 @@ synvista_dataset <- function(
 #'
 #' Loads a canonical `0.1.0` dataset JSON file (or `"synvista-columnar/1"`
 #' envelope JSON file) as a single UTF-8 string for zero-reparse pass-through to
-#' `@synvista/shiny`. Large row arrays are never materialized as R lists or data
+#' `@axonflux/synvista-shiny`. Large row arrays are never materialized as R lists or data
 #' frames.
 #'
 #' @param path Path to a UTF-8 JSON file containing a JSON object.

@@ -13,7 +13,7 @@ import type {
   Region,
   RegionMode,
   SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   BrowserDiagnostic,
   BrowserDiagnosticCode,
@@ -39,7 +39,7 @@ import type {
   MicroChartStatus,
   ParallelChart,
   ParallelChartOptions,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 
 export const SYNVISTA_COLUMNAR_FORMAT = "synvista-columnar/1" as const;
 export const SYNVISTA_PROXY_MESSAGE_TYPE = "synvista:proxy" as const;

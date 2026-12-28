@@ -15,7 +15,7 @@ import type {
   SourceMapping,
   SyntenyBlock,
   SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import { sha256Utf8 } from "./hash.js";
 import { parseAnchors, parseBed, parseChromSizes, splitRows } from "./parsers.js";
 import type {
@@ -28,7 +28,7 @@ import type {
   SequenceLengthInput,
 } from "./types.js";
 
-export const MCSCAN_CONVERTER_VERSION = "0.1.0";
+export const MCSCAN_CONVERTER_VERSION = "0.2.0";
 const SIDES = ["query", "subject"] as const;
 const SHA256_RE = /^[0-9a-fA-F]{64}$/;
 const FINITE_NUMBER_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
@@ -1170,7 +1170,7 @@ export function convertMcscan(input: McscanInput): McscanConversionResult {
       sourceIds: sources.map(({ id }) => id),
       transformations: [
         {
-          name: "@synvista/mcscan",
+          name: "@axonflux/synvista-mcscan",
           version: MCSCAN_CONVERTER_VERSION,
           inputSourceIds: sources.map(({ id }) => id),
           options: transformOptions,

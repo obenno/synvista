@@ -1,5 +1,5 @@
 /**
- * Browser visualization package for SynVista (`@synvista/browser`).
+ * Browser visualization package for SynVista (`@axonflux/synvista-browser`).
  *
  * Defers browser DOM, Canvas, and PixiJS WebGL access until `createParallelChart(...)`
  * executes so bare ESM import stays strictly free of browser globals.

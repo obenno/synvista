@@ -1,4 +1,9 @@
-import { densityBpToX, densityXToBp, type DensityBin, type DensityGeometry } from "@synvista/core";
+import {
+  densityBpToX,
+  densityXToBp,
+  type DensityBin,
+  type DensityGeometry,
+} from "@axonflux/synvista-core";
 import type { DensityBrushRange, DensityBrushWindow } from "./density-types.js";
 import type { SurfaceMetrics } from "./renderer-types.js";
 import { formatGenomicRange, type TooltipAnchor, type TooltipContent } from "./tooltip.js";

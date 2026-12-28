@@ -8,7 +8,7 @@ import {
   type DensityGeometry,
   type MicroGeometry,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import { createCircularPixiWebGLAdapter } from "../src/backends/circular-pixi-webgl.js";
 import { createDensityPixiWebGLAdapter } from "../src/backends/density-pixi-webgl.js";
 import { createDotplotCanvas2DAdapter } from "../src/backends/dotplot-canvas2d.js";

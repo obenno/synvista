@@ -7,7 +7,7 @@ Connect a macrosynteny chart, a density track, and a microsynteny view so select
 
 ## Prerequisites
 
-- **Dataset with blocks, features, and anchor pairs:** Use the bundled `linked-inversion.json` example (`@synvista/core/examples/linked-inversion.json` in TypeScript/Node, `synvista_example("linked-inversion.json")` in R, or `synvista example copy .` from the CLI), or supply your own canonical `0.1.0` dataset. Every linked chart must share the same dataset revision and use a compatible `side` / `densitySide` (`"query"` or `"subject"`).
+- **Dataset with blocks, features, and anchor pairs:** Use the bundled `linked-inversion.json` example (`@axonflux/synvista-core/examples/linked-inversion.json` in TypeScript/Node, `synvista_example("linked-inversion.json")` in R, or `synvista example copy .` from the CLI), or supply your own canonical `0.1.0` dataset. Every linked chart must share the same dataset revision and use a compatible `side` / `densitySide` (`"query"` or `"subject"`).
 - **TypeScript / Browser:** Complete [Embed a chart in TypeScript](typescript.html). Run the browser snippet inside an `async` function or ES module with `macroHost`, `densityHost`, and `microHost` bound to three visible positive-width DOM containers (see the complete reference wiring in [gallery-source.js](gallery-source.js)).
 - **R / Shiny:** Complete [Plot synteny in R](r.html) and [Build a Shiny app with SynVista](shiny.html), and define matching `synvistaOutput()` and `renderSynvista()` outputs for all three participating widget IDs.
 
@@ -20,14 +20,14 @@ Prepare the dataset once with [`prepareDataset`](reference.html#prepareDataset) 
 1. Mount the three charts against the same prepared dataset, then connect them with [`linkMacroDensityMicro`](reference.html#linkMacroDensityMicro) (or [`linkDensityMicro`](reference.html#linkDensityMicro) for two views):
 
 ```ts
-import { prepareDataset } from "@synvista/core";
-import rawDataset from "@synvista/core/examples/linked-inversion.json";
+import { prepareDataset } from "@axonflux/synvista-core";
+import rawDataset from "@axonflux/synvista-core/examples/linked-inversion.json";
 import {
   createParallelChart,
   createDensityChart,
   createMicroChart,
   linkMacroDensityMicro,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 
 const prepared = prepareDataset(rawDataset);
 if (!prepared.ok) throw new Error(prepared.diagnostics[0]?.message ?? "Invalid dataset");

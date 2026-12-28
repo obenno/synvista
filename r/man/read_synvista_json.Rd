@@ -15,7 +15,7 @@ An S3 object of class \code{c("synvista_json", "character")} (length 1).
 \description{
 Loads a canonical \verb{0.1.0} dataset JSON file (or \code{"synvista-columnar/1"}
 envelope JSON file) as a single UTF-8 string for zero-reparse pass-through to
-\verb{@synvista/shiny}. Large row arrays are never materialized as R lists or data
+\verb{@axonflux/synvista-shiny}. Large row arrays are never materialized as R lists or data
 frames.
 }
 \examples{

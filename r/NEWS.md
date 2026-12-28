@@ -1,3 +1,12 @@
+# synvista 0.2.0
+
+- Migrate bundled SynVista JavaScript packages to the `@axonflux/synvista-*`
+  npm scope (`0.2.0`) and sync the standalone `htmlwidgets` runtime bundle.
+- Add pre-flight WebGL2 context-health probing (`probeWebGL2Health()`) across
+  all five PixiJS WebGL adapters so browsers or virtualized GPUs returning an
+  already-lost WebGL2 context (such as virtualized macOS Safari) fall back
+  immediately to Canvas 2D without hanging (#75).
+
 # synvista 0.1.0
 
 - Explore parallel, circular, density, microsynteny and dotplot views with

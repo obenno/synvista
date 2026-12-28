@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { layoutParallel, prepareDataset, type SyntenyDataset } from "@synvista/core";
+import { layoutParallel, prepareDataset, type SyntenyDataset } from "@axonflux/synvista-core";
 import { createCanvas2DAdapter } from "../src/backends/canvas2d.js";
 import { createParallelChartInternal } from "../src/chart.js";
 import { createRibbonHitIndex } from "../src/geometry-math.js";

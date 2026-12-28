@@ -95,7 +95,7 @@ test("Markdown index exposes complete executable examples without navigation", a
   ])
     expect(linked).toContain(item);
   const md = await source.text();
-  expect(md).toContain('import { prepareDataset } from "@synvista/core";');
+  expect(md).toContain('import { prepareDataset } from "@axonflux/synvista-core";');
   expect(md).not.toMatch(/Skip to content|\.astro["']|Select theme/);
   const quickStarts = await (await page.request.get(home + "quick-starts.md")).text();
   expect(quickStarts).toContain("synvista example copy .");
@@ -106,16 +106,16 @@ test("Markdown index exposes complete executable examples without navigation", a
   for (const [slug, expectedSnippets] of Object.entries({
     typescript: [
       '<script type="module" src="./browser.ts"></script>',
-      "@synvista/core/examples/mixed-orientations.json",
+      "@axonflux/synvista-core/examples/mixed-orientations.json",
       "createParallelChart(host,",
     ],
     mcp: [
       'name: "summarize_dataset"',
       'command: "synvista-mcp"',
-      "@synvista/core/examples/mixed-orientations.json",
+      "@axonflux/synvista-core/examples/mixed-orientations.json",
     ],
     counts: [
-      "@synvista/core/examples/declared-vs-contained.json",
+      "@axonflux/synvista-core/examples/declared-vs-contained.json",
       "selectBlock(ds, input.blocks[0].id)",
       "selectRegions(ds,",
     ],
@@ -162,7 +162,7 @@ test("legacy guide, package and example bookmarks retain their destinations", as
     await expect(page.locator("main")).toContainText("Prerequisites");
   }
   await page.goto(home + "reference.html#mcscan/node");
-  await expect(page.locator(":target")).toHaveText("@synvista/mcscan/node");
+  await expect(page.locator(":target")).toHaveText("@axonflux/synvista-mcscan/node");
   await expect(page.locator(":target")).toBeInViewport();
 });
 

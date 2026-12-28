@@ -21,7 +21,7 @@ afterEach(async () => {
   }
 });
 
-describe("@synvista/mcp Slice 1: tool discovery, load_dataset, validate_dataset, summarize_dataset", () => {
+describe("@axonflux/synvista-mcp Slice 1: tool discovery, load_dataset, validate_dataset, summarize_dataset", () => {
   test("publishes all 13 tools with explicit inputSchema, outputSchema, and annotations", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
@@ -138,7 +138,7 @@ describe("@synvista/mcp Slice 1: tool discovery, load_dataset, validate_dataset,
   });
 });
 
-describe("@synvista/mcp Slice 2: bounded LRU cache and automatic file-change invalidation", () => {
+describe("@axonflux/synvista-mcp Slice 2: bounded LRU cache and automatic file-change invalidation", () => {
   test("invalidates cached datasetPath and stale datasetRef when underlying file changes or is removed", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
@@ -327,7 +327,7 @@ describe("@synvista/mcp Slice 2: bounded LRU cache and automatic file-change inv
   });
 });
 
-describe("@synvista/mcp Slice 3: list_blocks, lookup_feature, select_block, select_regions, reduce_one_best_hit", () => {
+describe("@axonflux/synvista-mcp Slice 3: list_blocks, lookup_feature, select_block, select_regions, reduce_one_best_hit", () => {
   test("list_blocks supports filtering and bounded pagination", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
@@ -532,7 +532,7 @@ describe("@synvista/mcp Slice 3: list_blocks, lookup_feature, select_block, sele
   });
 });
 
-describe("@synvista/mcp Slice 4: convert_mcscan end-to-end", () => {
+describe("@axonflux/synvista-mcp Slice 4: convert_mcscan end-to-end", () => {
   test.each(["query", "subject", "seed", "qSizes", "sSizes", "lifted", "evidence"] as const)(
     "rechecks %s on concurrent reads of a converted ref and invalidates it once",
     async (changed) => {
@@ -661,7 +661,7 @@ describe("@synvista/mcp Slice 4: convert_mcscan end-to-end", () => {
   });
 });
 
-describe("@synvista/mcp Slice 5: render_svg across all 5 views, inline cap, and disk output", () => {
+describe("@axonflux/synvista-mcp Slice 5: render_svg across all 5 views, inline cap, and disk output", () => {
   test("renders pure vector SVG inline for all 5 views and supports dotplot overflow policy", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
@@ -896,7 +896,7 @@ describe("@synvista/mcp Slice 5: render_svg across all 5 views, inline cap, and 
   });
 });
 
-describe("@synvista/mcp Slice 8: render_html standalone interactive HTML", () => {
+describe("@axonflux/synvista-mcp Slice 8: render_html standalone interactive HTML", () => {
   test("renders from datasetPath, cached datasetRef, convert_mcscan datasetRef, and linked view", async () => {
     const ws = await createTempWorkspace();
     const outDir = await createTempWorkspace();

@@ -1,4 +1,4 @@
-import type { CircularGeometry } from "@synvista/core";
+import type { CircularGeometry } from "@axonflux/synvista-core";
 import { createCircularCanvas2DAdapter } from "./backends/circular-canvas2d.js";
 import { createCircularPixiWebGLAdapter } from "./backends/circular-pixi-webgl.js";
 import { createBackendSupervisor, type BackendRecoverySupervisor } from "./backend-supervisor.js";
@@ -58,7 +58,7 @@ export async function createCircularChartInternal(
  * Create an independent SynVista circular macro-synteny chart instance inside `container`.
  *
  * Defers all browser DOM, Canvas, and PixiJS WebGL access until invoked so importing
- * `@synvista/browser` without browser globals is safe.
+ * `@axonflux/synvista-browser` without browser globals is safe.
  */
 export async function createCircularChart(
   container: HTMLElement,

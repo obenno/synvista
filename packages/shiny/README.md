@@ -1,14 +1,14 @@
-# @synvista/shiny
+# @axonflux/synvista-shiny
 
-Target version: `0.1.0` (ESM). After publication, install with `npm install @synvista/shiny@0.1.0`. For local verification from the repository, run `npm run test:packed`.
+Target version: `0.2.0` (ESM). After publication, install with `npm install @axonflux/synvista-shiny@0.2.0`. For local verification from the repository, run `npm run test:packed`.
 Keep the license notices at the end of `dist/bundle/synvista-shiny.js` when redistributing the standalone widget.
 
 Standard `htmlwidgets` and Shiny JavaScript bridge for SynVista ([M4](https://github.com/obenno/synvista/issues/60), [M4-T04](https://github.com/obenno/synvista/issues/64), [ADR 0008](../../docs/adr/0008-standard-shiny-htmlwidgets-protocol.md)).
 
-`@synvista/shiny` distributes two artifacts:
+`@axonflux/synvista-shiny` distributes two artifacts:
 
 1. **Global-free ESM library (`dist/index.js`, `dist/index.d.ts`):** Safe to import in bare Node ESM with no `window`, `document`, or `Shiny` globals, and emits zero `pixi.js` / `@pixi/` references in `dist/**/*.d.ts` (`skipLibCheck: false`).
-2. **Self-contained browser IIFE bundle (`dist/bundle/synvista-shiny.js`, exported as `@synvista/shiny/bundle`):** Bundles `@synvista/core`, `@synvista/browser`, and runtime dependencies into one deterministic script attaching `globalThis.SynVistaShiny` and auto-registering the `"synvista:proxy"` custom message handler when `window.Shiny` is present (safely no-oping in standalone HTML, Quarto, or R Markdown). Synced deterministically into `r/inst/htmlwidgets/lib/synvista/` via `npm run shiny:sync` and verified in CI by `npm run shiny:sync:check`.
+2. **Self-contained browser IIFE bundle (`dist/bundle/synvista-shiny.js`, exported as `@axonflux/synvista-shiny/bundle`):** Bundles `@axonflux/synvista-core`, `@axonflux/synvista-browser`, and runtime dependencies into one deterministic script attaching `globalThis.SynVistaShiny` and auto-registering the `"synvista:proxy"` custom message handler when `window.Shiny` is present (safely no-oping in standalone HTML, Quarto, or R Markdown). Synced deterministically into `r/inst/htmlwidgets/lib/synvista/` via `npm run shiny:sync` and verified in CI by `npm run shiny:sync:check`.
 
 ## Wire Transport (`unpackSynvistaPayload` / `prepareSynvistaPayload`)
 
@@ -16,7 +16,7 @@ Widget `renderValue` payloads and proxy `update` messages accept any of:
 
 - A canonical `0.1.0` `SyntenyDataset` object;
 - A raw JSON string encoding a canonical `0.1.0` dataset or columnar envelope (zero-reparse pass-through from R);
-- An already-prepared `@synvista/core` `PreparedDataset` handle (JS callers);
+- An already-prepared `@axonflux/synvista-core` `PreparedDataset` handle (JS callers);
 - A compact columnar envelope (`format: "synvista-columnar/1"`, `schemaVersion: "0.1.0"`) tailored for fast 100k-row R `jsonlite` serialization.
 
 ### `synvista-columnar/1` Envelope Schema
@@ -45,7 +45,7 @@ Top-level fields:
 | `sourceMappings`   | No       | Columns: `id`, `sourceId`, `groupId`, `blockIds`, `basisKind`, `basisDescription`, optional `basisObservationIds`                                                                                                                                                                                  |
 | `scoreDefinitions` | No       | Columns: `id`, `name`, `direction`, optional `description`, `units`                                                                                                                                                                                                                                |
 
-Every column in a table must be an equal-length array (`null` entries represent JSON nulls / omitted optional labels). Malformed payloads return structured `{ ok: false, diagnostics }` results with codes such as `invalid-payload`, `unsupported-envelope`, `column-length-mismatch`, `invalid-column`, or canonical `@synvista/core` diagnostic codes.
+Every column in a table must be an equal-length array (`null` entries represent JSON nulls / omitted optional labels). Malformed payloads return structured `{ ok: false, diagnostics }` results with codes such as `invalid-payload`, `unsupported-envelope`, `column-length-mismatch`, `invalid-column`, or canonical `@axonflux/synvista-core` diagnostic codes.
 
 ## Widget Lifecycle (`htmlwidgets`)
 
@@ -103,7 +103,7 @@ Send custom messages via `session$sendCustomMessage("synvista:proxy", list(id = 
 
 ## Declarative Cross-View Linking
 
-Wired strictly over `@synvista/browser`'s `linkDensityMicro` and `linkMacroDensityMicro`:
+Wired strictly over `@axonflux/synvista-browser`'s `linkDensityMicro` and `linkMacroDensityMicro`:
 
 ```ts
 bridge.registerLink({

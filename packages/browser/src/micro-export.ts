@@ -4,7 +4,7 @@ import {
   type MicroGeometry,
   type MicroTrack,
   type PreparedDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import { drawMicroSceneToCanvas2D } from "./backends/micro-canvas2d.js";
 import {
   fitLabel,

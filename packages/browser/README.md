@@ -1,12 +1,12 @@
-# @synvista/browser
+# @axonflux/synvista-browser
 
-Target version: `0.1.0` (ESM). After publication, install with `npm install @synvista/browser@0.1.0 @synvista/core@0.1.0`. For local verification from the repository, run `npm run test:packed`.
+Target version: `0.2.0` (ESM). After publication, install with `npm install @axonflux/synvista-browser@0.2.0 @axonflux/synvista-core@0.2.0`. For local verification from the repository, run `npm run test:packed`.
 
-Instance-local multi-view browser synteny visualization package for SynVista, consuming `@synvista/core` ([S3](https://github.com/obenno/synvista/issues/4), [M3](https://github.com/obenno/synvista/issues/46), [ADR 0007](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md)).
+Instance-local multi-view browser synteny visualization package for SynVista, consuming `@axonflux/synvista-core` ([S3](https://github.com/obenno/synvista/issues/4), [M3](https://github.com/obenno/synvista/issues/46), [ADR 0007](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md)).
 
-Bare ESM `import("@synvista/browser")` defers all DOM, Canvas, `ResizeObserver`, and PixiJS WebGL access until a chart factory executes, so SSR/Node environments import cleanly without browser globals. Public `dist/**/*.d.ts` declarations emit zero `pixi.js` types and compile cleanly under `skipLibCheck: false`.
+Bare ESM `import("@axonflux/synvista-browser")` defers all DOM, Canvas, `ResizeObserver`, and PixiJS WebGL access until a chart factory executes, so SSR/Node environments import cleanly without browser globals. Public `dist/**/*.d.ts` declarations emit zero `pixi.js` types and compile cleanly under `skipLibCheck: false`.
 
-For environments without a JS bundler, `@synvista/browser/bundle` (`dist/bundle/synvista-browser.js`) ships a self-contained, Shiny-free IIFE exposing `globalThis.SynVistaBrowser` (all five chart factories, `prepareDataset`, `summarizeDataset`, `listBlocks`, `selectBlock`, linking helpers, `downloadBlob`, and palettes) with embedded third-party license notices.
+For environments without a JS bundler, `@axonflux/synvista-browser/bundle` (`dist/bundle/synvista-browser.js`) ships a self-contained, Shiny-free IIFE exposing `globalThis.SynVistaBrowser` (all five chart factories, `prepareDataset`, `summarizeDataset`, `listBlocks`, `selectBlock`, linking helpers, `downloadBlob`, and palettes) with embedded third-party license notices.
 
 ## Chart Factories
 
@@ -34,7 +34,7 @@ Put `colors` alongside `dataset` and `label` on creation. For a mounted chart us
 
 Every chart instance (Parallel, Circular, Density, Microsynteny, Dotplot) exposes:
 
-- `chart.exportSvg(options?): BrowserResult<ChartSvgExportResult>` — delegates to `@synvista/core`'s pure vector serializer with current committed geometry, colors, labels, selection/brush/zoom state, and zero `<foreignObject>`. On `DotplotChart`, supports `maxVectorPoints` and `overflowPolicy: "error" | "truncate" | "allow"`.
+- `chart.exportSvg(options?): BrowserResult<ChartSvgExportResult>` — delegates to `@axonflux/synvista-core`'s pure vector serializer with current committed geometry, colors, labels, selection/brush/zoom state, and zero `<foreignObject>`. On `DotplotChart`, supports `maxVectorPoints` and `overflowPolicy: "error" | "truncate" | "allow"`.
 - `chart.exportPng(options?): Promise<BrowserResult<ChartPngExportResult>>` — renders committed geometry plus crisp text labels, ticks, and axes onto an offscreen Canvas 2D at configurable `scale` (default `2`) and `background` (`#RGB`/`#RRGGBB`/`"transparent"`/`null`), independent of WebGL `preserveDrawingBuffer` or DOM overlays.
 - `downloadBlob(blobOrSvg, filename, mimeType?): BrowserResult<null>` — triggers a client-side browser download for exported SVG strings or PNG `Blob`s (returns an `export-failed` diagnostic cleanly in headless/non-DOM environments).
 
@@ -53,7 +53,7 @@ import {
   createDensityChart,
   createMicroChart,
   linkMacroDensityMicro,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 
 const link = linkMacroDensityMicro({
   macro: parallelChart, // or circularChart
@@ -82,6 +82,6 @@ link.dispose();
 ## Current Scope & Limits
 
 - **No automatic GPU retry:** An instance that falls back from WebGL2 to Canvas 2D remains on Canvas 2D for its lifetime.
-- **Adapters:** `@synvista/shiny` supplies the htmlwidgets bridge. Parse MCscan input with `@synvista/mcscan`, `@synvista/cli` or `@synvista/mcp`.
+- **Adapters:** `@axonflux/synvista-shiny` supplies the htmlwidgets bridge. Parse MCscan input with `@axonflux/synvista-mcscan`, `@axonflux/synvista-cli` or `@axonflux/synvista-mcp`.
 
 See [`docs/architecture.md`](../../docs/architecture.md) and [`docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md`](../../docs/adr/0007-select-pixijs-webgl-with-corrective-lobe-decomposition-and-canvas2d-fallback.md).

@@ -23,7 +23,7 @@ afterEach(async () => {
   }
 });
 
-describe("@synvista/mcp MCP Apps (SEP-1865) viewer resource and tool metadata", () => {
+describe("@axonflux/synvista-mcp MCP Apps (SEP-1865) viewer resource and tool metadata", () => {
   test("registers ui://synvista/viewer.html with MCP App MIME type, empty offline CSP, and zero external URLs", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
@@ -107,7 +107,7 @@ describe("@synvista/mcp MCP Apps (SEP-1865) viewer resource and tool metadata", 
   });
 });
 
-describe("@synvista/mcp show_plot (read-only inline MCP App)", () => {
+describe("@axonflux/synvista-mcp show_plot (read-only inline MCP App)", () => {
   test("works in default read-only mode across datasetPath, cached datasetRef, convert_mcscan ref, and all 6 views", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
@@ -310,7 +310,7 @@ describe("@synvista/mcp show_plot (read-only inline MCP App)", () => {
   });
 });
 
-describe("@synvista/mcp fetch_app_dataset (app-only cached dataset retrieval)", () => {
+describe("@axonflux/synvista-mcp fetch_app_dataset (app-only cached dataset retrieval)", () => {
   test("returns cached dataset in structuredContent with short summary text, rejects unknown/stale refs, and enforces byte cap", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
@@ -427,7 +427,7 @@ describe("@synvista/mcp fetch_app_dataset (app-only cached dataset retrieval)", 
   });
 });
 
-describe("@synvista/mcp MCP App XSS escaping guarantees", () => {
+describe("@axonflux/synvista-mcp MCP App XSS escaping guarantees", () => {
   test("inline script and JSON escaping neutralize closing script tags and HTML injection", () => {
     const xss = "</script><script>alert(1)</script><img src=x onerror=alert(2)>";
     expect(escapeInlineScript(`var a = "${xss}";`).toLowerCase()).not.toContain("</script>");

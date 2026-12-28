@@ -35,7 +35,7 @@ import {
   type PreparedDataset,
   type Region,
   type RegionRequest,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   convertMcscan,
   type McscanDiagnostic,
@@ -43,7 +43,7 @@ import {
   type McscanRoleInput,
   type McscanSourceInput,
   type ScoreDefinitionInput,
-} from "@synvista/mcscan";
+} from "@axonflux/synvista-mcscan";
 import { z } from "zod";
 import { DatasetCache, type CachedInputFile } from "./cache.js";
 import { serializeStandaloneHtml, type StandaloneHtmlView } from "./html.js";

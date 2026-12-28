@@ -6,7 +6,7 @@ import {
   type CircularChordDecomposition,
   type CircularGeometry,
   type CircularPoint,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   RenderFrameState,
   RendererAdapter,

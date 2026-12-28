@@ -1,4 +1,9 @@
-import { prepareDataset, selectBlock, selectRegions, summarizeDataset } from "@synvista/core";
+import {
+  prepareDataset,
+  selectBlock,
+  selectRegions,
+  summarizeDataset,
+} from "@axonflux/synvista-core";
 import { verifyGroup23Click } from "./group23-click.ts";
 import {
   blockBounds,

@@ -24,7 +24,7 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 }
 
-describe("@synvista/shiny packaging, bare ESM import, zero-Pixi .d.ts, and IIFE bundle", () => {
+describe("@axonflux/synvista-shiny packaging, bare ESM import, zero-Pixi .d.ts, and IIFE bundle", () => {
   it("imports built dist/index.js in bare Node ESM without browser or Shiny globals", () => {
     const entryUrl = pathToFileURL(resolve(process.cwd(), "packages/shiny/dist/index.js")).href;
     const script = [

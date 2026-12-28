@@ -3,22 +3,22 @@ title: Customize plot styles
 description: Customize SynVista colors, presets, track geometry, sequence labels, and SVG or PNG export styling across TypeScript, R, Shiny, and the CLI.
 ---
 
-Customize colors, track geometry, glyph shapes, sequence display labels, and export backgrounds across all five SynVista views in TypeScript (`@synvista/browser`), R and Shiny (`synvista`), the CLI (`synvista render`), and headless SVG (`@synvista/core`). Palette tokens under `colors` accept 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal strings only (optional `hoverFill` and `selectedFill` also accept `null`, and export `background` also accepts `"transparent"` or `null`); named CSS colors such as `"red"` fail validation before altering the chart.
+Customize colors, track geometry, glyph shapes, sequence display labels, and export backgrounds across all five SynVista views in TypeScript (`@axonflux/synvista-browser`), R and Shiny (`synvista`), the CLI (`synvista render`), and headless SVG (`@axonflux/synvista-core`). Palette tokens under `colors` accept 3-digit (`#RGB`) or 6-digit (`#RRGGBB`) hexadecimal strings only (optional `hoverFill` and `selectedFill` also accept `null`, and export `background` also accepts `"transparent"` or `null`); named CSS colors such as `"red"` fail validation before altering the chart.
 
 ## Prerequisites
 
-- **Runtime setup:** Complete the quick start for your target environment—[Embed a chart in TypeScript](typescript.html), [Plot synteny in R](r.html), [Build a Shiny app with SynVista](shiny.html), [Plot synteny from the command line](quick-starts.html), or [Query synteny datasets in Node](counts.html) (Node `>=22.12.0` ESM for headless `@synvista/core` SVG serialization).
+- **Runtime setup:** Complete the quick start for your target environment—[Embed a chart in TypeScript](typescript.html), [Plot synteny in R](r.html), [Build a Shiny app with SynVista](shiny.html), [Plot synteny from the command line](quick-starts.html), or [Query synteny datasets in Node](counts.html) (Node `>=22.12.0` ESM for headless `@axonflux/synvista-core` SVG serialization).
 - **Browser host element (TypeScript):** Run browser snippets inside an ES module or `async` function with `host` bound to a visible positive-width `HTMLElement` (for example, `const host = document.getElementById("chart")!;`).
-- **Sample dataset:** Examples below use the bundled `mixed-orientations.json` dataset (`@synvista/core/examples/mixed-orientations.json` in TypeScript/Node, `synvista_example("mixed-orientations.json")` in R, or `synvista example copy .` from the CLI).
+- **Sample dataset:** Examples below use the bundled `mixed-orientations.json` dataset (`@axonflux/synvista-core/examples/mixed-orientations.json` in TypeScript/Node, `synvista_example("mixed-orientations.json")` in R, or `synvista example copy .` from the CLI).
 
 ## Override colors in TypeScript and browser apps
 
 Pass `colors` at the top level when mounting a chart, and nest `colors` inside `options` when updating an existing chart. Omitted keys retain their default or committed values, so partial color updates never wipe unrelated tokens.
 
 ```ts
-import { prepareDataset } from "@synvista/core";
-import input from "@synvista/core/examples/mixed-orientations.json";
-import { createParallelChart, SHINYSYN_CHART_STYLE } from "@synvista/browser";
+import { prepareDataset } from "@axonflux/synvista-core";
+import input from "@axonflux/synvista-core/examples/mixed-orientations.json";
+import { createParallelChart, SHINYSYN_CHART_STYLE } from "@axonflux/synvista-browser";
 
 const host = document.getElementById("chart")!;
 const prepared = prepareDataset(input);
@@ -138,11 +138,11 @@ synvista render parallel mixed-orientations.json \
 
 Pass `--background transparent` or `--background none` to omit the background `<rect>`, or pass a `#RGB` / `#RRGGBB` hex color.
 
-When you need custom color palettes or font styling (`family`, `size`, `weight`, `color`) in headless Node (`>=22.12.0` ESM), pass `colors`, `font`, and `background` to `@synvista/core`'s `serialize*Svg()` helpers:
+When you need custom color palettes or font styling (`family`, `size`, `weight`, `color`) in headless Node (`>=22.12.0` ESM), pass `colors`, `font`, and `background` to `@axonflux/synvista-core`'s `serialize*Svg()` helpers:
 
 ```ts
-import { prepareDataset, layoutParallel, serializeParallelSvg } from "@synvista/core";
-import input from "@synvista/core/examples/mixed-orientations.json" with { type: "json" };
+import { prepareDataset, layoutParallel, serializeParallelSvg } from "@axonflux/synvista-core";
+import input from "@axonflux/synvista-core/examples/mixed-orientations.json" with { type: "json" };
 
 const ds = prepareDataset(input);
 if (!ds.ok) throw new Error(ds.diagnostics[0]?.message);

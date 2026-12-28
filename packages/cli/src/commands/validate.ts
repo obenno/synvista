@@ -1,4 +1,4 @@
-import { validateDataset } from "@synvista/core";
+import { validateDataset } from "@axonflux/synvista-core";
 import { getBoolFlag, getStringFlag, parseCommandArgs, resolveDatasetSource } from "../args.js";
 import { subcommandHelpText } from "../help.js";
 import { emitJsonPayload, readJsonInput, writeOutput } from "../io.js";

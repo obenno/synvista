@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { ParallelGeometry, SyntenyDataset } from "@synvista/core";
+import type { ParallelGeometry, SyntenyDataset } from "@axonflux/synvista-core";
 import type {
   CandidatePrepareContext,
   CandidateResourceHandle,

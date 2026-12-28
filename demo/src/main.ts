@@ -10,7 +10,7 @@ import {
   type MicroScaleMode,
   type PreparedDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   DEFAULT_CHART_COLORS,
   SHINYSYN_CHART_STYLE,
@@ -33,7 +33,7 @@ import {
   type MicroChart,
   type MicroChartStatus,
   type ParallelChart,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 import { formatCoreDetailReport, formatVisibleAnchorsReport } from "./details.js";
 import {
   DEMO_SCENES,

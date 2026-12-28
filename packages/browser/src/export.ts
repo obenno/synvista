@@ -10,7 +10,7 @@ import {
   type ParallelGeometry,
   type PreparedDataset,
   type SvgFontOptions,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   BrowserDiagnostic,
   BrowserResult,
@@ -1085,7 +1085,7 @@ export async function exportCircularPng(params: {
 
 /**
  * Triggers a client-side file download for an SVG string or binary `Blob` (such as an exported PNG).
- * Strictly defers all DOM/URL/Blob access until invoked so importing `@synvista/browser` stays global-free.
+ * Strictly defers all DOM/URL/Blob access until invoked so importing `@axonflux/synvista-browser` stays global-free.
  */
 export function downloadBlob(
   blobOrSvg: Blob | string,

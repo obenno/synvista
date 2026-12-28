@@ -1,6 +1,6 @@
 {
-  "name": "@synvista/mcscan",
-  "version": "0.1.0",
+  "name": "@axonflux/synvista-mcscan",
+  "version": "0.2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/obenno/synvista.git",
@@ -44,6 +44,6 @@
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "@synvista/core": "0.1.0"
+    "@axonflux/synvista-core": "0.2.0"
   }
 }

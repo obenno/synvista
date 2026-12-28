@@ -6,16 +6,16 @@ Use Node 24 (`.nvmrc`; minimum supported project version 22.12.0) and `npm ci`.
 Direct test dependencies are exact pins in `package.json`/`package-lock.json`:
 Vitest 5.1.0, compatible Vite 8.3.7, Playwright Test 1.65.0, Node declarations
 22.20.5, and Zod 4.6.7 (used for core schema authoring, fixture tooling, and
-`@synvista/mcp` runtime tool schemas; Zod remains strictly absent from the
-`@synvista/core`, `@synvista/browser`, `@synvista/mcscan`, and `@synvista/shiny`
+`@axonflux/synvista-mcp` runtime tool schemas; Zod remains strictly absent from the
+`@axonflux/synvista-core`, `@axonflux/synvista-browser`, `@axonflux/synvista-mcscan`, and `@axonflux/synvista-shiny`
 runtime graphs).
 
 ```sh
 npm run check             # formatting, package/demo/test types, schema agreement and drift
-npm run build             # build all 6 workspaces + @synvista/shiny browser IIFE bundle
-npm run shiny:sync:check  # verify r/inst/htmlwidgets/lib/synvista/ matches built @synvista/shiny bundle
+npm run build             # build all 6 workspaces + @axonflux/synvista-shiny browser IIFE bundle
+npm run shiny:sync:check  # verify r/inst/htmlwidgets/lib/synvista/ matches built @axonflux/synvista-shiny bundle
 npm run pack:check        # tarball inventory dry-run across all 6 workspaces
-npm run test:packed-core  # independent @synvista/core tarball consumer (NodeNext, ES2022)
+npm run test:packed-core  # independent @axonflux/synvista-core tarball consumer (NodeNext, ES2022)
 npm run test:packed       # independent 6-package tarball consumers (TS, Node, CLI, MCP, Vite+Playwright)
 npm run demo              # local multi-view linked Vite developer demo
 npm run demo:build        # production build of demo/ into demo/dist/
@@ -120,7 +120,7 @@ entire Shiny process group in `afterAll`. It detects the R launcher in order:
 - **MCscan adapter (`packages/mcscan/tests/`):** Covers 4–6 column BED, `.anchors`,
   `.lifted.anchors`, `.chrom.sizes`/`.fai` parsing, `#`-prefixed IDs, exact `BigInt`
   covariance ties, non-zipped shifted lifted groups, opt-in numeric score definitions,
-  parity against committed compact T03/T05 inputs (full T03 raw inputs stay local under `.external/`), and `@synvista/mcscan/node` file loading
+  parity against committed compact T03/T05 inputs (full T03 raw inputs stay local under `.external/`), and `@axonflux/synvista-mcscan/node` file loading
   with UTF-8/symlink/`allowRoots`/`maxBytes` guards.
 - **CLI adapter (`packages/cli/tests/`):** Spawns real `synvista` subprocesses testing
   every subcommand (`convert`, `validate`, `summarize`, `blocks`, `lookup`, `select block`,
@@ -142,10 +142,10 @@ entire Shiny process group in `afterAll`. It detects the R launcher in order:
   `_brush`, `_viewport`, `_focus`, `_status`), declarative `synvista_link_macro_density_micro`
   linking, and real browser SVG/PNG downloads.
 - **Independent 6-package packed tarball consumers (`scripts/check-packed.mjs`):**
-  1. **Consumer 1 (`--core-only` and full):** DOM/Node/Zod-free `NodeNext` (`ES2022`, `types: []`, `skipLibCheck: false`) + runtime for `@synvista/core`.
-  2. **Consumer 1b (full):** Host-neutral `NodeNext` (`ES2022`, `types: []`, `skipLibCheck: false`, zero `zod`) + runtime for `@synvista/core` + `@synvista/mcscan` root.
-  3. **Consumer 2 (full):** All 6 tarballs installed in Node without symlinks; verifies bare ESM global-free imports, recursive zero-`pixi.js`/`@pixi/` scan across every `dist/**/*.d.ts` in BOTH `@synvista/browser` and `@synvista/shiny`, `@synvista/mcscan/node` file loading, `@synvista/shiny` columnar unpack, `synvista` CLI bin execution (`convert`, `validate`, `summarize`, `render`), and `synvista-mcp` stdio JSON-RPC handshake + tool calls.
-  4. **Consumer 3 (full):** Browser `bundler` TS (`skipLibCheck: false`, `types: []`, zero `zod`) + Vite production build + Playwright Chromium & Firefox execution covering `@synvista/core`, `@synvista/browser`, and `@synvista/shiny`.
+  1. **Consumer 1 (`--core-only` and full):** DOM/Node/Zod-free `NodeNext` (`ES2022`, `types: []`, `skipLibCheck: false`) + runtime for `@axonflux/synvista-core`.
+  2. **Consumer 1b (full):** Host-neutral `NodeNext` (`ES2022`, `types: []`, `skipLibCheck: false`, zero `zod`) + runtime for `@axonflux/synvista-core` + `@axonflux/synvista-mcscan` root.
+  3. **Consumer 2 (full):** All 6 tarballs installed in Node without symlinks; verifies bare ESM global-free imports, recursive zero-`pixi.js`/`@pixi/` scan across every `dist/**/*.d.ts` in BOTH `@axonflux/synvista-browser` and `@axonflux/synvista-shiny`, `@axonflux/synvista-mcscan/node` file loading, `@axonflux/synvista-shiny` columnar unpack, `synvista` CLI bin execution (`convert`, `validate`, `summarize`, `render`), and `synvista-mcp` stdio JSON-RPC handshake + tool calls.
+  4. **Consumer 3 (full):** Browser `bundler` TS (`skipLibCheck: false`, `types: []`, zero `zod`) + Vite production build + Playwright Chromium & Firefox execution covering `@axonflux/synvista-core`, `@axonflux/synvista-browser`, and `@axonflux/synvista-shiny`.
 - Playwright engine automation is complementary to the native-browser matrix.
   Patched Firefox/WebKit results do not establish native Firefox/Safari support,
   keyboard acceptance, GPU rendering, or performance budgets (gated to M5).

@@ -4,8 +4,8 @@ import {
   summarizeDataset,
   type PreparedDataset,
   type SequenceSummary,
-} from "@synvista/core";
-import type { DotplotVisiblePairQuery } from "@synvista/browser";
+} from "@axonflux/synvista-core";
+import type { DotplotVisiblePairQuery } from "@axonflux/synvista-browser";
 
 function formatSequenceExtent(seq: SequenceSummary): string {
   const id = `${seq.sequence.assemblyId}:${seq.sequence.sequenceId}`;
@@ -20,7 +20,7 @@ function formatSequenceExtent(seq: SequenceSummary): string {
 
 /**
  * Formats a human-readable dataset & selection detail report strictly by invoking
- * `@synvista/core` (`summarizeDataset` and `selectBlock`) without reimplementing biological joins.
+ * `@axonflux/synvista-core` (`summarizeDataset` and `selectBlock`) without reimplementing biological joins.
  */
 export function formatCoreDetailReport(
   prepared: PreparedDataset,

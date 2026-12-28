@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { DensityGeometry, SyntenyDataset } from "@synvista/core";
+import type { DensityGeometry, SyntenyDataset } from "@axonflux/synvista-core";
 import { createDensityChartInternal } from "../src/density-chart.js";
 import { createDensityChart, type DensityBrushChangeEvent } from "../src/index.js";
 import type { DensityRenderFrameState } from "../src/density-types.js";

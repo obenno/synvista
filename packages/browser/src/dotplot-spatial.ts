@@ -9,7 +9,7 @@ import type {
   OneBestHitCounts,
   ReadonlyBlock,
   SequenceRef,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type { DotplotChartColors } from "./dotplot-types.js";
 import { hexToNumber } from "./validation.js";
 

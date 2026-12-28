@@ -52,9 +52,9 @@ immediately on link activation.}
 An S3 object of class \code{c("synvista_link", "list")}.
 }
 \description{
-Creates a declarative link specification consumed by \verb{@synvista/shiny}'s
+Creates a declarative link specification consumed by \verb{@axonflux/synvista-shiny}'s
 client-side link registry, wiring a density widget's 1D brush directly to a
-micro-synteny widget via \verb{@synvista/browser}'s \code{linkDensityMicro()} without
+micro-synteny widget via \verb{@axonflux/synvista-browser}'s \code{linkDensityMicro()} without
 Shiny server round-trips.
 }
 \examples{

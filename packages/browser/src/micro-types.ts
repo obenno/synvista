@@ -8,7 +8,7 @@ import type {
   Region,
   RegionMode,
   SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import type {
   ActiveBackend,
   BackendPreference,
@@ -203,7 +203,7 @@ export interface MicroChartOptions {
   readonly regionMode?: RegionMode;
   /** Optional explicit filter of anchor pair IDs (`null` includes all matched pairs). */
   readonly pairIds?: readonly string[] | null;
-  /** Opt-in one-best-hit reduction delegating to `@synvista/core` `reduceOneBestHit`. */
+  /** Opt-in one-best-hit reduction delegating to `@axonflux/synvista-core` `reduceOneBestHit`. */
   readonly oneBestHit?: OneBestHitRequest | null;
   /** Track scaling mode (`"independent"` default or `"shared"`). */
   readonly scaleMode?: MicroScaleMode;

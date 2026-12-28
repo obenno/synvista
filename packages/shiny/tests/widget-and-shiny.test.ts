@@ -5,8 +5,8 @@ import type {
   ChartStatus,
   MicroChartStatus,
   ParallelChart,
-} from "@synvista/browser";
-import type { SyntenyDataset } from "@synvista/core";
+} from "@axonflux/synvista-browser";
+import type { SyntenyDataset } from "@axonflux/synvista-core";
 import {
   SYNVISTA_PROXY_MESSAGE_TYPE,
   createLinkRegistry,
@@ -18,7 +18,7 @@ import {
 } from "../src/index.js";
 import { createFakeShiny, createHostElement, makeTestDataset } from "./helpers/test-env.js";
 
-describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", () => {
+describe("@axonflux/synvista-shiny widget controller, Shiny inputs, and proxy commands", () => {
   it.each([
     ["parallel", "visibleBlockIds", "blk-1"],
     ["circular", "visibleBlockIds", "blk-1"],
@@ -314,7 +314,7 @@ describe("@synvista/shiny widget controller, Shiny inputs, and proxy commands", 
     ).toBe(true);
     bridge.dispose();
   });
-  it("mounts all 5 views via real @synvista/browser charts, emits _status, handles resize, and disposes idempotently", async () => {
+  it("mounts all 5 views via real @axonflux/synvista-browser charts, emits _status, handles resize, and disposes idempotently", async () => {
     const shiny = createFakeShiny();
     const bridge = createSynvistaBridge({ shiny: shiny.runtime });
     const dataset = makeTestDataset();

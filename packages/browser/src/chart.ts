@@ -51,7 +51,7 @@ export async function createParallelChartInternal(
  * Create an independent SynVista parallel macro-synteny chart instance inside `container`.
  *
  * Defers all browser DOM, Canvas, and PixiJS WebGL access until invoked so importing
- * `@synvista/browser` without browser globals is safe.
+ * `@axonflux/synvista-browser` without browser globals is safe.
  */
 export async function createParallelChart(
   container: HTMLElement,

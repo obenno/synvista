@@ -1,4 +1,4 @@
-import type { SyntenyDataset } from "@synvista/core";
+import type { SyntenyDataset } from "@axonflux/synvista-core";
 import type { ShinyRuntimeLike } from "../../src/index.js";
 
 export interface FakeRect {

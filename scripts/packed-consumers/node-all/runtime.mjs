@@ -9,12 +9,12 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const consumerDir = fileURLToPath(new URL("./", import.meta.url));
 const ALL_PACKAGES = [
-  "@synvista/core",
-  "@synvista/browser",
-  "@synvista/mcscan",
-  "@synvista/shiny",
-  "@synvista/cli",
-  "@synvista/mcp",
+  "@axonflux/synvista-core",
+  "@axonflux/synvista-browser",
+  "@axonflux/synvista-mcscan",
+  "@axonflux/synvista-shiny",
+  "@axonflux/synvista-cli",
+  "@axonflux/synvista-mcp",
 ];
 
 const pkgDir = (name) => join(consumerDir, "node_modules", ...name.split("/"));
@@ -29,12 +29,12 @@ for (const name of ALL_PACKAGES) {
 // 2. Verify forbidden research deps and internal unexported paths remain sealed.
 assert.throws(() => require.resolve("zrender"), { code: "MODULE_NOT_FOUND" });
 for (const blocked of [
-  "@synvista/core/dist/prepared-index.js",
-  "@synvista/browser/dist/chart.js",
-  "@synvista/mcscan/dist/parsers.js",
-  "@synvista/shiny/dist/widget.js",
-  "@synvista/cli/dist/args.js",
-  "@synvista/mcp/dist/cache.js",
+  "@axonflux/synvista-core/dist/prepared-index.js",
+  "@axonflux/synvista-browser/dist/chart.js",
+  "@axonflux/synvista-mcscan/dist/parsers.js",
+  "@axonflux/synvista-shiny/dist/widget.js",
+  "@axonflux/synvista-cli/dist/args.js",
+  "@axonflux/synvista-mcp/dist/cache.js",
 ]) {
   assert.throws(() => require.resolve(blocked), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
 }
@@ -51,20 +51,20 @@ for (const name of ALL_PACKAGES) {
   }
 }
 for (const rel of ["dist/node.js", "dist/node.js.map", "dist/node.d.ts", "dist/node.d.ts.map"]) {
-  await lstat(join(pkgDir("@synvista/mcscan"), rel));
+  await lstat(join(pkgDir("@axonflux/synvista-mcscan"), rel));
 }
-await lstat(join(pkgDir("@synvista/browser"), "dist/bundle/synvista-browser.js"));
-await lstat(join(pkgDir("@synvista/browser"), "dist/bundle/synvista-browser.js.map"));
-await lstat(join(pkgDir("@synvista/shiny"), "dist/bundle/synvista-shiny.js"));
-await lstat(join(pkgDir("@synvista/shiny"), "dist/bundle/synvista-shiny.js.map"));
-await lstat(join(pkgDir("@synvista/cli"), "dist/bin.js"));
-await lstat(join(pkgDir("@synvista/cli"), "dist/assets/synvista-browser.js"));
-await lstat(join(pkgDir("@synvista/cli"), "dist/assets/synvista-browser.js.map"));
-await lstat(join(pkgDir("@synvista/mcp"), "dist/bin.js"));
-await lstat(join(pkgDir("@synvista/mcp"), "dist/assets/synvista-browser.js"));
-await lstat(join(pkgDir("@synvista/mcp"), "dist/assets/synvista-browser.js.map"));
+await lstat(join(pkgDir("@axonflux/synvista-browser"), "dist/bundle/synvista-browser.js"));
+await lstat(join(pkgDir("@axonflux/synvista-browser"), "dist/bundle/synvista-browser.js.map"));
+await lstat(join(pkgDir("@axonflux/synvista-shiny"), "dist/bundle/synvista-shiny.js"));
+await lstat(join(pkgDir("@axonflux/synvista-shiny"), "dist/bundle/synvista-shiny.js.map"));
+await lstat(join(pkgDir("@axonflux/synvista-cli"), "dist/bin.js"));
+await lstat(join(pkgDir("@axonflux/synvista-cli"), "dist/assets/synvista-browser.js"));
+await lstat(join(pkgDir("@axonflux/synvista-cli"), "dist/assets/synvista-browser.js.map"));
+await lstat(join(pkgDir("@axonflux/synvista-mcp"), "dist/bin.js"));
+await lstat(join(pkgDir("@axonflux/synvista-mcp"), "dist/assets/synvista-browser.js"));
+await lstat(join(pkgDir("@axonflux/synvista-mcp"), "dist/assets/synvista-browser.js.map"));
 
-// 4. Recursively scan EVERY dist/**/*.d.ts in @synvista/browser AND @synvista/shiny for zero pixi.js leaks.
+// 4. Recursively scan EVERY dist/**/*.d.ts in @axonflux/synvista-browser AND @axonflux/synvista-shiny for zero pixi.js leaks.
 async function collectDtsFiles(dir) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -77,7 +77,7 @@ async function collectDtsFiles(dir) {
 
 for (const [pkgName, requiredDts] of [
   [
-    "@synvista/browser",
+    "@axonflux/synvista-browser",
     [
       "index.d.ts",
       "types.d.ts",
@@ -88,7 +88,7 @@ for (const [pkgName, requiredDts] of [
     ],
   ],
   [
-    "@synvista/shiny",
+    "@axonflux/synvista-shiny",
     [
       "index.d.ts",
       "types.d.ts",
@@ -142,7 +142,7 @@ for (const asset of [
   "dotplot-layout-options",
   "dotplot-geometry",
 ]) {
-  const schemaPath = require.resolve(`@synvista/core/schemas/${asset}.schema.json`);
+  const schemaPath = require.resolve(`@axonflux/synvista-core/schemas/${asset}.schema.json`);
   const schema = JSON.parse(await readFile(schemaPath, "utf8"));
   assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
 }
@@ -165,14 +165,16 @@ for (const name of [
   Object.defineProperty(globalThis, name, { configurable: true, value: undefined });
 }
 
-const core = await import("@synvista/core");
-const browser = await import("@synvista/browser");
-const mcscan = await import("@synvista/mcscan");
-const mcscanNode = await import("@synvista/mcscan/node");
-const shiny = await import("@synvista/shiny");
-const cli = await import("@synvista/cli");
-const mcp = await import("@synvista/mcp");
-const version = JSON.parse(await readFile(join(pkgDir("@synvista/core"), "package.json"))).version;
+const core = await import("@axonflux/synvista-core");
+const browser = await import("@axonflux/synvista-browser");
+const mcscan = await import("@axonflux/synvista-mcscan");
+const mcscanNode = await import("@axonflux/synvista-mcscan/node");
+const shiny = await import("@axonflux/synvista-shiny");
+const cli = await import("@axonflux/synvista-cli");
+const mcp = await import("@axonflux/synvista-mcp");
+const version = JSON.parse(
+  await readFile(join(pkgDir("@axonflux/synvista-core"), "package.json")),
+).version;
 assert.equal(mcscan.MCSCAN_CONVERTER_VERSION, version);
 assert.equal(cli.CLI_VERSION, version);
 assert.equal(mcp.SERVER_VERSION, version);
@@ -284,7 +286,7 @@ assert.deepEqual(Object.keys(mcp).sort(), [
   "parseCliArgs",
 ]);
 
-// 6. Exercise @synvista/core, @synvista/browser headless, @synvista/mcscan/node, and @synvista/shiny columnar unpack.
+// 6. Exercise @axonflux/synvista-core, @axonflux/synvista-browser headless, @axonflux/synvista-mcscan/node, and @axonflux/synvista-shiny columnar unpack.
 const workTmp = await mkdtemp(join(tmpdir(), "synvista-packed-node-all-"));
 const outDir = join(workTmp, "out");
 await mkdir(outDir, { recursive: true });
@@ -318,7 +320,7 @@ try {
   assert.equal(prepared.ok, true);
   assert.equal(core.summarizeDataset(prepared.value).counts.blocks, 1);
 
-  // @synvista/browser global-free headless diagnostics
+  // @axonflux/synvista-browser global-free headless diagnostics
   for (const [label, res] of [
     ["parallel", await browser.createParallelChart(null, { dataset: prepared.value, label: "p" })],
     ["circular", await browser.createCircularChart(null, { dataset: prepared.value, label: "c" })],
@@ -337,7 +339,7 @@ try {
     assert.equal(res.diagnostics[0].code, "invalid-container");
   }
 
-  // @synvista/shiny global-free columnar pack/unpack/prepare + bridge creation in Node
+  // @axonflux/synvista-shiny global-free columnar pack/unpack/prepare + bridge creation in Node
   const packedCol = shiny.packSynvistaColumnar(loadedMcscan.dataset);
   assert.equal(packedCol.format, shiny.SYNVISTA_COLUMNAR_FORMAT);
   const unpacked = shiny.unpackSynvistaPayload(packedCol);

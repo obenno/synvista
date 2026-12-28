@@ -1,4 +1,4 @@
-import { prepareDataset, validateDataset, type SyntenyDataset } from "@synvista/core";
+import { prepareDataset, validateDataset, type SyntenyDataset } from "@axonflux/synvista-core";
 import {
   MCSCAN_CONVERTER_VERSION,
   convertMcscan,
@@ -11,9 +11,9 @@ import {
   type ParseAnchorsResult,
   type ParseBedResult,
   type ParseChromSizesResult,
-} from "@synvista/mcscan";
+} from "@axonflux/synvista-mcscan";
 // @ts-expect-error internal mcscan modules are not exported
-import { parseBed as internalParseBed } from "@synvista/mcscan/dist/parsers.js";
+import { parseBed as internalParseBed } from "@axonflux/synvista-mcscan/dist/parsers.js";
 
 export function verifyHostNeutralMcscanTypes(
   bedText: string,

@@ -74,9 +74,9 @@ An S3 object of class \code{c("synvista_link", "list")}.
 }
 \description{
 Creates a declarative three-view link specification consumed by
-\verb{@synvista/shiny}'s link registry, wiring a macro widget (\code{parallel} or
+\verb{@axonflux/synvista-shiny}'s link registry, wiring a macro widget (\code{parallel} or
 \code{circular}), a \code{density} widget, and a \code{micro} widget via
-\verb{@synvista/browser}'s \code{linkMacroDensityMicro()}.
+\verb{@axonflux/synvista-browser}'s \code{linkMacroDensityMicro()}.
 }
 \examples{
 synvista_link_macro_density_micro(

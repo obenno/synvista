@@ -3,7 +3,7 @@ title: Schema & input formats
 description: Reference for SynVista canonical 0.1.0 SyntenyDataset fields, coordinate extents, core diagnostic codes, MCscan parsers, Node guards, and columnar wire.
 ---
 
-SynVista centers every package on one canonical JSON contract (`schemaVersion: "0.1.0"`), authored in `@synvista/core` and shipped as 23 Draft 2020-12 JSON Schemas under `@synvista/core/schemas/*.schema.json`. Unknown keys are rejected on every schema object.
+SynVista centers every package on one canonical JSON contract (`schemaVersion: "0.1.0"`), authored in `@axonflux/synvista-core` and shipped as 23 Draft 2020-12 JSON Schemas under `@axonflux/synvista-core/schemas/*.schema.json`. Unknown keys are rejected on every schema object.
 
 ## Canonical 0.1.0 dataset fields
 
@@ -67,7 +67,7 @@ Each `Region` object is `{ sequence: { assemblyId, sequenceId }, start, end }`. 
 
 ## MCscan input formats
 
-`@synvista/mcscan` parses host-neutral UTF-8 text without Node or DOM dependencies:
+`@axonflux/synvista-mcscan` parses host-neutral UTF-8 text without Node or DOM dependencies:
 
 | Parser                                              | Format & columns                                                                                   | Exact validation & parsing rules                                                                                                                                                                                                                                                         |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -84,7 +84,7 @@ Each `Region` object is `{ sequence: { assemblyId, sequenceId }, start, end }`. 
 
 ## Node file-loader guards
 
-`@synvista/mcscan/node` exposes [`readUtf8File`](reference.html#readUtf8File), [`loadBedFile`](reference.html#loadBedFile), [`loadAnchorsFile`](reference.html#loadAnchorsFile), [`loadChromSizesFile`](reference.html#loadChromSizesFile), and [`loadMcscanFiles`](reference.html#loadMcscanFiles) with security options:
+`@axonflux/synvista-mcscan/node` exposes [`readUtf8File`](reference.html#readUtf8File), [`loadBedFile`](reference.html#loadBedFile), [`loadAnchorsFile`](reference.html#loadAnchorsFile), [`loadChromSizesFile`](reference.html#loadChromSizesFile), and [`loadMcscanFiles`](reference.html#loadMcscanFiles) with security options:
 
 | Option           | Type                      | Behavior                                                                                                               |
 | ---------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -96,7 +96,7 @@ All loaders decode with fatal UTF-8 and return structured `io-error` diagnostics
 
 ## Columnar Shiny wire format
 
-R widgets built via [`synvista_dataset()`](reference.html#synvista_dataset) transmit a compact `synvista-columnar/1` envelope unpacked by [`unpackSynvistaPayload`](reference.html#unpackSynvistaPayload) in `@synvista/shiny` (while [`read_synvista_json()`](reference.html#read_synvista_json) passes canonical `0.1.0` JSON through verbatim).
+R widgets built via [`synvista_dataset()`](reference.html#synvista_dataset) transmit a compact `synvista-columnar/1` envelope unpacked by [`unpackSynvistaPayload`](reference.html#unpackSynvistaPayload) in `@axonflux/synvista-shiny` (while [`read_synvista_json()`](reference.html#read_synvista_json) passes canonical `0.1.0` JSON through verbatim).
 
 - **Top-level keys:** `format: "synvista-columnar/1"`, `schemaVersion: "0.1.0"`, `datasetId`, `revision` (auto-derived as `"r:" + sha256(...)` when `revision` is omitted or `NULL` in R), `coordinateSystem` (default `"zero-based-half-open"`), `comparison`, `provenance`.
 - **Required columnar tables:** `assemblies` (`id`; opt `label`, `accession`), `sequences` (`assemblyId`, `id`; opt `label`, `length`), `annotationSets` (`id`, `assemblyId`; opt `label`, `version`), `sources` (`id`, `kind`, `label`; opt `uri`, `sha256`, `producerName`, `producerVersion`).

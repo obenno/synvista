@@ -18,7 +18,7 @@ import {
   serializeParallelSvg,
   summarizeDataset,
   type SyntenyDataset,
-} from "@synvista/core";
+} from "@axonflux/synvista-core";
 import {
   DEFAULT_CHART_COLORS,
   DEFAULT_DENSITY_COLORS,
@@ -37,7 +37,7 @@ import {
   linkMacroDensityMicro,
   type ActiveBackend,
   type SelectionChangeEvent,
-} from "@synvista/browser";
+} from "@axonflux/synvista-browser";
 import {
   SYNVISTA_COLUMNAR_FORMAT,
   SYNVISTA_PROXY_MESSAGE_TYPE,
@@ -45,7 +45,7 @@ import {
   packSynvistaColumnar,
   unpackSynvistaPayload,
   type ShinyRuntimeLike,
-} from "@synvista/shiny";
+} from "@axonflux/synvista-shiny";
 
 function makeDataset(datasetId: string, revision: string): SyntenyDataset {
   const sourceId = `src:${datasetId}`;
@@ -337,7 +337,7 @@ async function runVerification(): Promise<void> {
 
     const summaryA = summarizeDataset(prepA1.value);
 
-    // Exercise M3 @synvista/core APIs directly inside browser bundle
+    // Exercise M3 @axonflux/synvista-core APIs directly inside browser bundle
     const reduced = reduceOneBestHit(prepA1.value, { scoreDefinitionId: "bitscore" });
     const qRegion = { sequence: { assemblyId: "aq", sequenceId: "Q1" }, start: 0, end: 295 };
     const pGeom = layoutParallel(prepA1.value, { width: 500, height: 280 });
@@ -400,7 +400,7 @@ async function runVerification(): Promise<void> {
     const selA = chartA.selectBlock("blk-1");
     const coreSelA = selectBlock(prepA1.value, "blk-1");
     if (!selA.ok || !coreSelA.ok || selA.value.block.id !== coreSelA.value.block.id) {
-      throw new Error("Chart A selection disagreed with @synvista/core");
+      throw new Error("Chart A selection disagreed with @axonflux/synvista-core");
     }
     if (chartB.getSelection() !== null) {
       throw new Error("Chart A selection leaked into Chart B");
@@ -590,7 +590,7 @@ async function runVerification(): Promise<void> {
       micro.getStatus().state === "disposed" &&
       dotplot.getStatus().state === "disposed";
 
-    // 7. M4 @synvista/shiny columnar transport, htmlwidgets lifecycle, proxy & Shiny input bridge
+    // 7. M4 @axonflux/synvista-shiny columnar transport, htmlwidgets lifecycle, proxy & Shiny input bridge
     const hostShiny = document.getElementById("shiny-parallel")!;
     const shinyDataset = makeDataset("packed-shiny", "r1");
     const colEnvelope = packSynvistaColumnar(shinyDataset);

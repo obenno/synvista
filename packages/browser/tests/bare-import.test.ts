@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
-describe("@synvista/browser bare Node ESM import", () => {
+describe("@axonflux/synvista-browser bare Node ESM import", () => {
   it("imports built dist/index.js without browser globals or PixiJS evaluation", () => {
     const entryUrl = pathToFileURL(resolve(process.cwd(), "packages/browser/dist/index.js")).href;
     const script = [

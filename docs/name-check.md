@@ -1,5 +1,18 @@
 # SynVista name check
 
+## Scope migration update · 2026-12-28
+
+Starting with `0.2.0`, the six public npm workspaces migrate from `@synvista/{core,browser,mcscan,shiny,cli,mcp}` (published at `0.1.0`) to the maintainer's `@axonflux` company organization scope on npm:
+
+- `@axonflux/synvista-core`
+- `@axonflux/synvista-browser`
+- `@axonflux/synvista-mcscan`
+- `@axonflux/synvista-shiny`
+- `@axonflux/synvista-cli`
+- `@axonflux/synvista-mcp`
+
+Upon publishing `0.2.0`, the initial `@synvista/*@0.1.0` npm packages are deprecated in favor of the corresponding `@axonflux/synvista-*` packages. The GitHub repository (`obenno/synvista`), GitHub Project Pages (`/synvista/`), CLI/MCP binary names (`synvista`, `synvista-mcp`), and R package (`synvista` on `https://obenno.r-universe.dev`) remain unchanged.
+
 ## Rehearsal update · 2026-12-24
 
 The public npm registry returned HTTP 404 for all six proposed `@synvista` names (`core`, `browser`, `mcscan`, `shiny`, `cli`, `mcp`) and for `synvista`. The public scope search returned no results. Authentication could not be verified. The maintainer still needs to confirm scope control and package creation rights privately before freezing the candidate. Repeat the checks just before release; these results neither reserve the names nor resolve the public name overlaps below.

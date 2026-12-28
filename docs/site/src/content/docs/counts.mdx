@@ -1,21 +1,21 @@
 ---
 title: Query synteny datasets in Node
-description: Run @synvista/core in Node to compare declared block membership against regional containment counts and separate anchor pairs from observations.
+description: Run @axonflux/synvista-core in Node to compare declared block membership against regional containment counts and separate anchor pairs from observations.
 ---
 
-Query a canonical dataset headlessly with `@synvista/core` in Node.js to compare declared block support against pairs fully contained inside the block's genomic intervals.
+Query a canonical dataset headlessly with `@axonflux/synvista-core` in Node.js to compare declared block support against pairs fully contained inside the block's genomic intervals.
 
 ## Prerequisites
 
-- **Installed packages:** Complete [Install SynVista](setup.html#browser-apps-and-node-queries). `@synvista/core` bundles `declared-vs-contained.json` under `@synvista/core/examples/`.
+- **Installed packages:** Complete [Install SynVista](setup.html#browser-apps-and-node-queries). `@axonflux/synvista-core` bundles `declared-vs-contained.json` under `@axonflux/synvista-core/examples/`.
 
 ## Compare the totals
 
 1. Create `counts.mjs` in your project directory:
 
    ```js title="counts.mjs"
-   import { prepareDataset, selectBlock, selectRegions } from "@synvista/core";
-   import input from "@synvista/core/examples/declared-vs-contained.json" with { type: "json" };
+   import { prepareDataset, selectBlock, selectRegions } from "@axonflux/synvista-core";
+   import input from "@axonflux/synvista-core/examples/declared-vs-contained.json" with { type: "json" };
 
    function checked(result) {
      if (!result.ok) throw Error(JSON.stringify(result.diagnostics));

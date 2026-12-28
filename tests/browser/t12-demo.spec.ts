@@ -63,7 +63,7 @@ test.afterAll(async () => {
 test.describe("M3-T10 multi-view linked Vite demo (built demo/dist)", () => {
   test("distinguishes local adapters from future release channels", async ({ page }) => {
     await page.goto(demoUrl);
-    const scope = page.getByRole("article").filter({ hasText: "@synvista/mcscan" });
+    const scope = page.getByRole("article").filter({ hasText: "@axonflux/synvista-mcscan" });
     await expect(scope).toContainText(/Available locally:.*R.*Shiny.*CLI.*stdio MCP/s);
     await expect(scope).toContainText(/Pending:.*npm.*R-universe/s);
   });

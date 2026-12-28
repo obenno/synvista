@@ -1,4 +1,9 @@
-import type { MicroFeatureGlyph, MicroGeometry, MicroPoint, MicroRibbon } from "@synvista/core";
+import type {
+  MicroFeatureGlyph,
+  MicroGeometry,
+  MicroPoint,
+  MicroRibbon,
+} from "@axonflux/synvista-core";
 import type { Point2D, RibbonLobeDecomposition } from "../geometry-math.js";
 import {
   createMicroFeatureLookup,
