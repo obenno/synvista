@@ -30,7 +30,10 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           working-directory: r
-          extra-packages: any::jsonlite
+          extra-packages: |
+            any::jsonlite
+            any::shiny
+            any::htmlwidgets
 
       - name: Ensure native Chrome, Firefox, geckodriver, and safaridriver
         run: |

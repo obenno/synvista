@@ -78,14 +78,15 @@ async function startCleanV010Shiny(tarballsDir) {
   const port = await allocatePort();
   const appDir = path.join(REPO_ROOT, "tests/shiny-e2e");
   let logs = "";
+  const existingLibs = process.env.R_LIBS_USER || "";
+  const mergedLibs = [rLib, existingLibs].filter(Boolean).join(path.delimiter);
   const child = spawn(
     "Rscript",
     [
-      "--vanilla",
       "-e",
       `.libPaths(c(${JSON.stringify(rLib)}, .libPaths())); stopifnot(as.character(packageVersion('synvista'))=='0.1.0'); shiny::runApp(${JSON.stringify(appDir)}, host='127.0.0.1', port=${port}L, launch.browser=FALSE)`,
     ],
-    { env: { ...process.env, R_LIBS_USER: rLib }, stdio: ["ignore", "pipe", "pipe"] },
+    { env: { ...process.env, R_LIBS_USER: mergedLibs }, stdio: ["ignore", "pipe", "pipe"] },
   );
   child.stdout.on("data", (d) => (logs += d.toString("utf8")));
   child.stderr.on("data", (d) => (logs += d.toString("utf8")));
