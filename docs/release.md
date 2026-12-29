@@ -1,6 +1,6 @@
 # SynVista release runbook
 
-The active target version is `0.2.1` for six public npm packages under the `@axonflux` scope (`@axonflux/synvista-{core,browser,mcscan,shiny,cli,mcp}`, `latest`) and R package `synvista` on `https://obenno.r-universe.dev`. The root stays private. See the [name check](name-check.md) for scope ownership history (`@synvista/*@0.1.0` deprecated in favor of `@axonflux/synvista-*@0.2.0`). Automated OIDC Trusted Publishing runs via `.github/workflows/release.yml` bound to the `npm-publish` GitHub environment.
+The active target version is `0.2.2` for six public npm packages under the `@axonflux` scope (`@axonflux/synvista-{core,browser,mcscan,shiny,cli,mcp}`, `latest`) and R package `synvista` on `https://obenno.r-universe.dev`. The root stays private. See the [name check](name-check.md) for scope ownership history (`@synvista/*@0.1.0` deprecated in favor of `@axonflux/synvista-*@0.2.0`). Automated OIDC Trusted Publishing runs via `.github/workflows/release.yml` bound to the `npm-publish` GitHub environment.
 
 ## Prepare a change
 
@@ -37,7 +37,7 @@ npm run test:packed
 npm test -- tests/r/r-package-contract.test.ts
 Rscript --vanilla -e 'testthat::test_local("r", stop_on_failure = TRUE)'
 python3 scripts/rehearse.py build "$out/a"
-export SYNVISTA_R_ARCHIVE="$out/a/synvista_0.2.1.tar.gz"
+export SYNVISTA_R_ARCHIVE="$out/a/synvista_0.2.2.tar.gz"
 R CMD check --no-manual --output="$out" "$SYNVISTA_R_ARCHIVE"
 cat "$out/synvista.Rcheck/00check.log"
 python3 scripts/rehearse.py verify "$out/a"
@@ -47,14 +47,14 @@ python3 scripts/rehearse.py compare "$out/a" "$out/b"
 (cd "$out/a" && sha256sum -c SHA256SUMS)
 npm run test:packed -- --tarballs "$out/a"
 R CMD INSTALL --library="$R_LIBS_USER" "$SYNVISTA_R_ARCHIVE"
-Rscript --vanilla -e 'library(synvista); print(find.package("synvista")); stopifnot(packageVersion("synvista")=="0.2.1"); sessionInfo()'
+Rscript --vanilla -e 'library(synvista); print(find.package("synvista")); stopifnot(packageVersion("synvista")=="0.2.2"); sessionInfo()'
 ```
 
 Stop for any error, warning in `R CMD check` or unexplained difference. Record and disposition every NOTE. The R archive is installed into fresh temporary libraries for live widget tests. The npm consumers install the exact six retained archives in isolated projects and test host-neutral and browser declarations, bare imports, all five views, linking, exports, CLI and MCP stdio. The default packed checks also log freshly built archive hashes. Compare both sets to the manifest.
 
 Each build runs a separate `git archive` and `npm ci`, builds from tracked inputs, checks the committed widget, packs the workspaces and runs `R CMD build`. `manifest.json` records the commit, environment, commands, registry digest, versions, archive names, sizes, SHA-256 and per-file inventory. `SHA256SUMS` covers the manifest, registry and seven archives. Record its hash and the manifest hash independently in the review record. Keep both builds; designate **a** for testing and approval. R can insert a different UTC `Packaged` time. `compare` requires byte-identical npm archives and compares the entire decompressed R tar stream allowing just that timestamp; it never rewrites the originals.
 
-`packages.json` follows the [R-universe registry format](https://docs.r-universe.dev/publish/set-up.html#registry-file): `package: synvista`, `url: https://github.com/obenno/synvista`, `subdir: r`, `branch: v0.2.1`. The proposed immutable tag is simulated by `manifest.json` → `simulatedRefs` → full commit SHA. `verify` checks the mapping, reads the pinned `r/DESCRIPTION` and script directly from Git, and compares the version and widget bytes with both archives. No tag or registry is created. A moving branch, default ref or `*release` is unacceptable.
+`packages.json` follows the [R-universe registry format](https://docs.r-universe.dev/publish/set-up.html#registry-file): `package: synvista`, `url: https://github.com/obenno/synvista`, `subdir: r`, `branch: v0.2.2`. The proposed immutable tag is simulated by `manifest.json` → `simulatedRefs` → full commit SHA. `verify` checks the mapping, reads the pinned `r/DESCRIPTION` and script directly from Git, and compares the version and widget bytes with both archives. No tag or registry is created. A moving branch, default ref or `*release` is unacceptable.
 
 ## Redistribution review
 
@@ -71,7 +71,7 @@ Each build runs a separate `git archive` and `npm ci`, builds from tracked input
 ### Authorized operators only, after #77 approval
 
 - Promote tested `dev` to `main` preserving the approved commit; stop for a new SHA. Check for tag collisions, then apply the approved immutable tag to that commit. Never move an existing tag.
-- For each `@axonflux/synvista-*` package, check `npm view "@axonflux/synvista-$name@0.2.1" version dist.integrity dist.tarball --registry=https://registry.npmjs.org/` and inspect existing versions and dist-tags before any attempt. Resolve permission and network errors explicitly. Only publish absent versions, from the approved `.tgz` files with public access and explicit `latest`. Order: `core` → `browser`, `mcscan` → `shiny` (needs browser), `cli`, `mcp` (need mcscan). Wait for each dependency to be publicly available and verify downloaded SHA-256 before proceeding. In an empty project install all six explicit versions without overrides, check resolved versions and rerun the consumers and site examples.
+- For each `@axonflux/synvista-*` package, check `npm view "@axonflux/synvista-$name@0.2.2" version dist.integrity dist.tarball --registry=https://registry.npmjs.org/` and inspect existing versions and dist-tags before any attempt. Resolve permission and network errors explicitly. Only publish absent versions, from the approved `.tgz` files with public access and explicit `latest`. Order: `core` → `browser`, `mcscan` → `shiny` (needs browser), `cli`, `mcp` (need mcscan). Wait for each dependency to be publicly available and verify downloaded SHA-256 before proceeding. In an empty project install all six explicit versions without overrides, check resolved versions and rerun the consumers and site examples.
 - Verify the approved tag resolves to the recorded SHA before R-universe registration or any registry edit. Preserve unrelated entries in `obenno/obenno.r-universe.dev`. Check any existing `synvista` entry and build first. Apply only the approved mapping. Record the actual build URL, logs, upstream URL, ref, commit, subdirectory, version and public source archive URL and hash. Reconcile generated metadata and archive differences against the local inventory, including the exact bundled script. Stop if provenance or content cannot be established.
 - With dependencies already available, use a new empty R library and `install.packages("synvista", repos="https://obenno.r-universe.dev", type="source", destdir=downloads, lib=lib)` with fresh `downloads` and `lib` directories. Preserve the fetch log, compare the downloaded bytes to the public source and verify `find.package`, `packageVersion`, installed metadata and script digest. Rerun widget checks and `npm run test:shiny-e2e` with `SYNVISTA_R_ARCHIVE` pointing to that download.
 - Deploy only the approved site to GitHub Project Pages at `/synvista/`; verify live tutorials, gallery, assets, exported figures and installation instructions. Record public URLs, dates, checks and limitations. Obtain final maintainer sign-off before closing the release.

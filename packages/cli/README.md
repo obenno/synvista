@@ -2,7 +2,7 @@
 
 Zero-parser-dependency Node (`>=22.12.0`) command-line interface (`synvista`) for converting MCscan outputs, validating and querying canonical `0.1.0` synteny datasets, and rendering pure-vector SVG or self-contained offline interactive HTML figures for [SynVista](https://obenno.github.io/synvista/).
 
-[Documentation](https://obenno.github.io/synvista/) · [CLI Reference](https://obenno.github.io/synvista/v0.2.1/cli-reference.html) · [Quick Starts](https://obenno.github.io/synvista/v0.2.1/quick-starts.html) · [GitHub](https://github.com/obenno/synvista)
+[Documentation](https://obenno.github.io/synvista/) · [CLI Reference](https://obenno.github.io/synvista/v0.2.2/cli-reference.html) · [Quick Starts](https://obenno.github.io/synvista/v0.2.2/quick-starts.html) · [GitHub](https://github.com/obenno/synvista)
 
 Built on `@axonflux/synvista-core`, `@axonflux/synvista-mcscan`, and Node built-ins (`node:util` `parseArgs`, `node:fs/promises`, `node:crypto`), plus a build-time-copied `@axonflux/synvista-browser/bundle` asset for `--format html` (zero `pixi.js` npm dependencies).
 

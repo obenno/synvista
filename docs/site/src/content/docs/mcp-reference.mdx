@@ -19,7 +19,7 @@ description: Reference for synvista-mcp CLI flags, programmatic factory, LRU dat
 | `--max-read-bytes <n>`        | `maxReadBytes`       | Positive integer | `134217728` (128 MiB)   | Per-file read size ceiling enforced while streaming                                                  |
 | `--max-app-dataset-bytes <n>` | `maxAppDatasetBytes` | Positive integer | `33554432` (32 MiB)     | Maximum UTF-8 JSON size served to the MCP App viewer iframe by `fetch_app_dataset`                   |
 | `--help` / `-h`               | N/A                  | Boolean          | `false`                 | Prints usage to `stderr` and exits `0`                                                               |
-| `--version` / `-v`            | `version`            | Boolean / string | `"0.2.1"`               | Prints `synvista-mcp 0.2.1` to `stderr` and exits `0`                                                |
+| `--version` / `-v`            | `version`            | Boolean / string | `"0.2.2"`               | Prints `synvista-mcp 0.2.2` to `stderr` and exits `0`                                                |
 | N/A                           | `name`               | String           | `"synvista-mcp"`        | Reported MCP server name                                                                             |
 
 `createSynvistaMcpServer(options?)` returns `{ server, getCacheStats }` where `getCacheStats()` returns `{ size, maxEntries, hits, misses, invalidations, evictions }`.

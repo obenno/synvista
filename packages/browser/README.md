@@ -2,7 +2,7 @@
 
 Interactive multi-view browser synteny visualization for [SynVista](https://obenno.github.io/synvista/), built on `@axonflux/synvista-core` with PixiJS WebGL2 (corrective lobe decomposition) and automatic native Canvas 2D fallback.
 
-[Documentation & Live Gallery](https://obenno.github.io/synvista/) · [Chart Options](https://obenno.github.io/synvista/v0.2.1/chart-options.html) · [API Reference](https://obenno.github.io/synvista/v0.2.1/reference.html) · [GitHub](https://github.com/obenno/synvista)
+[Documentation & Live Gallery](https://obenno.github.io/synvista/) · [Chart Options](https://obenno.github.io/synvista/v0.2.2/chart-options.html) · [API Reference](https://obenno.github.io/synvista/v0.2.2/reference.html) · [GitHub](https://github.com/obenno/synvista)
 
 ## Installation
 
@@ -49,7 +49,7 @@ All five views are independent typed factories sharing PixiJS `8.23.0` WebGL2 pr
 
 ### Common Lifecycle & Options
 
-Put view options alongside `dataset` and `label` on creation; for a mounted chart pass them under `await chart.update({ options: { ... } })`. Inspect `result.ok` and `result.diagnostics` before acting on a change. See the [Chart Options & Recovery Guide](https://obenno.github.io/synvista/v0.2.1/chart-options.html).
+Put view options alongside `dataset` and `label` on creation; for a mounted chart pass them under `await chart.update({ options: { ... } })`. Inspect `result.ok` and `result.diagnostics` before acting on a change. See the [Chart Options & Recovery Guide](https://obenno.github.io/synvista/v0.2.2/chart-options.html).
 
 - Every factory validates `container`, `dataset` (`SyntenyDataset | PreparedDataset`), and `options` before modifying the DOM, returning `Promise<BrowserResult<*Chart>>`.
 - `backend`: `"auto"` (default: pre-flight WebGL2 health probe + PixiJS WebGL2 with permanent Canvas 2D fallback on init failure, already-lost context, or `webglcontextlost`) or `"canvas"` (forced Canvas 2D). Dual-backend failure enters `state: "render-error"` while preserving accessible semantic controls.

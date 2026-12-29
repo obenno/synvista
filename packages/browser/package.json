@@ -1,6 +1,6 @@
 {
   "name": "@axonflux/synvista-browser",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/obenno/synvista.git",
@@ -53,7 +53,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.bundle.json --noEmit"
   },
   "dependencies": {
-    "@axonflux/synvista-core": "0.2.1",
+    "@axonflux/synvista-core": "0.2.2",
     "pixi.js": "8.23.0"
   }
 }

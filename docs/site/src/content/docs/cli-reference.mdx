@@ -16,7 +16,7 @@ synvista <command> [options]
 | Flag                | Alias | Type        | Scope                         | Behavior                                                                                                       |
 | ------------------- | ----- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `--help`            | `-h`  | Boolean     | Root and all subcommands      | Prints usage to `stdout` and exits `0` (`help` command also supported)                                         |
-| `--version`         | `-v`  | Boolean     | Root                          | Prints `synvista 0.2.1` to `stdout` and exits `0`                                                              |
+| `--version`         | `-v`  | Boolean     | Root                          | Prints `synvista 0.2.2` to `stdout` and exits `0`                                                              |
 | `--pretty`          | None  | Boolean     | All commands                  | Pretty-prints JSON output and `stderr` error envelopes with 2-space indentation                                |
 | `--out <file>`      | `-o`  | Path        | All data/render commands      | Writes the primary JSON, SVG, or HTML artifact to `<file>` and prints a SHA-256 receipt to `stdout`            |
 | `--input <file\|->` | None  | Path or `-` | All commands except `convert` | Reads canonical JSON from `<file>` or `stdin` (`-`); mutually exclusive with a positional `<file\|->` argument |

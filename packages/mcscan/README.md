@@ -2,7 +2,7 @@
 
 Host-neutral MCscan BED, `.anchors`, `.lifted.anchors`, and `.chrom.sizes`/`.fai` parsers with canonical `0.1.0` synteny dataset derivation for [SynVista](https://obenno.github.io/synvista/), paired with a separate Node file-loader subpath (`@axonflux/synvista-mcscan/node`).
 
-[Documentation](https://obenno.github.io/synvista/) · [Input Formats](https://obenno.github.io/synvista/v0.2.1/schema-reference.html#mcscan-input-formats) · [API Reference](https://obenno.github.io/synvista/v0.2.1/reference.html) · [GitHub](https://github.com/obenno/synvista)
+[Documentation](https://obenno.github.io/synvista/) · [Input Formats](https://obenno.github.io/synvista/v0.2.2/schema-reference.html#mcscan-input-formats) · [API Reference](https://obenno.github.io/synvista/v0.2.2/reference.html) · [GitHub](https://github.com/obenno/synvista)
 
 ## Installation
 

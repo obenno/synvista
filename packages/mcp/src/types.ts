@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 export const SERVER_NAME = "synvista-mcp";
-export const SERVER_VERSION = "0.2.1";
+export const SERVER_VERSION = "0.2.2";
 
 export const DEFAULT_PAGINATION_LIMIT = 100;
 export const MAX_PAGINATION_LIMIT = 1000;
