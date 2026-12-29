@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T16:17:33Z",
-  "updated_at": "2026-12-28T13:56:39Z",
+  "updated_at": "2026-12-29T01:35:20Z",
   "files": {
     ".editorconfig": {
       "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd",
@@ -29,9 +29,9 @@
       "normalized_sha256": "9e7a5c8e6732f61259dea09659d60acb4ca243ad9e67c319eb394e3a2917cb89"
     },
     ".github/workflows/release.yml": {
-      "sha256": "a00310d0736aa85163c0093fc33ee00160550db1f5a549779e7d65b736038bb1",
-      "size": 10290,
-      "normalized_sha256": "a00310d0736aa85163c0093fc33ee00160550db1f5a549779e7d65b736038bb1"
+      "sha256": "57397bdf699eacca0f04359e8b020837f38051680bc626a7133bd85d887fabe4",
+      "size": 10291,
+      "normalized_sha256": "57397bdf699eacca0f04359e8b020837f38051680bc626a7133bd85d887fabe4"
     },
     ".gitignore": {
       "sha256": "9eb1d512ab6eb558fe8d73473775f3a08f580fd0283bee45925f3d8985b4374c",
@@ -64,9 +64,9 @@
       "normalized_sha256": "fb12c042e29704c087d1610176db74201e546522def07882848329eb267b4784"
     },
     "DEVELOPMENT.md": {
-      "sha256": "15990cfc850b6c1875a0aecd297d358f6774d7d6018e72c74695f56d79b35daf",
-      "size": 45227,
-      "normalized_sha256": "15990cfc850b6c1875a0aecd297d358f6774d7d6018e72c74695f56d79b35daf"
+      "sha256": "14c5a2acb7303e7e7656f23435958d0892512643132383a49400e07f65fdca5f",
+      "size": 45838,
+      "normalized_sha256": "14c5a2acb7303e7e7656f23435958d0892512643132383a49400e07f65fdca5f"
     },
     "GLOSSARY.md": {
       "sha256": "83738db6919eeaa0f291e52b452b8f3ec563a637c214d9a4cc0616989d2811c0",
@@ -84,9 +84,9 @@
       "normalized_sha256": "6c933d82d4dc9a315055d780619f8a6d8fb79d7693124fa6ce400cb7767d00c1"
     },
     "aoci.code.txt": {
-      "sha256": "523526f73f080705f6ac6c7b1361a27d4e1be30a6f825e713194473a03db153b",
-      "size": 585351,
-      "normalized_sha256": "523526f73f080705f6ac6c7b1361a27d4e1be30a6f825e713194473a03db153b"
+      "sha256": "550ed9b361d22a0ca8ab8931f155463f74ccbe3da54f0da979da451a23fc8f26",
+      "size": 585427,
+      "normalized_sha256": "550ed9b361d22a0ca8ab8931f155463f74ccbe3da54f0da979da451a23fc8f26"
     },
     "aoci.meta.txt": {
       "sha256": "4e847b2679814f2d38ff8f9c44b03e026619f84d724be83634539eb369fe0199",
