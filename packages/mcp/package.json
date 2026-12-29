@@ -6,8 +6,19 @@
     "url": "git+https://github.com/obenno/synvista.git",
     "directory": "packages/mcp"
   },
-  "homepage": "https://github.com/obenno/synvista#readme",
+  "homepage": "https://obenno.github.io/synvista/",
   "bugs": "https://github.com/obenno/synvista/issues",
+  "keywords": [
+    "synvista",
+    "synteny",
+    "comparative-genomics",
+    "bioinformatics",
+    "genomics",
+    "mcp",
+    "model-context-protocol",
+    "mcp-apps",
+    "visualization"
+  ],
   "engines": {
     "node": ">=22.12.0"
   },
