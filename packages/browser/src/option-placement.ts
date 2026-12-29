@@ -25,6 +25,7 @@ const macro = {
   trackOpacity: true,
   hitTolerance: true,
   subpixelOutlineWidth: true,
+  showExtentBasis: true,
 } as const;
 type UpdateKeys<T> = Record<keyof T, true>;
 
@@ -111,6 +112,7 @@ const fields = {
     colorBy: true,
     scoreDefinitionId: true,
     scoreRange: true,
+    labelRotation: true,
   } satisfies UpdateKeys<DotplotChartUpdateOptions>,
 };
 

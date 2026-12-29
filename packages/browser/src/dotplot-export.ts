@@ -1,9 +1,10 @@
 import {
   DEFAULT_DOTPLOT_MAX_VECTOR_POINTS,
   serializeDotplotSvg,
-  type DotplotAxisSequence,
+  type DotplotLabelRotation,
   type PreparedDataset,
 } from "@axonflux/synvista-core";
+import { computeDotplotLabelLayout } from "./dotplot-labels.js";
 import {
   buildColorPaletteHex,
   materializeDotplotGeometry,
@@ -23,13 +24,7 @@ import {
   validateSvgExportOptions,
 } from "./export.js";
 import type { BrowserDiagnostic, BrowserResult, ChartPngExportResult } from "./types.js";
-import {
-  failResult,
-  fromCoreDiagnostic,
-  makeDiagnostic,
-  okResult,
-  qualifiedSequenceKey,
-} from "./validation.js";
+import { failResult, fromCoreDiagnostic, makeDiagnostic, okResult } from "./validation.js";
 
 const TWO_PI = 2 * Math.PI;
 const CIRCLE_POINT_THRESHOLD = 2_000;
@@ -38,30 +33,24 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function resolveDisplaySequenceName(
-  seq: DotplotAxisSequence,
-  resolvedLabels: Readonly<Record<string, string>>,
-): string {
-  const qual = qualifiedSequenceKey(seq.sequence.assemblyId, seq.sequence.sequenceId);
-  const val = Object.hasOwn(resolvedLabels, qual)
-    ? resolvedLabels[qual]
-    : Object.hasOwn(resolvedLabels, seq.sequence.sequenceId)
-      ? resolvedLabels[seq.sequence.sequenceId]
-      : undefined;
-  if (typeof val === "string" && val.length > 0) return val;
-  if (typeof seq.label === "string" && seq.label.length > 0) return seq.label;
-  return seq.sequence.sequenceId;
-}
-
 export function exportDotplotSvg(params: {
   readonly prepared: PreparedDataset;
   readonly cache: DotplotFilteredCache;
   readonly scene: DotplotRenderScene;
   readonly style: ResolvedDotplotStyle;
   readonly sequenceLabels: Readonly<Record<string, string>>;
+  readonly labelRotation?: DotplotLabelRotation;
   readonly options?: DotplotChartSvgExportOptions;
 }): BrowserResult<DotplotChartSvgExportResult> {
-  const { prepared, cache, scene, style, sequenceLabels, options } = params;
+  const {
+    prepared,
+    cache,
+    scene,
+    style,
+    sequenceLabels,
+    labelRotation: defaultLabelRotation = "auto",
+    options,
+  } = params;
 
   const parsed = validateSvgExportOptions(options, style.colors.backgroundColor, 11);
   if (!parsed.ok) return parsed;
@@ -129,6 +118,26 @@ export function exportDotplotSvg(params: {
     );
   }
 
+  const rawLabelRotation: unknown = opts.labelRotation;
+  const labelRotation: DotplotLabelRotation =
+    rawLabelRotation === "auto" || rawLabelRotation === "none"
+      ? rawLabelRotation
+      : defaultLabelRotation;
+  if (
+    rawLabelRotation !== undefined &&
+    rawLabelRotation !== "auto" &&
+    rawLabelRotation !== "none"
+  ) {
+    errors.push(
+      makeDiagnostic(
+        "invalid-option",
+        "error",
+        ["labelRotation"],
+        'labelRotation must be "auto" or "none".',
+      ),
+    );
+  }
+
   if (errors.length > 0) return failResult(errors);
 
   const geometry = materializeDotplotGeometry(cache, scene);
@@ -159,6 +168,7 @@ export function exportDotplotSvg(params: {
     opacity: style.opacity,
     maxVectorPoints,
     overflowPolicy,
+    labelRotation,
   });
 
   if (!coreRes.ok) {
@@ -184,9 +194,18 @@ export async function exportDotplotPng(params: {
   readonly scene: DotplotRenderScene;
   readonly style: ResolvedDotplotStyle;
   readonly sequenceLabels: Readonly<Record<string, string>>;
+  readonly labelRotation?: DotplotLabelRotation;
   readonly options?: DotplotChartPngExportOptions;
 }): Promise<BrowserResult<ChartPngExportResult>> {
-  const { ownerDocument, prepared, scene, style, sequenceLabels, options } = params;
+  const {
+    ownerDocument,
+    prepared,
+    scene,
+    style,
+    sequenceLabels,
+    labelRotation: defaultLabelRotation = "auto",
+    options,
+  } = params;
 
   if (scene.status !== "ready") {
     return failResult([
@@ -199,20 +218,35 @@ export async function exportDotplotPng(params: {
     ]);
   }
 
-  if (
-    options !== undefined &&
-    isPlainRecord(options) &&
-    options.includeGridlines !== undefined &&
-    typeof options.includeGridlines !== "boolean"
-  ) {
-    return failResult([
-      makeDiagnostic(
-        "invalid-option",
-        "error",
-        ["includeGridlines"],
-        "includeGridlines must be a boolean.",
-      ),
-    ]);
+  if (options !== undefined && isPlainRecord(options)) {
+    const extraErrors: BrowserDiagnostic[] = [];
+    if (options.includeGridlines !== undefined && typeof options.includeGridlines !== "boolean") {
+      extraErrors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["includeGridlines"],
+          "includeGridlines must be a boolean.",
+        ),
+      );
+    }
+    if (
+      options.labelRotation !== undefined &&
+      options.labelRotation !== "auto" &&
+      options.labelRotation !== "none"
+    ) {
+      extraErrors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["labelRotation"],
+          'labelRotation must be "auto" or "none".',
+        ),
+      );
+    }
+    if (extraErrors.length > 0) {
+      return failResult(extraErrors);
+    }
   }
 
   const validated = validatePngExportOptions(options, style.colors.backgroundColor, 11);
@@ -220,6 +254,7 @@ export async function exportDotplotPng(params: {
   const opts = validated.value;
   const typedOpts = options as DotplotChartPngExportOptions | undefined;
   const includeGridlines = typedOpts?.includeGridlines ?? true;
+  const labelRotation: DotplotLabelRotation = typedOpts?.labelRotation ?? defaultLabelRotation;
   const resolvedLabels = resolveChartSequenceLabels(prepared, sequenceLabels);
   const colors = style.colors;
 
@@ -340,34 +375,48 @@ export async function exportDotplotPng(params: {
 
       // Clipped sequence labels
       if (opts.includeLabels) {
+        const labelLayout = computeDotplotLabelLayout({
+          width: scene.width,
+          height: scene.height,
+          plotBounds: pb,
+          querySequences: scene.querySequences,
+          subjectSequences: scene.subjectSequences,
+          sequenceLabels: resolvedLabels,
+          fontSize: opts.fontSize,
+          labelRotation,
+        });
+
         ctx.save();
         ctx.fillStyle = typedOpts?.font?.color ?? colors.labelColor;
         ctx.font = `${opts.fontWeight} ${opts.fontSize}px ${opts.fontFamily}`;
-        ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const xLabelY = Math.min(
-          scene.height - 8,
-          pb.y + pb.height + Math.max(16, opts.fontSize + 6),
-        );
-        const yLabelX = Math.max(12, pb.x - 16);
-
-        for (const seq of scene.querySequences) {
-          if (!seq.labelVisible) continue;
-          ctx.fillText(
-            resolveDisplaySequenceName(seq, resolvedLabels),
-            seq.labelPositionPx,
-            xLabelY,
-          );
+        for (const lbl of labelLayout.xLabels) {
+          if (lbl.rotationDeg === 0) {
+            ctx.textAlign = "center";
+            ctx.fillText(lbl.text, lbl.x, lbl.y);
+          } else {
+            ctx.save();
+            ctx.translate(lbl.x, lbl.y);
+            ctx.rotate((lbl.rotationDeg * Math.PI) / 180);
+            ctx.textAlign = "right";
+            ctx.fillText(lbl.text, 0, 0);
+            ctx.restore();
+          }
         }
 
-        for (const seq of scene.subjectSequences) {
-          if (!seq.labelVisible) continue;
-          ctx.save();
-          ctx.translate(yLabelX, seq.labelPositionPx);
-          ctx.rotate(-Math.PI / 2);
-          ctx.fillText(resolveDisplaySequenceName(seq, resolvedLabels), 0, 0);
-          ctx.restore();
+        for (const lbl of labelLayout.yLabels) {
+          if (lbl.rotationDeg === -90) {
+            ctx.save();
+            ctx.translate(lbl.x, lbl.y);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = "center";
+            ctx.fillText(lbl.text, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.textAlign = "right";
+            ctx.fillText(lbl.text, lbl.x, lbl.y);
+          }
         }
         ctx.restore();
       }

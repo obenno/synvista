@@ -145,3 +145,18 @@ test_that("showControls and showSummary serialize as unboxed JSON booleans", {
   expect_true(grepl('"showControls":false', wire, fixed = TRUE))
   expect_true(grepl('"showSummary":true', wire, fixed = TRUE))
 })
+
+test_that("showExtentBasis and labelRotation serialize cleanly for parallel, circular, and dotplot", {
+  raw <- '{"schemaVersion":"0.1.0","datasetId":"ds","revision":"1"}'
+  wp <- synvista_parallel(raw, options = list(showExtentBasis = FALSE))
+  wc <- synvista_circular(raw, showExtentBasis = TRUE)
+  wd <- synvista_dotplot(raw, labelRotation = "none")
+
+  expect_identical(wp$x$options$showExtentBasis, FALSE)
+  expect_identical(wc$x$options$showExtentBasis, TRUE)
+  expect_identical(wd$x$options$labelRotation, "none")
+
+  expect_true(grepl('"showExtentBasis":false', as.character(htmlwidgets:::toJSON(wp)), fixed = TRUE))
+  expect_true(grepl('"showExtentBasis":true', as.character(htmlwidgets:::toJSON(wc)), fixed = TRUE))
+  expect_true(grepl('"labelRotation":"none"', as.character(htmlwidgets:::toJSON(wd)), fixed = TRUE))
+})

@@ -37,6 +37,7 @@ const macro = [
   "trackOpacity",
   "hitTolerance",
   "subpixelOutlineWidth",
+  "showExtentBasis",
 ] as const;
 const linear = [
   ...common,
@@ -120,5 +121,6 @@ export const widgetFields = {
     "colorBy",
     "scoreDefinitionId",
     "scoreRange",
+    "labelRotation",
   ),
 } satisfies Record<SynvistaViewType, ReadonlySet<string>>;

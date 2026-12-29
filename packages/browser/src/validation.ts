@@ -111,6 +111,7 @@ export const DEFAULT_CIRCULAR_RING_THICKNESS = 12;
 export const DEFAULT_CIRCULAR_TICK_TARGET_COUNT = 40;
 export const DEFAULT_SHOW_CONTROLS = true;
 export const DEFAULT_SHOW_SUMMARY = false;
+export const DEFAULT_SHOW_EXTENT_BASIS = false;
 
 export interface ResolvedChartStyle {
   readonly colors: ParallelChartColors;

@@ -69,6 +69,7 @@ export type {
   DotplotChartSvgExportResult,
   DotplotChartUpdateInput,
   DotplotChartUpdateOptions,
+  DotplotLabelRotation,
   DotplotStatusChangeEvent,
   DotplotViewport,
   DotplotViewportChangeEvent,

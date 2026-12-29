@@ -5,6 +5,7 @@ import {
   summarizeDataset,
   type DotplotColorBy,
   type DotplotDomain,
+  type DotplotLabelRotation,
   type DotplotLayoutOptions,
   type DotplotOneBestHitOptions,
   type DotplotScoreRange,
@@ -13,6 +14,7 @@ import {
 } from "@axonflux/synvista-core";
 import type { DotplotViewportPort } from "./dotplot-dom.js";
 import { exportDotplotPng, exportDotplotSvg } from "./dotplot-export.js";
+import { computeDotplotAutoPadding } from "./dotplot-labels.js";
 import { misplacedCreation, misplacedUpdate } from "./option-placement.js";
 import {
   DotplotSpatialIndex,
@@ -98,6 +100,7 @@ interface ResolvedDotplotConfig {
   readonly autoSize: boolean;
   readonly showControls: boolean;
   readonly showSummary: boolean;
+  readonly labelRotation: DotplotLabelRotation;
   readonly paddingTop: number;
   readonly paddingRight: number;
   readonly paddingBottom: number;
@@ -327,6 +330,7 @@ const BASE_CONFIG: ResolvedDotplotConfig = Object.freeze({
   autoSize: true,
   showControls: DEFAULT_SHOW_CONTROLS,
   showSummary: DEFAULT_SHOW_SUMMARY,
+  labelRotation: "auto",
   paddingTop: DEFAULT_PADDING_TOP,
   paddingRight: DEFAULT_PADDING_RIGHT,
   paddingBottom: DEFAULT_PADDING_BOTTOM,
@@ -438,6 +442,22 @@ function parseConfigOptions(
       );
     } else {
       showSummary = raw.showSummary;
+    }
+  }
+
+  let labelRotation: DotplotLabelRotation = base.labelRotation;
+  if (raw.labelRotation !== undefined) {
+    if (raw.labelRotation !== "auto" && raw.labelRotation !== "none") {
+      errors.push(
+        makeDiagnostic(
+          "invalid-option",
+          "error",
+          ["labelRotation"],
+          'labelRotation must be "auto" or "none".',
+        ),
+      );
+    } else {
+      labelRotation = raw.labelRotation;
     }
   }
 
@@ -663,6 +683,7 @@ function parseConfigOptions(
       autoSize,
       showControls,
       showSummary,
+      labelRotation,
       paddingTop,
       paddingRight,
       paddingBottom,
@@ -869,20 +890,63 @@ export function createDotplotEngine(
   let xDomain: DotplotDomain = initXRes.value;
   let yDomain: DotplotDomain = initYRes.value;
   let surface: SurfaceMetrics = initialSurface;
+  const projectSceneForConfig = (params: {
+    readonly targetCache: DotplotFilteredCache;
+    readonly targetConfig: ResolvedDotplotConfig;
+    readonly targetSurface: SurfaceMetrics;
+    readonly targetX: DotplotDomain;
+    readonly targetY: DotplotDomain;
+    readonly key: number;
+    readonly labelRotationOverride?: DotplotLabelRotation;
+  }): DotplotRenderScene => {
+    const {
+      targetCache,
+      targetConfig,
+      targetSurface,
+      targetX,
+      targetY,
+      key,
+      labelRotationOverride,
+    } = params;
+    const effectiveRotation = labelRotationOverride ?? targetConfig.labelRotation;
+    const autoPad = computeDotplotAutoPadding({
+      width: targetSurface.width,
+      height: targetSurface.height,
+      paddingTop: targetConfig.paddingTop,
+      paddingRight: targetConfig.paddingRight,
+      paddingBottom: targetConfig.paddingBottom,
+      paddingLeft: targetConfig.paddingLeft,
+      baseQuerySequences: targetCache.baseQuerySequences,
+      baseSubjectSequences: targetCache.baseSubjectSequences,
+      xDomain: targetX,
+      yDomain: targetY,
+      sequenceLabels: targetConfig.sequenceLabels,
+      labelRotation: effectiveRotation,
+    });
+    return projectDotplotScene({
+      cache: targetCache,
+      sceneKey: key,
+      width: targetSurface.width,
+      height: targetSurface.height,
+      paddingTop: targetConfig.paddingTop,
+      paddingRight: targetConfig.paddingRight,
+      paddingBottom: autoPad.paddingBottom,
+      paddingLeft: autoPad.paddingLeft,
+      pointRadius: targetConfig.style.pointRadius,
+      opacity: targetConfig.style.opacity,
+      xDomain: targetX,
+      yDomain: targetY,
+    });
+  };
+
   let sceneKeyCounter = 1;
-  let scene: DotplotRenderScene = projectDotplotScene({
-    cache,
-    sceneKey: sceneKeyCounter,
-    width: surface.width,
-    height: surface.height,
-    paddingTop: config.paddingTop,
-    paddingRight: config.paddingRight,
-    paddingBottom: config.paddingBottom,
-    paddingLeft: config.paddingLeft,
-    pointRadius: config.style.pointRadius,
-    opacity: config.style.opacity,
-    xDomain,
-    yDomain,
+  let scene: DotplotRenderScene = projectSceneForConfig({
+    targetCache: cache,
+    targetConfig: config,
+    targetSurface: surface,
+    targetX: xDomain,
+    targetY: yDomain,
+    key: sceneKeyCounter,
   });
   let spatialIndex: DotplotSpatialIndex | null =
     scene.status === "ready" ? new DotplotSpatialIndex(scene) : null;
@@ -1023,6 +1087,7 @@ export function createDotplotEngine(
       autoSize: config.autoSize,
       showControls: config.showControls,
       showSummary: config.showSummary,
+      labelRotation: config.labelRotation,
     });
   };
 
@@ -1050,19 +1115,13 @@ export function createDotplotEngine(
     sceneKeyCounter++;
     hoveredVisibleIndex = -1;
     viewportPort?.hideTooltip();
-    scene = projectDotplotScene({
-      cache,
-      sceneKey: sceneKeyCounter,
-      width: surface.width,
-      height: surface.height,
-      paddingTop: config.paddingTop,
-      paddingRight: config.paddingRight,
-      paddingBottom: config.paddingBottom,
-      paddingLeft: config.paddingLeft,
-      pointRadius: config.style.pointRadius,
-      opacity: config.style.opacity,
-      xDomain,
-      yDomain,
+    scene = projectSceneForConfig({
+      targetCache: cache,
+      targetConfig: config,
+      targetSurface: surface,
+      targetX: xDomain,
+      targetY: yDomain,
+      key: sceneKeyCounter,
     });
     spatialIndex = scene.status === "ready" ? new DotplotSpatialIndex(scene) : null;
   };
@@ -1282,19 +1341,13 @@ export function createDotplotEngine(
       const updateSeq = ++updateSeqCounter;
       latestUpdateSeq = updateSeq;
 
-      const nextScene = projectDotplotScene({
-        cache: nextCache,
-        sceneKey: sceneKeyCounter + 1,
-        width: nextSurface.width,
-        height: nextSurface.height,
-        paddingTop: nextConfig.paddingTop,
-        paddingRight: nextConfig.paddingRight,
-        paddingBottom: nextConfig.paddingBottom,
-        paddingLeft: nextConfig.paddingLeft,
-        pointRadius: nextConfig.style.pointRadius,
-        opacity: nextConfig.style.opacity,
-        xDomain: nextXRes.value,
-        yDomain: nextYRes.value,
+      const nextScene = projectSceneForConfig({
+        targetCache: nextCache,
+        targetConfig: nextConfig,
+        targetSurface: nextSurface,
+        targetX: nextXRes.value,
+        targetY: nextYRes.value,
+        key: sceneKeyCounter + 1,
       });
 
       let stagedHandle: CandidateResourceHandle | null = null;
@@ -1367,19 +1420,13 @@ export function createDotplotEngine(
         commitY.end !== nextYRes.value.end;
 
       const commitScene = needsReproject
-        ? projectDotplotScene({
-            cache: nextCache,
-            sceneKey: sceneKeyCounter + 1,
-            width: commitSurface.width,
-            height: commitSurface.height,
-            paddingTop: nextConfig.paddingTop,
-            paddingRight: nextConfig.paddingRight,
-            paddingBottom: nextConfig.paddingBottom,
-            paddingLeft: nextConfig.paddingLeft,
-            pointRadius: nextConfig.style.pointRadius,
-            opacity: nextConfig.style.opacity,
-            xDomain: commitX,
-            yDomain: commitY,
+        ? projectSceneForConfig({
+            targetCache: nextCache,
+            targetConfig: nextConfig,
+            targetSurface: commitSurface,
+            targetX: commitX,
+            targetY: commitY,
+            key: sceneKeyCounter + 1,
           })
         : nextScene;
 
@@ -1666,12 +1713,27 @@ export function createDotplotEngine(
           ),
         ]);
       }
+      const exportScene =
+        options?.labelRotation === "auto" || options?.labelRotation === "none"
+          ? options.labelRotation === config.labelRotation
+            ? scene
+            : projectSceneForConfig({
+                targetCache: cache,
+                targetConfig: config,
+                targetSurface: surface,
+                targetX: xDomain,
+                targetY: yDomain,
+                key: scene.sceneKey,
+                labelRotationOverride: options.labelRotation,
+              })
+          : scene;
       return exportDotplotSvg({
         prepared,
         cache,
-        scene,
+        scene: exportScene,
         style: config.style,
         sequenceLabels: config.sequenceLabels,
+        labelRotation: config.labelRotation,
         ...(options !== undefined ? { options } : {}),
       });
     },
@@ -1699,12 +1761,27 @@ export function createDotplotEngine(
           ),
         ]);
       }
+      const exportScene =
+        options?.labelRotation === "auto" || options?.labelRotation === "none"
+          ? options.labelRotation === config.labelRotation
+            ? scene
+            : projectSceneForConfig({
+                targetCache: cache,
+                targetConfig: config,
+                targetSurface: surface,
+                targetX: xDomain,
+                targetY: yDomain,
+                key: scene.sceneKey,
+                labelRotationOverride: options.labelRotation,
+              })
+          : scene;
       return exportDotplotPng({
         ownerDocument: validatedHost.getOwnerDocument(),
         prepared,
-        scene,
+        scene: exportScene,
         style: config.style,
         sequenceLabels: config.sequenceLabels,
+        labelRotation: config.labelRotation,
         ...(options !== undefined ? { options } : {}),
       });
     },

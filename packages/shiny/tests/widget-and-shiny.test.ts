@@ -1593,6 +1593,99 @@ describe("@axonflux/synvista-shiny widget controller, Shiny inputs, and proxy co
     bridge.dispose();
   });
 
+  it("forwards showExtentBasis on parallel/circular and labelRotation on dotplot at mount and proxy update", async () => {
+    const shiny = createFakeShiny();
+    const bridge = createSynvistaBridge({ shiny: shiny.runtime });
+    const ds = makeTestDataset({ datasetId: "label-opts-ds", revision: "r1" });
+
+    // Parallel: showExtentBasis default false -> proxy update true -> reject invalid
+    const pHost = createHostElement("w-p-basis", { width: 700, height: 360 });
+    const pWidget = bridge.createWidget(pHost.el);
+    const pMount = await pWidget.renderValue({
+      view: "parallel",
+      dataset: ds,
+      options: { backend: "canvas", showExtentBasis: false },
+    });
+    expect(pMount.ok).toBe(true);
+    const pSvgFalse = (
+      pWidget.getChart() as { exportSvg: () => { ok: boolean; value?: { svg: string } } }
+    ).exportSvg();
+    expect(pSvgFalse.ok).toBe(true);
+    expect(pSvgFalse.value?.svg).not.toContain("(full)</text>");
+    expect(pSvgFalse.value?.svg).not.toContain("(data)</text>");
+
+    const pUpd = await pWidget.handleProxy({
+      id: "w-p-basis",
+      action: "update",
+      options: { showExtentBasis: true },
+    });
+    expect(pUpd.ok).toBe(true);
+    const pSvgTrue = (
+      pWidget.getChart() as { exportSvg: () => { ok: boolean; value?: { svg: string } } }
+    ).exportSvg();
+    expect(pSvgTrue.ok).toBe(true);
+    expect(pSvgTrue.value?.svg).toMatch(/\((full|data)\)<\/text>/);
+
+    const pBad = await pWidget.handleProxy({
+      id: "w-p-basis",
+      action: "update",
+      options: { showExtentBasis: "nope" as unknown as boolean },
+    });
+    expect(pBad.ok).toBe(false);
+
+    // Circular: showExtentBasis mount false -> proxy update true
+    const cHost = createHostElement("w-c-basis", { width: 620, height: 620 });
+    const cWidget = bridge.createWidget(cHost.el);
+    const cMount = await cWidget.renderValue({
+      view: "circular",
+      dataset: ds,
+      options: { backend: "canvas", showExtentBasis: false },
+    });
+    expect(cMount.ok).toBe(true);
+    const cSvgFalse = (
+      cWidget.getChart() as { exportSvg: () => { ok: boolean; value?: { svg: string } } }
+    ).exportSvg();
+    expect(cSvgFalse.ok).toBe(true);
+    expect(cSvgFalse.value?.svg).not.toContain("(full)</text>");
+    expect(cSvgFalse.value?.svg).not.toContain("(data)</text>");
+
+    const cUpd = await cWidget.handleProxy({
+      id: "w-c-basis",
+      action: "update",
+      options: { showExtentBasis: true },
+    });
+    expect(cUpd.ok).toBe(true);
+    const cSvgTrue = (
+      cWidget.getChart() as { exportSvg: () => { ok: boolean; value?: { svg: string } } }
+    ).exportSvg();
+    expect(cSvgTrue.ok).toBe(true);
+    expect(cSvgTrue.value?.svg).toMatch(/\((full|data)\)<\/text>/);
+
+    // Dotplot: labelRotation mount "auto" -> proxy update "none" -> reject invalid
+    const dHost = createHostElement("w-d-rot", { width: 520, height: 480 });
+    const dWidget = bridge.createWidget(dHost.el);
+    const dMount = await dWidget.renderValue({
+      view: "dotplot",
+      dataset: ds,
+      options: { backend: "canvas", labelRotation: "auto" },
+    });
+    expect(dMount.ok).toBe(true);
+    const dUpd = await dWidget.handleProxy({
+      id: "w-d-rot",
+      action: "update",
+      options: { labelRotation: "none" },
+    });
+    expect(dUpd.ok).toBe(true);
+    const dBad = await dWidget.handleProxy({
+      id: "w-d-rot",
+      action: "update",
+      options: { labelRotation: "bogus" as unknown as "auto" },
+    });
+    expect(dBad.ok).toBe(false);
+
+    bridge.dispose();
+  });
+
   it("relaxes fixed htmlwidgets inline height to auto on mount, ignores auto-expanded resize height, and restores on dispose", async () => {
     const bridge = createSynvistaBridge({ shiny: null });
     const def = bridge.createHtmlWidgetFactory();

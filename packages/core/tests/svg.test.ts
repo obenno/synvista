@@ -594,4 +594,89 @@ describe("serializeCircularSvg (pure Node, zero DOM)", () => {
       '<rect x="1" data-role="box" xml:space="preserve"/>',
     );
   });
+
+  it("controls (full)/(data) extent-basis suffixes via showExtentBasis (default false) while keeping aria-label provenance", () => {
+    // BED-only data-extent dataset (no explicit sequence lengths)
+    const ds = makeMacroDataset();
+    ds.sequences = [
+      { assemblyId: "aq", id: "Q1", label: "Chr1", length: null },
+      { assemblyId: "aq", id: "Q2", label: "Chr2", length: null },
+      { assemblyId: "as", id: "S1", label: "Sub1", length: null },
+      { assemblyId: "as", id: "S2", length: null },
+    ];
+    const prep = prepareDataset(ds);
+    expect(prep.ok).toBe(true);
+    if (!prep.ok) return;
+
+    const pGeom = layoutParallel(prep.value, { width: 800, height: 360 });
+    expect(pGeom.ok).toBe(true);
+    if (!pGeom.ok) return;
+
+    // Parallel default (showExtentBasis: false): bare names, aria-label retains (data)
+    const pDefault = serializeParallelSvg(pGeom.value, {
+      sequenceLabels: { "aq\0Q1": "Chr1", "aq\0Q2": "Chr2", "as\0S1": "Sub1" },
+    });
+    expect(pDefault.ok).toBe(true);
+    if (pDefault.ok) {
+      expect(pDefault.value.svg).toContain(">Chr1</text>");
+      expect(pDefault.value.svg).toContain(">Sub1</text>");
+      expect(pDefault.value.svg).not.toContain(">Chr1 (data)</text>");
+      expect(pDefault.value.svg).not.toContain(">Sub1 (data)</text>");
+      expect(pDefault.value.svg).toContain('aria-label="query: Chr1 · aq:Q1 (data)"');
+    }
+
+    // Parallel explicit showExtentBasis: true appends (data) on wide tracks
+    const pShown = serializeParallelSvg(pGeom.value, {
+      showExtentBasis: true,
+      sequenceLabels: { "aq\0Q1": "Chr1", "aq\0Q2": "Chr2", "as\0S1": "Sub1" },
+    });
+    expect(pShown.ok).toBe(true);
+    if (pShown.ok) {
+      expect(pShown.value.svg).toContain(">Chr1 (data)</text>");
+      expect(pShown.value.svg).toContain(">Sub1 (data)</text>");
+    }
+
+    // Circular default vs showExtentBasis: true
+    const cGeom = layoutCircular(prep.value, { width: 640, height: 640 });
+    expect(cGeom.ok).toBe(true);
+    if (!cGeom.ok) return;
+
+    const cDefault = serializeCircularSvg(cGeom.value);
+    expect(cDefault.ok).toBe(true);
+    if (cDefault.ok) {
+      expect(cDefault.value.svg).toContain(">Chr1</text>");
+      expect(cDefault.value.svg).not.toContain(">Chr1 (data)</text>");
+      expect(cDefault.value.svg).toContain('aria-label="query: Chr1 · aq:Q1 (data)"');
+    }
+
+    const cShown = serializeCircularSvg(cGeom.value, { showExtentBasis: true });
+    expect(cShown.ok).toBe(true);
+    if (cShown.ok) {
+      expect(cShown.value.svg).toContain(">Chr1 (data)</text>");
+      expect(cShown.value.svg).toContain(">Sub1 (data)</text>");
+    }
+
+    // Non-boolean showExtentBasis rejected
+    const pBad = serializeParallelSvg(pGeom.value, {
+      showExtentBasis: "false" as unknown as boolean,
+    });
+    expect(pBad.ok).toBe(false);
+    if (!pBad.ok) {
+      expect(pBad.diagnostics[0]).toMatchObject({
+        code: "invalid-shape",
+        path: ["options", "showExtentBasis"],
+      });
+    }
+
+    const cBad = serializeCircularSvg(cGeom.value, {
+      showExtentBasis: 1 as unknown as boolean,
+    });
+    expect(cBad.ok).toBe(false);
+    if (!cBad.ok) {
+      expect(cBad.diagnostics[0]).toMatchObject({
+        code: "invalid-shape",
+        path: ["options", "showExtentBasis"],
+      });
+    }
+  });
 });

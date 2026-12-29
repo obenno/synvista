@@ -1,3 +1,4 @@
+import { computeDotplotLabelLayout, type DotplotLabelRotation } from "./dotplot-labels.js";
 import { diagnostic, failure, operationError, success } from "./results.js";
 import {
   DEFAULT_SVG_FONT_FAMILY,
@@ -12,6 +13,7 @@ import {
 } from "./svg.js";
 import type { Diagnostic, DotplotGeometry, DotplotPoint, Result } from "./types.js";
 
+export type { DotplotLabelRotation };
 export type DotplotSvgOverflowPolicy = "error" | "truncate" | "allow";
 
 export interface DotplotSvgColors {
@@ -39,6 +41,8 @@ export interface DotplotSvgOptions extends SvgSerializeBaseOptions {
   readonly maxVectorPoints?: number;
   /** Policy when `geometry.points.length > maxVectorPoints` (default: `"error"`). */
   readonly overflowPolicy?: DotplotSvgOverflowPolicy;
+  /** Axis label rotation strategy: `"auto"` (default) rotates/truncates colliding labels; `"none"` keeps horizontal X and vertical Y. */
+  readonly labelRotation?: DotplotLabelRotation;
 }
 
 export interface DotplotSvgExportArtifact extends SvgExportArtifact {
@@ -255,6 +259,19 @@ export function serializeDotplotSvg(
         ["overflowPolicy"],
         'overflowPolicy must be "error", "truncate", or "allow".',
       ),
+    );
+  }
+
+  const rawLabelRotation: unknown = opts.labelRotation;
+  const labelRotation: DotplotLabelRotation =
+    rawLabelRotation === "auto" || rawLabelRotation === "none" ? rawLabelRotation : "auto";
+  if (
+    rawLabelRotation !== undefined &&
+    rawLabelRotation !== "auto" &&
+    rawLabelRotation !== "none"
+  ) {
+    errors.push(
+      diagnostic("invalid-shape", ["labelRotation"], 'labelRotation must be "auto" or "none".'),
     );
   }
 
@@ -562,55 +579,94 @@ export function serializeDotplotSvg(
 
   // Clipped sequence labels
   if (opts.includeLabels !== false) {
+    const labelLayout = computeDotplotLabelLayout({
+      width: geometry.width,
+      height: geometry.height,
+      plotBounds: pb,
+      querySequences: geometry.querySequences,
+      subjectSequences: geometry.subjectSequences,
+      resolveLabel: (seq) =>
+        resolveSequenceLabel(
+          seq.sequence.assemblyId,
+          seq.sequence.sequenceId,
+          seq.label,
+          sequenceLabels,
+        ),
+      fontSize,
+      labelRotation,
+    });
     const labelEls: string[] = [];
-    const xLabelY = Math.min(geometry.height - 6, pb.y + pb.height + Math.max(16, fontSize + 6));
-    const yLabelX = Math.max(12, pb.x - 16);
 
-    for (const seq of geometry.querySequences) {
-      if (!seq.labelVisible) continue;
-      const text = resolveSequenceLabel(
-        seq.sequence.assemblyId,
-        seq.sequence.sequenceId,
-        seq.label,
-        sequenceLabels,
-      );
-      labelEls.push(
-        svgText(text, {
-          "aria-label": text,
-          x: seq.labelPositionPx,
-          y: xLabelY,
-          "text-anchor": "middle",
-          "font-size": fontSize,
-          "font-weight": fontWeight,
-          fill: labelColor,
-          "data-side": "query",
-          "data-sequence-id": seq.sequence.sequenceId,
-        }),
-      );
+    for (const lbl of labelLayout.xLabels) {
+      if (lbl.rotationDeg === 0) {
+        labelEls.push(
+          svgText(lbl.text, {
+            "aria-label": lbl.fullText,
+            x: lbl.x,
+            y: lbl.y,
+            "text-anchor": lbl.textAnchor,
+            "font-size": fontSize,
+            "font-weight": fontWeight,
+            fill: labelColor,
+            "data-side": "query",
+            "data-sequence-id": lbl.sequenceId,
+            "data-rotation": String(lbl.rotationDeg),
+          }),
+        );
+      } else {
+        labelEls.push(
+          svgText(lbl.text, {
+            "aria-label": lbl.fullText,
+            x: 0,
+            y: 0,
+            transform: `translate(${formatSvgNumber(lbl.x)}, ${formatSvgNumber(lbl.y)}) rotate(${lbl.rotationDeg})`,
+            "text-anchor": lbl.textAnchor,
+            "dominant-baseline": "central",
+            "font-size": fontSize,
+            "font-weight": fontWeight,
+            fill: labelColor,
+            "data-side": "query",
+            "data-sequence-id": lbl.sequenceId,
+            "data-rotation": String(lbl.rotationDeg),
+          }),
+        );
+      }
     }
 
-    for (const seq of geometry.subjectSequences) {
-      if (!seq.labelVisible) continue;
-      const text = resolveSequenceLabel(
-        seq.sequence.assemblyId,
-        seq.sequence.sequenceId,
-        seq.label,
-        sequenceLabels,
-      );
-      labelEls.push(
-        svgText(text, {
-          "aria-label": text,
-          x: 0,
-          y: 0,
-          transform: `translate(${formatSvgNumber(yLabelX)}, ${formatSvgNumber(seq.labelPositionPx)}) rotate(-90)`,
-          "text-anchor": "middle",
-          "font-size": fontSize,
-          "font-weight": fontWeight,
-          fill: labelColor,
-          "data-side": "subject",
-          "data-sequence-id": seq.sequence.sequenceId,
-        }),
-      );
+    for (const lbl of labelLayout.yLabels) {
+      if (lbl.rotationDeg === -90) {
+        labelEls.push(
+          svgText(lbl.text, {
+            "aria-label": lbl.fullText,
+            x: 0,
+            y: 0,
+            transform: `translate(${formatSvgNumber(lbl.x)}, ${formatSvgNumber(lbl.y)}) rotate(-90)`,
+            "text-anchor": lbl.textAnchor,
+            "font-size": fontSize,
+            "font-weight": fontWeight,
+            fill: labelColor,
+            "data-side": "subject",
+            "data-sequence-id": lbl.sequenceId,
+            "data-rotation": String(lbl.rotationDeg),
+          }),
+        );
+      } else {
+        labelEls.push(
+          svgText(lbl.text, {
+            "aria-label": lbl.fullText,
+            x: lbl.x,
+            y: lbl.y,
+            "text-anchor": lbl.textAnchor,
+            "dominant-baseline": "central",
+            "font-size": fontSize,
+            "font-weight": fontWeight,
+            fill: labelColor,
+            "data-side": "subject",
+            "data-sequence-id": lbl.sequenceId,
+            "data-rotation": String(lbl.rotationDeg),
+          }),
+        );
+      }
     }
 
     if (labelEls.length > 0) {

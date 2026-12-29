@@ -61,6 +61,7 @@ export interface CircularDomProjection {
   readonly autoSize: boolean;
   readonly showControls: boolean;
   readonly showSummary: boolean;
+  readonly showExtentBasis: boolean;
 }
 
 export interface CircularViewportPort {
@@ -201,12 +202,15 @@ export function mountCircularViewport(
   let lastOverlayDatasetLabels: {
     readonly query: ReadonlyMap<string, string>;
     readonly subject: ReadonlyMap<string, string>;
+    readonly queryBasis: ReadonlyMap<string, "full-length" | "data-extent">;
+    readonly subjectBasis: ReadonlyMap<string, "full-length" | "data-extent">;
   } | null = null;
   let lastOverlayGeometry: CircularGeometry | null = null;
   let lastOverlayWidth = -1;
   let lastOverlayHeight = -1;
   let lastOverlaySequenceLabels: Readonly<Record<string, string>> | null = null;
   let lastOverlayVisible = false;
+  let lastOverlayShowExtentBasis = false;
   let lastTooltipPrepared: PreparedDataset | null = null;
   let tooltipBlocksById: ReadonlyMap<string, ReadonlyBlock> | null = null;
 
@@ -261,9 +265,11 @@ export function mountCircularViewport(
     height: number,
     overrideLabels: Readonly<Record<string, string>>,
     visible: boolean,
+    showExtentBasis: boolean,
   ): void => {
     if (
       visible === lastOverlayVisible &&
+      showExtentBasis === lastOverlayShowExtentBasis &&
       prepared === lastOverlayPrepared &&
       geometry === lastOverlayGeometry &&
       width === lastOverlayWidth &&
@@ -274,6 +280,7 @@ export function mountCircularViewport(
     }
     const preparedChanged = prepared !== lastOverlayPrepared;
     lastOverlayVisible = visible;
+    lastOverlayShowExtentBasis = showExtentBasis;
     lastOverlayPrepared = prepared;
     lastOverlayGeometry = geometry;
     lastOverlayWidth = width;
@@ -294,18 +301,31 @@ export function mountCircularViewport(
     if (preparedChanged || lastOverlayDatasetLabels === null) {
       const queryLabels = new Map<string, string>();
       const subjectLabels = new Map<string, string>();
+      const queryBasis = new Map<string, "full-length" | "data-extent">();
+      const subjectBasis = new Map<string, "full-length" | "data-extent">();
       const summary = summarizeDataset(prepared);
       for (const seq of summary.query) {
         if (seq.label !== undefined && seq.label.length > 0) {
           queryLabels.set(seq.sequence.sequenceId, seq.label);
+        }
+        if (seq.extentBasis === "full-length" || seq.extentBasis === "data-extent") {
+          queryBasis.set(seq.sequence.sequenceId, seq.extentBasis);
         }
       }
       for (const seq of summary.subject) {
         if (seq.label !== undefined && seq.label.length > 0) {
           subjectLabels.set(seq.sequence.sequenceId, seq.label);
         }
+        if (seq.extentBasis === "full-length" || seq.extentBasis === "data-extent") {
+          subjectBasis.set(seq.sequence.sequenceId, seq.extentBasis);
+        }
       }
-      lastOverlayDatasetLabels = { query: queryLabels, subject: subjectLabels };
+      lastOverlayDatasetLabels = {
+        query: queryLabels,
+        subject: subjectLabels,
+        queryBasis,
+        subjectBasis,
+      };
     }
 
     const nodes: HTMLElement[] = [];
@@ -315,6 +335,9 @@ export function mountCircularViewport(
       if (arcLengthPx >= 14) {
         const span = doc.createElement("span");
         span.setAttribute("data-role", "arc-label");
+        span.setAttribute("data-side", arc.side);
+        span.setAttribute("data-sequence-id", arc.sequence.sequenceId);
+        span.setAttribute("data-extent-basis", arc.extentBasis);
         const sideLabels =
           arc.side === "query" ? lastOverlayDatasetLabels.query : lastOverlayDatasetLabels.subject;
         const mappedLabel = resolveSequenceDisplayLabel(
@@ -325,7 +348,13 @@ export function mountCircularViewport(
         );
         const baseName = mappedLabel ?? arc.sequence.sequenceId;
         const basisTag = arc.extentBasis === "full-length" ? "full" : "data";
-        span.textContent = arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
+        span.setAttribute(
+          "aria-label",
+          `${arc.side}: ${baseName} · ${arc.sequence.assemblyId}:${arc.sequence.sequenceId} (${basisTag})`,
+        );
+        span.setAttribute("title", `${baseName} (${arc.extentBasis})`);
+        span.textContent =
+          showExtentBasis && arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
         span.style.position = "absolute";
         span.style.left = `${arc.labelAnchor.x}px`;
         span.style.top = `${arc.labelAnchor.y}px`;
@@ -437,7 +466,19 @@ export function mountCircularViewport(
           overrides,
           lastOverlayDatasetLabels?.subject.get(sSeq.sequenceId),
         ) ?? sSeq.sequenceId;
-      const content = formatBlockTooltip(block, qLabel, sLabel);
+      const qBasis = lastOverlayDatasetLabels?.queryBasis.get(qSeq.sequenceId);
+      const sBasis = lastOverlayDatasetLabels?.subjectBasis.get(sSeq.sequenceId);
+      const content = formatBlockTooltip(
+        block,
+        qLabel,
+        sLabel,
+        qBasis || sBasis
+          ? {
+              ...(qBasis !== undefined ? { query: qBasis } : {}),
+              ...(sBasis !== undefined ? { subject: sBasis } : {}),
+            }
+          : undefined,
+      );
       hoverTooltip.show(content, {
         x: cssX,
         y: cssY,
@@ -607,6 +648,7 @@ export function mountCircularViewport(
         projection.surface.height,
         projection.sequenceLabels,
         projection.labelsVisible,
+        projection.showExtentBasis,
       );
       if (!projection.labelsVisible || projection.state !== "ready") {
         hoverTooltip.hide();

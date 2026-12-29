@@ -382,13 +382,14 @@ export function buildViewerControllerScript(): string {
     "visibleBlockIds", "colors", "opacity", "horizontalPadding", "verticalPadding",
     "topPadding", "bottomPadding", "gap", "trackHeight", "trackCornerRadius",
     "trackStrokeWidth", "trackOpacity", "hitTolerance", "subpixelOutlineWidth", "sequenceLabels",
-    "showControls", "showSummary"
+    "showControls", "showSummary", "showExtentBasis"
   ];
   var CIRCULAR_KEYS = [
     "arcAllocation", "padding", "ringThickness", "gapAngle", "roleGapAngle", "startAngle",
     "tickTargetCount", "visibleBlockIds", "querySequenceIds", "subjectSequenceIds", "colors",
     "opacity", "trackHeight", "gap", "trackCornerRadius", "trackStrokeWidth", "trackOpacity",
-    "hitTolerance", "subpixelOutlineWidth", "sequenceLabels", "showControls", "showSummary"
+    "hitTolerance", "subpixelOutlineWidth", "sequenceLabels", "showControls", "showSummary",
+    "showExtentBasis"
   ];
   var DENSITY_KEYS = [
     "side", "sequence", "region", "regionMode", "pairedRegion", "pairedRegionMode", "pairIds",
@@ -406,7 +407,7 @@ export function buildViewerControllerScript(): string {
     "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "pointRadius", "opacity",
     "hitTolerance", "xDomain", "yDomain", "querySequenceIds", "subjectSequenceIds", "sourceId",
     "tag", "blockIds", "inBlockOnly", "oneBestHit", "colorBy", "scoreDefinitionId", "scoreRange",
-    "colors", "sequenceLabels", "showControls", "showSummary"
+    "colors", "sequenceLabels", "showControls", "showSummary", "labelRotation"
   ];
 
   var alertEl = document.getElementById("synvista-alert");

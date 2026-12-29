@@ -152,6 +152,7 @@ export interface DomProjection {
   readonly autoSize: boolean;
   readonly showControls: boolean;
   readonly showSummary: boolean;
+  readonly showExtentBasis: boolean;
 }
 
 export interface DomSyncOptions {
@@ -311,12 +312,15 @@ export function mountHostViewport(
   let lastOverlayDatasetLabels: {
     readonly query: ReadonlyMap<string, string>;
     readonly subject: ReadonlyMap<string, string>;
+    readonly queryBasis: ReadonlyMap<string, "full-length" | "data-extent">;
+    readonly subjectBasis: ReadonlyMap<string, "full-length" | "data-extent">;
   } | null = null;
   let lastOverlayGeometry: ParallelGeometry | null = null;
   let lastOverlayWidth = -1;
   let lastOverlayHeight = -1;
   let lastOverlaySequenceLabels: Readonly<Record<string, string>> | null = null;
   let lastOverlayVisible = false;
+  let lastOverlayShowExtentBasis = false;
   let lastTooltipPrepared: PreparedDataset | null = null;
   let tooltipBlocksById: ReadonlyMap<string, ReadonlyBlock> | null = null;
 
@@ -372,9 +376,11 @@ export function mountHostViewport(
     height: number,
     overrideLabels: Readonly<Record<string, string>>,
     visible: boolean,
+    showExtentBasis: boolean,
   ): void => {
     if (
       visible === lastOverlayVisible &&
+      showExtentBasis === lastOverlayShowExtentBasis &&
       prepared === lastOverlayPrepared &&
       geometry === lastOverlayGeometry &&
       width === lastOverlayWidth &&
@@ -385,6 +391,7 @@ export function mountHostViewport(
     }
     const preparedChanged = prepared !== lastOverlayPrepared;
     lastOverlayVisible = visible;
+    lastOverlayShowExtentBasis = showExtentBasis;
     lastOverlayPrepared = prepared;
     lastOverlayGeometry = geometry;
     lastOverlayWidth = width;
@@ -405,18 +412,31 @@ export function mountHostViewport(
     if (preparedChanged || lastOverlayDatasetLabels === null) {
       const queryLabels = new Map<string, string>();
       const subjectLabels = new Map<string, string>();
+      const queryBasis = new Map<string, "full-length" | "data-extent">();
+      const subjectBasis = new Map<string, "full-length" | "data-extent">();
       const summary = summarizeDataset(prepared);
       for (const seq of summary.query) {
         if (seq.label !== undefined && seq.label.length > 0) {
           queryLabels.set(seq.sequence.sequenceId, seq.label);
+        }
+        if (seq.extentBasis === "full-length" || seq.extentBasis === "data-extent") {
+          queryBasis.set(seq.sequence.sequenceId, seq.extentBasis);
         }
       }
       for (const seq of summary.subject) {
         if (seq.label !== undefined && seq.label.length > 0) {
           subjectLabels.set(seq.sequence.sequenceId, seq.label);
         }
+        if (seq.extentBasis === "full-length" || seq.extentBasis === "data-extent") {
+          subjectBasis.set(seq.sequence.sequenceId, seq.extentBasis);
+        }
       }
-      lastOverlayDatasetLabels = { query: queryLabels, subject: subjectLabels };
+      lastOverlayDatasetLabels = {
+        query: queryLabels,
+        subject: subjectLabels,
+        queryBasis,
+        subjectBasis,
+      };
     }
 
     const nodes: HTMLElement[] = [];
@@ -424,6 +444,10 @@ export function mountHostViewport(
     for (const track of geometry.tracks) {
       if (track.width < 18) continue;
       const span = doc.createElement("span");
+      span.setAttribute("data-role", "track-label");
+      span.setAttribute("data-side", track.side);
+      span.setAttribute("data-sequence-id", track.sequence.sequenceId);
+      span.setAttribute("data-extent-basis", track.extentBasis);
       const sideLabels =
         track.side === "query" ? lastOverlayDatasetLabels.query : lastOverlayDatasetLabels.subject;
       const mappedLabel = resolveSequenceDisplayLabel(
@@ -434,8 +458,13 @@ export function mountHostViewport(
       );
       const baseName = mappedLabel ?? track.sequence.sequenceId;
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
+      span.setAttribute(
+        "aria-label",
+        `${track.side}: ${baseName} · ${track.sequence.assemblyId}:${track.sequence.sequenceId} (${basisTag})`,
+      );
+      span.setAttribute("title", `${baseName} (${track.extentBasis})`);
       span.textContent =
-        track.width >= 90
+        showExtentBasis && track.width >= 90
           ? `${baseName} (${basisTag})`
           : track.width < 60
             ? track.sequence.sequenceId
@@ -530,7 +559,19 @@ export function mountHostViewport(
           overrides,
           lastOverlayDatasetLabels?.subject.get(sSeq.sequenceId),
         ) ?? sSeq.sequenceId;
-      const content = formatBlockTooltip(block, qLabel, sLabel);
+      const qBasis = lastOverlayDatasetLabels?.queryBasis.get(qSeq.sequenceId);
+      const sBasis = lastOverlayDatasetLabels?.subjectBasis.get(sSeq.sequenceId);
+      const content = formatBlockTooltip(
+        block,
+        qLabel,
+        sLabel,
+        qBasis || sBasis
+          ? {
+              ...(qBasis !== undefined ? { query: qBasis } : {}),
+              ...(sBasis !== undefined ? { subject: sBasis } : {}),
+            }
+          : undefined,
+      );
       hoverTooltip.show(content, {
         x: cssX,
         y: cssY,
@@ -705,6 +746,7 @@ export function mountHostViewport(
         projection.surface.height,
         projection.sequenceLabels,
         projection.trackLabelsVisible,
+        projection.showExtentBasis,
       );
       if (!projection.trackLabelsVisible || projection.state !== "ready") {
         hoverTooltip.hide();

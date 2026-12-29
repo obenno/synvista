@@ -49,6 +49,7 @@ export interface NormalizedSvgExportOptions {
   readonly includeSelection: boolean;
   readonly includeTicks: boolean;
   readonly includeTickLabels: boolean;
+  readonly showExtentBasis: boolean;
 }
 
 export interface NormalizedPngExportOptions {
@@ -62,6 +63,7 @@ export interface NormalizedPngExportOptions {
   readonly includeSelection: boolean;
   readonly includeTicks: boolean;
   readonly includeTickLabels: boolean;
+  readonly showExtentBasis: boolean;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -210,6 +212,7 @@ export function validateSvgExportOptions(
   options: ChartSvgExportOptions | undefined,
   defaultBackground: string,
   defaultFontSize: number,
+  defaultShowExtentBasis = false,
 ): BrowserResult<NormalizedSvgExportOptions> {
   if (options === undefined) {
     return okResult({
@@ -218,6 +221,7 @@ export function validateSvgExportOptions(
       includeSelection: true,
       includeTicks: true,
       includeTickLabels: true,
+      showExtentBasis: defaultShowExtentBasis,
     });
   }
   if (!isPlainRecord(options)) {
@@ -257,6 +261,12 @@ export function validateSvgExportOptions(
     true,
     errors,
   );
+  const showExtentBasis = validateBooleanOption(
+    options.showExtentBasis,
+    "showExtentBasis",
+    defaultShowExtentBasis,
+    errors,
+  );
 
   if (errors.length > 0) {
     return failResult(errors);
@@ -271,6 +281,7 @@ export function validateSvgExportOptions(
     includeSelection,
     includeTicks,
     includeTickLabels,
+    showExtentBasis,
   });
 }
 
@@ -278,6 +289,7 @@ export function validatePngExportOptions(
   options: ChartPngExportOptions | undefined,
   defaultBackground: string,
   defaultFontSize: number,
+  defaultShowExtentBasis = false,
 ): BrowserResult<NormalizedPngExportOptions> {
   if (options === undefined) {
     return okResult({
@@ -291,6 +303,7 @@ export function validatePngExportOptions(
       includeSelection: true,
       includeTicks: true,
       includeTickLabels: true,
+      showExtentBasis: defaultShowExtentBasis,
     });
   }
   if (!isPlainRecord(options)) {
@@ -341,6 +354,12 @@ export function validatePngExportOptions(
     true,
     errors,
   );
+  const showExtentBasis = validateBooleanOption(
+    options.showExtentBasis,
+    "showExtentBasis",
+    defaultShowExtentBasis,
+    errors,
+  );
 
   if (errors.length > 0) {
     return failResult(errors);
@@ -357,6 +376,7 @@ export function validatePngExportOptions(
     includeSelection,
     includeTicks,
     includeTickLabels,
+    showExtentBasis,
   });
 }
 
@@ -649,9 +669,18 @@ export function exportParallelSvg(params: {
   readonly style: ResolvedChartStyle;
   readonly sequenceLabels: Readonly<Record<string, string>>;
   readonly selectedBlockId: string | null;
+  readonly showExtentBasis?: boolean;
   readonly options?: ChartSvgExportOptions;
 }): BrowserResult<ChartSvgExportResult> {
-  const { prepared, geometry, style, sequenceLabels, selectedBlockId, options } = params;
+  const {
+    prepared,
+    geometry,
+    style,
+    sequenceLabels,
+    selectedBlockId,
+    showExtentBasis = false,
+    options,
+  } = params;
   if (geometry.status !== "ready" || !(geometry.width > 0 && geometry.height > 0)) {
     return failResult([
       makeDiagnostic(
@@ -663,7 +692,12 @@ export function exportParallelSvg(params: {
     ]);
   }
 
-  const parsed = validateSvgExportOptions(options, style.colors.backgroundColor, 12);
+  const parsed = validateSvgExportOptions(
+    options,
+    style.colors.backgroundColor,
+    12,
+    showExtentBasis,
+  );
   if (!parsed.ok) return parsed;
   const opts = parsed.value;
 
@@ -682,6 +716,7 @@ export function exportParallelSvg(params: {
     selectedBlockId: opts.includeSelection ? selectedBlockId : null,
     sequenceLabels: mergedLabels,
     includeLabels: opts.includeLabels,
+    showExtentBasis: opts.showExtentBasis,
   });
 
   if (!coreRes.ok) {
@@ -704,10 +739,19 @@ export async function exportParallelPng(params: {
   readonly style: ResolvedChartStyle;
   readonly sequenceLabels: Readonly<Record<string, string>>;
   readonly selectedBlockId: string | null;
+  readonly showExtentBasis?: boolean;
   readonly options?: ChartPngExportOptions;
 }): Promise<BrowserResult<ChartPngExportResult>> {
-  const { ownerDocument, prepared, geometry, style, sequenceLabels, selectedBlockId, options } =
-    params;
+  const {
+    ownerDocument,
+    prepared,
+    geometry,
+    style,
+    sequenceLabels,
+    selectedBlockId,
+    showExtentBasis = false,
+    options,
+  } = params;
   if (geometry.status !== "ready" || !(geometry.width > 0 && geometry.height > 0)) {
     return failResult([
       makeDiagnostic(
@@ -719,7 +763,12 @@ export async function exportParallelPng(params: {
     ]);
   }
 
-  const parsed = validatePngExportOptions(options, style.colors.backgroundColor, 12);
+  const parsed = validatePngExportOptions(
+    options,
+    style.colors.backgroundColor,
+    12,
+    showExtentBasis,
+  );
   if (!parsed.ok) return parsed;
   const opts = parsed.value;
 
@@ -823,7 +872,7 @@ export async function exportParallelPng(params: {
           );
           const basisTag = track.extentBasis === "full-length" ? "full" : "data";
           const text =
-            track.width >= 90
+            opts.showExtentBasis && track.width >= 90
               ? `${baseName} (${basisTag})`
               : track.width < 5 * opts.fontSize
                 ? fitLabel(track.sequence.sequenceId, track.width + 4, opts.fontSize * 0.86)
@@ -854,9 +903,18 @@ export function exportCircularSvg(params: {
   readonly style: ResolvedChartStyle;
   readonly sequenceLabels: Readonly<Record<string, string>>;
   readonly selectedBlockId: string | null;
+  readonly showExtentBasis?: boolean;
   readonly options?: ChartSvgExportOptions;
 }): BrowserResult<ChartSvgExportResult> {
-  const { prepared, geometry, style, sequenceLabels, selectedBlockId, options } = params;
+  const {
+    prepared,
+    geometry,
+    style,
+    sequenceLabels,
+    selectedBlockId,
+    showExtentBasis = false,
+    options,
+  } = params;
   if (geometry.status !== "ready" || !(geometry.width > 0 && geometry.height > 0)) {
     return failResult([
       makeDiagnostic(
@@ -868,7 +926,12 @@ export function exportCircularSvg(params: {
     ]);
   }
 
-  const parsed = validateSvgExportOptions(options, style.colors.backgroundColor, 11);
+  const parsed = validateSvgExportOptions(
+    options,
+    style.colors.backgroundColor,
+    11,
+    showExtentBasis,
+  );
   if (!parsed.ok) return parsed;
   const opts = parsed.value;
 
@@ -888,6 +951,7 @@ export function exportCircularSvg(params: {
     includeLabels: opts.includeLabels,
     includeTicks: opts.includeTicks,
     includeTickLabels: opts.includeTickLabels,
+    showExtentBasis: opts.showExtentBasis,
   });
 
   if (!coreRes.ok) {
@@ -910,10 +974,19 @@ export async function exportCircularPng(params: {
   readonly style: ResolvedChartStyle;
   readonly sequenceLabels: Readonly<Record<string, string>>;
   readonly selectedBlockId: string | null;
+  readonly showExtentBasis?: boolean;
   readonly options?: ChartPngExportOptions;
 }): Promise<BrowserResult<ChartPngExportResult>> {
-  const { ownerDocument, prepared, geometry, style, sequenceLabels, selectedBlockId, options } =
-    params;
+  const {
+    ownerDocument,
+    prepared,
+    geometry,
+    style,
+    sequenceLabels,
+    selectedBlockId,
+    showExtentBasis = false,
+    options,
+  } = params;
   if (geometry.status !== "ready" || !(geometry.width > 0 && geometry.height > 0)) {
     return failResult([
       makeDiagnostic(
@@ -925,7 +998,12 @@ export async function exportCircularPng(params: {
     ]);
   }
 
-  const parsed = validatePngExportOptions(options, style.colors.backgroundColor, 11);
+  const parsed = validatePngExportOptions(
+    options,
+    style.colors.backgroundColor,
+    11,
+    showExtentBasis,
+  );
   if (!parsed.ok) return parsed;
   const opts = parsed.value;
 
@@ -1056,7 +1134,8 @@ export async function exportCircularPng(params: {
             arc.label,
           );
           const basisTag = arc.extentBasis === "full-length" ? "full" : "data";
-          const text = arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
+          const text =
+            opts.showExtentBasis && arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
 
           ctx.save();
           ctx.globalAlpha = 1;

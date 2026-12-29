@@ -82,6 +82,10 @@ export function formatBlockTooltip(
   block: ReadonlyBlock,
   queryLabel: string,
   subjectLabel: string,
+  extentBasis?: {
+    readonly query?: "full-length" | "data-extent";
+    readonly subject?: "full-length" | "data-extent";
+  },
 ): TooltipContent {
   const fields: TooltipField[] = [
     { label: "Query", value: formatGenomicRange(block.query.start, block.query.end) },
@@ -89,6 +93,19 @@ export function formatBlockTooltip(
     { label: "Orientation", value: formatOrientationLabel(block.orientation) },
     { label: "Members", value: formatCoverageLabel(block.membershipCoverage) },
   ];
+  if (extentBasis && (extentBasis.query || extentBasis.subject)) {
+    const qBasis = extentBasis.query;
+    const sBasis = extentBasis.subject;
+    const basisValue =
+      qBasis && sBasis
+        ? qBasis === sBasis
+          ? qBasis
+          : `query ${qBasis}, subject ${sBasis}`
+        : (qBasis ?? sBasis ?? "");
+    if (basisValue.length > 0) {
+      fields.push({ label: "Extent", value: basisValue });
+    }
+  }
   if (isHumanReadableBlockId(block.id)) {
     fields.push({ label: "Block", value: block.id });
   }

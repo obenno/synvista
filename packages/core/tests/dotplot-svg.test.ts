@@ -270,5 +270,149 @@ describe("serializeDotplotSvg", () => {
     if (!badLimit.ok) {
       expect(badLimit.diagnostics[0]?.code).toBe("invalid-shape");
     }
+
+    const badRot = serializeDotplotSvg(ready, {
+      labelRotation: "diagonal" as unknown as "auto",
+    });
+    expect(badRot.ok).toBe(false);
+    if (!badRot.ok) {
+      expect(badRot.diagnostics[0]).toMatchObject({
+        code: "invalid-shape",
+        path: ["labelRotation"],
+      });
+    }
+  });
+
+  it("auto-rotates overlapping X (-45/-90) and Y (0) axis labels while respecting labelRotation: 'none'", () => {
+    const makeMultiChrDataset = (count: number, prefix: string): SyntenyDataset => {
+      const qIds = Array.from(
+        { length: count },
+        (_, i) => `${prefix}${String(i + 1).padStart(3, "0")}`,
+      );
+      const sIds = Array.from(
+        { length: count },
+        (_, i) => `${prefix}S${String(i + 1).padStart(2, "0")}`,
+      );
+      const features: SyntenyDataset["features"] = [];
+      const anchorPairs: SyntenyDataset["anchorPairs"] = [];
+      for (let i = 0; i < count; i++) {
+        features.push(
+          {
+            annotationSetId: "ann-q",
+            id: `qf-${i}`,
+            sequence: { assemblyId: "aq", sequenceId: qIds[i]! },
+            start: 200,
+            end: 400,
+            kind: "gene",
+            strand: "forward",
+          },
+          {
+            annotationSetId: "ann-s",
+            id: `sf-${i}`,
+            sequence: { assemblyId: "as", sequenceId: sIds[i]! },
+            start: 200,
+            end: 400,
+            kind: "gene",
+            strand: "forward",
+          },
+        );
+        anchorPairs.push({
+          id: `p-${i}`,
+          query: { annotationSetId: "ann-q", featureId: `qf-${i}` },
+          subject: { annotationSetId: "ann-s", featureId: `sf-${i}` },
+        });
+      }
+      return {
+        schemaVersion: "0.1.0",
+        datasetId: "multi-chr-dot",
+        revision: "r1",
+        coordinateSystem: "zero-based-half-open",
+        assemblies: [
+          { id: "aq", accession: null },
+          { id: "as", accession: null },
+        ],
+        sequences: [
+          ...qIds.map((id) => ({ assemblyId: "aq", id, length: 1_000 })),
+          ...sIds.map((id) => ({ assemblyId: "as", id, length: 1_000 })),
+        ],
+        annotationSets: [
+          { id: "ann-q", assemblyId: "aq", version: null },
+          { id: "ann-s", assemblyId: "as", version: null },
+        ],
+        features,
+        comparison: {
+          query: { assemblyId: "aq", annotationSetId: "ann-q", sequenceIds: qIds },
+          subject: { assemblyId: "as", annotationSetId: "ann-s", sequenceIds: sIds },
+        },
+        sources: [
+          {
+            id: "src-1",
+            kind: "synthetic",
+            label: "Test",
+            uri: null,
+            sha256: null,
+            producer: { name: "test", version: null },
+          },
+        ],
+        scoreDefinitions: [],
+        sourceGroups: [],
+        sourceMappings: [],
+        provenance: { sourceIds: ["src-1"], transformations: [] },
+        anchorPairs,
+        blocks: [],
+        observations: [],
+        memberships: [],
+      };
+    };
+
+    // 12 scaffolds on wide canvas (gap >= 22px, left margin clears diagonal) -> X -45deg, Y 0deg
+    const geom12 = mustLayout(makeMultiChrDataset(12, "scaffold_"), {
+      width: 680,
+      height: 520,
+      paddingLeft: 100,
+      paddingBottom: 90,
+    });
+    const svgAuto12 = serializeDotplotSvg(geom12);
+    expect(svgAuto12.ok).toBe(true);
+    if (svgAuto12.ok) {
+      expect(svgAuto12.value.svg).toContain(
+        'data-side="query" data-sequence-id="scaffold_001" data-rotation="-45"',
+      );
+      expect(svgAuto12.value.svg).toContain("rotate(-45)");
+      expect(svgAuto12.value.svg).toContain(
+        'data-side="subject" data-sequence-id="scaffold_S01" data-rotation="0"',
+      );
+      expect(svgAuto12.value.svg).toContain('text-anchor="end"');
+    }
+
+    // 20 tightly packed accessions (gap < 22px) -> X -90deg, Y 0deg
+    const geom20 = mustLayout(makeMultiChrDataset(20, "CP126648."), {
+      width: 480,
+      height: 480,
+      paddingLeft: 90,
+      paddingBottom: 90,
+    });
+    const svgAuto20 = serializeDotplotSvg(geom20);
+    expect(svgAuto20.ok).toBe(true);
+    if (svgAuto20.ok) {
+      expect(svgAuto20.value.svg).toContain(
+        'data-side="query" data-sequence-id="CP126648.001" data-rotation="-90"',
+      );
+      expect(svgAuto20.value.svg).toContain(
+        'data-side="subject" data-sequence-id="CP126648.S01" data-rotation="0"',
+      );
+    }
+
+    // Explicit labelRotation: "none" restores horizontal X (0) and vertical Y (-90)
+    const svgNone = serializeDotplotSvg(geom12, { labelRotation: "none" });
+    expect(svgNone.ok).toBe(true);
+    if (svgNone.ok) {
+      expect(svgNone.value.svg).toContain(
+        'data-side="query" data-sequence-id="scaffold_001" data-rotation="0"',
+      );
+      expect(svgNone.value.svg).toContain(
+        'data-side="subject" data-sequence-id="scaffold_S01" data-rotation="-90"',
+      );
+    }
   });
 });
