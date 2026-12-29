@@ -6,8 +6,20 @@
     "url": "git+https://github.com/obenno/synvista.git",
     "directory": "packages/browser"
   },
-  "homepage": "https://github.com/obenno/synvista#readme",
+  "homepage": "https://obenno.github.io/synvista/",
   "bugs": "https://github.com/obenno/synvista/issues",
+  "keywords": [
+    "synvista",
+    "synteny",
+    "comparative-genomics",
+    "bioinformatics",
+    "genomics",
+    "visualization",
+    "webgl",
+    "canvas",
+    "dotplot",
+    "microsynteny"
+  ],
   "engines": {
     "node": ">=22.12.0"
   },
