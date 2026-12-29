@@ -46,7 +46,11 @@ import {
 } from "@axonflux/synvista-mcscan";
 import { z } from "zod";
 import { DatasetCache, type CachedInputFile } from "./cache.js";
-import { serializeStandaloneHtml, type StandaloneHtmlView } from "./html.js";
+import {
+  buildInteractionInstructions,
+  serializeStandaloneHtml,
+  type StandaloneHtmlView,
+} from "./html.js";
 import { MCP_APP_MIME_TYPE, MCP_APP_RESOURCE_URI, serializeMcpAppViewerHtml } from "./mcp-app.js";
 import {
   anchorObservationOutputSchema,
@@ -246,6 +250,9 @@ function validateInteractiveView(
       ok: false,
       error: toolError("invalid-option", "options.showControls must be a boolean."),
     };
+  }
+  if (rawOptions.showControls === undefined) {
+    rawOptions.showControls = false;
   }
   if (rawOptions.showSummary !== undefined && typeof rawOptions.showSummary !== "boolean") {
     return {
@@ -1755,7 +1762,7 @@ export function createSynvistaMcpServer(
     {
       title: "Render Standalone Interactive HTML",
       description:
-        "Render a self-contained offline interactive HTML visualization (parallel, circular, density, micro, dotplot, or linked) to disk via outputPath (requires --output-dir or --allow-write). MCP Apps hosts can also display it inline.",
+        "Render a self-contained offline interactive HTML visualization (parallel, circular, density, micro, dotplot, or linked) to disk via outputPath (requires --output-dir or --allow-write). Chart control widgets default to hidden (options.showControls=false) with clear view-specific interactive operation instructions returned in text and shown in the viewer. MCP Apps hosts can also display it inline.",
       inputSchema: {
         ...datasetSourceInputShape,
         view: interactiveViewSchema.describe("SynVista chart view to render interactively"),
@@ -1781,7 +1788,7 @@ export function createSynvistaMcpServer(
           .record(z.string(), z.unknown())
           .optional()
           .describe(
-            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy, showControls, showSummary)",
+            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy, showControls [default false in MCP], showSummary)",
           ),
         outputPath: z
           .string()
@@ -1807,6 +1814,7 @@ export function createSynvistaMcpServer(
           warnings: z.array(diagnosticOutputSchema),
         }),
         viewer: viewerDescriptorSchema,
+        interactionInstructions: z.string(),
       },
       annotations: writeCapableAnnotations,
       _meta: {
@@ -1857,6 +1865,12 @@ export function createSynvistaMcpServer(
         return toolError(writeRes.code, writeRes.message);
       }
 
+      const showControls = rawOptions.showControls === true;
+      const interactionInstructions = buildInteractionInstructions(args.view, showControls);
+      const controlsNote = showControls
+        ? "Inline chart control widgets are enabled (showControls=true)."
+        : "Chart control widgets are hidden by default (showControls=false; pass options.showControls=true to show them).";
+
       const data = {
         datasetRef: { ...resolved.entry.datasetRef },
         cacheHit: resolved.cacheHit,
@@ -1880,9 +1894,10 @@ export function createSynvistaMcpServer(
           backend,
           options: cloneJson(rawOptions),
         },
+        interactionInstructions,
       };
       return toolOk(
-        `Rendered ${args.view} interactive HTML (${width}x${height}, ${writeRes.receipt.bytes} bytes, sha256=${writeRes.receipt.sha256.slice(0, 12)}) to ${writeRes.receipt.path}.`,
+        `Rendered ${args.view} interactive HTML (${width}x${height}, ${writeRes.receipt.bytes} bytes, sha256=${writeRes.receipt.sha256.slice(0, 12)}) to ${writeRes.receipt.path}. ${controlsNote} ${interactionInstructions}`,
         data,
       );
     },
@@ -1894,7 +1909,7 @@ export function createSynvistaMcpServer(
     {
       title: "Show Interactive Plot (Inline MCP App)",
       description:
-        "Validate and prepare an interactive SynVista chart (parallel, circular, density, micro, dotplot, or linked) for inline MCP Apps rendering in read-only mode without writing files to disk.",
+        "Validate and prepare an interactive SynVista chart (parallel, circular, density, micro, dotplot, or linked) for inline MCP Apps rendering in read-only mode without writing files to disk. Chart control widgets default to hidden (options.showControls=false) with clear view-specific interactive operation instructions returned in text and shown in the viewer.",
       inputSchema: {
         ...datasetSourceInputShape,
         view: interactiveViewSchema.describe("SynVista chart view to display interactively"),
@@ -1920,7 +1935,7 @@ export function createSynvistaMcpServer(
           .record(z.string(), z.unknown())
           .optional()
           .describe(
-            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy, showControls, showSummary)",
+            "View-specific options (e.g., selectedBlockId, arcAllocation, metric, displayMode, queryRegion, colorBy, showControls [default false in MCP], showSummary)",
           ),
       },
       outputSchema: {
@@ -1934,6 +1949,7 @@ export function createSynvistaMcpServer(
         description: z.string().optional(),
         backend: z.enum(["auto", "canvas"]),
         options: z.record(z.string(), z.unknown()),
+        interactionInstructions: z.string(),
         warnings: z.array(diagnosticOutputSchema),
       },
       annotations: READ_ONLY_ANNOTATIONS,
@@ -1953,6 +1969,11 @@ export function createSynvistaMcpServer(
 
       const { width, height, options: rawOptions, warnings } = validated;
       const backend = args.backend ?? "auto";
+      const showControls = rawOptions.showControls === true;
+      const interactionInstructions = buildInteractionInstructions(args.view, showControls);
+      const controlsNote = showControls
+        ? "Inline chart control widgets are enabled (showControls=true)."
+        : "Chart control widgets are hidden by default (showControls=false; pass options.showControls=true to show them).";
 
       const data = {
         datasetRef: { ...resolved.entry.datasetRef },
@@ -1965,11 +1986,12 @@ export function createSynvistaMcpServer(
         ...(args.description !== undefined ? { description: args.description } : {}),
         backend,
         options: cloneJson(rawOptions),
+        interactionInstructions,
         warnings: mapCoreDiagnostics(warnings),
       };
 
       return toolOk(
-        `Prepared inline interactive ${args.view} chart (${width}x${height}) for dataset "${data.datasetRef.datasetId}" (${data.datasetRef.refId}). If your MCP client does not support inline MCP Apps UI, use render_html (with --output-dir) for a standalone HTML file or render_svg for vector SVG.`,
+        `Prepared inline interactive ${args.view} chart (${width}x${height}) for dataset "${data.datasetRef.datasetId}" (${data.datasetRef.refId}). ${controlsNote} ${interactionInstructions} Selections and viewport changes in the inline viewer sync back to the assistant. If your MCP client does not support inline MCP Apps UI, use render_html (with --output-dir) for a standalone HTML file or render_svg for vector SVG.`,
         data,
       );
     },

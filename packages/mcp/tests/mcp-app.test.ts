@@ -61,6 +61,7 @@ describe("@axonflux/synvista-mcp MCP Apps (SEP-1865) viewer resource and tool me
     expect(html).toContain("ui/update-model-context");
     expect(html).toContain("ui/resource-teardown");
     expect(html).toContain("fetch_app_dataset");
+    expect(html).toContain("synvista-instructions");
     expect(html.toLowerCase()).not.toContain("<script src=");
     expect(html.toLowerCase()).not.toContain("<link ");
     expect(html).toBe(serializeMcpAppViewerHtml());
@@ -146,6 +147,7 @@ describe("@axonflux/synvista-mcp show_plot (read-only inline MCP App)", () => {
       description?: string;
       backend: string;
       options: Record<string, unknown>;
+      interactionInstructions: string;
       warnings: unknown[];
     };
     expect(firstData.cacheHit).toBe(false);
@@ -156,16 +158,27 @@ describe("@axonflux/synvista-mcp show_plot (read-only inline MCP App)", () => {
     expect(firstData.title).toBe("Inline Parallel");
     expect(firstData.description).toBe("Preview in read-only mode");
     expect(firstData.backend).toBe("auto");
+    expect(firstData.options).toEqual({ showControls: false });
+    expect(firstData.interactionInstructions).toContain("Hover ribbons");
+    expect(firstData.interactionInstructions).not.toContain("block picker");
 
-    // Compact structuredContent (< 2 KiB) + helpful non-UI fallback text
+    // Compact structuredContent (< 2 KiB) + clear interaction guide & non-UI fallback text
     expect(Buffer.byteLength(JSON.stringify(firstData), "utf8")).toBeLessThan(2048);
     const summaryText = (first.content as Array<{ text: string }>)[0]!.text;
+    expect(summaryText).toContain("showControls=false");
+    expect(summaryText).toContain(firstData.interactionInstructions);
     expect(summaryText).toContain("render_html");
     expect(summaryText).toContain("render_svg");
 
     // 2. Remaining views via cached datasetRef
-    const remainingViews = ["circular", "density", "micro", "dotplot", "linked"] as const;
-    for (const view of remainingViews) {
+    const remainingViews = [
+      ["circular", "Hover chords"],
+      ["density", "drag across the track to brush"],
+      ["micro", "scroll mouse wheel to zoom horizontally"],
+      ["dotplot", "drag a 2D box to zoom"],
+      ["linked", "Click a ribbon in Parallel Macrosynteny"],
+    ] as const;
+    for (const [view, expectedCue] of remainingViews) {
       const res = await conn.client.callTool({
         name: "show_plot",
         arguments: {
@@ -180,11 +193,18 @@ describe("@axonflux/synvista-mcp show_plot (read-only inline MCP App)", () => {
         mode: string;
         view: string;
         backend: string;
+        options: Record<string, unknown>;
+        interactionInstructions: string;
       };
       expect(data.cacheHit).toBe(true);
       expect(data.mode).toBe("inline-ui");
       expect(data.view).toBe(view);
       expect(data.backend).toBe("canvas");
+      expect(data.options).toMatchObject({ showControls: false });
+      expect(data.interactionInstructions).toContain(expectedCue);
+      expect((res.content as Array<{ text: string }>)[0]!.text).toContain(
+        data.interactionInstructions,
+      );
       expect(Buffer.byteLength(JSON.stringify(data), "utf8")).toBeLessThan(2048);
     }
 
@@ -295,6 +315,7 @@ describe("@axonflux/synvista-mcp show_plot (read-only inline MCP App)", () => {
         backend: string;
         options: Record<string, unknown>;
       };
+      interactionInstructions: string;
     };
     expect(sc.mode).toBe("file");
     expect(sc.artifact.format).toBe("html");
@@ -305,8 +326,12 @@ describe("@axonflux/synvista-mcp show_plot (read-only inline MCP App)", () => {
       title: "Dotplot Title",
       description: "Dotplot Subtitle",
       backend: "canvas",
-      options: { colorBy: "orientation" },
+      options: { colorBy: "orientation", showControls: false },
     });
+    expect(sc.interactionInstructions).toContain("drag a 2D box to zoom");
+    const htmlSummaryText = (res.content as Array<{ text: string }>)[0]!.text;
+    expect(htmlSummaryText).toContain("showControls=false");
+    expect(htmlSummaryText).toContain(sc.interactionInstructions);
   });
 });
 
@@ -444,24 +469,47 @@ describe("@axonflux/synvista-mcp MCP App XSS escaping guarantees", () => {
     expect(viewerHtml.slice(viewerHtml.lastIndexOf("<script>"))).not.toContain("innerHTML");
   });
 
-  test("show_plot accepts boolean showControls/showSummary and rejects non-booleans", async () => {
+  test("show_plot defaults showControls to false, accepts explicit opt-in true, and rejects non-booleans", async () => {
     const ws = await createTempWorkspace();
     cleanups.push(ws.cleanup);
     const datasetPath = await ws.writeJson("sample.json", createScoredCanonicalDataset());
     const conn = await connectInMemoryMcp({ allowRoots: [ws.dir] });
     cleanups.push(conn.close);
 
-    const okRes = await conn.client.callTool({
+    const defaultRes = await conn.client.callTool({
       name: "show_plot",
       arguments: {
         datasetPath,
         view: "parallel",
-        options: { showControls: false, showSummary: true },
       },
     });
-    expect(okRes.isError).not.toBe(true);
-    const sc = okRes.structuredContent as { options: Record<string, unknown> };
-    expect(sc.options).toMatchObject({ showControls: false, showSummary: true });
+    expect(defaultRes.isError).not.toBe(true);
+    const defaultSc = defaultRes.structuredContent as {
+      options: Record<string, unknown>;
+      interactionInstructions: string;
+    };
+    expect(defaultSc.options).toEqual({ showControls: false });
+    expect(defaultSc.interactionInstructions).not.toContain("block picker");
+    expect((defaultRes.content as Array<{ text: string }>)[0]!.text).toContain(
+      "showControls=false",
+    );
+
+    const optInRes = await conn.client.callTool({
+      name: "show_plot",
+      arguments: {
+        datasetPath,
+        view: "parallel",
+        options: { showControls: true, showSummary: true },
+      },
+    });
+    expect(optInRes.isError).not.toBe(true);
+    const optInSc = optInRes.structuredContent as {
+      options: Record<string, unknown>;
+      interactionInstructions: string;
+    };
+    expect(optInSc.options).toMatchObject({ showControls: true, showSummary: true });
+    expect(optInSc.interactionInstructions).toContain("block picker");
+    expect((optInRes.content as Array<{ text: string }>)[0]!.text).toContain("showControls=true");
 
     const badRes = await conn.client.callTool({
       name: "show_plot",

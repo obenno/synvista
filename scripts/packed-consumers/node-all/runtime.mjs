@@ -585,10 +585,19 @@ async function verifyMcpStdioBinary(binPath, cwd, allowRoot, outputDir, datasetP
     assert.equal(renderHtmlRes.error, undefined);
     assert.notEqual(renderHtmlRes.result.isError, true, JSON.stringify(renderHtmlRes.result));
     const htmlPath = renderHtmlRes.result.structuredContent.artifact.path;
+    assert.equal(renderHtmlRes.result.structuredContent.viewer.options.showControls, false);
+    assert.equal(
+      typeof renderHtmlRes.result.structuredContent.interactionInstructions === "string" &&
+        renderHtmlRes.result.structuredContent.interactionInstructions.includes(
+          "Interactive controls:",
+        ),
+      true,
+    );
     const html = await readFile(htmlPath, "utf8");
     assert.equal(html.startsWith("<!DOCTYPE html>\n"), true);
     assert.equal(html.includes("SynVistaBrowser"), true);
     assert.equal(html.includes("synvista-chart-micro"), true);
+    assert.equal(html.includes('id="synvista-instructions"'), true);
 
     const previewRes = await sendRpc(7, "tools/call", {
       name: "show_plot",
@@ -602,6 +611,14 @@ async function verifyMcpStdioBinary(binPath, cwd, allowRoot, outputDir, datasetP
     assert.notEqual(previewRes.result.isError, true, JSON.stringify(previewRes.result));
     assert.equal(previewRes.result.structuredContent.mode, "inline-ui");
     assert.equal(previewRes.result.structuredContent.view, "linked");
+    assert.equal(previewRes.result.structuredContent.options.showControls, false);
+    assert.equal(
+      typeof previewRes.result.structuredContent.interactionInstructions === "string" &&
+        previewRes.result.structuredContent.interactionInstructions.includes(
+          "Interactive controls:",
+        ),
+      true,
+    );
 
     const fetchRes = await sendRpc(8, "tools/call", {
       name: "fetch_app_dataset",

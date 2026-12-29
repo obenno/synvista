@@ -27,6 +27,40 @@ export const VIEW_LABELS: Readonly<Record<StandaloneHtmlView, string>> = {
   linked: "Linked Synteny Explorer",
 };
 
+const INTERACTION_INSTRUCTIONS_BASE: Readonly<Record<StandaloneHtmlView, string>> = {
+  parallel:
+    "Interactive controls: Hover ribbons to inspect synteny blocks; click a ribbon to select (click empty background to clear). Use Parallel / Circular to switch layout, or Save SVG / Save PNG to export.",
+  circular:
+    "Interactive controls: Hover chords to inspect synteny blocks; click a chord to select (click empty background to clear). Use Parallel / Circular to switch layout, or Save SVG / Save PNG to export.",
+  density:
+    "Interactive controls: Hover bins to inspect counts; drag across the track to brush a genomic window, drag inside the brush to pan, drag edges to resize, or click outside / Clear brush to reset. Switch Genes / Anchor pairs, or export with Save SVG / Save PNG.",
+  micro:
+    "Interactive controls: Hover genes or anchor ribbons to inspect details; click to select (click empty background to clear); scroll mouse wheel to zoom horizontally and drag horizontally to pan when zoomed. Export with Save SVG / Save PNG.",
+  dotplot:
+    "Interactive controls: Hover points to inspect anchor pairs; drag a 2D box to zoom (press Escape to cancel drag); double-click the plot or click Reset zoom to restore the full view. Export with Save SVG / Save PNG.",
+  linked:
+    "Interactive controls: Click a ribbon in Parallel Macrosynteny to focus Density and Microsynteny on that block; drag-brush in Synteny Density to zoom Microsynteny (use Genes / Anchor pairs or Clear brush); wheel-zoom, drag-pan, hover, or click features/anchors in Microsynteny. Export any panel with Save SVG / Save PNG.",
+};
+
+const INTERACTION_CONTROLS_NOTE: Readonly<Record<StandaloneHtmlView, string>> = {
+  parallel: "Use the block picker below the plot to select overlapping blocks or clear selection.",
+  circular: "Use the block picker below the plot to select overlapping blocks or clear selection.",
+  density:
+    "Use the keyboard brush controls below the plot (Arrow keys move, Shift+Arrow resizes end, Alt+Arrow resizes start, Home/End snap, Escape clears).",
+  micro: "Use the item picker and zoom buttons below the plot for keyboard selection and zooming.",
+  dotplot: "Use the coordinate bounds inputs below the plot to enter exact x/y ranges.",
+  linked:
+    "Inline chart control widgets are enabled beneath each panel for keyboard selection, brushing, and zooming.",
+};
+
+export function buildInteractionInstructions(
+  view: StandaloneHtmlView,
+  showControls = false,
+): string {
+  const base = INTERACTION_INSTRUCTIONS_BASE[view];
+  return showControls ? `${base} ${INTERACTION_CONTROLS_NOTE[view]}` : base;
+}
+
 let cachedBrowserBundle: string | null = null;
 
 export function escapeHtml(text: string): string {
@@ -162,6 +196,16 @@ export function buildViewerCss(options?: {
     "      background: #fef2f2;",
     "      color: #991b1b;",
     "      font-size: 0.9rem;",
+    "    }",
+    "    .sv-instructions {",
+    "      margin: 0 0 12px;",
+    "      padding: 8px 12px;",
+    "      border-radius: 8px;",
+    "      border: 1px solid var(--sv-border);",
+    "      background: var(--sv-surface);",
+    "      color: var(--sv-muted);",
+    "      font-size: 0.85rem;",
+    "      line-height: 1.45;",
     "    }",
     "    .sv-empty {",
     "      padding: 24px 16px;",
@@ -315,6 +359,9 @@ export function renderLinkedPanelsBody(): string {
 }
 
 export function buildViewerControllerScript(): string {
+  const instructionsBaseJson = escapeJsonForScript(INTERACTION_INSTRUCTIONS_BASE);
+  const instructionsControlsJson = escapeJsonForScript(INTERACTION_CONTROLS_NOTE);
+
   return `function createSynvistaViewerController(hooks) {
   "use strict";
   hooks = hooks || {};
@@ -327,6 +374,9 @@ export function buildViewerControllerScript(): string {
     dotplot: "Synteny Dotplot",
     linked: "Linked Synteny Explorer"
   };
+
+  var INTERACTION_INSTRUCTIONS_BASE = ${instructionsBaseJson};
+  var INTERACTION_CONTROLS_NOTE = ${instructionsControlsJson};
 
   var PARALLEL_KEYS = [
     "visibleBlockIds", "colors", "opacity", "horizontalPadding", "verticalPadding",
@@ -361,6 +411,7 @@ export function buildViewerControllerScript(): string {
 
   var alertEl = document.getElementById("synvista-alert");
   var backendEl = document.getElementById("synvista-backend");
+  var instructionsEl = document.getElementById("synvista-instructions");
 
   function showAlert(message) {
     if (!alertEl) return;
@@ -372,6 +423,28 @@ export function buildViewerControllerScript(): string {
     if (!alertEl) return;
     alertEl.textContent = "";
     alertEl.hidden = true;
+  }
+
+  function formatInteractionInstructions(view, showControls) {
+    var base = INTERACTION_INSTRUCTIONS_BASE[view] || "";
+    if (!base) return "";
+    if (showControls && INTERACTION_CONTROLS_NOTE[view]) {
+      return base + " " + INTERACTION_CONTROLS_NOTE[view];
+    }
+    return base;
+  }
+
+  function setInstructions(view, showControls) {
+    if (!instructionsEl) return;
+    var text = formatInteractionInstructions(view, showControls === true);
+    instructionsEl.textContent = text;
+    instructionsEl.hidden = text.length === 0;
+  }
+
+  function clearInstructions() {
+    if (!instructionsEl) return;
+    instructionsEl.textContent = "";
+    instructionsEl.hidden = true;
   }
 
   function formatDiag(diags, fallback) {
@@ -669,6 +742,7 @@ export function buildViewerControllerScript(): string {
       return false;
     }
     activeSingleView = view;
+    setInstructions(view, opts.showControls === true);
     if (view === "parallel" || view === "circular") {
       setLayoutButtons(view);
     }
@@ -838,6 +912,7 @@ export function buildViewerControllerScript(): string {
     }
 
     var densitySide = opts.side === "subject" ? "subject" : "query";
+    setInstructions("linked", opts.showControls === true);
     setMetricButtons(currentDensityMetric);
 
     var macroOpts = Object.assign(pick(opts, PARALLEL_KEYS), {
@@ -966,7 +1041,11 @@ export function buildViewerControllerScript(): string {
     }
     currentPayload = payload;
     prepared = nextPrepared;
-    opts = payload.options && typeof payload.options === "object" ? payload.options : {};
+    var rawOpts = payload.options && typeof payload.options === "object" ? payload.options : {};
+    opts = Object.assign({}, rawOpts);
+    if (typeof opts.showControls !== "boolean") {
+      opts.showControls = false;
+    }
     svgOpts = payload.svgOptions && typeof payload.svgOptions === "object" ? payload.svgOptions : {};
     backend = payload.backend === "canvas" ? "canvas" : "auto";
     datasetId = prepared.datasetId || "synvista";
@@ -1060,6 +1139,8 @@ export function buildViewerControllerScript(): string {
     VIEW_LABELS: VIEW_LABELS,
     showAlert: showAlert,
     clearAlert: clearAlert,
+    setInstructions: setInstructions,
+    clearInstructions: clearInstructions,
     renderPanels: renderPanels,
     mountPayload: mountPayload,
     remount: remount,
@@ -1110,6 +1191,14 @@ export function serializeStandaloneHtml(input: StandaloneHtmlInput): string {
       ? input.description
       : undefined;
   const backend: StandaloneHtmlBackend = input.backend ?? "auto";
+  const resolvedOptions: Record<string, unknown> = { ...(input.options ?? {}) };
+  if (typeof resolvedOptions.showControls !== "boolean") {
+    resolvedOptions.showControls = false;
+  }
+  const instructionsText = buildInteractionInstructions(
+    input.view,
+    resolvedOptions.showControls === true,
+  );
 
   const payload = {
     view: input.view,
@@ -1117,7 +1206,7 @@ export function serializeStandaloneHtml(input: StandaloneHtmlInput): string {
     height: input.height,
     title: titleText,
     backend,
-    options: input.options ?? {},
+    options: resolvedOptions,
     svgOptions: input.svgOptions ?? {},
     dataset: input.dataset,
   };
@@ -1154,6 +1243,7 @@ export function serializeStandaloneHtml(input: StandaloneHtmlInput): string {
     "      </div>",
     "    </header>",
     '    <div id="synvista-alert" class="sv-alert" role="alert" hidden></div>',
+    `    <p id="synvista-instructions" class="sv-instructions" role="note" aria-label="Interactive operation instructions">${escapeHtml(instructionsText)}</p>`,
     bodyPanels,
     "  </main>",
     `  <script id="synvista-payload" type="application/json">${payloadJson}</script>`,

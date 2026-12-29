@@ -949,6 +949,17 @@ describe("@axonflux/synvista-mcp Slice 8: render_html standalone interactive HTM
     const parallelHtml = await readFile(fromPathData.artifact.path, "utf8");
     expect(parallelHtml.startsWith("<!DOCTYPE html>\n")).toBe(true);
     expect(parallelHtml).toContain("SynVistaBrowser");
+    expect(parallelHtml).toContain('id="synvista-instructions"');
+    expect(parallelHtml).toContain("Hover ribbons to inspect synteny blocks");
+    const parallelPayloadMatch =
+      /<script id="synvista-payload" type="application\/json">([\s\S]*?)<\/script>/.exec(
+        parallelHtml,
+      );
+    expect(parallelPayloadMatch).not.toBeNull();
+    const parallelPayload = JSON.parse(parallelPayloadMatch![1]!) as {
+      options: Record<string, unknown>;
+    };
+    expect(parallelPayload.options.showControls).toBe(false);
     expect(fromPathData.artifact.bytes).toBe(Buffer.byteLength(parallelHtml, "utf8"));
     expect(fromPathData.artifact.sha256).toBe(
       createHash("sha256").update(Buffer.from(parallelHtml, "utf8")).digest("hex"),

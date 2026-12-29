@@ -537,6 +537,7 @@ ${buildViewerControllerScript()}
     pendingContextUpdate = null;
     stopResizeObserver();
     rejectPendingRequests("MCP App viewer torn down.");
+    controller.clearInstructions();
     controller.disposeAll();
     if (panelsEl) panelsEl.replaceChildren();
     postToHost({
@@ -597,6 +598,7 @@ ${buildViewerControllerScript()}
         }
       } else if (msg.method === "ui/notifications/tool-cancelled") {
         renderGen += 1;
+        controller.clearInstructions();
         controller.disposeAll();
         if (emptyEl) {
           emptyEl.textContent = "Visualization request cancelled.";
@@ -686,6 +688,7 @@ export function serializeMcpAppViewerHtml(): string {
     "      </div>",
     "    </header>",
     '    <div id="synvista-alert" class="sv-alert" role="alert" hidden></div>',
+    '    <p id="synvista-instructions" class="sv-instructions" role="note" aria-label="Interactive operation instructions" hidden></p>',
     '    <div id="synvista-empty" class="sv-empty">Waiting for SynVista tool result...</div>',
     '    <div id="synvista-panels"></div>',
     "  </main>",

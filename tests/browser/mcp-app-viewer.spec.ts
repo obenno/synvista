@@ -337,6 +337,13 @@ test.describe("MCP Apps (SEP-1865) sandboxed iframe viewer", () => {
       await expect(frame.locator("#synvista-title")).toHaveText(xssTitle);
       await expect(frame.locator("#synvista-alert")).toBeHidden();
 
+      // Default MCP invocation hides inner chart control widgets and shows view-specific instructions
+      await expect(frame.locator("#synvista-chart-main select")).toBeHidden();
+      await expect(frame.locator("#synvista-instructions")).toBeVisible();
+      await expect(frame.locator("#synvista-instructions")).toContainText(
+        "Hover ribbons to inspect synteny blocks",
+      );
+
       // Verify SEP-1865 handshake, fetch_app_dataset call, and size-changed notification
       await expect
         .poll(async () => (await getHostLog(page)).sizeChanged.length, { timeout: 10_000 })
@@ -357,6 +364,10 @@ test.describe("MCP Apps (SEP-1865) sandboxed iframe viewer", () => {
       await expect(frame.locator("#synvista-chart-main canvas").first()).toBeVisible({
         timeout: 15_000,
       });
+      await expect(frame.locator("#synvista-instructions")).toContainText(
+        "Hover chords to inspect synteny blocks",
+      );
+      await expect(frame.locator("#synvista-chart-main select")).toBeHidden();
 
       await expect
         .poll(
@@ -383,6 +394,10 @@ test.describe("MCP Apps (SEP-1865) sandboxed iframe viewer", () => {
       await expect(frame.locator("#synvista-chart-main canvas").first()).toBeVisible({
         timeout: 15_000,
       });
+      await expect(frame.locator("#synvista-instructions")).toContainText(
+        "Hover ribbons to inspect synteny blocks",
+      );
+      await expect(frame.locator("#synvista-chart-main select")).toBeHidden();
       const parallelBox = await frame.locator("#synvista-chart-main canvas").first().boundingBox();
       expect(parallelBox).not.toBeNull();
       await page.mouse.click(
@@ -428,6 +443,7 @@ test.describe("MCP Apps (SEP-1865) sandboxed iframe viewer", () => {
       );
       expect(teardownResult).toEqual({});
       await expect(frame.locator("#synvista-chart-main canvas")).toHaveCount(0);
+      await expect(frame.locator("#synvista-instructions")).toBeHidden();
 
       expect(guards.consoleErrors).toEqual([]);
       expect(guards.pageErrors).toEqual([]);
@@ -474,6 +490,10 @@ test.describe("MCP Apps (SEP-1865) sandboxed iframe viewer", () => {
 
       await expect(frame.locator("#synvista-title")).toHaveText("Dotplot via render_html");
       await expect(frame.locator("#synvista-alert")).toBeHidden();
+      await expect(frame.locator("#synvista-chart-main input")).toHaveCount(4);
+      await expect(frame.locator("#synvista-chart-main input").first()).toBeHidden();
+      await expect(frame.locator("#synvista-instructions")).toBeVisible();
+      await expect(frame.locator("#synvista-instructions")).toContainText("drag a 2D box to zoom");
 
       // Drag a brush box inside the plot area to zoom dotplot
       const startX = box!.x + box!.width * 0.25;
@@ -520,6 +540,7 @@ test.describe("MCP Apps (SEP-1865) sandboxed iframe viewer", () => {
       );
       expect(teardownResult).toEqual({});
       await expect(frame.locator("#synvista-chart-main canvas")).toHaveCount(0);
+      await expect(frame.locator("#synvista-instructions")).toBeHidden();
 
       expect(guards.consoleErrors).toEqual([]);
       expect(guards.pageErrors).toEqual([]);
@@ -584,6 +605,10 @@ test.describe("MCP Apps (SEP-1865) sandboxed iframe viewer", () => {
 
       // Clear brush works cleanly without errors
       await frame.locator('button[data-action="clear-brush"]').click();
+      await expect(frame.locator("#synvista-instructions")).toContainText(
+        "Click a ribbon in Parallel Macrosynteny",
+      );
+      await expect(frame.locator("#synvista-chart-macro select")).toBeHidden();
 
       // Teardown removes all 3 canvases
       const teardownResult = await page.evaluate(() =>
@@ -596,6 +621,55 @@ test.describe("MCP Apps (SEP-1865) sandboxed iframe viewer", () => {
       expect(teardownResult).toEqual({});
       await expect(frame.locator(".plot canvas")).toHaveCount(0);
 
+      expect(guards.consoleErrors).toEqual([]);
+      expect(guards.pageErrors).toEqual([]);
+      expect(guards.externalRequests).toEqual([]);
+    } finally {
+      await conn.close();
+    }
+  });
+
+  test("explicit options.showControls=true re-enables inline chart control widgets and appends widget instructions", async ({
+    page,
+  }) => {
+    const guards = attachGuards(page);
+    const conn = await connectServer({ allowRoots: [workDir] });
+
+    try {
+      const previewResult = await conn.client.callTool({
+        name: "show_plot",
+        arguments: {
+          datasetPath,
+          view: "parallel",
+          width: 900,
+          height: 400,
+          options: { showControls: true },
+        },
+      });
+      expect(previewResult.isError).not.toBe(true);
+
+      await mountViewerInSandboxedHost(
+        page,
+        viewerHtml,
+        previewResult as Record<string, unknown>,
+        conn.client,
+      );
+
+      const frame = page.frameLocator("#mcp-app-frame");
+      await expect(frame.locator("#synvista-chart-main canvas").first()).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(frame.locator("#synvista-chart-main select")).toBeVisible();
+      await expect(frame.locator("#synvista-instructions")).toContainText("block picker");
+
+      const teardownResult = await page.evaluate(() =>
+        (
+          (window as unknown as Record<string, unknown>).__sendTeardown as () => Promise<
+            Record<string, unknown>
+          >
+        )(),
+      );
+      expect(teardownResult).toEqual({});
       expect(guards.consoleErrors).toEqual([]);
       expect(guards.pageErrors).toEqual([]);
       expect(guards.externalRequests).toEqual([]);
