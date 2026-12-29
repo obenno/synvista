@@ -13,16 +13,16 @@ npm run docs:build
 npm run docs:preview
 ```
 
-Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the plot gallery](http://127.0.0.1:4178/synvista/v0.2.1/gallery.html). Stop with Ctrl+C before testing. A static HTTP server is required for ES modules and JSON. The local preview binds to loopback.
+Open [the local research guide](http://127.0.0.1:4178/synvista/) or [the plot gallery](http://127.0.0.1:4178/synvista/v0.2.2/gallery.html). Stop with Ctrl+C before testing. A static HTTP server is required for ES modules and JSON. The local preview binds to loopback.
 
 The guide defaults to the release version in [package.json](../../package.json). The build checks all six workspace manifests and [r/DESCRIPTION](../../r/DESCRIPTION) against it. Use that version for the path, titles, install instructions, gallery citation and Markdown. The dataset schema has its own version. The rendered pages describe the release. Keep distribution status and approval steps in the [release runbook](../release.md). Until public installation is verified, use the source instructions or trusted local archives for testing.
 
-The cover links straight to the live examples. **Read the docs** opens [Overview](http://127.0.0.1:4178/synvista/v0.2.1/choose-a-plot.html). The cover’s circular illustration uses `circular.json`. Each live module uses one [synthetic dataset](datasets.mjs). Enable JavaScript to explore the four examples:
+The cover links straight to the live examples. **Read the docs** opens [Overview](http://127.0.0.1:4178/synvista/v0.2.2/choose-a-plot.html). The cover’s circular illustration uses `circular.json`. Each live module uses one [synthetic dataset](datasets.mjs). Enable JavaScript to explore the four examples:
 
-1. [Macrosynteny](http://127.0.0.1:4178/synvista/v0.2.1/gallery.html): switch between Parallel and Circular on `parallel.json`. The selected block follows the layout. Each switch disposes of the previous chart.
-2. [Microsynteny](http://127.0.0.1:4178/synvista/v0.2.1/micro.html): inspect the unmatched gene D and its neighbors independently.
-3. [Linked plots](http://127.0.0.1:4178/synvista/v0.2.1/linked.html): `linkMacroDensityMicro` follows a block on `linked.json`. Parallel and Microsynteny keep their standalone heights. The 90 px density plot shows 48 bins in one 36 px band. Count all query genes by default or choose Anchor pairs for declared pairs within the block bounds. Brush the middle of the inversion to narrow microsynteny from 28 genes and 24 ribbons to 14 genes and 12 ribbons. Clear the brush to restore the block or clear the block to see the whole sequence.
-4. [Dotplot](http://127.0.0.1:4178/synvista/v0.2.1/dotplot.html): inspect one dot per anchor pair across both chromosomes, including 25 reverse pairs out of 140.
+1. [Macrosynteny](http://127.0.0.1:4178/synvista/v0.2.2/gallery.html): switch between Parallel and Circular on `parallel.json`. The selected block follows the layout. Each switch disposes of the previous chart.
+2. [Microsynteny](http://127.0.0.1:4178/synvista/v0.2.2/micro.html): inspect the unmatched gene D and its neighbors independently.
+3. [Linked plots](http://127.0.0.1:4178/synvista/v0.2.2/linked.html): `linkMacroDensityMicro` follows a block on `linked.json`. Parallel and Microsynteny keep their standalone heights. The 90 px density plot shows 48 bins in one 36 px band. Count all query genes by default or choose Anchor pairs for declared pairs within the block bounds. Brush the middle of the inversion to narrow microsynteny from 28 genes and 24 ribbons to 14 genes and 12 ribbons. Clear the brush to restore the block or clear the block to see the whole sequence.
+4. [Dotplot](http://127.0.0.1:4178/synvista/v0.2.2/dotplot.html): inspect one dot per anchor pair across both chromosomes, including 25 reverse pairs out of 140.
 
 Older `parallel.html` and `circular.html` bookmarks choose the starting layout. `density.html` opens Linked plots with the Gap block and Anchor pairs selected (257 pairs, peak 18, seven empty 100 kb bins). Keep the original JSON downloads and Markdown alternates available. Only canonical examples belong in the sidebar, search results and `llms.txt`.
 
@@ -57,7 +57,7 @@ The [checks](../../tests/docs/) rebuild the guide, typecheck the browser example
 
 ## Project Pages handoff
 
-The build replaces `docs/site/dist/`. Keep `dist/synvista/` intact for review. Its top-level index routes to `v0.2.1/` by default. To review a copy independently, serve the directory containing `synvista/` and open `/synvista/`. For a different mount, set `SYNVISTA_DOCS_BASE` to an absolute path with a trailing slash, such as `/lab/plots/`, for the build and tests. The generated asset and search paths include this prefix and the version. Generated output stays out of Git.
+The build replaces `docs/site/dist/`. Keep `dist/synvista/` intact for review. Its top-level index routes to `v0.2.2/` by default. To review a copy independently, serve the directory containing `synvista/` and open `/synvista/`. For a different mount, set `SYNVISTA_DOCS_BASE` to an absolute path with a trailing slash, such as `/lab/plots/`, for the build and tests. The generated asset and search paths include this prefix and the version. Generated output stays out of Git.
 
 1. Before release, reconcile the guide with the exact approved candidate, archive digests and installation channels. Rebuild and rerun the checks. Confirm the npm pins and the `obenno` R-universe source separately under the [release gates](../release.md). Local checks do not establish public availability.
 2. Record the commit, configured version, output file inventory and digests. Obtain explicit #77 approval for the exact artifact and deployment. This CI job has read access only and never deploys.

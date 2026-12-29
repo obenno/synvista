@@ -2,7 +2,7 @@
 
 Model Context Protocol (MCP) stdio server (`synvista-mcp`) and programmatic server factory (`createSynvistaMcpServer`) for bounded, read-safe comparative-genomics synteny inspection, pure-vector SVG rendering, self-contained offline interactive HTML generation, and inline MCP Apps (`SEP-1865`) interactive chart rendering over [SynVista](https://obenno.github.io/synvista/) canonical `0.1.0` datasets.
 
-[Documentation](https://obenno.github.io/synvista/) · [MCP Guide](https://obenno.github.io/synvista/v0.2.1/mcp.html) · [MCP Reference](https://obenno.github.io/synvista/v0.2.1/mcp-reference.html) · [GitHub](https://github.com/obenno/synvista)
+[Documentation](https://obenno.github.io/synvista/) · [MCP Guide](https://obenno.github.io/synvista/v0.2.2/mcp.html) · [MCP Reference](https://obenno.github.io/synvista/v0.2.2/mcp-reference.html) · [GitHub](https://github.com/obenno/synvista)
 
 Built on `@modelcontextprotocol/sdk`, `zod`, `@axonflux/synvista-core`, and `@axonflux/synvista-mcscan`, plus a build-time-copied `@axonflux/synvista-browser/bundle` asset for offline HTML and MCP Apps (zero `pixi.js` npm dependencies). Requires Node.js `>=22.12.0`.
 

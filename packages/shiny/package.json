@@ -1,6 +1,6 @@
 {
   "name": "@axonflux/synvista-shiny",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/obenno/synvista.git",
@@ -51,7 +51,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.bundle.json --noEmit"
   },
   "dependencies": {
-    "@axonflux/synvista-browser": "0.2.1",
-    "@axonflux/synvista-core": "0.2.1"
+    "@axonflux/synvista-browser": "0.2.2",
+    "@axonflux/synvista-core": "0.2.2"
   }
 }

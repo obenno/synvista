@@ -2,7 +2,7 @@
 
 Host-neutral canonical `0.1.0` synteny dataset validation, immutable preparation, indexed biological queries, opt-in one-best-hit reduction, pure multi-view geometry layouts, and standalone vector SVG serialization for [SynVista](https://obenno.github.io/synvista/).
 
-[Documentation & Live Gallery](https://obenno.github.io/synvista/) · [API Reference](https://obenno.github.io/synvista/v0.2.1/reference.html) · [Schema Reference](https://obenno.github.io/synvista/v0.2.1/schema-reference.html) · [GitHub](https://github.com/obenno/synvista)
+[Documentation & Live Gallery](https://obenno.github.io/synvista/) · [API Reference](https://obenno.github.io/synvista/v0.2.2/reference.html) · [Schema Reference](https://obenno.github.io/synvista/v0.2.2/schema-reference.html) · [GitHub](https://github.com/obenno/synvista)
 
 ## Installation
 

@@ -1,3 +1,15 @@
+# synvista 0.2.2
+
+- Add `showExtentBasis` (default `FALSE`) on `synvista_parallel()` and
+  `synvista_circular()` (plus `synvista_update()` and SVG/PNG exports) so wide
+  chromosome labels display clean bare names without `(data)` or `(full)`
+  suffixes while retaining extent basis in tooltips, ARIA labels, and summaries.
+- Add `labelRotation` (`"auto"` default, or `"none"`) on `synvista_dotplot()`
+  to auto-rotate colliding X/Y axis labels, expand margins within safe caps, and
+  truncate ultra-long names with ellipsis identically across DOM, SVG, and PNG.
+- Sync the standalone `htmlwidgets` runtime bundle with
+  `@axonflux/synvista-*@0.2.2`.
+
 # synvista 0.2.1
 
 - Align version metadata with the `@axonflux/synvista-*@0.2.1` npm package

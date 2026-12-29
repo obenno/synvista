@@ -75,7 +75,7 @@ HTMLWidgets.widget(window.SynVistaShiny.createHtmlWidgetFactory());
 - Same-view `renderValue` calls perform atomic in-place `chart.update(...)`; invalid candidates preserve committed state.
 - Cross-view `renderValue` keeps the current chart until the new view mounts successfully, then disposes the old chart and reconciles its links.
 - For the lifetime of a widget, each committed `(datasetId, revision)` identifies the same content across all five views, including proxy updates. Give changed data a fresh revision. Rejected candidates do not reserve a revision.
-- Supply chart settings under `options` on both `renderValue` and proxy `update`. The widget displays validation and export errors even outside Shiny. See the [Chart Options & Recovery Guide](https://obenno.github.io/synvista/v0.2.1/chart-options.html).
+- Supply chart settings under `options` on both `renderValue` and proxy `update`. The widget displays validation and export errors even outside Shiny. See the [Chart Options & Recovery Guide](https://obenno.github.io/synvista/v0.2.2/chart-options.html).
 - `createHtmlWidgetFactory()` automatically relaxes fixed `htmlwidgets` inline heights to `auto` on mount (restoring on dispose) so stacked Shiny widgets never overlap sibling controls.
 - `resize(width, height)` updates dimensions and calls `chart.resize()`.
 - `dispose()` and Shiny's `shiny:unbound` DOM event clean up listeners, unregister links without disposing sibling charts, and fence in-flight async mounts so late-resolving charts are immediately disposed.

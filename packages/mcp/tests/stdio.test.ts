@@ -67,7 +67,7 @@ describe("@axonflux/synvista-mcp Slice 7: CLI flags and real synvista-mcp stdio 
 
     const verRes = await execFileAsync(process.execPath, [binPath, "--version"]);
     expect(verRes.stdout).toBe("");
-    expect(verRes.stderr.trim()).toBe("synvista-mcp 0.2.1");
+    expect(verRes.stderr.trim()).toBe("synvista-mcp 0.2.2");
 
     let exitCode: number | undefined;
     let stderrText = "";
