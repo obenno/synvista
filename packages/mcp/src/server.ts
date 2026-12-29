@@ -260,6 +260,22 @@ function validateInteractiveView(
       error: toolError("invalid-option", "options.showSummary must be a boolean."),
     };
   }
+  if (rawOptions.showExtentBasis !== undefined && typeof rawOptions.showExtentBasis !== "boolean") {
+    return {
+      ok: false,
+      error: toolError("invalid-option", "options.showExtentBasis must be a boolean."),
+    };
+  }
+  if (
+    rawOptions.labelRotation !== undefined &&
+    rawOptions.labelRotation !== "auto" &&
+    rawOptions.labelRotation !== "none"
+  ) {
+    return {
+      ok: false,
+      error: toolError("invalid-option", 'options.labelRotation must be "auto" or "none".'),
+    };
+  }
 
   if (
     (args.view === "parallel" || args.view === "circular" || args.view === "linked") &&
@@ -287,6 +303,8 @@ function validateInteractiveView(
   const coreOptions: Record<string, unknown> = { ...rawOptions };
   delete coreOptions.showControls;
   delete coreOptions.showSummary;
+  delete coreOptions.showExtentBasis;
+  delete coreOptions.labelRotation;
   delete coreOptions.selectedBlockId;
 
   switch (args.view) {

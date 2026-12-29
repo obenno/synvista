@@ -1,6 +1,7 @@
 import type {
   DotplotColorBy,
   DotplotDomain,
+  DotplotLabelRotation,
   DotplotOneBestHitOptions,
   DotplotScoreRange,
   DotplotSvgOverflowPolicy,
@@ -10,6 +11,8 @@ import type {
   SvgFontOptions,
   SyntenyDataset,
 } from "@axonflux/synvista-core";
+
+export type { DotplotLabelRotation };
 import type {
   ActiveBackend,
   BackendPreference,
@@ -115,6 +118,8 @@ export interface DotplotChartOptions {
   readonly showControls?: boolean;
   /** Whether to show viewport summary and status text below the canvas (default: false). */
   readonly showSummary?: boolean;
+  /** Axis label rotation strategy: `"auto"` (default) rotates/truncates colliding labels and expands margins; `"none"` keeps horizontal X and vertical Y. */
+  readonly labelRotation?: DotplotLabelRotation;
 }
 
 export interface DotplotChartUpdateOptions {
@@ -145,6 +150,7 @@ export interface DotplotChartUpdateOptions {
   readonly sequenceLabels?: Readonly<Record<string, string>>;
   readonly showControls?: boolean;
   readonly showSummary?: boolean;
+  readonly labelRotation?: DotplotLabelRotation;
 }
 
 export interface DotplotChartUpdateInput {
@@ -257,6 +263,7 @@ export interface DotplotChartSvgExportOptions {
   readonly includeGridlines?: boolean;
   readonly maxVectorPoints?: number;
   readonly overflowPolicy?: DotplotSvgOverflowPolicy;
+  readonly labelRotation?: DotplotLabelRotation;
 }
 
 export interface DotplotChartSvgExportResult extends ChartSvgExportResult {
@@ -271,6 +278,7 @@ export interface DotplotChartPngExportOptions {
   readonly font?: SvgFontOptions;
   readonly includeLabels?: boolean;
   readonly includeGridlines?: boolean;
+  readonly labelRotation?: DotplotLabelRotation;
 }
 
 export interface DotplotChart {

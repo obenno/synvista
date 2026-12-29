@@ -76,6 +76,8 @@ export interface ParallelSvgOptions extends SvgSerializeBaseOptions {
   readonly selectedBlockId?: string | null;
   readonly hoveredBlockId?: string | null;
   readonly includeEmptyLabel?: boolean;
+  /** Whether to append `" (full)"` or `" (data)"` extent-basis suffixes to wide track labels (default: false). */
+  readonly showExtentBasis?: boolean;
 }
 
 export interface CircularSvgOptions extends SvgSerializeBaseOptions {
@@ -89,6 +91,8 @@ export interface CircularSvgOptions extends SvgSerializeBaseOptions {
   readonly includeTicks?: boolean;
   readonly includeTickLabels?: boolean;
   readonly includeEmptyLabel?: boolean;
+  /** Whether to append `" (full)"` or `" (data)"` extent-basis suffixes to wide arc labels (default: false). */
+  readonly showExtentBasis?: boolean;
 }
 
 export const SVG_HEX_COLOR_PATTERN = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -492,6 +496,7 @@ interface ResolvedMacroSvgStyle {
   readonly includeEmptyLabel: boolean;
   readonly includeTicks: boolean;
   readonly includeTickLabels: boolean;
+  readonly showExtentBasis: boolean;
 }
 
 const REQUIRED_COLOR_FIELDS = [
@@ -547,6 +552,7 @@ function validateMacroSvgOptions(
       includeEmptyLabel: true,
       includeTicks: true,
       includeTickLabels: true,
+      showExtentBasis: false,
     });
   }
 
@@ -864,6 +870,7 @@ function validateMacroSvgOptions(
     "includeTickLabels",
     true,
   );
+  const showExtentBasis = checkBool(options.showExtentBasis, "showExtentBasis", false);
 
   if (errors.length > 0) {
     return failure(errors);
@@ -890,6 +897,7 @@ function validateMacroSvgOptions(
     includeEmptyLabel,
     includeTicks,
     includeTickLabels,
+    showExtentBasis,
   });
 }
 
@@ -1053,7 +1061,7 @@ export function serializeParallelSvg(
       );
       const basisTag = track.extentBasis === "full-length" ? "full" : "data";
       const labelText =
-        track.width >= 90
+        style.showExtentBasis && track.width >= 90
           ? `${baseName} (${basisTag})`
           : track.width < 5 * style.fontSize
             ? fitLabel(track.sequence.sequenceId, track.width + 4, style.fontSize * 0.86)
@@ -1306,7 +1314,8 @@ export function serializeCircularSvg(
         arc.label,
       );
       const basisTag = arc.extentBasis === "full-length" ? "full" : "data";
-      const labelText = arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
+      const labelText =
+        style.showExtentBasis && arcLengthPx >= 85 ? `${baseName} (${basisTag})` : baseName;
 
       labelElements.push(
         svgText(labelText, {

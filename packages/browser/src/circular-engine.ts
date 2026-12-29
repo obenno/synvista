@@ -55,6 +55,7 @@ import {
   DEFAULT_CIRCULAR_TICK_TARGET_COUNT,
   DEFAULT_HIT_TOLERANCE,
   DEFAULT_SHOW_CONTROLS,
+  DEFAULT_SHOW_EXTENT_BASIS,
   DEFAULT_SHOW_SUMMARY,
   DEFAULT_SUBPIXEL_OUTLINE_WIDTH,
   DEFAULT_TRACK_CORNER_RADIUS,
@@ -90,6 +91,7 @@ interface ResolvedCircularChartConfig {
   readonly autoSize: boolean;
   readonly showControls: boolean;
   readonly showSummary: boolean;
+  readonly showExtentBasis: boolean;
   readonly visibleBlockIds: readonly string[] | null;
   readonly style: ResolvedChartStyle;
   readonly layoutConfig: ResolvedCircularLayoutConfig;
@@ -102,6 +104,7 @@ const DEFAULT_CIRCULAR_CONFIG: ResolvedCircularChartConfig = Object.freeze({
   autoSize: true,
   showControls: DEFAULT_SHOW_CONTROLS,
   showSummary: DEFAULT_SHOW_SUMMARY,
+  showExtentBasis: DEFAULT_SHOW_EXTENT_BASIS,
   visibleBlockIds: null,
   style: Object.freeze({
     colors: DEFAULT_CHART_COLORS,
@@ -361,6 +364,19 @@ function resolveAndValidateCircularOptions(
     );
   }
 
+  const showExtentBasis =
+    opts?.showExtentBasis !== undefined ? opts.showExtentBasis : base.showExtentBasis;
+  if (opts?.showExtentBasis !== undefined && typeof opts.showExtentBasis !== "boolean") {
+    diags.push(
+      makeDiagnostic(
+        "invalid-option",
+        "error",
+        ["showExtentBasis"],
+        "showExtentBasis must be a boolean.",
+      ),
+    );
+  }
+
   if (opts?.gap !== undefined) {
     diags.push(...validateNonNegativeFinite(opts.gap, "gap"));
   }
@@ -502,6 +518,7 @@ function resolveAndValidateCircularOptions(
       autoSize,
       showControls,
       showSummary,
+      showExtentBasis,
       visibleBlockIds,
       style,
       layoutConfig,
@@ -893,6 +910,7 @@ export function createCircularEngine(
     autoSize: config.autoSize,
     showControls: config.showControls,
     showSummary: config.showSummary,
+    showExtentBasis: config.showExtentBasis,
   });
 
   const syncDom = (options?: DomSyncOptions): void => {
@@ -1279,6 +1297,7 @@ export function createCircularEngine(
         nextConfig.autoSize === config.autoSize &&
         nextConfig.showControls === config.showControls &&
         nextConfig.showSummary === config.showSummary &&
+        nextConfig.showExtentBasis === config.showExtentBasis &&
         sameStyle(nextConfig.style, config.style) &&
         sameCircularLayoutConfig(nextConfig.layoutConfig, config.layoutConfig) &&
         sameRecord(nextSequenceLabels, curSequenceLabels)
@@ -1506,6 +1525,7 @@ export function createCircularEngine(
         style: config.style,
         sequenceLabels: curSequenceLabels,
         selectedBlockId,
+        showExtentBasis: config.showExtentBasis,
         ...(exportOptions !== undefined ? { options: exportOptions } : {}),
       });
     },
@@ -1531,6 +1551,7 @@ export function createCircularEngine(
         style: config.style,
         sequenceLabels: curSequenceLabels,
         selectedBlockId,
+        showExtentBasis: config.showExtentBasis,
         ...(exportOptions !== undefined ? { options: exportOptions } : {}),
       });
     },

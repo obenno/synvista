@@ -58,6 +58,7 @@ export { DEFAULT_MICRO_SVG_COLORS, serializeMicroSvg } from "./svg-micro.js";
 export type { MicroSvgColors, MicroSvgOptions, MicroSvgZoomTransform } from "./svg-micro.js";
 export { DEFAULT_DOTPLOT_MAX_VECTOR_POINTS, serializeDotplotSvg } from "./svg-dotplot.js";
 export type {
+  DotplotLabelRotation,
   DotplotSvgColors,
   DotplotSvgExportArtifact,
   DotplotSvgOptions,

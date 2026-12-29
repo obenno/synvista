@@ -135,6 +135,8 @@ export interface ParallelChartOptions {
   readonly showControls?: boolean;
   /** Whether to show semantic summary, details, and status text below the canvas (default: false). */
   readonly showSummary?: boolean;
+  /** Whether to append `" (full)"` or `" (data)"` extent-basis suffixes to wide track labels (default: false). */
+  readonly showExtentBasis?: boolean;
 }
 
 export interface ParallelChartUpdateOptions {
@@ -159,6 +161,7 @@ export interface ParallelChartUpdateOptions {
   readonly sequenceLabels?: Readonly<Record<string, string>>;
   readonly showControls?: boolean;
   readonly showSummary?: boolean;
+  readonly showExtentBasis?: boolean;
 }
 
 export interface ParallelChartUpdateInput {
@@ -230,6 +233,8 @@ export interface ChartSvgExportOptions {
   readonly includeTicks?: boolean;
   /** Whether to include radial tick labels on circular charts (default: true). */
   readonly includeTickLabels?: boolean;
+  /** Whether to append `" (full)"` or `" (data)"` extent-basis suffixes to macro track/arc labels (defaults to chart setting, or false). */
+  readonly showExtentBasis?: boolean;
 }
 
 export interface ChartSvgExportResult {
@@ -252,6 +257,8 @@ export interface ChartPngExportOptions {
   readonly includeTicks?: boolean;
   /** Whether to draw radial tick labels on circular charts (default: true). */
   readonly includeTickLabels?: boolean;
+  /** Whether to append `" (full)"` or `" (data)"` extent-basis suffixes to macro track/arc labels (defaults to chart setting, or false). */
+  readonly showExtentBasis?: boolean;
 }
 
 export interface ChartPngExportResult {
@@ -338,6 +345,8 @@ export interface CircularChartOptions {
   readonly showControls?: boolean;
   /** Whether to show semantic summary, details, and status text below the canvas (default: false). */
   readonly showSummary?: boolean;
+  /** Whether to append `" (full)"` or `" (data)"` extent-basis suffixes to wide arc labels (default: false). */
+  readonly showExtentBasis?: boolean;
 }
 
 export interface CircularChartUpdateOptions {
@@ -367,6 +376,7 @@ export interface CircularChartUpdateOptions {
   readonly sequenceLabels?: Readonly<Record<string, string>>;
   readonly showControls?: boolean;
   readonly showSummary?: boolean;
+  readonly showExtentBasis?: boolean;
 }
 
 export interface CircularChartUpdateInput {
@@ -402,6 +412,7 @@ export type {
   DotplotChartSvgExportResult,
   DotplotChartUpdateInput,
   DotplotChartUpdateOptions,
+  DotplotLabelRotation,
   DotplotStatusChangeEvent,
   DotplotViewport,
   DotplotViewportChangeEvent,

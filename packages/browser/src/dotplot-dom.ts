@@ -1,9 +1,14 @@
-import type { DotplotAxisSequence, DotplotDomain } from "@axonflux/synvista-core";
+import type { DotplotDomain, DotplotLabelRotation } from "@axonflux/synvista-core";
+import {
+  computeDotplotLabelLayout,
+  DOTPLOT_DEFAULT_LABEL_FONT_SIZE,
+  resolveDotplotSequenceLabel,
+} from "./dotplot-labels.js";
 import type { DotplotRenderScene } from "./dotplot-spatial.js";
 import type { TooltipContent } from "./tooltip.js";
 import type { ActiveBackend, BrowserDiagnostic, ChartLifecycleState } from "./types.js";
 import type { SurfaceMetrics } from "./renderer-types.js";
-import { hexToNumber, qualifiedSequenceKey } from "./validation.js";
+import { hexToNumber } from "./validation.js";
 import { mountViewportHost, type ValidatedHostContainer } from "./viewport-host.js";
 
 const MIN_BRUSH_DRAG_PX = 4;
@@ -43,6 +48,7 @@ export interface DotplotDomProjection {
   readonly autoSize: boolean;
   readonly showControls: boolean;
   readonly showSummary: boolean;
+  readonly labelRotation: DotplotLabelRotation;
 }
 
 export interface DotplotViewportPort {
@@ -56,25 +62,6 @@ export interface DotplotViewportPort {
 
 export interface DotplotDomViewport extends DotplotViewportPort {
   readonly canvasSlot: HTMLElement;
-}
-
-function resolveSequenceLabel(
-  seq: DotplotAxisSequence,
-  overrides: Readonly<Record<string, string>>,
-): string {
-  const qualKey = qualifiedSequenceKey(seq.sequence.assemblyId, seq.sequence.sequenceId);
-  const rawOverride = Object.hasOwn(overrides, qualKey)
-    ? overrides[qualKey]
-    : Object.hasOwn(overrides, seq.sequence.sequenceId)
-      ? overrides[seq.sequence.sequenceId]
-      : undefined;
-  if (typeof rawOverride === "string" && rawOverride.length > 0) {
-    return rawOverride;
-  }
-  if (typeof seq.label === "string" && seq.label.length > 0) {
-    return seq.label;
-  }
-  return seq.sequence.sequenceId;
 }
 
 function formatDomainRange(domain: DotplotDomain): string {
@@ -379,6 +366,7 @@ export function mountDotplotViewport(
     sequenceLabels: Readonly<Record<string, string>>,
     labelColor: string,
     visible: boolean,
+    labelRotation: DotplotLabelRotation,
   ): void => {
     if (!labelLayerEl) return;
     if (!visible || scene.status !== "ready") {
@@ -390,65 +378,94 @@ export function mountDotplotViewport(
     }
 
     const pb = scene.plotBounds;
-    const xLabelY = Math.min(scene.height - 14, pb.y + pb.height + 10);
-    const yLabelX = Math.max(12, pb.x - 16);
-
     const keyParts: string[] = [
       String(scene.width),
       String(scene.height),
       labelColor,
+      labelRotation,
       `${pb.x}:${pb.y}:${pb.width}:${pb.height}`,
     ];
     for (const seq of scene.querySequences) {
       if (!seq.labelVisible) continue;
       keyParts.push(
-        `q:${seq.sequence.sequenceId}:${resolveSequenceLabel(seq, sequenceLabels)}:${seq.labelPositionPx.toFixed(1)}`,
+        `q:${seq.sequence.sequenceId}:${resolveDotplotSequenceLabel(seq, sequenceLabels)}:${seq.labelPositionPx.toFixed(1)}`,
       );
     }
     for (const seq of scene.subjectSequences) {
       if (!seq.labelVisible) continue;
       keyParts.push(
-        `s:${seq.sequence.sequenceId}:${resolveSequenceLabel(seq, sequenceLabels)}:${seq.labelPositionPx.toFixed(1)}`,
+        `s:${seq.sequence.sequenceId}:${resolveDotplotSequenceLabel(seq, sequenceLabels)}:${seq.labelPositionPx.toFixed(1)}`,
       );
     }
     const key = keyParts.join("|");
     if (key === lastLabelsKey) return;
     lastLabelsKey = key;
 
+    const layout = computeDotplotLabelLayout({
+      width: scene.width,
+      height: scene.height,
+      plotBounds: pb,
+      querySequences: scene.querySequences,
+      subjectSequences: scene.subjectSequences,
+      sequenceLabels,
+      fontSize: DOTPLOT_DEFAULT_LABEL_FONT_SIZE,
+      labelRotation,
+    });
+
     const nodes: HTMLElement[] = [];
-    for (const seq of scene.querySequences) {
-      if (!seq.labelVisible) continue;
+    for (const lbl of layout.xLabels) {
       const span = doc.createElement("span");
       span.setAttribute("data-role", "dotplot-x-label");
-      span.setAttribute("data-sequence-id", seq.sequence.sequenceId);
+      span.setAttribute("data-sequence-id", lbl.sequenceId);
+      span.setAttribute("data-rotation", String(lbl.rotationDeg));
+      span.setAttribute("aria-label", lbl.fullText);
+      span.setAttribute("title", lbl.fullText);
       span.style.position = "absolute";
-      span.style.left = `${seq.labelPositionPx}px`;
-      span.style.top = `${xLabelY}px`;
-      span.style.transform = "translate(-50%, 0)";
+      span.style.left = `${lbl.x}px`;
+      span.style.top = `${lbl.domTop}px`;
+      if (lbl.rotationDeg === 0) {
+        span.style.transform = "translate(-50%, 0)";
+      } else {
+        span.style.transform = `translate(-100%, -50%) rotate(${lbl.rotationDeg}deg)`;
+        span.style.transformOrigin = "100% 50%";
+      }
+      if (lbl.truncated) {
+        span.style.pointerEvents = "auto";
+      }
       span.style.fontFamily = "system-ui, -apple-system, sans-serif";
-      span.style.fontSize = "11px";
+      span.style.fontSize = `${DOTPLOT_DEFAULT_LABEL_FONT_SIZE}px`;
       span.style.fontWeight = "600";
       span.style.color = labelColor;
       span.style.whiteSpace = "nowrap";
-      span.textContent = resolveSequenceLabel(seq, sequenceLabels);
+      span.textContent = lbl.text;
       nodes.push(span);
     }
 
-    for (const seq of scene.subjectSequences) {
-      if (!seq.labelVisible) continue;
+    for (const lbl of layout.yLabels) {
       const span = doc.createElement("span");
       span.setAttribute("data-role", "dotplot-y-label");
-      span.setAttribute("data-sequence-id", seq.sequence.sequenceId);
+      span.setAttribute("data-sequence-id", lbl.sequenceId);
+      span.setAttribute("data-rotation", String(lbl.rotationDeg));
+      span.setAttribute("aria-label", lbl.fullText);
+      span.setAttribute("title", lbl.fullText);
       span.style.position = "absolute";
-      span.style.left = `${yLabelX}px`;
-      span.style.top = `${seq.labelPositionPx}px`;
-      span.style.transform = "translate(-50%, -50%) rotate(-90deg)";
+      span.style.left = `${lbl.x}px`;
+      span.style.top = `${lbl.domTop}px`;
+      if (lbl.rotationDeg === -90) {
+        span.style.transform = "translate(-50%, -50%) rotate(-90deg)";
+      } else {
+        span.style.transform = "translate(-100%, -50%)";
+        span.style.textAlign = "right";
+      }
+      if (lbl.truncated) {
+        span.style.pointerEvents = "auto";
+      }
       span.style.fontFamily = "system-ui, -apple-system, sans-serif";
-      span.style.fontSize = "11px";
+      span.style.fontSize = `${DOTPLOT_DEFAULT_LABEL_FONT_SIZE}px`;
       span.style.fontWeight = "600";
       span.style.color = labelColor;
       span.style.whiteSpace = "nowrap";
-      span.textContent = resolveSequenceLabel(seq, sequenceLabels);
+      span.textContent = lbl.text;
       nodes.push(span);
     }
 
@@ -476,6 +493,7 @@ export function mountDotplotViewport(
         projection.sequenceLabels,
         projection.labelColor,
         projection.labelsVisible,
+        projection.labelRotation,
       );
 
       if (controlsEl) {
